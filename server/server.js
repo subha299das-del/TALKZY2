@@ -43,6 +43,55 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
   }
 });
 
+
+// Royal Fruit Crown has one global round clock. This worker advances it even
+// when no players have the game screen open. Database row/advisory locks make
+// concurrent backend instances safe; PostgreSQL timestamps remain authoritative.
+const ROYAL_FRUIT_SCHEDULER_RETRY_MS = 5000;
+let royalFruitSchedulerTimer = null;
+let royalFruitSchedulerRunning = false;
+
+async function tickRoyalFruitRoundScheduler() {
+  if (royalFruitSchedulerRunning) return;
+  royalFruitSchedulerRunning = true;
+  let nextDelay = ROYAL_FRUIT_SCHEDULER_RETRY_MS;
+
+  try {
+    const { data: advanced, error: advanceError } = await supabase.rpc('talkzy_royal_fruit_advance_round');
+    if (advanceError) throw advanceError;
+    if (!advanced?.round_id) throw new Error('Round scheduler returned no active round.');
+
+    const { data: round, error: roundError } = await supabase
+      .from('talkzy_royal_fruit_rounds')
+      .select('id,phase,bet_closes_at,animation_ends_at,result_ends_at')
+      .eq('id', advanced.round_id)
+      .maybeSingle();
+    if (roundError) throw roundError;
+    if (!round) throw new Error('Active Royal Fruit Crown round could not be read.');
+
+    const deadline = round.phase === 'betting' ? round.bet_closes_at
+      : round.phase === 'drawing' ? round.animation_ends_at
+      : round.phase === 'result' ? round.result_ends_at : null;
+    if (!deadline) throw new Error('Active Royal Fruit Crown round has no phase deadline.');
+
+    // Wake just after the database deadline; the RPC catches up any overdue
+    // phases after a backend restart without creating user-specific rounds.
+    nextDelay = Math.max(250, Math.min(60000, Date.parse(deadline) - Date.now() + 75));
+  } catch (error) {
+    console.error('Royal Fruit Crown background scheduler error:', error.message);
+  } finally {
+    royalFruitSchedulerRunning = false;
+    if (royalFruitSchedulerTimer) clearTimeout(royalFruitSchedulerTimer);
+    royalFruitSchedulerTimer = setTimeout(tickRoyalFruitRoundScheduler, nextDelay);
+  }
+}
+
+function startRoyalFruitRoundScheduler() {
+  if (royalFruitSchedulerTimer || royalFruitSchedulerRunning) return;
+  console.log('Starting universal Royal Fruit Crown round scheduler.');
+  void tickRoyalFruitRoundScheduler();
+}
+
 const initial = {
   appName: 'TALKZY',
   tagline: 'Talk • Connect • Earn',
@@ -2394,6 +2443,7 @@ app.use((error, req, res, next) => {
 if (require.main === module) {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`TALKZY owner backend listening on port ${PORT}`);
+    startRoyalFruitRoundScheduler();
   });
 }
 
