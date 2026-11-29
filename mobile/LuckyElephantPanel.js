@@ -93,7 +93,7 @@ function GlossyFoodSymbol({ type, size }) {
 }
 
 
-function FoodCabin({ food, size, selected, amount, onPress }) {
+function FoodCabin({ food, size, selected, highlighted, amount, onPress }) {
   const innerSize = size - 12;
   const ringSize = size - 22;
   return (
@@ -102,9 +102,10 @@ function FoodCabin({ food, size, selected, amount, onPress }) {
       borderRadius: size / 2, aspectRatio: 1,
       alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
       backgroundColor: '#D99B43', borderWidth: 2.5,
-      borderColor: selected ? '#FFFBE0' : '#D79B45',
-      shadowColor: '#FFD66E', shadowOpacity: 0.85, shadowRadius: 9,
-      shadowOffset: { width: 0, height: 5 }, elevation: 12
+      borderColor: highlighted ? '#FFFFFF' : selected ? '#FFFBE0' : '#D79B45',
+      borderWidth: highlighted ? 4 : 2.5,
+      shadowColor: '#FFD66E', shadowOpacity: highlighted ? 1 : 0.85, shadowRadius: highlighted ? 22 : 9,
+      shadowOffset: { width: 0, height: 5 }, elevation: highlighted ? 24 : 12
     }}>
       <View pointerEvents="none" style={{
         position: 'absolute', width: innerSize, height: innerSize,
@@ -156,6 +157,7 @@ export default function LuckyElephantPanel({ visible, onClose }) {
   const [winningFood, setWinningFood] = useState(null);
   const [winningAmount, setWinningAmount] = useState(0);
   const [roundNumber, setRoundNumber] = useState(1);
+  const [drawingIndex, setDrawingIndex] = useState(-1);
   const [activeSection, setActiveSection] = useState('game');
   const phaseRef = useRef(phase);
   const betsRef = useRef(bets);
@@ -198,6 +200,20 @@ export default function LuckyElephantPanel({ visible, onClose }) {
     }, 1000);
     return () => clearInterval(timer);
   }, [visible, paused]);
+  useEffect(() => {
+    if (phase !== 'drawing') {
+      setDrawingIndex(-1);
+      return undefined;
+    }
+    let index = 0;
+    setDrawingIndex(0);
+    const animation = setInterval(() => {
+      index = (index + 1) % FOODS.length;
+      setDrawingIndex(index);
+    }, 250);
+    return () => clearInterval(animation);
+  }, [phase]);
+
   const wheelSize = Math.min(screenWidth - 20, Math.max(286, screenHeight * 0.79), 700);
   const cabinSize = Math.max(72, Math.min(158, wheelSize * 0.235));
   const centerSize = wheelSize * 0.34;
@@ -283,7 +299,7 @@ export default function LuckyElephantPanel({ visible, onClose }) {
               <View style={{ position: 'absolute', width: wheelSize * 0.70, height: wheelSize * 0.70, borderRadius: wheelSize, borderWidth: 2, borderColor: 'rgba(255,220,137,0.30)' }} />
               <WheelDots diameter={wheelSize * 0.91} />
               {FOODS.map((food, index) => <View key={'cabin-'+food.name} style={{ position: 'absolute', left: positions[index].left, top: positions[index].top }}>
-                <FoodCabin food={food} size={cabinSize} selected={(bets[food.name] || 0) > 0} amount={bets[food.name] || 0} onPress={() => addBet(food.name)} />
+                <FoodCabin food={food} size={cabinSize} selected={(bets[food.name] || 0) > 0} highlighted={phase === 'drawing' && drawingIndex === index} amount={bets[food.name] || 0} onPress={() => addBet(food.name)} />
               </View>)}
               <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#552064', borderWidth: 7, borderColor: '#F1D276', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
                 <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#B98547' }} />
@@ -378,7 +394,7 @@ export default function LuckyElephantPanel({ visible, onClose }) {
               {winningAmount > 0 ? (
                 <Text style={{ color: '#F1D5A4', fontSize: 17, textAlign: 'center', marginBottom: 20 }}>Your winning amount: {winningAmount.toLocaleString('en-IN')} coins</Text>
               ) : (
-                <Text style={{ color: '#F1D5A4', fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 10, marginBottom: 20 }}>NO ONE WINS IN THIS ROUND</Text>
+                <Text style={{ color: '#F1D5A4', fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 10, marginBottom: 20 }}>YOU DID NOT WIN THIS ROUND</Text>
               )}
               <Text style={{ color: '#D9B777', fontSize: 14, textAlign: 'center', marginBottom: 8 }}>Round {roundNumber} · Next round starts automatically in {countdown} seconds</Text>
               <Text style={{ color: '#BFA5CC', fontSize: 10, textAlign: 'center', letterSpacing: 0.7 }}>DEMO ROUND · LIVE RESULTS AND PAYOUTS NOT CONNECTED</Text>
