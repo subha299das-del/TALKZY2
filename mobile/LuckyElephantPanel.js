@@ -94,17 +94,33 @@ function GlossyFoodSymbol({ type, size }) {
 
 
 function FoodCabin({ food, size, selected, amount, onPress }) {
+  const innerSize = size - 12;
+  const ringSize = size - 22;
   return (
     <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={{
-      position: 'absolute', width: size, height: size, borderRadius: size / 2,
+      position: 'absolute', width: size, height: size,
+      borderRadius: size / 2, aspectRatio: 1,
       alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
-      backgroundColor: '#FFE9A9', borderWidth: 2.5,
+      backgroundColor: '#D99B43', borderWidth: 2.5,
       borderColor: selected ? '#FFFBE0' : '#D79B45',
       shadowColor: '#FFD66E', shadowOpacity: 0.85, shadowRadius: 9,
       shadowOffset: { width: 0, height: 5 }, elevation: 12
     }}>
-      <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 3, right: 3, height: size * 0.58, borderRadius: size, backgroundColor: 'rgba(255,255,255,0.30)' }} />
-      <View pointerEvents="none" style={{ position: 'absolute', top: 5, left: 7, right: 7, bottom: 5, borderRadius: size, borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)' }} />
+      <View pointerEvents="none" style={{
+        position: 'absolute', width: innerSize, height: innerSize,
+        borderRadius: innerSize / 2, backgroundColor: '#FFE9A9',
+        borderWidth: 1.5, borderColor: '#FFF4CF'
+      }} />
+      <View pointerEvents="none" style={{
+        position: 'absolute', width: ringSize, height: ringSize,
+        borderRadius: ringSize / 2, borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.62)'
+      }} />
+      <View pointerEvents="none" style={{
+        position: 'absolute', width: innerSize * 0.78, height: innerSize * 0.30,
+        top: size * 0.10, borderRadius: innerSize / 2,
+        backgroundColor: 'rgba(255,255,255,0.28)'
+      }} />
       <GlossyFoodSymbol type={food.type} size={size} />
       <Text style={{ color: '#713A35', fontSize: Math.max(10, size * 0.14), fontWeight: '900', marginTop: 1 }}>×{food.multiplier}</Text>
       {amount > 0 && <View style={{ position: 'absolute', bottom: 3, backgroundColor: '#54205F', borderRadius: 9, paddingHorizontal: 5, paddingVertical: 1 }}>
