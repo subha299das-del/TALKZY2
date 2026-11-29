@@ -207,6 +207,18 @@ export default function LuckyElephantPanel({ visible, onClose }) {
             <Text style={{ color: '#E8D9EF', fontSize: 13, marginTop: 2 }}>Carnival wheel · Pick your lucky symbol</Text>
           </View>
 
+          <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 8, flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1, minHeight: 76, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 15, borderWidth: 1.3, borderColor: '#B78A58', backgroundColor: '#321445', justifyContent: 'center' }}>
+              <Text style={{ color: '#D9B8E4', fontSize: 10, fontWeight: '900', letterSpacing: 0.7 }}>TOTAL COINS</Text>
+              <Text style={{ color: '#FFE9A5', fontSize: 21, fontWeight: '900', marginTop: 5 }}>{total.toLocaleString('en-IN')}</Text>
+            </View>
+            <View style={{ flex: 1, minHeight: 76, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 15, borderWidth: 1.3, borderColor: '#B78A58', backgroundColor: '#321445', justifyContent: 'center' }}>
+              <Text style={{ color: '#D9B8E4', fontSize: 10, fontWeight: '900', letterSpacing: 0.7 }}>TODAY'S WINNING</Text>
+              <Text style={{ color: '#FFE9A5', fontSize: 21, fontWeight: '900', marginTop: 5 }}>0</Text>
+              <Text style={{ color: '#BFA5CC', fontSize: 9, marginTop: 1 }}>Awaiting live results</Text>
+            </View>
+          </View>
+
           <View style={{ alignItems: 'center', marginTop: -3 }}>
             <View style={{ width: wheelSize, height: wheelSize, alignItems: 'center', justifyContent: 'center' }}>
               <View style={{ position: 'absolute', width: wheelSize * 0.99, height: wheelSize * 0.99, borderRadius: wheelSize, backgroundColor: '#4B1B60', borderWidth: 3, borderColor: '#F9D978', shadowColor: '#F3CE69', shadowOpacity: 0.9, shadowRadius: 18, elevation: 15 }} />
