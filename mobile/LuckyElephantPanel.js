@@ -146,6 +146,66 @@ function WheelDots({ diameter, count = 72 }) {
   });
 }
 
+function PremiumFruitBasket({ size = 104 }) {
+  const fruit = (color, left, top, width, height, highlight = '#FFFFFF') => (
+    <View key={left + '-' + top} style={{ position: 'absolute', left, top, width, height, borderRadius: height * 0.48, backgroundColor: color, borderWidth: 1.2, borderColor: 'rgba(255,238,190,0.85)', shadowColor: color, shadowOpacity: 0.9, shadowRadius: 5, elevation: 6 }}>
+      <View style={{ position: 'absolute', left: width * 0.2, top: height * 0.12, width: width * 0.22, height: height * 0.48, borderRadius: 99, backgroundColor: highlight, opacity: 0.62, transform: [{ rotate: '18deg' }] }} />
+      <View style={{ position: 'absolute', right: width * 0.12, bottom: height * 0.16, width: width * 0.16, height: height * 0.12, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.25)' }} />
+    </View>
+  );
+  return (
+    <View pointerEvents="none" style={{ width: size, height: size * 0.82, alignItems: 'center', justifyContent: 'flex-end' }}>
+      <View style={{ position: 'absolute', top: size * 0.02, width: size * 0.60, height: size * 0.40, borderTopWidth: 5, borderColor: '#D7A45A', borderTopLeftRadius: size, borderTopRightRadius: size, opacity: 0.95 }} />
+      <View style={{ position: 'absolute', top: size * 0.13, left: size * 0.18, width: size * 0.65, height: size * 0.42, borderRadius: size * 0.42, backgroundColor: '#4A9B47', borderWidth: 1, borderColor: '#A8D66D', transform: [{ rotate: '-8deg' }] }} />
+      {fruit('#D51F37', size * 0.25, size * 0.16, size * 0.30, size * 0.34)}
+      {fruit('#F7C52F', size * 0.49, size * 0.20, size * 0.28, size * 0.32)}
+      {fruit('#F28B24', size * 0.37, size * 0.02, size * 0.31, size * 0.35)}
+      {fruit('#A82B67', size * 0.16, size * 0.28, size * 0.18, size * 0.20)}
+      {fruit('#7B3C9D', size * 0.66, size * 0.30, size * 0.16, size * 0.18)}
+      <View style={{ position: 'absolute', bottom: size * 0.02, width: size * 0.84, height: size * 0.40, borderBottomLeftRadius: size * 0.28, borderBottomRightRadius: size * 0.28, borderTopLeftRadius: size * 0.12, borderTopRightRadius: size * 0.12, backgroundColor: '#A96A2D', borderWidth: 2.5, borderColor: '#F0C47A', overflow: 'hidden', shadowColor: '#F6C56E', shadowOpacity: 0.9, shadowRadius: 8, elevation: 10 }}>
+        {Array.from({ length: 7 }, (_, i) => <View key={'weave-h-' + i} style={{ position: 'absolute', left: -4, right: -4, top: 5 + i * size * 0.047, height: 4, borderRadius: 4, backgroundColor: i % 2 ? '#D69A4E' : '#7E471F', borderTopWidth: 1, borderColor: '#F3C77B' }} />)}
+        {Array.from({ length: 6 }, (_, i) => <View key={'weave-v-' + i} style={{ position: 'absolute', top: -4, bottom: -4, left: 5 + i * size * 0.14, width: 5, backgroundColor: i % 2 ? '#8A4D22' : '#DCA65D', borderLeftWidth: 1, borderColor: '#F3CB85', transform: [{ rotate: i % 2 ? '5deg' : '-5deg' }] }} />)}
+        <View style={{ position: 'absolute', top: 3, left: 8, right: 8, height: 5, borderRadius: 9, backgroundColor: 'rgba(255,238,190,0.55)' }} />
+      </View>
+      <View style={{ position: 'absolute', bottom: size * 0.37, width: size * 0.90, height: 8, borderRadius: 8, backgroundColor: '#E4B66E', borderWidth: 1.5, borderColor: '#FFE2A6', shadowColor: '#FFE2A6', shadowOpacity: 0.8, shadowRadius: 4, elevation: 6 }} />
+    </View>
+  );
+}
+
+function PremiumWholePizza({ size = 104 }) {
+  return (
+    <View pointerEvents="none" style={{ width: size, height: size * 0.82, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: size * 0.90, height: size * 0.76, borderRadius: size, backgroundColor: '#8E3F16', borderWidth: 3, borderColor: '#6B2B12', shadowColor: '#FFB84E', shadowOpacity: 0.95, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 12, transform: [{ rotate: '-8deg' }] }}>
+        <View style={{ position: 'absolute', top: 2, left: 2, right: 2, bottom: 5, borderRadius: size, backgroundColor: '#E9A33D', borderWidth: 3, borderColor: '#FFD477' }}>
+          <View style={{ position: 'absolute', top: 6, left: 6, right: 6, bottom: 8, borderRadius: size, backgroundColor: '#C94325', borderWidth: 2, borderColor: '#F8D36D' }} />
+          <View style={{ position: 'absolute', top: 9, left: 9, right: 9, bottom: 11, borderRadius: size, backgroundColor: '#F5C34F', borderWidth: 1, borderColor: '#FFE7A0' }} />
+          {[[0.27,0.23],[0.57,0.19],[0.72,0.47],[0.43,0.58],[0.20,0.57],[0.54,0.42]].map(([x,y],i) => <View key={'pep-' + i} style={{ position: 'absolute', left: size * x, top: size * y, width: size * 0.12, height: size * 0.12, borderRadius: size, backgroundColor: '#B8202D', borderWidth: 2, borderColor: '#F48A63', shadowColor: '#7A171F', shadowOpacity: 0.8, shadowRadius: 3, elevation: 4 }} />)}
+          {[[0.40,0.17],[0.68,0.34],[0.31,0.43],[0.57,0.62],[0.18,0.38]].map(([x,y],i) => <View key={'olive-' + i} style={{ position: 'absolute', left: size * x, top: size * y, width: size * 0.065, height: size * 0.065, borderRadius: size, backgroundColor: '#39743B', borderWidth: 1, borderColor: '#A4D56A' }} />)}
+          <View style={{ position: 'absolute', top: size * 0.13, left: size * 0.20, width: size * 0.35, height: size * 0.075, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.48)', transform: [{ rotate: '-24deg' }] }} />
+          <View style={{ position: 'absolute', top: size * 0.28, right: size * 0.15, width: size * 0.13, height: size * 0.055, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.32)', transform: [{ rotate: '35deg' }] }} />
+        </View>
+      </View>
+      <View style={{ position: 'absolute', bottom: 1, width: size * 0.70, height: 5, borderRadius: 99, backgroundColor: 'rgba(255,211,128,0.65)' }} />
+    </View>
+  );
+}
+
+function FoodSideShowcase({ screenWidth }) {
+  const artSize = Math.max(84, Math.min(116, screenWidth * 0.25));
+  const plate = { width: artSize + 18, height: artSize + 13, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#3B174A', borderWidth: 1.5, borderColor: '#D9AD64', shadowColor: '#F7CF78', shadowOpacity: 0.55, shadowRadius: 10, elevation: 8 };
+  return (
+    <View style={{ marginHorizontal: 16, marginTop: 1, marginBottom: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={[plate, { transform: [{ rotate: '-3deg' }] }]}><PremiumFruitBasket size={artSize} /></View>
+      <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 5 }}>
+        <Text style={{ color: '#E8C77D', fontSize: 9, fontWeight: '900', letterSpacing: 1.3 }}>LUCKY ELEPHANT</Text>
+        <View style={{ width: 34, height: 2, borderRadius: 2, marginTop: 5, backgroundColor: '#D5A451' }} />
+      </View>
+      <View style={[plate, { transform: [{ rotate: '3deg' }] }]}><PremiumWholePizza size={artSize} /></View>
+    </View>
+  );
+}
+
+
 export default function LuckyElephantPanel({ visible, onClose }) {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [stake, setStake] = useState(100);
@@ -311,6 +371,8 @@ export default function LuckyElephantPanel({ visible, onClose }) {
               </View>
             </View>
           </View>
+
+          <FoodSideShowcase screenWidth={screenWidth} />
 
           <View style={{ marginHorizontal: 12, marginTop: 5, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#321445', opacity: phase === 'betting' ? 1 : 0.72 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
