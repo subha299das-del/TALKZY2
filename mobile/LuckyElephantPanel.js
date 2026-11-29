@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert, Modal, SafeAreaView, ScrollView, StatusBar, Text,
   TouchableOpacity, View, useWindowDimensions
@@ -152,17 +152,52 @@ export default function LuckyElephantPanel({ visible, onClose }) {
   const [soundOn, setSoundOn] = useState(true);
   const [paused, setPaused] = useState(false);
   const [countdown, setCountdown] = useState(37);
+  const [phase, setPhase] = useState('betting');
+  const [winningFood, setWinningFood] = useState(null);
+  const [winningAmount, setWinningAmount] = useState(0);
+  const [roundNumber, setRoundNumber] = useState(1);
   const [activeSection, setActiveSection] = useState('game');
+  const phaseRef = useRef(phase);
+  const betsRef = useRef(bets);
+  phaseRef.current = phase;
+  betsRef.current = bets;
 
   useEffect(() => {
     if (!visible) {
       setCountdown(37);
+      setPhase('betting');
+      setWinningFood(null);
+      setWinningAmount(0);
+      setRoundNumber(1);
+      setBets({});
       return undefined;
     }
-    if (paused || countdown <= 0) return undefined;
-    const timer = setInterval(() => setCountdown(value => Math.max(0, value - 1)), 1000);
+    if (paused) return undefined;
+    const timer = setInterval(() => {
+      setCountdown(value => {
+        if (value > 1) return value - 1;
+        if (phaseRef.current === 'betting') {
+          const winner = FOODS[Math.floor(Math.random() * FOODS.length)];
+          const userBet = Number(betsRef.current[winner.name] || 0);
+          setWinningFood(winner);
+          setWinningAmount(userBet * winner.multiplier);
+          setPhase('drawing');
+          return 10;
+        }
+        if (phaseRef.current === 'drawing') {
+          setPhase('winner');
+          return 5;
+        }
+        setPhase('betting');
+        setWinningFood(null);
+        setWinningAmount(0);
+        setBets({});
+        setRoundNumber(value => value + 1);
+        return 37;
+      });
+    }, 1000);
     return () => clearInterval(timer);
-  }, [visible, paused, countdown]);
+  }, [visible, paused]);
   const wheelSize = Math.min(screenWidth - 20, Math.max(286, screenHeight * 0.79), 700);
   const cabinSize = Math.max(72, Math.min(158, wheelSize * 0.235));
   const centerSize = wheelSize * 0.34;
@@ -175,7 +210,10 @@ export default function LuckyElephantPanel({ visible, onClose }) {
     return { left: wheelCenter + Math.cos(angle) * orbit - cabinSize / 2, top: wheelCenter + Math.sin(angle) * orbit - cabinSize / 2 };
   }), [wheelCenter, orbit, cabinSize]);
 
-  const addBet = name => setBets(current => ({ ...current, [name]: (current[name] || 0) + stake }));
+  const addBet = name => {
+    if (phase !== 'betting') return;
+    setBets(current => ({ ...current, [name]: (current[name] || 0) + stake }));
+  };
   const clearBets = () => setBets({});
   const confirmBets = () => Alert.alert(
     'Betting not connected yet',
@@ -251,20 +289,20 @@ export default function LuckyElephantPanel({ visible, onClose }) {
                 <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#B98547' }} />
                 <Text style={{ fontSize: centerSize * 0.53 }}>🐘</Text>
                 <View style={{ marginTop: 1, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: '#2A0D3D', borderWidth: 1.5, borderColor: '#E7BD61', minWidth: centerSize * 0.58, alignItems: 'center', shadowColor: '#FFD978', shadowOpacity: 0.55, shadowRadius: 6, elevation: 5 }}>
-                  <Text style={{ color: '#FFE79A', fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>BET TIME</Text>
+                  <Text style={{ color: '#FFE79A', fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>{phase === 'betting' ? 'BET TIME' : phase === 'drawing' ? 'DRAWING' : 'RESULT'}</Text>
                   <Text style={{ color: '#FFFFFF', fontSize: Math.max(17, centerSize * 0.17), fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: 1 }}>{'00:' + String(countdown).padStart(2, '0')}</Text>
                 </View>
               </View>
             </View>
           </View>
 
-          <View style={{ marginHorizontal: 12, marginTop: 5, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#321445' }}>
+          <View style={{ marginHorizontal: 12, marginTop: 5, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#321445', opacity: phase === 'betting' ? 1 : 0.72 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <Text style={{ color: '#FFE9A5', fontSize: 14, fontWeight: '900' }}>SELECT COIN AMOUNT</Text>
               <Text style={{ color: '#E7D7EC', fontSize: 11 }}>Demo balance: <Text style={{ color: GOLD, fontWeight: '900' }}>10,000</Text></Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 7 }}>
-              {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} onPress={() => setStake(value)} style={{ flex: 1, minHeight: 48, borderRadius: 13, borderWidth: stake === value ? 2.5 : 1.2, borderColor: stake === value ? '#FFF1B8' : '#A77B54', backgroundColor: stake === value ? '#F5D47A' : '#4A285B', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD875', shadowOpacity: stake === value ? 0.65 : 0, shadowRadius: 8, elevation: stake === value ? 5 : 0 }}>
+              {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, minHeight: 48, borderRadius: 13, borderWidth: stake === value ? 2.5 : 1.2, borderColor: stake === value ? '#FFF1B8' : '#A77B54', backgroundColor: stake === value ? '#F5D47A' : '#4A285B', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD875', shadowOpacity: stake === value ? 0.65 : 0, shadowRadius: 8, elevation: stake === value ? 5 : 0 }}>
                 <Text style={{ color: stake === value ? '#4B214F' : '#FFF5E2', fontSize: 15, fontWeight: '900' }}>{value >= 1000 ? (value / 1000) + 'K' : value}</Text>
               </TouchableOpacity>)}
             </View>
@@ -287,11 +325,11 @@ export default function LuckyElephantPanel({ visible, onClose }) {
             <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, padding: 14, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#321445' }}>
               <Text style={{ color: '#FFE9A5', fontSize: 17, fontWeight: '900', marginBottom: 12 }}>LUCKY ELEPHANT RULES</Text>
               {[
-                'Each round provides 37 seconds for betting.',
+                'Each round has 37 seconds for betting, followed by a 10-second drawing animation and a 5-second result display.',
                 'Choose a coin amount, then tap any food symbol to place a bet.',
                 'You can bet on multiple symbols and add repeated bets to the same symbol.',
                 'The amount shown on a food cabin is the total of your bets on that symbol.',
-                'This panel is currently a visual prototype; live betting, wallet deductions, results and payouts are not connected yet.'
+                'Round timing and winner selection currently run as a local demo only; live betting, wallet deductions, shared results and payouts are not connected yet.'
               ].map((rule, index) => (
                 <View key={index} style={{ flexDirection: 'row', marginBottom: 10 }}>
                   <Text style={{ color: '#E8C47D', width: 20, fontWeight: '900' }}>{index + 1}.</Text>
@@ -325,6 +363,28 @@ export default function LuckyElephantPanel({ visible, onClose }) {
             </View>
           )}
         </ScrollView>
+        {activeSection === 'game' && phase === 'winner' && winningFood && (
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.84)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 18 }}>
+            <View style={{ width: '100%', maxWidth: 560, borderRadius: 27, borderWidth: 3, borderColor: '#FFE09A', backgroundColor: '#35190F', paddingHorizontal: 16, paddingTop: 20, paddingBottom: 22, shadowColor: '#F8C95E', shadowOpacity: 1, shadowRadius: 30, shadowOffset: { width: 0, height: 0 }, elevation: 26, overflow: 'hidden' }}>
+              <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 8, right: 8, height: 42, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: 'rgba(255,236,183,0.10)' }} />
+              <Text style={{ color: '#D9B777', fontSize: 14, letterSpacing: 3, textAlign: 'center', marginBottom: 22 }}>ROUND RESULT</Text>
+              <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: '#FFE8A6', fontFamily: 'serif', fontWeight: '900', fontSize: 29, textAlign: 'center', marginBottom: 18 }}>👑 WINNING FOOD</Text>
+              <View style={{ alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+                <View style={{ width: 112, height: 96, alignItems: 'center', justifyContent: 'center' }}>
+                  <GlossyFoodSymbol type={winningFood.type} size={112} />
+                </View>
+              </View>
+              <Text style={{ color: '#FFE4A6', fontSize: 17, fontWeight: '800', textAlign: 'center', marginBottom: 8 }}>{winningFood.name} wins at {winningFood.multiplier}×</Text>
+              {winningAmount > 0 ? (
+                <Text style={{ color: '#F1D5A4', fontSize: 17, textAlign: 'center', marginBottom: 20 }}>Your winning amount: {winningAmount.toLocaleString('en-IN')} coins</Text>
+              ) : (
+                <Text style={{ color: '#F1D5A4', fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 10, marginBottom: 20 }}>NO ONE WINS IN THIS ROUND</Text>
+              )}
+              <Text style={{ color: '#D9B777', fontSize: 14, textAlign: 'center', marginBottom: 8 }}>Round {roundNumber} · Next round starts automatically in {countdown} seconds</Text>
+              <Text style={{ color: '#BFA5CC', fontSize: 10, textAlign: 'center', letterSpacing: 0.7 }}>DEMO ROUND · LIVE RESULTS AND PAYOUTS NOT CONNECTED</Text>
+            </View>
+          </View>
+        )}
       </SafeAreaView>
     </Modal>
   );
