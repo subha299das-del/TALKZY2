@@ -33,6 +33,7 @@ const getFruitByName = value => {
 
 function FruitTile({ fruit, selected, active, highlighted, betAmount, onPress, tileHeight, emojiSize }) {
   const shine = useRef(new Animated.Value(0)).current;
+  const spotlightSweep = useRef(new Animated.Value(-1)).current;
   useEffect(() => {
     const animation = Animated.loop(Animated.sequence([
       Animated.timing(shine, { toValue: 1, duration: 1050, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -41,6 +42,30 @@ function FruitTile({ fruit, selected, active, highlighted, betAmount, onPress, t
     animation.start();
     return () => animation.stop();
   }, [shine]);
+  useEffect(() => {
+    if (!highlighted) {
+      spotlightSweep.stopAnimation();
+      spotlightSweep.setValue(-1);
+      return;
+    }
+    spotlightSweep.setValue(0);
+    const sweep = Animated.timing(spotlightSweep, {
+      toValue: 1,
+      duration: 250,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true
+    });
+    sweep.start();
+    return () => sweep.stop();
+  }, [highlighted, spotlightSweep]);
+  const spotlightTranslate = spotlightSweep.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: [-tileHeight, -tileHeight, tileHeight]
+  });
+  const spotlightOpacity = spotlightSweep.interpolate({
+    inputRange: [-1, 0, 0.18, 0.82, 1],
+    outputRange: [0, 0.05, 0.9, 0.9, 0]
+  });
   const glowOpacity = shine.interpolate({ inputRange: [0, 1], outputRange: [0.28, 0.95] });
   const glintOpacity = shine.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] });
   const glowScale = shine.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1.18] });
@@ -58,6 +83,7 @@ function FruitTile({ fruit, selected, active, highlighted, betAmount, onPress, t
       }}>
       <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 3, right: 3, bottom: 2, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,239,190,0.24)' }} />
       <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 3, right: 3, height: 48, borderTopLeftRadius: 17, borderTopRightRadius: 17, backgroundColor: 'rgba(255,245,214,0.19)' }} />
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: -tileHeight * 0.25, left: 0, width: tileHeight * 0.34, height: tileHeight * 1.5, borderRadius: tileHeight, backgroundColor: '#FFFFFF', opacity: spotlightOpacity, transform: [{ translateX: spotlightTranslate }, { rotate: '24deg' }], shadowColor: '#FFFFFF', shadowOpacity: 1, shadowRadius: 19, elevation: 18 }} />
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 12, alignSelf: 'center', width: tileHeight * 0.78, height: tileHeight * 0.72, borderRadius: tileHeight, backgroundColor: 'rgba(255,196,65,0.32)', opacity: glowOpacity, transform: [{ scale: glowScale }], shadowColor: '#FFF0A6', shadowOpacity: 1, shadowRadius: 30, elevation: 16 }} />
       <Text style={{ fontSize: emojiSize, lineHeight: emojiSize + 6, textShadowColor: '#1A0803', textShadowOffset: { width: 0, height: 5 }, textShadowRadius: 8, includeFontPadding: false }}>{fruit.emoji}</Text>
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: Math.max(12, tileHeight * 0.20), left: '33%', width: 11, height: 27, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.98)', opacity: glintOpacity, transform: [{ rotate: '27deg' }, { scale: glowScale }], shadowColor: '#FFFFFF', shadowOpacity: 1, shadowRadius: 11, elevation: 9 }} />
@@ -98,7 +124,7 @@ export default function RoyalFruitCrownPanel({ visible, onClose, api }) {
   const [activeSection, setActiveSection] = useState('game');
   const countdownPulse = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (!visible || activeSection !== 'game' || (phase !== 'betting' && phase !== 'drawing')) {
+    if (!visible || activeSection !== 'game' || phase !== 'result') {
       countdownPulse.stopAnimation();
       countdownPulse.setValue(0);
       return;
@@ -197,7 +223,7 @@ export default function RoyalFruitCrownPanel({ visible, onClose, api }) {
     if (!visible || phase !== 'result') return;
     const timeout = setTimeout(() => {
       setHighlightedFruitIndex(index => (index + 1) % FRUITS.length);
-    }, 180);
+    }, 250);
     return () => clearTimeout(timeout);
   }, [visible, phase, highlightedFruitIndex]);
 
