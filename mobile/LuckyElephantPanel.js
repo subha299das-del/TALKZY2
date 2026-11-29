@@ -39,7 +39,7 @@ export default function LuckyElephantPanel({ visible, onClose }) {
   const compact = height < 760;
   const [stake, setStake] = useState(100);
   const [selectedFood, setSelectedFood] = useState(null);
-  const cabinWidth = Math.max(70, Math.min(104, (width - 58) / 4));
+  const cabinWidth = Math.max(62, Math.min(104, (width - 72) / 4));
   const ferrisCabins = useMemo(() => [0,1,2,3,4,5].map(i => FOODS[(i * 2) % FOODS.length]), []);
 
   return (
