@@ -6,16 +6,92 @@ import {
 
 const GOLD = '#F8D982';
 const FOODS = [
-  { name: 'Chicken', emoji: '🍗', multiplier: 45 },
-  { name: 'Apple', emoji: '🍎', multiplier: 5 },
-  { name: 'Lemon', emoji: '🍋', multiplier: 5 },
-  { name: 'Strawberry', emoji: '🍓', multiplier: 5 },
-  { name: 'Mango', emoji: '🥭', multiplier: 5 },
-  { name: 'Fish', emoji: '🐟', multiplier: 10 },
-  { name: 'Burger', emoji: '🍔', multiplier: 15 },
-  { name: 'Pizza', emoji: '🍕', multiplier: 25 }
+  { name: 'Chicken', type: 'chicken', multiplier: 45 },
+  { name: 'Apple', type: 'apple', multiplier: 5 },
+  { name: 'Lemon', type: 'lemon', multiplier: 5 },
+  { name: 'Strawberry', type: 'strawberry', multiplier: 5 },
+  { name: 'Mango', type: 'mango', multiplier: 5 },
+  { name: 'Fish', type: 'fish', multiplier: 10 },
+  { name: 'Burger', type: 'burger', multiplier: 15 },
+  { name: 'Pizza', type: 'pizza', multiplier: 25 }
 ];
 const COIN_AMOUNTS = [100, 500, 1000, 5000];
+
+function GlossyFoodSymbol({ type, size }) {
+  const w = size * 0.66;
+  const h = size * 0.50;
+  const base = { position: 'absolute', alignItems: 'center', justifyContent: 'center' };
+  const shine = { position: 'absolute', backgroundColor: 'rgba(255,255,255,0.58)', borderRadius: 99 };
+  const seed = (left, top, rotate = '0deg') => <View key={left + '-' + top} style={{ position: 'absolute', left, top, width: 3, height: 5, borderRadius: 3, backgroundColor: '#FFE9A5', transform: [{ rotate }] }} />;
+  let art = null;
+
+  if (type === 'chicken') art = <>
+    <View style={[base, { width: w * .70, height: h * .66, left: w * .08, top: h * .13, borderRadius: 99, backgroundColor: '#A84418', transform: [{ rotate: '-38deg' }], shadowColor: '#71300F', shadowOpacity: .65, shadowRadius: 5, elevation: 7 }]} />
+    <View style={[base, { width: w * .65, height: h * .59, left: w * .10, top: h * .08, borderRadius: 99, backgroundColor: '#F59A32', transform: [{ rotate: '-38deg' }] }]} />
+    <View style={[shine, { width: w * .35, height: h * .12, left: w * .17, top: h * .17, transform: [{ rotate: '-42deg' }] }]} />
+    <View style={{ position: 'absolute', width: w * .34, height: h * .13, right: w * .00, top: h * .61, borderRadius: 9, backgroundColor: '#FFF0D0', transform: [{ rotate: '-38deg' }] }} />
+    <View style={{ position: 'absolute', width: w * .17, height: w * .17, right: w * .00, top: h * .55, borderRadius: 99, backgroundColor: '#FFF5E3', borderWidth: 2, borderColor: '#D9B98A' }} />
+    <View style={{ position: 'absolute', width: w * .17, height: w * .17, right: w * .02, top: h * .72, borderRadius: 99, backgroundColor: '#FFF5E3', borderWidth: 2, borderColor: '#D9B98A' }} />
+  </>;
+  if (type === 'apple') art = <>
+    <View style={[base, { width: w * .74, height: h * .78, left: w * .12, top: h * .18, borderRadius: 30, backgroundColor: '#9D1022', shadowColor: '#650914', shadowOpacity: .7, shadowRadius: 5, elevation: 7 }]} />
+    <View style={[base, { width: w * .68, height: h * .70, left: w * .14, top: h * .14, borderRadius: 30, backgroundColor: '#F32339' }]} />
+    <View style={[shine, { width: w * .19, height: h * .42, left: w * .24, top: h * .20, transform: [{ rotate: '18deg' }] }]} />
+    <View style={{ position: 'absolute', width: 5, height: h * .20, left: w * .49, top: 0, backgroundColor: '#70401D', borderRadius: 4, transform: [{ rotate: '8deg' }] }} />
+    <View style={{ position: 'absolute', width: w * .25, height: h * .14, left: w * .51, top: h * .02, backgroundColor: '#42A83D', borderRadius: 99, transform: [{ rotate: '-28deg' }] }} />
+  </>;
+  if (type === 'lemon') art = <>
+    <View style={[base, { width: w * .92, height: h * .58, left: w * .03, top: h * .23, borderRadius: 99, backgroundColor: '#B8790B', transform: [{ rotate: '-24deg' }], shadowColor: '#8A5A08', shadowOpacity: .6, shadowRadius: 5, elevation: 6 }]} />
+    <View style={[base, { width: w * .88, height: h * .55, left: w * .04, top: h * .17, borderRadius: 99, backgroundColor: '#FFD72F', transform: [{ rotate: '-24deg' }] }]} />
+    <View style={[shine, { width: w * .48, height: h * .12, left: w * .20, top: h * .25, transform: [{ rotate: '-24deg' }] }]} />
+    <View style={{ position: 'absolute', width: 8, height: 8, left: 2, top: h * .39, borderRadius: 99, backgroundColor: '#FFF09B' }} />
+    <View style={{ position: 'absolute', width: 8, height: 8, right: 2, top: h * .15, borderRadius: 99, backgroundColor: '#FFF09B' }} />
+  </>;
+  if (type === 'strawberry') art = <>
+    <View style={[base, { width: w * .70, height: h * .84, left: w * .15, top: h * .10, borderRadius: 28, backgroundColor: '#9F1029', transform: [{ rotate: '8deg' }], shadowColor: '#69091D', shadowOpacity: .7, shadowRadius: 5, elevation: 7 }]} />
+    <View style={[base, { width: w * .65, height: h * .77, left: w * .17, top: h * .06, borderRadius: 26, backgroundColor: '#F52C48', transform: [{ rotate: '8deg' }] }]} />
+    <View style={[shine, { width: w * .18, height: h * .40, left: w * .27, top: h * .15, transform: [{ rotate: '20deg' }] }]} />
+    {seed(w * .32, h * .48, '-20deg')}{seed(w * .52, h * .39, '20deg')}{seed(w * .40, h * .67, '10deg')}{seed(w * .61, h * .61, '-20deg')}
+    <View style={{ position: 'absolute', width: w * .24, height: h * .16, left: w * .23, top: 0, borderRadius: 99, backgroundColor: '#279344', transform: [{ rotate: '-28deg' }] }} />
+    <View style={{ position: 'absolute', width: w * .24, height: h * .16, left: w * .46, top: h * .01, borderRadius: 99, backgroundColor: '#42B34A', transform: [{ rotate: '28deg' }] }} />
+  </>;
+  if (type === 'mango') art = <>
+    <View style={[base, { width: w * .72, height: h * .91, left: w * .12, top: h * .04, borderRadius: 99, backgroundColor: '#B54C13', transform: [{ rotate: '32deg' }], shadowColor: '#74300C', shadowOpacity: .65, shadowRadius: 5, elevation: 7 }]} />
+    <View style={[base, { width: w * .67, height: h * .86, left: w * .13, top: h * .01, borderRadius: 99, backgroundColor: '#FFB52F', transform: [{ rotate: '32deg' }] }]} />
+    <View style={[shine, { width: w * .17, height: h * .48, left: w * .30, top: h * .13, transform: [{ rotate: '32deg' }] }]} />
+    <View style={{ position: 'absolute', width: w * .31, height: h * .15, right: w * .03, top: h * .02, borderRadius: 99, backgroundColor: '#3D9C42', transform: [{ rotate: '-30deg' }] }} />
+  </>;
+  if (type === 'fish') art = <>
+    <View style={{ position: 'absolute', left: 0, top: h * .27, width: 0, height: 0, borderTopWidth: h * .22, borderBottomWidth: h * .22, borderRightWidth: w * .30, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderRightColor: '#187B9A' }} />
+    <View style={[base, { width: w * .75, height: h * .65, left: w * .20, top: h * .17, borderRadius: 99, backgroundColor: '#16718E', shadowColor: '#06475D', shadowOpacity: .7, shadowRadius: 5, elevation: 7 }]} />
+    <View style={[base, { width: w * .70, height: h * .60, left: w * .20, top: h * .13, borderRadius: 99, backgroundColor: '#46C2D7' }]} />
+    <View style={[shine, { width: w * .40, height: h * .12, left: w * .32, top: h * .20 }]} />
+    <View style={{ position: 'absolute', width: 7, height: 7, right: w * .13, top: h * .37, borderRadius: 99, backgroundColor: '#17344A', borderWidth: 1.5, borderColor: '#FFFFFF' }} />
+    <View style={{ position: 'absolute', width: w * .22, height: h * .13, left: w * .46, bottom: h * .10, backgroundColor: '#1687A4', borderRadius: 99, transform: [{ rotate: '-25deg' }] }} />
+  </>;
+  if (type === 'burger') art = <>
+    <View style={[base, { width: w * .88, height: h * .27, left: w * .06, top: h * .08, borderRadius: 99, backgroundColor: '#9A4B17', shadowColor: '#6B2D0A', shadowOpacity: .65, shadowRadius: 5, elevation: 7 }]} />
+    <View style={[base, { width: w * .88, height: h * .26, left: w * .06, top: h * .03, borderRadius: 99, backgroundColor: '#F6B94F' }]} />
+    <View style={{ position: 'absolute', width: w * .86, height: h * .11, left: w * .07, top: h * .30, borderRadius: 8, backgroundColor: '#4C9D37' }} />
+    <View style={{ position: 'absolute', width: w * .85, height: h * .16, left: w * .07, top: h * .39, borderRadius: 9, backgroundColor: '#F2C83D' }} />
+    <View style={{ position: 'absolute', width: w * .86, height: h * .18, left: w * .07, top: h * .49, borderRadius: 10, backgroundColor: '#8D3D1D' }} />
+    <View style={{ position: 'absolute', width: w * .88, height: h * .20, left: w * .06, top: h * .60, borderRadius: 99, backgroundColor: '#D77C25' }} />
+    <View style={[shine, { width: w * .43, height: h * .07, left: w * .23, top: h * .09 }]} />
+    <View style={{ position: 'absolute', width: 4, height: 4, left: w * .30, top: h * .14, borderRadius: 99, backgroundColor: '#FFF3C8' }} />
+    <View style={{ position: 'absolute', width: 4, height: 4, left: w * .52, top: h * .12, borderRadius: 99, backgroundColor: '#FFF3C8' }} />
+  </>;
+  if (type === 'pizza') art = <>
+    <View style={{ position: 'absolute', left: w * .12, top: h * .05, width: 0, height: 0, borderLeftWidth: w * .40, borderRightWidth: w * .40, borderBottomWidth: h * .90, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: '#A94B19', transform: [{ rotate: '0deg' }] }} />
+    <View style={{ position: 'absolute', left: w * .16, top: h * .08, width: 0, height: 0, borderLeftWidth: w * .35, borderRightWidth: w * .35, borderBottomWidth: h * .79, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: '#F7C44F' }} />
+    <View style={[shine, { width: w * .22, height: h * .33, left: w * .38, top: h * .23, transform: [{ rotate: '8deg' }] }]} />
+    <View style={{ position: 'absolute', width: 11, height: 11, left: w * .35, top: h * .42, borderRadius: 99, backgroundColor: '#D92D30', borderWidth: 2, borderColor: '#F68A55' }} />
+    <View style={{ position: 'absolute', width: 10, height: 10, left: w * .53, top: h * .61, borderRadius: 99, backgroundColor: '#D92D30', borderWidth: 2, borderColor: '#F68A55' }} />
+    <View style={{ position: 'absolute', width: 9, height: 9, left: w * .28, top: h * .67, borderRadius: 99, backgroundColor: '#D92D30', borderWidth: 2, borderColor: '#F68A55' }} />
+  </>;
+
+  return <View pointerEvents="none" style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>{art}</View>;
+}
+
 
 function FoodCabin({ food, size, selected, amount, onPress }) {
   return (
@@ -29,7 +105,7 @@ function FoodCabin({ food, size, selected, amount, onPress }) {
     }}>
       <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 3, right: 3, height: size * 0.58, borderRadius: size, backgroundColor: 'rgba(255,255,255,0.30)' }} />
       <View pointerEvents="none" style={{ position: 'absolute', top: 5, left: 7, right: 7, bottom: 5, borderRadius: size, borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)' }} />
-      <Text style={{ fontSize: size * 0.43, lineHeight: size * 0.49 }}>{food.emoji}</Text>
+      <GlossyFoodSymbol type={food.type} size={size} />
       <Text style={{ color: '#713A35', fontSize: Math.max(10, size * 0.14), fontWeight: '900', marginTop: 1 }}>×{food.multiplier}</Text>
       {amount > 0 && <View style={{ position: 'absolute', bottom: 3, backgroundColor: '#54205F', borderRadius: 9, paddingHorizontal: 5, paddingVertical: 1 }}>
         <Text style={{ color: '#FFF3C5', fontSize: 9, fontWeight: '900' }}>{amount.toLocaleString('en-IN')}</Text>
