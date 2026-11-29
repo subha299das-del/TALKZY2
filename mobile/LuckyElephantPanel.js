@@ -55,7 +55,7 @@ function FoodWheel({ size, spinning, onSelect, selected }) {
           const isSelected = selected === food.id;
           return (
             <TouchableOpacity key={food.id} activeOpacity={0.85} onPress={() => onSelect(food.id)}
-              style={{ position: 'absolute', left: x - size * 0.115, top: y - size * 0.115, width: itemSize, height: itemSize, borderRadius: itemSize / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: isSelected ? '#FFE49A' : '#64216B', borderWidth: isSelected ? 3 : 2, borderColor: isSelected ? '#FFFFFF' : '#F9D16D', shadowColor: '#FFDD85', shadowOpacity: 0.9, shadowRadius: 8, elevation: 8 }}>
+              style={{ position: 'absolute', left: x, top: y, width: itemSize, height: itemSize, borderRadius: itemSize / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: isSelected ? '#FFE49A' : '#64216B', borderWidth: isSelected ? 3 : 2, borderColor: isSelected ? '#FFFFFF' : '#F9D16D', shadowColor: '#FFDD85', shadowOpacity: 0.9, shadowRadius: 8, elevation: 8 }}>
               <Text style={{ fontSize: itemSize * 0.48 }}>{food.emoji}</Text>
               <Text style={{ color: isSelected ? '#4A164C' : '#FFF3D1', fontSize: 9, fontWeight: '900' }}>{food.odds}</Text>
             </TouchableOpacity>
