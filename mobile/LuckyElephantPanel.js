@@ -123,8 +123,8 @@ function FoodCabin({ food, size, selected, amount, onPress }) {
       }} />
       <GlossyFoodSymbol type={food.type} size={size} />
       <Text style={{ color: '#713A35', fontSize: Math.max(10, size * 0.14), fontWeight: '900', marginTop: 1 }}>×{food.multiplier}</Text>
-      {amount > 0 && <View style={{ position: 'absolute', bottom: 3, backgroundColor: '#54205F', borderRadius: 9, paddingHorizontal: 5, paddingVertical: 1 }}>
-        <Text style={{ color: '#FFF3C5', fontSize: 9, fontWeight: '900' }}>{amount.toLocaleString('en-IN')}</Text>
+      {amount > 0 && <View pointerEvents="none" style={{ position: 'absolute', top: 3, right: 4, minWidth: 42, maxWidth: '88%', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 9, backgroundColor: '#54205F', borderWidth: 1, borderColor: '#FFE9A5', zIndex: 8, elevation: 12 }}>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#FFF3C5', fontSize: 9, lineHeight: 12, fontWeight: '900', textAlign: 'center' }}>🪙 {amount.toLocaleString('en-IN')}</Text>
       </View>}
     </TouchableOpacity>
   );
