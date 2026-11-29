@@ -47,7 +47,7 @@ function FoodWheel({ size, spinning, onSelect, selected }) {
         const r = size * 0.465;
         return <View key={'bulb' + i} style={{ position: 'absolute', left: center + Math.cos(angle) * r - size * 0.012, top: center + Math.sin(angle) * r - size * 0.012, width: size * 0.024, height: size * 0.024, borderRadius: size, backgroundColor: i % 2 ? '#FFF2B6' : '#FFB7EC', borderWidth: 1, borderColor: '#FFF6D5', shadowColor: '#FFF0B1', shadowOpacity: 1, shadowRadius: 6, elevation: 5 }} />;
       })}
-      <Animated.View style={{ position: 'absolute', width: size * 0.77, height: size * 0.77, borderRadius: size, transform: [{ rotate: spin }] }}>
+      <Animated.View style={{ position: 'absolute', width: size, height: size, borderRadius: size, transform: [{ rotate: spin }] }}>
         {FOODS.map((food, i) => {
           const angle = (-Math.PI / 2) + (Math.PI * 2 * i) / FOODS.length;
           const x = center + Math.cos(angle) * radius - itemSize / 2;
