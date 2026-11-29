@@ -239,25 +239,7 @@ export default function LuckyElephantPanel({ visible, onClose }) {
                 <Text style={{ color: stake === value ? '#4B214F' : '#FFF5E2', fontSize: 15, fontWeight: '900' }}>{value >= 1000 ? (value / 1000) + 'K' : value}</Text>
               </TouchableOpacity>)}
             </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 17 }}>
-              <Text style={{ color: '#E8D9EF', fontSize: 13 }}>Selected symbols</Text>
-              <Text style={{ color: GOLD, fontSize: 13, fontWeight: '900' }}>{selectedCount} / 8</Text>
-            </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
-              <Text style={{ color: '#E8D9EF', fontSize: 13 }}>Total coins placed</Text>
-              <Text style={{ color: GOLD, fontSize: 13, fontWeight: '900' }}>{total.toLocaleString('en-IN')}</Text>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 15 }}>
-              <TouchableOpacity onPress={clearBets} style={{ flex: 1, minHeight: 49, borderRadius: 13, backgroundColor: '#56336A', borderWidth: 1.2, borderColor: '#A17CB3', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: '#FFF1E7', fontSize: 13, fontWeight: '900' }}>CLEAR BETS</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={confirmBets} style={{ flex: 1, minHeight: 49, borderRadius: 13, backgroundColor: '#F5D47A', borderWidth: 1.5, borderColor: '#FFF0B1', alignItems: 'center', justifyContent: 'center', shadowColor: '#F5D47A', shadowOpacity: 0.4, shadowRadius: 7, elevation: 5 }}>
-                <Text style={{ color: '#4C2450', fontSize: 13, fontWeight: '900' }}>CONFIRM BETS</Text>
-              </TouchableOpacity>
-            </View>
-            <Text style={{ color: '#E1D0E8', textAlign: 'center', fontSize: 11, lineHeight: 16, marginTop: 12 }}>Tap any symbol to add the selected coin amount. Tap again to increase your bet.</Text>
           </View>
-          <Text style={{ color: '#A98AB7', textAlign: 'center', fontSize: 10, fontWeight: '800', marginTop: 13 }}>TALKZY · TALK. CONNECT. BELONG.</Text>
         </ScrollView>
       </SafeAreaView>
     </Modal>
