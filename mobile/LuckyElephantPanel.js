@@ -18,80 +18,99 @@ const FOODS = [
 const COIN_AMOUNTS = [100, 500, 1000, 5000];
 
 function GlossyFoodSymbol({ type, size }) {
-  const w = size * 0.66;
-  const h = size * 0.50;
-  const base = { position: 'absolute', alignItems: 'center', justifyContent: 'center' };
-  const shine = { position: 'absolute', backgroundColor: 'rgba(255,255,255,0.58)', borderRadius: 99 };
-  const seed = (left, top, rotate = '0deg') => <View key={left + '-' + top} style={{ position: 'absolute', left, top, width: 3, height: 5, borderRadius: 3, backgroundColor: '#FFE9A5', transform: [{ rotate }] }} />;
+  const w = size * 0.72;
+  const h = size * 0.58;
+  const layer = (style, key) => <View key={key} pointerEvents="none" style={[{ position: 'absolute' }, style]} />;
+  const shine = (left, top, width, height, rotate = '18deg') => layer({
+    left, top, width, height, borderRadius: 99,
+    backgroundColor: 'rgba(255,255,255,0.62)',
+    transform: [{ rotate }]
+  }, 'shine-' + left + '-' + top);
+  const spot = (left, top, color, diameter = 5) => layer({
+    left, top, width: diameter, height: diameter, borderRadius: diameter,
+    backgroundColor: color, borderWidth: 1, borderColor: 'rgba(255,255,255,0.42)'
+  }, 'spot-' + left + '-' + top);
   let art = null;
 
   if (type === 'chicken') art = <>
-    <View style={[base, { width: w * .70, height: h * .66, left: w * .08, top: h * .13, borderRadius: 99, backgroundColor: '#A84418', transform: [{ rotate: '-38deg' }], shadowColor: '#71300F', shadowOpacity: .65, shadowRadius: 5, elevation: 7 }]} />
-    <View style={[base, { width: w * .65, height: h * .59, left: w * .10, top: h * .08, borderRadius: 99, backgroundColor: '#F59A32', transform: [{ rotate: '-38deg' }] }]} />
-    <View style={[shine, { width: w * .35, height: h * .12, left: w * .17, top: h * .17, transform: [{ rotate: '-42deg' }] }]} />
-    <View style={{ position: 'absolute', width: w * .34, height: h * .13, right: w * .00, top: h * .61, borderRadius: 9, backgroundColor: '#FFF0D0', transform: [{ rotate: '-38deg' }] }} />
-    <View style={{ position: 'absolute', width: w * .17, height: w * .17, right: w * .00, top: h * .55, borderRadius: 99, backgroundColor: '#FFF5E3', borderWidth: 2, borderColor: '#D9B98A' }} />
-    <View style={{ position: 'absolute', width: w * .17, height: w * .17, right: w * .02, top: h * .72, borderRadius: 99, backgroundColor: '#FFF5E3', borderWidth: 2, borderColor: '#D9B98A' }} />
+    {layer({ left:w*.10, top:h*.22, width:w*.67, height:h*.62, borderRadius:99, backgroundColor:'#7C2D12', transform:[{rotate:'-38deg'}], shadowColor:'#3E160B', shadowOpacity:.9, shadowRadius:8, elevation:12 },'meat-shadow')}
+    {layer({ left:w*.08, top:h*.12, width:w*.68, height:h*.62, borderRadius:99, backgroundColor:'#C45A1D', transform:[{rotate:'-38deg'}] },'meat-edge')}
+    {layer({ left:w*.12, top:h*.09, width:w*.62, height:h*.57, borderRadius:99, backgroundColor:'#F6A33D', transform:[{rotate:'-38deg'}], borderWidth:2, borderColor:'#FFD27B' },'meat')}
+    {shine(w*.22,h*.18,w*.28,h*.09,'-40deg')}
+    {spot(w*.38,h*.52,'#6E2B12',5)}{spot(w*.52,h*.40,'#7B3012',4)}
+    {layer({ right:w*.00, top:h*.55, width:w*.31, height:h*.16, borderRadius:10, backgroundColor:'#E8CDA4', transform:[{rotate:'-38deg'}] },'bone')}
+    {layer({ right:w*.00, top:h*.49, width:w*.19, height:w*.19, borderRadius:99, backgroundColor:'#FFF7E7', borderWidth:3, borderColor:'#D6B98D' },'bone-top')}
+    {layer({ right:w*.01, top:h*.67, width:w*.19, height:w*.19, borderRadius:99, backgroundColor:'#FFF7E7', borderWidth:3, borderColor:'#D6B98D' },'bone-bottom')}
   </>;
   if (type === 'apple') art = <>
-    <View style={[base, { width: w * .74, height: h * .78, left: w * .12, top: h * .18, borderRadius: 30, backgroundColor: '#9D1022', shadowColor: '#650914', shadowOpacity: .7, shadowRadius: 5, elevation: 7 }]} />
-    <View style={[base, { width: w * .68, height: h * .70, left: w * .14, top: h * .14, borderRadius: 30, backgroundColor: '#F32339' }]} />
-    <View style={[shine, { width: w * .19, height: h * .42, left: w * .24, top: h * .20, transform: [{ rotate: '18deg' }] }]} />
-    <View style={{ position: 'absolute', width: 5, height: h * .20, left: w * .49, top: 0, backgroundColor: '#70401D', borderRadius: 4, transform: [{ rotate: '8deg' }] }} />
-    <View style={{ position: 'absolute', width: w * .25, height: h * .14, left: w * .51, top: h * .02, backgroundColor: '#42A83D', borderRadius: 99, transform: [{ rotate: '-28deg' }] }} />
+    {layer({ left:w*.13, top:h*.18, width:w*.72, height:h*.76, borderRadius:32, backgroundColor:'#760D20', shadowColor:'#420610', shadowOpacity:1, shadowRadius:9, elevation:13 },'apple-shadow')}
+    {layer({ left:w*.12, top:h*.11, width:w*.72, height:h*.75, borderRadius:32, backgroundColor:'#C81732', borderWidth:2, borderColor:'#FF6670' },'apple-edge')}
+    {layer({ left:w*.16, top:h*.13, width:w*.64, height:h*.69, borderRadius:30, backgroundColor:'#F52D43' },'apple-core')}
+    {layer({ left:w*.39, top:h*.10, width:w*.22, height:h*.10, borderRadius:99, backgroundColor:'#8E1228' },'apple-dimple')}
+    {shine(w*.25,h*.20,w*.15,h*.40,'16deg')}
+    {layer({ left:w*.49, top:0, width:5, height:h*.20, borderRadius:5, backgroundColor:'#65401F', transform:[{rotate:'8deg'}] },'apple-stem')}
+    {layer({ left:w*.53, top:h*.01, width:w*.27, height:h*.15, borderRadius:99, backgroundColor:'#2F963E', borderWidth:1, borderColor:'#8DD66C', transform:[{rotate:'-28deg'}] },'apple-leaf')}
   </>;
   if (type === 'lemon') art = <>
-    <View style={[base, { width: w * .92, height: h * .58, left: w * .03, top: h * .23, borderRadius: 99, backgroundColor: '#B8790B', transform: [{ rotate: '-24deg' }], shadowColor: '#8A5A08', shadowOpacity: .6, shadowRadius: 5, elevation: 6 }]} />
-    <View style={[base, { width: w * .88, height: h * .55, left: w * .04, top: h * .17, borderRadius: 99, backgroundColor: '#FFD72F', transform: [{ rotate: '-24deg' }] }]} />
-    <View style={[shine, { width: w * .48, height: h * .12, left: w * .20, top: h * .25, transform: [{ rotate: '-24deg' }] }]} />
-    <View style={{ position: 'absolute', width: 8, height: 8, left: 2, top: h * .39, borderRadius: 99, backgroundColor: '#FFF09B' }} />
-    <View style={{ position: 'absolute', width: 8, height: 8, right: 2, top: h * .15, borderRadius: 99, backgroundColor: '#FFF09B' }} />
+    {layer({ left:w*.03, top:h*.24, width:w*.91, height:h*.58, borderRadius:99, backgroundColor:'#9C6507', transform:[{rotate:'-22deg'}], shadowColor:'#6E4704', shadowOpacity:1, shadowRadius:8, elevation:12 },'lemon-shadow')}
+    {layer({ left:w*.02, top:h*.18, width:w*.92, height:h*.56, borderRadius:99, backgroundColor:'#E7A90D', borderWidth:2, borderColor:'#FFF078', transform:[{rotate:'-22deg'}] },'lemon-edge')}
+    {layer({ left:w*.06, top:h*.17, width:w*.84, height:h*.52, borderRadius:99, backgroundColor:'#FFDA32', transform:[{rotate:'-22deg'}] },'lemon-body')}
+    {shine(w*.22,h*.26,w*.46,h*.10,'-22deg')}
+    {layer({ left:0, top:h*.43, width:w*.13, height:h*.13, borderRadius:99, backgroundColor:'#FFF18B' },'lemon-tip-left')}
+    {layer({ right:0, top:h*.17, width:w*.13, height:h*.13, borderRadius:99, backgroundColor:'#FFF18B' },'lemon-tip-right')}
+    {spot(w*.38,h*.54,'#F5B91E',3)}{spot(w*.62,h*.39,'#F7B91C',3)}
   </>;
   if (type === 'strawberry') art = <>
-    <View style={[base, { width: w * .70, height: h * .84, left: w * .15, top: h * .10, borderRadius: 28, backgroundColor: '#9F1029', transform: [{ rotate: '8deg' }], shadowColor: '#69091D', shadowOpacity: .7, shadowRadius: 5, elevation: 7 }]} />
-    <View style={[base, { width: w * .65, height: h * .77, left: w * .17, top: h * .06, borderRadius: 26, backgroundColor: '#F52C48', transform: [{ rotate: '8deg' }] }]} />
-    <View style={[shine, { width: w * .18, height: h * .40, left: w * .27, top: h * .15, transform: [{ rotate: '20deg' }] }]} />
-    {seed(w * .32, h * .48, '-20deg')}{seed(w * .52, h * .39, '20deg')}{seed(w * .40, h * .67, '10deg')}{seed(w * .61, h * .61, '-20deg')}
-    <View style={{ position: 'absolute', width: w * .24, height: h * .16, left: w * .23, top: 0, borderRadius: 99, backgroundColor: '#279344', transform: [{ rotate: '-28deg' }] }} />
-    <View style={{ position: 'absolute', width: w * .24, height: h * .16, left: w * .46, top: h * .01, borderRadius: 99, backgroundColor: '#42B34A', transform: [{ rotate: '28deg' }] }} />
+    {layer({ left:w*.17, top:h*.12, width:w*.66, height:h*.83, borderRadius:28, backgroundColor:'#8C1028', transform:[{rotate:'7deg'}], shadowColor:'#4F0719', shadowOpacity:1, shadowRadius:9, elevation:13 },'berry-shadow')}
+    {layer({ left:w*.17, top:h*.07, width:w*.65, height:h*.81, borderRadius:27, backgroundColor:'#C8173C', borderWidth:2, borderColor:'#FF7B86', transform:[{rotate:'7deg'}] },'berry-edge')}
+    {layer({ left:w*.20, top:h*.09, width:w*.59, height:h*.76, borderRadius:25, backgroundColor:'#F52D50', transform:[{rotate:'7deg'}] },'berry-body')}
+    {shine(w*.29,h*.18,w*.15,h*.36,'20deg')}
+    {spot(w*.39,h*.45,'#FFE9A6',4)}{spot(w*.58,h*.39,'#FFE9A6',4)}{spot(w*.34,h*.65,'#FFE9A6',4)}{spot(w*.59,h*.63,'#FFE9A6',4)}{spot(w*.47,h*.76,'#FFE9A6',4)}
+    {layer({ left:w*.23, top:0, width:w*.26, height:h*.16, borderRadius:99, backgroundColor:'#21843A', transform:[{rotate:'-28deg'}] },'leaf-left')}
+    {layer({ left:w*.45, top:0, width:w*.28, height:h*.16, borderRadius:99, backgroundColor:'#38A94B', transform:[{rotate:'25deg'}] },'leaf-right')}
   </>;
   if (type === 'mango') art = <>
-    <View style={[base, { width: w * .72, height: h * .91, left: w * .12, top: h * .04, borderRadius: 99, backgroundColor: '#B54C13', transform: [{ rotate: '32deg' }], shadowColor: '#74300C', shadowOpacity: .65, shadowRadius: 5, elevation: 7 }]} />
-    <View style={[base, { width: w * .67, height: h * .86, left: w * .13, top: h * .01, borderRadius: 99, backgroundColor: '#FFB52F', transform: [{ rotate: '32deg' }] }]} />
-    <View style={[shine, { width: w * .17, height: h * .48, left: w * .30, top: h * .13, transform: [{ rotate: '32deg' }] }]} />
-    <View style={{ position: 'absolute', width: w * .31, height: h * .15, right: w * .03, top: h * .02, borderRadius: 99, backgroundColor: '#3D9C42', transform: [{ rotate: '-30deg' }] }} />
+    {layer({ left:w*.13, top:h*.06, width:w*.70, height:h*.88, borderRadius:99, backgroundColor:'#A83D0D', transform:[{rotate:'31deg'}], shadowColor:'#5D2208', shadowOpacity:1, shadowRadius:9, elevation:13 },'mango-shadow')}
+    {layer({ left:w*.12, top:h*.02, width:w*.69, height:h*.85, borderRadius:99, backgroundColor:'#E66D18', borderWidth:2, borderColor:'#FFD06B', transform:[{rotate:'31deg'}] },'mango-edge')}
+    {layer({ left:w*.16, top:h*.04, width:w*.61, height:h*.79, borderRadius:99, backgroundColor:'#FFB52E', transform:[{rotate:'31deg'}] },'mango-body')}
+    {layer({ left:w*.17, top:h*.48, width:w*.56, height:h*.28, borderRadius:99, backgroundColor:'#F47A20', opacity:.48, transform:[{rotate:'31deg'}] },'mango-blush')}
+    {shine(w*.30,h*.15,w*.14,h*.45,'31deg')}
+    {layer({ right:w*.04, top:h*.01, width:w*.29, height:h*.14, borderRadius:99, backgroundColor:'#328D3B', borderWidth:1, borderColor:'#9AD46A', transform:[{rotate:'-30deg'}] },'mango-leaf')}
   </>;
   if (type === 'fish') art = <>
-    <View style={{ position: 'absolute', left: 0, top: h * .27, width: 0, height: 0, borderTopWidth: h * .22, borderBottomWidth: h * .22, borderRightWidth: w * .30, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderRightColor: '#187B9A' }} />
-    <View style={[base, { width: w * .75, height: h * .65, left: w * .20, top: h * .17, borderRadius: 99, backgroundColor: '#16718E', shadowColor: '#06475D', shadowOpacity: .7, shadowRadius: 5, elevation: 7 }]} />
-    <View style={[base, { width: w * .70, height: h * .60, left: w * .20, top: h * .13, borderRadius: 99, backgroundColor: '#46C2D7' }]} />
-    <View style={[shine, { width: w * .40, height: h * .12, left: w * .32, top: h * .20 }]} />
-    <View style={{ position: 'absolute', width: 7, height: 7, right: w * .13, top: h * .37, borderRadius: 99, backgroundColor: '#17344A', borderWidth: 1.5, borderColor: '#FFFFFF' }} />
-    <View style={{ position: 'absolute', width: w * .22, height: h * .13, left: w * .46, bottom: h * .10, backgroundColor: '#1687A4', borderRadius: 99, transform: [{ rotate: '-25deg' }] }} />
+    {layer({ left:w*.02, top:h*.29, width:0, height:0, borderTopWidth:h*.23, borderBottomWidth:h*.23, borderRightWidth:w*.31, borderTopColor:'transparent', borderBottomColor:'transparent', borderRightColor:'#07516D' },'fish-tail-shadow')}
+    {layer({ left:w*.18, top:h*.17, width:w*.70, height:h*.64, borderRadius:99, backgroundColor:'#07516D', shadowColor:'#032F43', shadowOpacity:1, shadowRadius:9, elevation:13 },'fish-shadow')}
+    {layer({ left:w*.18, top:h*.12, width:w*.69, height:h*.60, borderRadius:99, backgroundColor:'#1385A7', borderWidth:2, borderColor:'#8DE5E9' },'fish-edge')}
+    {layer({ left:w*.23, top:h*.16, width:w*.60, height:h*.51, borderRadius:99, backgroundColor:'#42C4D8' },'fish-body')}
+    {layer({ left:w*.42, top:h*.58, width:w*.25, height:h*.13, borderRadius:99, backgroundColor:'#1685A5', transform:[{rotate:'-25deg'}] },'fish-fin')}
+    {shine(w*.34,h*.21,w*.35,h*.09,'-8deg')}
+    {layer({ right:w*.12, top:h*.36, width:8, height:8, borderRadius:99, backgroundColor:'#102D40', borderWidth:2, borderColor:'#FFFFFF' },'fish-eye')}
+    {layer({ left:w*.35, top:h*.40, width:w*.20, height:h*.15, borderRadius:99, borderTopWidth:2, borderColor:'rgba(255,255,255,0.42)', backgroundColor:'transparent' },'fish-gill')}
   </>;
   if (type === 'burger') art = <>
-    <View style={[base, { width: w * .88, height: h * .27, left: w * .06, top: h * .08, borderRadius: 99, backgroundColor: '#9A4B17', shadowColor: '#6B2D0A', shadowOpacity: .65, shadowRadius: 5, elevation: 7 }]} />
-    <View style={[base, { width: w * .88, height: h * .26, left: w * .06, top: h * .03, borderRadius: 99, backgroundColor: '#F6B94F' }]} />
-    <View style={{ position: 'absolute', width: w * .86, height: h * .11, left: w * .07, top: h * .30, borderRadius: 8, backgroundColor: '#4C9D37' }} />
-    <View style={{ position: 'absolute', width: w * .85, height: h * .16, left: w * .07, top: h * .39, borderRadius: 9, backgroundColor: '#F2C83D' }} />
-    <View style={{ position: 'absolute', width: w * .86, height: h * .18, left: w * .07, top: h * .49, borderRadius: 10, backgroundColor: '#8D3D1D' }} />
-    <View style={{ position: 'absolute', width: w * .88, height: h * .20, left: w * .06, top: h * .60, borderRadius: 99, backgroundColor: '#D77C25' }} />
-    <View style={[shine, { width: w * .43, height: h * .07, left: w * .23, top: h * .09 }]} />
-    <View style={{ position: 'absolute', width: 4, height: 4, left: w * .30, top: h * .14, borderRadius: 99, backgroundColor: '#FFF3C8' }} />
-    <View style={{ position: 'absolute', width: 4, height: 4, left: w * .52, top: h * .12, borderRadius: 99, backgroundColor: '#FFF3C8' }} />
+    {layer({ left:w*.06, top:h*.60, width:w*.88, height:h*.24, borderRadius:99, backgroundColor:'#81330F', shadowColor:'#451704', shadowOpacity:1, shadowRadius:9, elevation:13 },'bun-shadow')}
+    {layer({ left:w*.07, top:h*.56, width:w*.86, height:h*.23, borderRadius:99, backgroundColor:'#C76A20', borderWidth:2, borderColor:'#F4B45A' },'bottom-bun')}
+    {layer({ left:w*.08, top:h*.47, width:w*.84, height:h*.15, borderRadius:9, backgroundColor:'#7B321B' },'patty')}
+    {layer({ left:w*.07, top:h*.39, width:w*.86, height:h*.13, borderRadius:9, backgroundColor:'#F3CE36' },'cheese')}
+    {layer({ left:w*.08, top:h*.32, width:w*.84, height:h*.12, borderRadius:9, backgroundColor:'#369B43' },'lettuce')}
+    {layer({ left:w*.07, top:h*.25, width:w*.86, height:h*.14, borderRadius:9, backgroundColor:'#D94B2E' },'tomato')}
+    {layer({ left:w*.06, top:h*.08, width:w*.88, height:h*.27, borderRadius:99, backgroundColor:'#A95B1C', shadowColor:'#5E2B0C', shadowOpacity:.8, shadowRadius:5, elevation:7 },'top-bun-shadow')}
+    {layer({ left:w*.07, top:h*.04, width:w*.86, height:h*.27, borderRadius:99, backgroundColor:'#F7B94E', borderWidth:2, borderColor:'#FFE09A' },'top-bun')}
+    {shine(w*.23,h*.09,w*.42,h*.07,'-8deg')}
+    {spot(w*.30,h*.16,'#FFF0C1',3)}{spot(w*.52,h*.12,'#FFF0C1',3)}{spot(w*.68,h*.19,'#FFF0C1',3)}
   </>;
   if (type === 'pizza') art = <>
-    <View style={{ position: 'absolute', left: w * .12, top: h * .05, width: 0, height: 0, borderLeftWidth: w * .40, borderRightWidth: w * .40, borderBottomWidth: h * .90, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: '#A94B19', transform: [{ rotate: '0deg' }] }} />
-    <View style={{ position: 'absolute', left: w * .16, top: h * .08, width: 0, height: 0, borderLeftWidth: w * .35, borderRightWidth: w * .35, borderBottomWidth: h * .79, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: '#F7C44F' }} />
-    <View style={[shine, { width: w * .22, height: h * .33, left: w * .38, top: h * .23, transform: [{ rotate: '8deg' }] }]} />
-    <View style={{ position: 'absolute', width: 11, height: 11, left: w * .35, top: h * .42, borderRadius: 99, backgroundColor: '#D92D30', borderWidth: 2, borderColor: '#F68A55' }} />
-    <View style={{ position: 'absolute', width: 10, height: 10, left: w * .53, top: h * .61, borderRadius: 99, backgroundColor: '#D92D30', borderWidth: 2, borderColor: '#F68A55' }} />
-    <View style={{ position: 'absolute', width: 9, height: 9, left: w * .28, top: h * .67, borderRadius: 99, backgroundColor: '#D92D30', borderWidth: 2, borderColor: '#F68A55' }} />
+    {layer({ left:w*.12, top:h*.06, width:0, height:0, borderLeftWidth:w*.40, borderRightWidth:w*.40, borderBottomWidth:h*.88, borderLeftColor:'transparent', borderRightColor:'transparent', borderBottomColor:'#7B3213', shadowColor:'#3D1709', shadowOpacity:1, shadowRadius:8, elevation:12 },'pizza-crust-shadow')}
+    {layer({ left:w*.15, top:h*.08, width:0, height:0, borderLeftWidth:w*.37, borderRightWidth:w*.37, borderBottomWidth:h*.80, borderLeftColor:'transparent', borderRightColor:'transparent', borderBottomColor:'#D88A2E' },'pizza-crust')}
+    {layer({ left:w*.19, top:h*.12, width:0, height:0, borderLeftWidth:w*.33, borderRightWidth:w*.33, borderBottomWidth:h*.70, borderLeftColor:'transparent', borderRightColor:'transparent', borderBottomColor:'#F6C64D' },'pizza-cheese')}
+    {layer({ left:w*.33, top:h*.27, width:w*.28, height:h*.18, borderRadius:99, backgroundColor:'#D64B2B', opacity:.7 },'pizza-sauce')}
+    {spot(w*.42,h*.36,'#A91C29',10)}{spot(w*.60,h*.53,'#A91C29',9)}{spot(w*.29,h*.57,'#A91C29',8)}
+    {spot(w*.50,h*.25,'#3C873D',5)}{spot(w*.35,h*.50,'#3C873D',5)}{spot(w*.64,h*.39,'#3C873D',5)}
+    {shine(w*.39,h*.20,w*.23,h*.07,'-10deg')}
   </>;
 
   return <View pointerEvents="none" style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>{art}</View>;
 }
-
 
 function FoodCabin({ food, size, selected, highlighted, amount, onPress }) {
   const innerSize = size - 12;
