@@ -90,8 +90,8 @@ function FruitTile({ fruit, selected, active, highlighted, betAmount, onPress, t
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: Math.max(29, tileHeight * 0.42), left: '30%', width: 7, height: 11, borderRadius: 8, backgroundColor: '#FFFFFF', opacity: glintOpacity, transform: [{ rotate: '20deg' }] }} />
       <Text style={{ color: '#FFF0B5', fontSize: 15, fontWeight: '900', marginTop: 0, textShadowColor: '#8B4A1C', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 3 }}>{fruit.multiplier}×</Text>
       {Number(betAmount) > 0 && (
-        <View pointerEvents="none" style={{ position: 'absolute', bottom: 4, alignSelf: 'center', minWidth: 48, maxWidth: '94%', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, backgroundColor: '#F5D27D', borderWidth: 1, borderColor: '#FFF0B4', zIndex: 5, elevation: 8 }}>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#32170B', fontSize: 12, lineHeight: 15, fontWeight: '900', textAlign: 'center' }}>🪙 {Number(betAmount).toLocaleString('en-IN')}</Text>
+        <View pointerEvents="none" style={{ position: 'absolute', top: 4, right: 5, minWidth: 48, maxWidth: '88%', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 10, backgroundColor: '#F5D27D', borderWidth: 1, borderColor: '#FFF0B4', zIndex: 8, elevation: 12 }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#32170B', fontSize: 11, lineHeight: 14, fontWeight: '900', textAlign: 'center' }}>🪙 {Number(betAmount).toLocaleString('en-IN')}</Text>
         </View>
       )}
       <View pointerEvents="none" style={{ position: 'absolute', bottom: 0, left: 9, right: 9, height: 2, borderRadius: 2, backgroundColor: 'rgba(255,232,170,0.72)' }} />
