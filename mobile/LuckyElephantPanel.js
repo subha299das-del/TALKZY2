@@ -96,7 +96,6 @@ export default function LuckyElephantPanel({ visible, onClose }) {
               <View style={{ position: 'absolute', width: wheelSize * 0.98, height: wheelSize * 0.98, borderRadius: wheelSize, borderWidth: 9, borderColor: '#F2D16F', backgroundColor: '#4B1B60', shadowColor: '#F3CE69', shadowOpacity: 0.75, shadowRadius: 15, elevation: 13 }} />
               <View style={{ position: 'absolute', width: wheelSize * 0.79, height: wheelSize * 0.79, borderRadius: wheelSize, borderWidth: 7, borderColor: '#A94B9E', backgroundColor: '#552068' }} />
               <View style={{ position: 'absolute', width: wheelSize * 0.92, height: wheelSize * 0.92, borderRadius: wheelSize, borderWidth: 2, borderColor: '#FFE7A0' }} />
-              {FOODS.map((food, index) => <FoodCabin key={food.name} food={food} size={cabinSize} selected={(bets[food.name] || 0) > 0} amount={bets[food.name] || 0} onPress={() => addBet(food.name)} style={positions[index]} />)}
               {FOODS.map((food, index) => <View key={'cabin-'+food.name} style={{ position: 'absolute', left: positions[index].left, top: positions[index].top }}>
                 <FoodCabin food={food} size={cabinSize} selected={(bets[food.name] || 0) > 0} amount={bets[food.name] || 0} onPress={() => addBet(food.name)} />
               </View>)}
