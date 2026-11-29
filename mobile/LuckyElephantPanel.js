@@ -30,7 +30,6 @@ function FoodCabin({ food, size, selected, amount, onPress }) {
       <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 3, right: 3, height: size * 0.58, borderRadius: size, backgroundColor: 'rgba(255,255,255,0.30)' }} />
       <View pointerEvents="none" style={{ position: 'absolute', top: 5, left: 7, right: 7, bottom: 5, borderRadius: size, borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)' }} />
       <Text style={{ fontSize: size * 0.43, lineHeight: size * 0.49 }}>{food.emoji}</Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#482044', fontSize: Math.max(10, size * 0.145), fontWeight: '900', maxWidth: '94%' }}>{food.name.toUpperCase()}</Text>
       <Text style={{ color: '#713A35', fontSize: Math.max(10, size * 0.14), fontWeight: '900', marginTop: 1 }}>×{food.multiplier}</Text>
       {amount > 0 && <View style={{ position: 'absolute', bottom: 3, backgroundColor: '#54205F', borderRadius: 9, paddingHorizontal: 5, paddingVertical: 1 }}>
         <Text style={{ color: '#FFF3C5', fontSize: 9, fontWeight: '900' }}>{amount.toLocaleString('en-IN')}</Text>
