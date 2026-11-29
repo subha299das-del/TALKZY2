@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert, Modal, SafeAreaView, ScrollView, StatusBar, Text,
   TouchableOpacity, View, useWindowDimensions
@@ -135,6 +135,17 @@ export default function LuckyElephantPanel({ visible, onClose }) {
   const [bets, setBets] = useState({});
   const [soundOn, setSoundOn] = useState(true);
   const [paused, setPaused] = useState(false);
+  const [countdown, setCountdown] = useState(37);
+
+  useEffect(() => {
+    if (!visible) {
+      setCountdown(37);
+      return undefined;
+    }
+    if (paused || countdown <= 0) return undefined;
+    const timer = setInterval(() => setCountdown(value => Math.max(0, value - 1)), 1000);
+    return () => clearInterval(timer);
+  }, [visible, paused, countdown]);
   const wheelSize = Math.min(screenWidth - 20, Math.max(286, screenHeight * 0.79), 700);
   const cabinSize = Math.max(72, Math.min(158, wheelSize * 0.235));
   const centerSize = wheelSize * 0.34;
@@ -194,8 +205,10 @@ export default function LuckyElephantPanel({ visible, onClose }) {
               <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#552064', borderWidth: 7, borderColor: '#F1D276', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
                 <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#B98547' }} />
                 <Text style={{ fontSize: centerSize * 0.53 }}>🐘</Text>
-                <Text style={{ color: '#FFE79A', fontSize: 12, fontWeight: '900', letterSpacing: 0.6 }}>LUCKY</Text>
-                <Text style={{ color: '#FFE79A', fontSize: 12, fontWeight: '900', letterSpacing: 0.6 }}>ELEPHANT</Text>
+                <View style={{ marginTop: 1, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: '#2A0D3D', borderWidth: 1.5, borderColor: '#E7BD61', minWidth: centerSize * 0.58, alignItems: 'center', shadowColor: '#FFD978', shadowOpacity: 0.55, shadowRadius: 6, elevation: 5 }}>
+                  <Text style={{ color: '#FFE79A', fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>BET TIME</Text>
+                  <Text style={{ color: '#FFFFFF', fontSize: Math.max(17, centerSize * 0.17), fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: 1 }}>{'00:' + String(countdown).padStart(2, '0')}</Text>
+                </View>
               </View>
             </View>
           </View>
