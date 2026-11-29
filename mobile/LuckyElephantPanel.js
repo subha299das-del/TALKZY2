@@ -4,8 +4,7 @@ import {
   TouchableOpacity, View, useWindowDimensions
 } from 'react-native';
 
-const GOLD = '#F6D987';
-const GOLD_DARK = '#A96E32';
+const GOLD = '#F8D982';
 const FOODS = [
   { name: 'Chicken', emoji: '🍗', multiplier: 45 },
   { name: 'Apple', emoji: '🍎', multiplier: 5 },
@@ -20,24 +19,39 @@ const COIN_AMOUNTS = [100, 500, 1000, 5000];
 
 function FoodCabin({ food, size, selected, amount, onPress }) {
   return (
-    <TouchableOpacity activeOpacity={0.88} onPress={onPress}
-      style={{
-        position: 'absolute', width: size, height: size, borderRadius: size / 2,
-        backgroundColor: selected ? '#FFF0B6' : '#FFE7A0',
-        borderWidth: selected ? 3 : 2, borderColor: selected ? '#FFFBE4' : '#D49A48',
-        alignItems: 'center', justifyContent: 'center',
-        shadowColor: '#FFD76B', shadowOpacity: selected ? 0.95 : 0.48,
-        shadowRadius: selected ? 13 : 7, shadowOffset: { width: 0, height: 4 }, elevation: 9
-      }}>
-      <View pointerEvents="none" style={{ position: 'absolute', top: 5, left: 7, right: 7, height: size * 0.37, borderRadius: size, backgroundColor: 'rgba(255,255,255,0.27)' }} />
+    <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={{
+      position: 'absolute', width: size, height: size, borderRadius: size / 2,
+      alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+      backgroundColor: '#FFE9A9', borderWidth: 2.5,
+      borderColor: selected ? '#FFFBE0' : '#D79B45',
+      shadowColor: '#FFD66E', shadowOpacity: 0.85, shadowRadius: 9,
+      shadowOffset: { width: 0, height: 5 }, elevation: 12
+    }}>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 3, right: 3, height: size * 0.58, borderRadius: size, backgroundColor: 'rgba(255,255,255,0.30)' }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: 5, left: 7, right: 7, bottom: 5, borderRadius: size, borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)' }} />
       <Text style={{ fontSize: size * 0.43, lineHeight: size * 0.49 }}>{food.emoji}</Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#492044', fontSize: Math.max(10, size * 0.145), fontWeight: '900', maxWidth: '94%' }}>{food.name.toUpperCase()}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#482044', fontSize: Math.max(10, size * 0.145), fontWeight: '900', maxWidth: '94%' }}>{food.name.toUpperCase()}</Text>
       <Text style={{ color: '#713A35', fontSize: Math.max(10, size * 0.14), fontWeight: '900', marginTop: 1 }}>×{food.multiplier}</Text>
-      {amount > 0 && <View style={{ position: 'absolute', bottom: 3, backgroundColor: '#5A2368', borderRadius: 9, paddingHorizontal: 5, paddingVertical: 1 }}>
+      {amount > 0 && <View style={{ position: 'absolute', bottom: 3, backgroundColor: '#54205F', borderRadius: 9, paddingHorizontal: 5, paddingVertical: 1 }}>
         <Text style={{ color: '#FFF3C5', fontSize: 9, fontWeight: '900' }}>{amount.toLocaleString('en-IN')}</Text>
       </View>}
     </TouchableOpacity>
   );
+}
+
+function WheelDots({ diameter, count = 72 }) {
+  return Array.from({ length: count }, (_, i) => {
+    const angle = (Math.PI * 2 * i) / count;
+    const radius = diameter / 2;
+    const dot = 3.2;
+    return <View key={i} pointerEvents="none" style={{
+      position: 'absolute', left: radius + Math.cos(angle) * radius - dot / 2,
+      top: radius + Math.sin(angle) * radius - dot / 2,
+      width: dot, height: dot, borderRadius: dot / 2,
+      backgroundColor: i % 2 ? '#FFF0A8' : '#D99A43',
+      opacity: i % 3 ? 0.95 : 0.55
+    }} />;
+  });
 }
 
 export default function LuckyElephantPanel({ visible, onClose }) {
@@ -46,8 +60,8 @@ export default function LuckyElephantPanel({ visible, onClose }) {
   const [bets, setBets] = useState({});
   const [soundOn, setSoundOn] = useState(true);
   const [paused, setPaused] = useState(false);
-  const wheelSize = Math.min(screenWidth - 28, Math.max(300, screenHeight * 0.79), 620);
-  const cabinSize = Math.max(78, Math.min(116, wheelSize * 0.235));
+  const wheelSize = Math.min(screenWidth - 20, Math.max(286, screenHeight * 0.79), 700);
+  const cabinSize = Math.max(72, Math.min(158, wheelSize * 0.235));
   const centerSize = wheelSize * 0.34;
   const wheelCenter = wheelSize / 2;
   const orbit = wheelSize * 0.395;
@@ -62,15 +76,15 @@ export default function LuckyElephantPanel({ visible, onClose }) {
   const clearBets = () => setBets({});
   const confirmBets = () => Alert.alert(
     'Betting not connected yet',
-    'The Lucky Elephant panel is now in TALKZY. Live rounds, wallet deductions and payouts still need secure backend integration.'
+    'The panel design is being completed first. Live rounds, wallet deductions and payouts will be connected later.'
   );
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-      <StatusBar barStyle="light-content" backgroundColor="#160820" />
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#160820' }}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 18, backgroundColor: '#210B35' }}>
-          <View style={{ minHeight: 175, paddingHorizontal: 18, paddingTop: 12, alignItems: 'center', backgroundColor: '#28103F' }}>
+      <StatusBar barStyle="light-content" backgroundColor="#10051D" />
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#210B35' }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 14, backgroundColor: '#210B35' }}>
+          <View style={{ minHeight: 166, paddingHorizontal: 18, paddingTop: 12, alignItems: 'center', backgroundColor: '#28103F' }}>
             <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text style={{ color: GOLD, fontSize: 22, fontWeight: '900', letterSpacing: 1.8 }}>✦ TALKZY ✦</Text>
               <View style={{ borderWidth: 1, borderColor: '#A984B4', borderRadius: 24, paddingHorizontal: 14, paddingVertical: 7 }}>
@@ -93,13 +107,17 @@ export default function LuckyElephantPanel({ visible, onClose }) {
 
           <View style={{ alignItems: 'center', marginTop: -3 }}>
             <View style={{ width: wheelSize, height: wheelSize, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ position: 'absolute', width: wheelSize * 0.98, height: wheelSize * 0.98, borderRadius: wheelSize, borderWidth: 9, borderColor: '#F2D16F', backgroundColor: '#4B1B60', shadowColor: '#F3CE69', shadowOpacity: 0.75, shadowRadius: 15, elevation: 13 }} />
-              <View style={{ position: 'absolute', width: wheelSize * 0.79, height: wheelSize * 0.79, borderRadius: wheelSize, borderWidth: 7, borderColor: '#A94B9E', backgroundColor: '#552068' }} />
-              <View style={{ position: 'absolute', width: wheelSize * 0.92, height: wheelSize * 0.92, borderRadius: wheelSize, borderWidth: 2, borderColor: '#FFE7A0' }} />
+              <View style={{ position: 'absolute', width: wheelSize * 0.99, height: wheelSize * 0.99, borderRadius: wheelSize, backgroundColor: '#4B1B60', borderWidth: 3, borderColor: '#F9D978', shadowColor: '#F3CE69', shadowOpacity: 0.9, shadowRadius: 18, elevation: 15 }} />
+              <View style={{ position: 'absolute', width: wheelSize * 0.94, height: wheelSize * 0.94, borderRadius: wheelSize, borderWidth: 2, borderColor: '#FFE7A0' }} />
+              <View style={{ position: 'absolute', width: wheelSize * 0.88, height: wheelSize * 0.88, borderRadius: wheelSize, borderWidth: 5, borderColor: '#D7A74E' }} />
+              <View style={{ position: 'absolute', width: wheelSize * 0.79, height: wheelSize * 0.79, borderRadius: wheelSize, borderWidth: 8, borderColor: '#A94B9E', backgroundColor: '#552068' }} />
+              <View style={{ position: 'absolute', width: wheelSize * 0.70, height: wheelSize * 0.70, borderRadius: wheelSize, borderWidth: 2, borderColor: 'rgba(255,220,137,0.30)' }} />
+              <WheelDots diameter={wheelSize * 0.91} />
               {FOODS.map((food, index) => <View key={'cabin-'+food.name} style={{ position: 'absolute', left: positions[index].left, top: positions[index].top }}>
                 <FoodCabin food={food} size={cabinSize} selected={(bets[food.name] || 0) > 0} amount={bets[food.name] || 0} onPress={() => addBet(food.name)} />
               </View>)}
-              <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#552064', borderWidth: 7, borderColor: '#F1D276', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.65, shadowRadius: 12, elevation: 12 }}>
+              <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#552064', borderWidth: 7, borderColor: '#F1D276', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
+                <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#B98547' }} />
                 <Text style={{ fontSize: centerSize * 0.53 }}>🐘</Text>
                 <Text style={{ color: '#FFE79A', fontSize: 12, fontWeight: '900', letterSpacing: 0.6 }}>LUCKY</Text>
                 <Text style={{ color: '#FFE79A', fontSize: 12, fontWeight: '900', letterSpacing: 0.6 }}>ELEPHANT</Text>
