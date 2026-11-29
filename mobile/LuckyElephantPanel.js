@@ -152,6 +152,7 @@ export default function LuckyElephantPanel({ visible, onClose }) {
   const [soundOn, setSoundOn] = useState(true);
   const [paused, setPaused] = useState(false);
   const [countdown, setCountdown] = useState(37);
+  const [activeSection, setActiveSection] = useState('game');
 
   useEffect(() => {
     if (!visible) {
@@ -207,6 +208,22 @@ export default function LuckyElephantPanel({ visible, onClose }) {
             <Text style={{ color: '#E8D9EF', fontSize: 13, marginTop: 2 }}>Carnival wheel · Pick your lucky symbol</Text>
           </View>
 
+          <View style={{ marginHorizontal: 12, marginTop: 10, marginBottom: 4, flexDirection: 'row', gap: 6 }}>
+            {[
+              { key: 'game', label: 'GAME' },
+              { key: 'rules', label: 'RULES' },
+              { key: 'history', label: 'HISTORY' },
+              { key: 'top', label: 'TOP WINNER' }
+            ].map(tab => (
+              <TouchableOpacity key={tab.key} onPress={() => setActiveSection(tab.key)}
+                style={{ flex: 1, minHeight: 38, paddingHorizontal: 3, borderRadius: 11, borderWidth: 1.2, borderColor: activeSection === tab.key ? '#FFE29A' : '#956A3B', backgroundColor: activeSection === tab.key ? '#F5D47A' : '#321445', alignItems: 'center', justifyContent: 'center' }}>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: activeSection === tab.key ? '#35190D' : '#FFE3A3', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 }}>{tab.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {activeSection === 'game' && (
+          <>
           <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 8, flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1, minHeight: 76, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 15, borderWidth: 1.3, borderColor: '#B78A58', backgroundColor: '#321445', justifyContent: 'center' }}>
               <Text style={{ color: '#D9B8E4', fontSize: 10, fontWeight: '900', letterSpacing: 0.7 }}>TOTAL COINS</Text>
@@ -263,6 +280,50 @@ export default function LuckyElephantPanel({ visible, onClose }) {
               <Text style={{ color: '#D7C3DF', fontSize: 11, marginTop: 5, textAlign: 'center' }}>Recent round winners will appear here when live game results are connected.</Text>
             </View>
           </View>
+          </>
+          )}
+
+          {activeSection === 'rules' && (
+            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, padding: 14, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#321445' }}>
+              <Text style={{ color: '#FFE9A5', fontSize: 17, fontWeight: '900', marginBottom: 12 }}>LUCKY ELEPHANT RULES</Text>
+              {[
+                'Each round provides 37 seconds for betting.',
+                'Choose a coin amount, then tap any food symbol to place a bet.',
+                'You can bet on multiple symbols and add repeated bets to the same symbol.',
+                'The amount shown on a food cabin is the total of your bets on that symbol.',
+                'This panel is currently a visual prototype; live betting, wallet deductions, results and payouts are not connected yet.'
+              ].map((rule, index) => (
+                <View key={index} style={{ flexDirection: 'row', marginBottom: 10 }}>
+                  <Text style={{ color: '#E8C47D', width: 20, fontWeight: '900' }}>{index + 1}.</Text>
+                  <Text style={{ color: '#F3EBDD', flex: 1, fontSize: 13, lineHeight: 19 }}>{rule}</Text>
+                </View>
+              ))}
+              <View style={{ height: 1, backgroundColor: '#75502F', marginVertical: 8 }} />
+              <Text style={{ color: '#E8C47D', fontSize: 14, fontWeight: '900', marginBottom: 8 }}>SYMBOL PAYOUT MULTIPLIERS</Text>
+              {FOODS.map(food => (
+                <View key={food.name} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 }}>
+                  <Text style={{ color: '#F3EBDD', fontSize: 13, fontWeight: '700' }}>{food.name}</Text>
+                  <Text style={{ color: '#FFE3A3', fontSize: 14, fontWeight: '900' }}>{food.multiplier}×</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {activeSection === 'history' && (
+            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, padding: 16, minHeight: 150, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#321445', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#FFE9A5', fontSize: 16, fontWeight: '900' }}>GAME HISTORY</Text>
+              <Text style={{ color: '#D7C3DF', fontSize: 12, marginTop: 9, textAlign: 'center', lineHeight: 19 }}>Round history will appear here when Lucky Elephant is connected to live game records.</Text>
+              <Text style={{ color: '#BFA5CC', fontSize: 10, marginTop: 5 }}>No live history is available in this prototype yet.</Text>
+            </View>
+          )}
+
+          {activeSection === 'top' && (
+            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, padding: 16, minHeight: 150, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#321445', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#FFE9A5', fontSize: 16, fontWeight: '900' }}>TODAY'S HIGHEST WINNER</Text>
+              <Text style={{ color: '#D7C3DF', fontSize: 12, marginTop: 9, textAlign: 'center', lineHeight: 19 }}>Today's highest winner and daily ranking will appear here when live winner records are connected.</Text>
+              <Text style={{ color: '#BFA5CC', fontSize: 10, marginTop: 5 }}>Daily ranking resets at 00:00 IST once connected.</Text>
+            </View>
+          )}
         </ScrollView>
       </SafeAreaView>
     </Modal>
