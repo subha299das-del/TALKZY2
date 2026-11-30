@@ -470,13 +470,13 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
           </View>
 
           <View style={{ marginHorizontal: 12, marginTop: 3, marginBottom: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' }}>
-            <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 84, height: 72 }} />
-            <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 90, height: 72 }} />
+            <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 68, height: 58 }} />
+            <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 72, height: 58 }} />
           </View>
 
-          <View style={{ marginHorizontal: 10, marginTop: 3, padding: 8, borderRadius: 16, borderWidth: 1.8, borderColor: '#A987D2', backgroundColor: '#2B1A49', borderTopWidth: 2, borderTopColor: 'rgba(255,255,255,0.42)', shadowColor: '#B98AF5', shadowOpacity: 0.24, shadowRadius: 9, elevation: 6, opacity: phase === 'betting' ? 1 : 0.72 }}>
+          <View style={{ marginHorizontal: 10, marginTop: 3, padding: 6, borderRadius: 14, borderWidth: 1.8, borderColor: '#A987D2', backgroundColor: '#2B1A49', borderTopWidth: 2, borderTopColor: 'rgba(255,255,255,0.42)', shadowColor: '#B98AF5', shadowOpacity: 0.24, shadowRadius: 9, elevation: 6, opacity: phase === 'betting' ? 1 : 0.72 }}>
 <View style={{ flexDirection: 'row', gap: 7 }}>
-              {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, minHeight: 52, borderRadius: 13, borderWidth: stake === value ? 3 : 1.5, borderColor: stake === value ? '#E7D4FF' : '#A987D2', backgroundColor: stake === value ? '#956BCB' : '#4A285B', alignItems: 'center', justifyContent: 'center', shadowColor: '#B98AF5', shadowOpacity: stake === value ? 0.75 : 0, shadowRadius: 8, elevation: stake === value ? 6 : 0 }}>
+              {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, minHeight: 44, borderRadius: 12, borderWidth: stake === value ? 3 : 1.5, borderColor: stake === value ? '#E7D4FF' : '#A987D2', backgroundColor: stake === value ? '#956BCB' : '#4A285B', alignItems: 'center', justifyContent: 'center', shadowColor: '#B98AF5', shadowOpacity: stake === value ? 0.75 : 0, shadowRadius: 8, elevation: stake === value ? 6 : 0 }}>
                 <Text style={{ color: stake === value ? '#F4EBFF' : '#F4EDFF', fontSize: 18, fontWeight: '900' }}>{value >= 1000 ? (value / 1000) + 'K' : value}</Text>
               </TouchableOpacity>)}
             </View>
