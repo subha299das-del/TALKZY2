@@ -344,6 +344,34 @@ async function clearUserRoomChat(roomId, userId) {
 }
 
 
+// Lucky Elephant account summary: authenticated user's main wallet and today's game winnings (IST).
+app.get('/api/games/lucky-elephant/wallet-summary', userAuth, async (req, res) => {
+  try {
+    const now = new Date();
+    const istNow = new Date(now.getTime() + 330 * 60 * 1000);
+    const istDayStart = new Date(Date.UTC(
+      istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()
+    ) - 330 * 60 * 1000).toISOString();
+    const userId = req.talkzyUser.id;
+    const [walletResult, winsResult] = await Promise.all([
+      supabase.from('talkzy_wallets').select('balance').eq('user_id', userId).maybeSingle(),
+      supabase.from('talkzy_coin_ledger').select('amount')
+        .eq('user_id', userId).eq('event_type', 'lucky_elephant_win')
+        .gte('created_at', istDayStart).gt('amount', 0)
+    ]);
+    if (walletResult.error) throw walletResult.error;
+    if (winsResult.error) throw winsResult.error;
+    const todayWins = (winsResult.data || []).reduce((sum, row) => sum + Number(row.amount || 0), 0);
+    res.set('Cache-Control', 'no-store').json({
+      balance: Number(walletResult.data?.balance || 0),
+      today_wins: todayWins
+    });
+  } catch (error) {
+    console.error('Lucky Elephant wallet summary error:', error.message);
+    res.status(503).json({ error: 'Could not load your Lucky Elephant account totals.' });
+  }
+});
+
 // Royal Fruit Crown uses the authenticated TALKZY account and shared wallet.
 app.get('/api/games/royal-fruit/state', userAuth, async (req, res) => {
   try {
