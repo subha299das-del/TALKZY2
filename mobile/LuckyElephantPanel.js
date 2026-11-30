@@ -474,10 +474,10 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
             <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 90, height: 72 }} />
           </View>
 
-          <View style={{ marginHorizontal: 12, marginTop: 3, padding: 8, borderRadius: 18, borderWidth: 1.5, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, opacity: phase === 'betting' ? 1 : 0.72 }}>
-<View style={{ flexDirection: 'row', gap: 7 }}>
-              {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, minHeight: 48, borderRadius: 13, borderWidth: stake === value ? 2.5 : 1.2, borderColor: stake === value ? '#D9C4FF' : '#8E6AB8', backgroundColor: stake === value ? '#8B62C0' : '#4A285B', alignItems: 'center', justifyContent: 'center', shadowColor: '#B98AF5', shadowOpacity: stake === value ? 0.65 : 0, shadowRadius: 8, elevation: stake === value ? 5 : 0 }}>
-                <Text style={{ color: stake === value ? '#F4EBFF' : '#F4EDFF', fontSize: 15, fontWeight: '900' }}>{value >= 1000 ? (value / 1000) + 'K' : value}</Text>
+          <View style={{ marginHorizontal: 10, marginTop: 3, padding: 12, borderRadius: 20, borderWidth: 1.8, borderColor: '#A987D2', backgroundColor: '#2B1A49', borderTopWidth: 2, borderTopColor: 'rgba(255,255,255,0.42)', shadowColor: '#B98AF5', shadowOpacity: 0.28, shadowRadius: 12, elevation: 7, opacity: phase === 'betting' ? 1 : 0.72 }}>
+<View style={{ flexDirection: 'row', gap: 9 }}>
+              {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, minHeight: 64, borderRadius: 16, borderWidth: stake === value ? 3 : 1.5, borderColor: stake === value ? '#E7D4FF' : '#A987D2', backgroundColor: stake === value ? '#956BCB' : '#4A285B', alignItems: 'center', justifyContent: 'center', shadowColor: '#B98AF5', shadowOpacity: stake === value ? 0.75 : 0, shadowRadius: 10, elevation: stake === value ? 7 : 0 }}>
+                <Text style={{ color: stake === value ? '#F4EBFF' : '#F4EDFF', fontSize: 18, fontWeight: '900' }}>{value >= 1000 ? (value / 1000) + 'K' : value}</Text>
               </TouchableOpacity>)}
             </View>
           </View>
