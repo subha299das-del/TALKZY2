@@ -47,7 +47,7 @@ begin
   select * into r from public.talkzy_lucky_elephant_rounds
     where phase in ('betting','drawing','result') order by round_number desc limit 1;
   select coalesce(balance,0) into v_balance from public.talkzy_wallets where user_id=p_user_id;
-  select count(*)::bigint into v_daily_round_number from public.talkzy_lucky_elephant_rounds
+  select greatest(count(*),1)::bigint into v_daily_round_number from public.talkzy_lucky_elephant_rounds
     where started_at>=v_ist_day_start;
   select coalesce(jsonb_object_agg(food,total),'{}'::jsonb) into v_bets
     from (select food,sum(amount)::bigint total from public.talkzy_lucky_elephant_bets
