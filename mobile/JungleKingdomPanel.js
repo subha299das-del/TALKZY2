@@ -48,8 +48,8 @@ export default function JungleKingdomPanel({ visible, onClose }) {
        <View style={{flex:1,marginHorizontal:6,borderRadius:22,borderWidth:3,borderColor:'#A987FF',backgroundColor:'#49249D',padding:8,flexDirection:'row',justifyContent:'space-between'}}><Text style={{color:'white',fontWeight:'900'}}>TODAY'S WIN</Text><Text style={{color:'#FFE83D',fontWeight:'900'}}>—</Text></View>
        <View style={{alignItems:'center'}}><Text style={{fontSize:26}}>🥩</Text><Text style={{backgroundColor:'#FFD33C',color:'#5B3510',paddingHorizontal:14,paddingVertical:4,borderRadius:18,fontWeight:'900'}}>Meat</Text></View>
       </View>
-      <View style={{marginTop:6,padding:7,borderRadius:19,borderWidth:2,borderColor:'#A99AFF',backgroundColor:'#43269C',flexDirection:'row',justifyContent:'space-between'}}>
-       {COINS.map((v,i)=><TouchableOpacity key={v} onPress={()=>setCoin(v)} style={{width:'19%',aspectRatio:1,borderRadius:999,borderWidth:coin===v?4:2,borderColor:coin===v?'#FFF06A':'#19235D',backgroundColor:['#1BB94E','#1499D8','#E77713','#D63A31','#B52BC2'][i],alignItems:'center',justifyContent:'center'}}><Text style={{color:'white',fontSize:13,fontWeight:'900'}}>{coinLabel(v)}</Text></TouchableOpacity>)}
+      <View style={{marginTop:5,padding:6,borderRadius:17,borderWidth:2,borderColor:'#A99AFF',backgroundColor:'#43269C',flexDirection:'row',justifyContent:'space-between'}}>
+       {COINS.map((v,i)=><TouchableOpacity key={v} onPress={()=>setCoin(v)} style={{width:'18%',aspectRatio:1.12,borderRadius:999,borderWidth:coin===v?4:2,borderColor:coin===v?'#FFF06A':'#19235D',backgroundColor:['#1BB94E','#1499D8','#E77713','#D63A31','#B52BC2'][i],alignItems:'center',justifyContent:'center'}}><Text style={{color:'white',fontSize:13,fontWeight:'900'}}>{coinLabel(v)}</Text></TouchableOpacity>)}
       </View>
       <Text style={{color:'white',textAlign:'center',fontWeight:'900',marginTop:4}}>Selected bets: {coinLabel(total)}</Text>
      </View>
