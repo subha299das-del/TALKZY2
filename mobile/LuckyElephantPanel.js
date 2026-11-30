@@ -473,7 +473,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
                   ) : food.special === 'chicken_biryani' ? (
                     <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 46, height: 42 }} />
                   ) : (
-                    <GlossyFoodSymbol type={food.type} size={Math.min(44, Math.max(38, (screenWidth - 100) / 8))} />
+                    <Text style={{ fontSize: 35, lineHeight: 42, includeFontPadding: false }}>{food.emoji}</Text>
                   )}
                 </View>
               ))}
@@ -593,7 +593,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
                   ) : winningFood.special === 'chicken_biryani' ? (
                     <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 124, height: 100 }} />
                   ) : (
-                    <GlossyFoodSymbol type={winningFood.type} size={112} />
+                    <Text style={{ fontSize: 88, lineHeight: 100, textShadowColor: '#4A2414', textShadowOffset: { width: 0, height: 5 }, textShadowRadius: 8, includeFontPadding: false }}>{winningFood.emoji}</Text>
                   )}
                 </View>
               </View>
