@@ -213,6 +213,8 @@ export default function DivineJackpotPanel({ visible, onClose, api }) {
           </TouchableOpacity>
         </View>
         <WebView
+          scrollEnabled={false}
+          nestedScrollEnabled={false}
           ref={webRef}
           onMessage={handleWebMessage}
           originWhitelist={['*']}
