@@ -48,16 +48,16 @@ function FoodCabin({ food, size, selected, highlighted, dimmed, amount, onPress 
       width: size, height: size,
       borderRadius: size / 2, aspectRatio: 1,
       alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
-      backgroundColor: '#7046A5', borderWidth: 2.5,
-      borderColor: highlighted ? '#FFFFFF' : selected ? '#FFFBE0' : '#B18AE0',
+      backgroundColor: '#D69B18', borderWidth: 2.5,
+      borderColor: highlighted ? '#FFFFFF' : selected ? '#FFFBE0' : '#F7D56B',
       borderWidth: highlighted ? 4 : 2.5,
-      shadowColor: '#B98AF5', shadowOpacity: highlighted ? 1 : 0.85, shadowRadius: highlighted ? 22 : 9,
+      shadowColor: '#FFD84D', shadowOpacity: highlighted ? 1 : 0.85, shadowRadius: highlighted ? 22 : 9,
       shadowOffset: { width: 0, height: 5 }, elevation: highlighted ? 24 : 12
     }}>
       <View pointerEvents="none" style={{
         position: 'absolute', width: innerSize, height: innerSize,
-        borderRadius: innerSize / 2, backgroundColor: '#A987D2',
-        borderWidth: 1.5, borderColor: '#DCCBFA'
+        borderRadius: innerSize / 2, backgroundColor: '#F4C542',
+        borderWidth: 1.5, borderColor: '#FFF0A6'
       }} />
       <View pointerEvents="none" style={{
         position: 'absolute', width: ringSize, height: ringSize,
@@ -69,7 +69,7 @@ function FoodCabin({ food, size, selected, highlighted, dimmed, amount, onPress 
         top: size * 0.10, borderRadius: innerSize / 2,
         backgroundColor: 'rgba(255,255,255,0.28)'
       }} />
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.15, alignSelf: 'center', width: innerSize * 0.82, height: innerSize * 0.70, borderRadius: innerSize, backgroundColor: 'rgba(190,150,255,0.30)', opacity: glowOpacity, transform: [{ scale: glowScale }], shadowColor: '#FFF0A6', shadowOpacity: 1, shadowRadius: 22, elevation: 16 }} />
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.15, alignSelf: 'center', width: innerSize * 0.82, height: innerSize * 0.70, borderRadius: innerSize, backgroundColor: 'rgba(255,218,92,0.34)', opacity: glowOpacity, transform: [{ scale: glowScale }], shadowColor: '#FFF0A6', shadowOpacity: 1, shadowRadius: 22, elevation: 16 }} />
       <Text style={{ fontSize: Math.round(size * 0.48), lineHeight: Math.round(size * 0.55), textShadowColor: '#4A2414', textShadowOffset: { width: 0, height: 5 }, textShadowRadius: 8, includeFontPadding: false }}>{food.emoji}</Text>
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.22, left: '31%', width: 9, height: 22, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.98)', opacity: glintOpacity, transform: [{ rotate: '27deg' }, { scale: glowScale }], shadowColor: '#FFFFFF', shadowOpacity: 1, shadowRadius: 11, elevation: 9 }} />
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.40, left: '29%', width: 6, height: 9, borderRadius: 8, backgroundColor: '#FFFFFF', opacity: glintOpacity }} />
