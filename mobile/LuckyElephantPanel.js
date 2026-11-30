@@ -599,7 +599,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
                 'The round number and daily winnings reset at midnight India Standard Time (IST).',
                 'The eight food symbols are the only bettable choices. Fruit Basket and Chicken Biryani are occasional Founder-triggered special results, never betting tiles.',
                 'A Fruit Basket special result pays accepted bets on Apple, Lemon, Strawberry and Mango; a Chicken Biryani special result pays accepted bets on Chicken, Fish, Burger and Half Pizza.',
-                'The same winning result appears in the result popup and the recent winning symbols section. When no special result is triggered, one of the eight food symbols is selected randomly.'
+                'The same winning result appears in the result popup and the recent winning symbols section. When no special result is triggered, one of the eight food symbols is selected randomly.',
                 'Choose a coin amount, then tap any food symbol to place a bet.',
                 'You can bet on multiple symbols and add repeated bets to the same symbol.',
                 'The amount shown on a food cabin is the total of your accepted bets on that symbol.',
