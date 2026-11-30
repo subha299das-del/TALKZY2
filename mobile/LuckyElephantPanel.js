@@ -433,7 +433,9 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
       <StatusBar barStyle="light-content" backgroundColor="#10051D" />
       <ImageBackground source={require('./assets/greedy elephant background.jpg')} resizeMode="cover" style={{ flex: 1 }}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(20, 7, 29, 0.20)' }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(20, 7, 29, 0.16)' }}>
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '58%', backgroundColor: 'rgba(255,255,255,0.035)', borderBottomLeftRadius: 90, borderBottomRightRadius: 90 }} />
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 12, right: 12, height: 3, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.34)' }} />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 14, backgroundColor: 'transparent' }}>
           <View style={{ minHeight: 166, paddingHorizontal: 18, paddingTop: 12, alignItems: 'center', backgroundColor: 'rgba(40, 16, 63, 0.52)' }}>
             <View style={{ position: 'absolute', top: 18, left: 14, minWidth: 48, height: 34, paddingHorizontal: 10, borderRadius: 18, backgroundColor: '#17452F', borderWidth: 1, borderColor: '#69D69A', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
@@ -467,10 +469,10 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
           {activeSection === 'game' && (
           <>
           <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 8, flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1, minHeight: 76, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 15, borderWidth: 1.3, borderColor: '#B78A58', backgroundColor: '#321445', justifyContent: 'center' }}>
+            <View style={{ flex: 1, minHeight: 76, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 15, borderWidth: 1.3, borderColor: '#B78A58', backgroundColor: '#54266B', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, justifyContent: 'center' }}>
               <Text style={{ color: '#FFE9A5', fontSize: 23, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{accountBalance === null ? '—' : accountBalance.toLocaleString('en-IN')}</Text>
             </View>
-            <View style={{ flex: 1, minHeight: 76, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 15, borderWidth: 1.3, borderColor: '#B78A58', backgroundColor: '#321445', justifyContent: 'center' }}>
+            <View style={{ flex: 1, minHeight: 76, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 15, borderWidth: 1.3, borderColor: '#B78A58', backgroundColor: '#54266B', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, justifyContent: 'center' }}>
               <Text style={{ color: '#FFE9A5', fontSize: 23, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{todayWins === null ? '—' : todayWins.toLocaleString('en-IN')}</Text>
             </View>
           </View>
@@ -499,7 +501,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
 
           <FoodSideShowcase screenWidth={screenWidth} />
 
-          <View style={{ marginHorizontal: 12, marginTop: 5, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#321445', opacity: phase === 'betting' ? 1 : 0.72 }}>
+          <View style={{ marginHorizontal: 12, marginTop: 5, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#54266B', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, opacity: phase === 'betting' ? 1 : 0.72 }}>
 <View style={{ flexDirection: 'row', gap: 7 }}>
               {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, minHeight: 48, borderRadius: 13, borderWidth: stake === value ? 2.5 : 1.2, borderColor: stake === value ? '#FFF1B8' : '#A77B54', backgroundColor: stake === value ? '#F5D47A' : '#4A285B', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD875', shadowOpacity: stake === value ? 0.65 : 0, shadowRadius: 8, elevation: stake === value ? 5 : 0 }}>
                 <Text style={{ color: stake === value ? '#4B214F' : '#FFF5E2', fontSize: 15, fontWeight: '900' }}>{value >= 1000 ? (value / 1000) + 'K' : value}</Text>
@@ -507,7 +509,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
             </View>
           </View>
 
-          <View style={{ marginHorizontal: 12, marginTop: 10, marginBottom: 8, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#321445' }}>
+          <View style={{ marginHorizontal: 12, marginTop: 10, marginBottom: 8, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#54266B', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5 }}>
             <View style={{ minHeight: 54, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
               {recentWinningSymbols.map((food, index) => (
                 <View key={food.name + '-' + index} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
@@ -520,7 +522,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
           )}
 
           {activeSection === 'rules' && (
-            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, padding: 14, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#321445' }}>
+            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, padding: 14, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#54266B', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5 }}>
               <Text style={{ color: '#FFE9A5', fontSize: 17, fontWeight: '900', marginBottom: 12 }}>LUCKY ELEPHANT RULES</Text>
               {[
                 'Each round has 37 seconds for betting, followed by a 10-second drawing animation and a 5-second result display.',
@@ -548,7 +550,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
           )}
 
           {activeSection === 'history' && (
-            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, padding: 16, minHeight: 150, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#321445', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, padding: 16, minHeight: 150, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#54266B', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: '#FFE9A5', fontSize: 16, fontWeight: '900' }}>GAME HISTORY</Text>
               <Text style={{ color: '#D7C3DF', fontSize: 12, marginTop: 9, textAlign: 'center', lineHeight: 19 }}>Round history will appear here when Lucky Elephant is connected to live game records.</Text>
               <Text style={{ color: '#BFA5CC', fontSize: 10, marginTop: 5 }}>No live history is available in this prototype yet.</Text>
@@ -556,7 +558,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
           )}
 
           {activeSection === 'top' && (
-            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, padding: 16, minHeight: 150, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#321445', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, padding: 16, minHeight: 150, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#54266B', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: '#FFE9A5', fontSize: 16, fontWeight: '900' }}>TODAY'S HIGHEST WINNER</Text>
               <Text style={{ color: '#D7C3DF', fontSize: 12, marginTop: 9, textAlign: 'center', lineHeight: 19 }}>Today's highest winner and daily ranking will appear here when live winner records are connected.</Text>
               <Text style={{ color: '#BFA5CC', fontSize: 10, marginTop: 5 }}>Daily ranking resets at 00:00 IST once connected.</Text>
