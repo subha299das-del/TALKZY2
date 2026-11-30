@@ -197,8 +197,7 @@ function WheelDots({ diameter, count = 72 }) {
 function PremiumFruitBasket({ size = 104 }) {
   const fruit = (color, left, top, width, height, highlight = '#FFFFFF') => (
     <View key={left + '-' + top} style={{ position: 'absolute', left, top, width, height, borderRadius: height * 0.48, backgroundColor: color, borderWidth: 1.2, borderColor: 'rgba(255,238,190,0.85)', shadowColor: color, shadowOpacity: 0.9, shadowRadius: 5, elevation: 6 }}>
-      <View style={{ position: 'absolute', left: width * 0.2, top: height * 0.12, width: width * 0.22, height: height * 0.48, borderRadius: 99, backgroundColor: highlight, opacity: 0.62, transform: [{ rotate: '18deg' }] }} />
-      <View style={{ position: 'absolute', right: width * 0.12, bottom: height * 0.16, width: width * 0.16, height: height * 0.12, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.25)' }} />
+      <View style={{ position: 'absolute', left: width * 0.2, top: height * 0.12, width: width * 0.22, height: height * 0.48, borderRadius: 99, backgroundColor: highlight, opacity: 0.62, transform: [{ rotate: '18deg' }] }} />      <View style={{ position: 'absolute', right: width * 0.12, bottom: height * 0.16, width: width * 0.16, height: height * 0.12, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.25)' }} />
     </View>
   );
   return (
@@ -397,8 +396,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
         if (state?.my_bets && typeof state.my_bets === 'object') {
           setBets(Object.fromEntries(Object.entries(state.my_bets).map(([food, amount]) => [food, Number(amount || 0)])));
         }
-      } catch (syncError) {
-        console.log('Lucky Elephant bet accepted; state refresh pending:', syncError?.message || syncError);
+      } catch (syncError) {        console.log('Lucky Elephant bet accepted; state refresh pending:', syncError?.message || syncError);
       }
     } catch (error) {
       Alert.alert('Bet not accepted', error?.message || 'Please try again.');
@@ -411,22 +409,19 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
       <SafeAreaView style={{ flex: 1, backgroundColor: '#210B35' }}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 14, backgroundColor: '#210B35' }}>
           <View style={{ minHeight: 166, paddingHorizontal: 18, paddingTop: 12, alignItems: 'center', backgroundColor: '#28103F' }}>
-            <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ color: GOLD, fontSize: 22, fontWeight: '900', letterSpacing: 1.8 }}>✦ TALKZY ✦</Text>
-              <View style={{ borderWidth: 1, borderColor: '#A984B4', borderRadius: 24, paddingHorizontal: 14, paddingVertical: 7 }}>
-                <Text style={{ color: '#EADCF2', fontSize: 11, fontWeight: '800' }}>LUCKY ELEPHANT</Text>
-              </View>
-            </View>
-            <View style={{ position: 'absolute', top: 18, left: 14, minWidth: 48, height: 34, paddingHorizontal: 10, borderRadius: 18, backgroundColor: '#17452F', borderWidth: 1, borderColor: '#69D69A', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ position: 'absolute', top: 18, left: 14, minWidth: 48, height: 34, paddingHorizontal: 10, borderRadius: 18, backgroundColor: '#17452F', borderWidth: 1, borderColor: '#69D69A', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
               <Text style={{ color: '#B9FFD4', fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>LIVE</Text>
             </View>
-            <View style={{ position: 'absolute', top: 18, right: 14 }}>
+            <View style={{ position: 'absolute', top: 18, right: 14, zIndex: 2 }}>
               <TouchableOpacity onPress={() => setSoundOn(value => !value)} style={{ width: 42, height: 42, borderRadius: 24, backgroundColor: '#321344', alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: '#FFF2D0', fontSize: 19 }}>{soundOn ? '◖))' : '×'}</Text>
               </TouchableOpacity>
             </View>
-            <Text style={{ color: GOLD, fontSize: Math.min(34, screenWidth * 0.075), fontWeight: '900', letterSpacing: 1.1, marginTop: 18, textShadowColor: '#A96E32', textShadowRadius: 8 }}>LUCKY ELEPHANT</Text>
-            <Text style={{ color: '#E8D9EF', fontSize: 13, marginTop: 2 }}>Carnival wheel · Pick your lucky symbol</Text>
+            <View style={{ alignItems: 'center', marginTop: 17, paddingHorizontal: 58 }}>
+              <Text style={{ color: GOLD, fontFamily: 'cursive', fontSize: Math.min(48, screenWidth * 0.115), fontWeight: '400', lineHeight: Math.min(58, screenWidth * 0.135), letterSpacing: 0.2, textShadowColor: '#A96E32', textShadowRadius: 9, textShadowOffset: { width: 0, height: 2 } }}>Talkzy</Text>
+              <Text style={{ color: '#F5D17B', fontFamily: 'cursive', fontSize: 20, fontWeight: '400', marginTop: -1, textShadowColor: '#8D5D2E', textShadowRadius: 5 }}>Lucky Elephant</Text>
+              <Text style={{ color: '#E8D9EF', fontSize: 12, marginTop: 5 }}>Carnival wheel · Pick your lucky symbol</Text>
+            </View>
           </View>
 
           <View style={{ marginHorizontal: 12, marginTop: 10, marginBottom: 4, flexDirection: 'row', gap: 6 }}>
