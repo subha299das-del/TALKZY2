@@ -386,6 +386,22 @@ app.get('/api/games/lucky-elephant/state', userAuth, async (req, res) => {
   }
 });
 
+app.get('/api/games/lucky-elephant/history', userAuth, async (req, res) => {
+  const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 20, 100));
+  const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
+  try {
+    const { data, error } = await supabase.rpc('talkzy_lucky_elephant_get_history', {
+      p_user_id: req.talkzyUser.id, p_limit: limit, p_offset: offset
+    });
+    if (error) throw error;
+    const history = Array.isArray(data) ? data : [];
+    res.set('Cache-Control', 'no-store').json({ history, hasMore: history.length === limit });
+  } catch (error) {
+    console.error('Lucky Elephant history error:', error.message);
+    res.status(503).json({ error: 'Could not load your Lucky Elephant history.' });
+  }
+});
+
 app.post('/api/games/lucky-elephant/bet', userAuth, fruitBetLimiter, async (req, res) => {
   const food = String(req.body?.food || '').trim();
   const amount = Number(req.body?.amount);
