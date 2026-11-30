@@ -254,14 +254,14 @@ function FoodSideShowcase({ screenWidth }) {
   return (
     <View style={{ marginHorizontal: 16, marginTop: 1, marginBottom: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <View style={[plate, { transform: [{ rotate: '-3deg' }] }]}>
-        <Image source={require('./assets/fruit basket.jpg')} resizeMode="contain" style={{ width: artSize, height: artSize, borderRadius: 12 }} />
+        <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: artSize, height: artSize, borderRadius: 12 }} />
       </View>
       <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 5 }}>
         <Text style={{ color: '#E8C77D', fontSize: 9, fontWeight: '900', letterSpacing: 1.3 }}>LUCKY ELEPHANT</Text>
         <View style={{ width: 34, height: 2, borderRadius: 2, marginTop: 5, backgroundColor: '#D5A451' }} />
       </View>
       <View style={[plate, { transform: [{ rotate: '3deg' }] }]}>
-        <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png.png')} resizeMode="contain" style={{ width: artSize, height: artSize * 0.82 }} />
+        <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: artSize, height: artSize * 0.82 }} />
       </View>
     </View>
   );
