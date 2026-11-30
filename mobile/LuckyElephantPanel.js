@@ -266,6 +266,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
   const [activeSection, setActiveSection] = useState('game');
   const [accountBalance, setAccountBalance] = useState(null);
   const [todayWins, setTodayWins] = useState(null);
+  const [recentWinningSymbols, setRecentWinningSymbols] = useState([]);
   const [timerDeadline, setTimerDeadline] = useState(null);
 
   useEffect(() => {
@@ -303,6 +304,8 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
         if (cancelled) return;
         setAccountBalance(Number(state?.balance || 0));
         setTodayWins(Number(state?.today_wins || 0));
+        const recentSymbols = Array.isArray(state?.recent_winning_symbols) ? state.recent_winning_symbols : [];
+        setRecentWinningSymbols(recentSymbols.slice(0, 8).map(name => FOODS.find(item => item.name === name)).filter(Boolean));
         const round = state?.round;
         if (round) {
           setRoundNumber(Number(round.number || 1));
@@ -479,14 +482,13 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
             </View>
           </View>
 
-          <View style={{ marginHorizontal: 12, marginTop: 10, marginBottom: 8, padding: 14, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#321445' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-              <Text style={{ color: '#FFE9A5', fontSize: 14, fontWeight: '900', letterSpacing: 0.6 }}>RECENT WINNING</Text>
-              <Text style={{ color: '#D9B8E4', fontSize: 10, fontWeight: '800' }}>LATEST RESULTS</Text>
-            </View>
-            <View style={{ minHeight: 76, borderRadius: 13, borderWidth: 1, borderColor: '#79518A', backgroundColor: '#281036', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 14 }}>
-              <Text style={{ color: '#FFE3A0', fontSize: 13, fontWeight: '800' }}>No winning results yet</Text>
-              <Text style={{ color: '#D7C3DF', fontSize: 11, marginTop: 5, textAlign: 'center' }}>Your live round winnings are credited automatically to your TALKZY wallet.</Text>
+          <View style={{ marginHorizontal: 12, marginTop: 10, marginBottom: 8, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#321445' }}>
+            <View style={{ minHeight: 54, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+              {recentWinningSymbols.map((food, index) => (
+                <View key={food.name + '-' + index} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+                  <GlossyFoodSymbol type={food.type} size={38} />
+                </View>
+              ))}
             </View>
           </View>
           </>
