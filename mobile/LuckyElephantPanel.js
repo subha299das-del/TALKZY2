@@ -583,7 +583,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
               <Text style={{ color: '#D9B777', fontSize: 14, textAlign: 'center' }}>Next round starts automatically in {countdown} seconds</Text>
             </View>
           </View>
-        )}}
+        )}
       </SafeAreaView>
     </Modal>
   );
