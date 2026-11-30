@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Alert, Modal, SafeAreaView, ScrollView, StatusBar, Text,
+  Alert, ImageBackground, Modal, SafeAreaView, ScrollView, StatusBar, Text,
   TouchableOpacity, View, useWindowDimensions
 } from 'react-native';
 
@@ -415,9 +415,10 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
       <StatusBar barStyle="light-content" backgroundColor="#10051D" />
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#210B35' }}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 14, backgroundColor: '#210B35' }}>
-          <View style={{ minHeight: 166, paddingHorizontal: 18, paddingTop: 12, alignItems: 'center', backgroundColor: '#28103F' }}>
+      <ImageBackground source={require('./assets/greedy elephant background.jpg')} resizeMode="cover" style={{ flex: 1 }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(20, 7, 29, 0.20)' }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 14, backgroundColor: 'transparent' }}>
+          <View style={{ minHeight: 166, paddingHorizontal: 18, paddingTop: 12, alignItems: 'center', backgroundColor: 'rgba(40, 16, 63, 0.52)' }}>
             <View style={{ position: 'absolute', top: 18, left: 14, minWidth: 48, height: 34, paddingHorizontal: 10, borderRadius: 18, backgroundColor: '#17452F', borderWidth: 1, borderColor: '#69D69A', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
               <Text style={{ color: '#B9FFD4', fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>LIVE</Text>
             </View>
@@ -585,6 +586,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
           </View>
         )}
       </SafeAreaView>
+      </ImageBackground>
     </Modal>
   );
 }
