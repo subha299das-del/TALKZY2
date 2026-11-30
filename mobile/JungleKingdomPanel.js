@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 
 const GOLD = '#DCC5FF';
-const FOODS = [
+const ANIMALS = [
   { name: 'Lion', type: 'lion', emoji: '🦁', multiplier: 45 },
   { name: 'Rabbit', type: 'rabbit', emoji: '🐰', multiplier: 5 },
   { name: 'Monkey', type: 'monkey', emoji: '🐵', multiplier: 5 },
@@ -18,7 +18,7 @@ const FOODS = [
 ];
 const COIN_AMOUNTS = [100, 500, 1000, 5000];
 
-function FoodCabin({ animal, size, selected, highlighted, dimmed, amount, onPress }) {
+function AnimalCabin({ animal, size, selected, highlighted, dimmed, amount, onPress }) {
   const innerSize = size - 12;
   const shine = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -148,7 +148,7 @@ function resolveJungleKingdomResult(value) {
     name: 'Meat', special: 'meat', category: 'SPECIAL',
     description: 'Jungle Kingdom special Meat result.'
   };
-  const animal = FOODS.find(item => item.name === value);
+  const animal = ANIMALS.find(item => item.name === value);
   return animal ? { ...animal, label: animal.displayName || animal.name } : null;
 }
 
@@ -230,7 +230,7 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
         if (round) {
           setRoundNumber(Number(state?.daily_round_number ?? round.number ?? 1));
           setPhase(round.phase === 'betting' ? 'betting' : round.phase === 'drawing' ? 'drawing' : 'winner');
-          const result = resolveLuckyElephantResult(round.winning_animal);
+          const result = resolveJungleKingdomResult(round.winning_animal);
           setWinningFood(result);
           setWinningAmount(Number(state?.my_winning_amount || 0));
           const deadline = round.phase === 'betting' ? round.bet_closes_at
@@ -278,7 +278,7 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
     let index = 0;
     setDrawingIndex(0);
     const animation = setInterval(() => {
-      index = (index + 1) % FOODS.length;
+      index = (index + 1) % ANIMALS.length;
       setDrawingIndex(index);
     }, 250);
     return () => clearInterval(animation);
@@ -293,8 +293,8 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
   const orbit = wheelSize * 0.375;
   const total = Object.values(bets).reduce((sum, value) => sum + value, 0);
   const selectedCount = Object.values(bets).filter(value => value > 0).length;
-  const positions = useMemo(() => FOODS.map((animal, index) => {
-    const angle = (Math.PI * 2 * index / FOODS.length) - Math.PI / 2;
+  const positions = useMemo(() => ANIMALS.map((animal, index) => {
+    const angle = (Math.PI * 2 * index / ANIMALS.length) - Math.PI / 2;
     return { left: wheelCenter + Math.cos(angle) * orbit - cabinSize / 2, top: wheelCenter + Math.sin(angle) * orbit - cabinSize / 2 };
   }), [wheelCenter, orbit, cabinSize]);
 
@@ -445,8 +445,8 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
               <View style={{ position: 'absolute', width: wheelSize * 0.79, height: wheelSize * 0.79, borderRadius: wheelSize, borderWidth: 8, borderColor: '#7046A5', backgroundColor: '#382455' }} />
               <View style={{ position: 'absolute', width: wheelSize * 0.70, height: wheelSize * 0.70, borderRadius: wheelSize, borderWidth: 2, borderColor: 'rgba(255,220,137,0.30)' }} />
               <WheelDots diameter={wheelSize * 0.91} />
-              {FOODS.map((animal, index) => <View key={'cabin-'+animal.name} style={{ position: 'absolute', left: positions[index].left, top: positions[index].top }}>
-                <FoodCabin animal={animal} size={cabinSize} selected={(bets[animal.name] || 0) > 0} highlighted={phase === 'drawing' && drawingIndex === index} dimmed={phase === 'drawing' && drawingIndex !== index} amount={bets[animal.name] || 0} onPress={() => addBet(animal.name)} />
+              {ANIMALS.map((animal, index) => <View key={'cabin-'+animal.name} style={{ position: 'absolute', left: positions[index].left, top: positions[index].top }}>
+                <AnimalCabin animal={animal} size={cabinSize} selected={(bets[animal.name] || 0) > 0} highlighted={phase === 'drawing' && drawingIndex === index} dimmed={phase === 'drawing' && drawingIndex !== index} amount={bets[animal.name] || 0} onPress={() => addBet(animal.name)} />
               </View>)}
               <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#382455', borderWidth: 7, borderColor: '#B99BE8', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
                 <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#A987D2' }} />
@@ -532,7 +532,7 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
               ))}
               <View style={{ height: 1, backgroundColor: '#8E6AB8', marginVertical: 8 }} />
               <Text style={{ color: '#B99BE8', fontSize: 14, fontWeight: '900', marginBottom: 8 }}>SYMBOL PAYOUT MULTIPLIERS</Text>
-              {FOODS.map(animal => (
+              {ANIMALS.map(animal => (
                 <View key={animal.name} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 }}>
                   <Text style={{ color: '#F0E8FF', fontSize: 13, fontWeight: '700' }}>{animal.name}</Text>
                   <Text style={{ color: '#E6D8FF', fontSize: 14, fontWeight: '900' }}>{animal.multiplier}×</Text>
