@@ -166,6 +166,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
   const [roundNumber, setRoundNumber] = useState(1);
   const [drawingIndex, setDrawingIndex] = useState(-1);
   const [activeSection, setActiveSection] = useState('game');
+  const [showQuickMenu, setShowQuickMenu] = useState(false);
   const [accountBalance, setAccountBalance] = useState(null);
   const [todayWins, setTodayWins] = useState(null);
   const [recentWinningSymbols, setRecentWinningSymbols] = useState([]);
@@ -396,10 +397,35 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
             <View style={{ position: 'absolute', top: 18, left: 14, minWidth: 48, height: 34, paddingHorizontal: 10, borderRadius: 18, backgroundColor: '#17452F', borderWidth: 1, borderColor: '#69D69A', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
               <Text style={{ color: '#B9FFD4', fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>LIVE</Text>
             </View>
-            <View style={{ position: 'absolute', top: 18, right: 14, zIndex: 2 }}>
-              <TouchableOpacity onPress={() => setSoundOn(value => !value)} style={{ width: 42, height: 42, borderRadius: 24, backgroundColor: '#3A255A', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: '#63436B', fontSize: 19 }}>{soundOn ? '◖))' : '×'}</Text>
-              </TouchableOpacity>
+            <View style={{ position: 'absolute', top: 18, right: 14, zIndex: 20, alignItems: 'flex-end' }}>
+              <View style={{ flexDirection: 'row', gap: 7 }}>
+                <TouchableOpacity onPress={() => setSoundOn(value => !value)} style={{ width: 42, height: 42, borderRadius: 24, backgroundColor: '#3A255A', alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: '#E2D1FF', fontSize: 19 }}>{soundOn ? '◖))' : '×'}</Text>
+                </TouchableOpacity>
+                {activeSection === 'game' ? (
+                  <TouchableOpacity onPress={() => setShowQuickMenu(value => !value)} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#4A285B', borderWidth: 1.3, borderColor: '#DCC5FF', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#FFE29A', fontSize: 22, fontWeight: '900' }}>⋮</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity onPress={() => { setActiveSection('game'); setShowQuickMenu(false); }} style={{ minWidth: 58, height: 42, paddingHorizontal: 10, borderRadius: 14, backgroundColor: '#4A285B', borderWidth: 1.3, borderColor: '#DCC5FF', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#FFE29A', fontSize: 11, fontWeight: '900' }}>GAME</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+              {showQuickMenu && activeSection === 'game' && (
+                <View style={{ marginTop: 7, width: 142, padding: 5, borderRadius: 13, backgroundColor: '#241437', borderWidth: 1.4, borderColor: '#DCC5FF', shadowColor: '#000000', shadowOpacity: 0.4, shadowRadius: 9, elevation: 18 }}>
+                  {[
+                    { key: 'rules', label: 'RULES', icon: '📜' },
+                    { key: 'history', label: 'HISTORY', icon: '🕘' },
+                    { key: 'top', label: 'TOP WINNER', icon: '🏆' }
+                  ].map(item => (
+                    <TouchableOpacity key={item.key} onPress={() => { setActiveSection(item.key); setShowQuickMenu(false); }} style={{ minHeight: 40, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 9 }}>
+                      <Text style={{ fontSize: 16 }}>{item.icon}</Text>
+                      <Text style={{ color: '#F0E5FF', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 }}>{item.label}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
             </View>
             <View style={{ alignItems: 'center', marginTop: 17, paddingHorizontal: 58 }}>
               <Text style={{ color: GOLD, fontFamily: fontsLoaded ? 'DelicatePenScript' : 'serif', fontSize: Math.min(48, screenWidth * 0.115), fontWeight: '400', lineHeight: Math.min(58, screenWidth * 0.135), letterSpacing: 0.2, textShadowColor: '#6E4A9B', textShadowRadius: 9, textShadowOffset: { width: 0, height: 2 } }}>Talkzy</Text>
@@ -408,19 +434,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
             </View>
           </View>
 
-          <View style={{ marginHorizontal: 12, marginTop: 10, marginBottom: 4, flexDirection: 'row', gap: 6 }}>
-            {[
-              { key: 'game', label: 'GAME' },
-              { key: 'rules', label: 'RULES' },
-              { key: 'history', label: 'HISTORY' },
-              { key: 'top', label: 'TOP WINNER' }
-            ].map(tab => (
-              <TouchableOpacity key={tab.key} onPress={() => setActiveSection(tab.key)}
-                style={{ flex: 1, minHeight: 38, paddingHorizontal: 3, borderRadius: 11, borderWidth: 1.2, borderColor: activeSection === tab.key ? '#FFE29A' : '#956A3B', backgroundColor: activeSection === tab.key ? '#8B62C0' : '#321445', alignItems: 'center', justifyContent: 'center' }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: activeSection === tab.key ? '#35190D' : '#E6D8FF', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 }}>{tab.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+
 
           {activeSection === 'game' && (
           <>
