@@ -394,7 +394,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
   }, [phase]);
 
   const wheelSize = Math.min(screenWidth - 20, Math.max(286, screenHeight * 0.79), 700);
-  const cabinSize = Math.max(72, Math.min(158, wheelSize * 0.235));
+  const cabinSize = Math.max(76, Math.min(166, wheelSize * 0.25));
   const centerSize = wheelSize * 0.34;
   const wheelCenter = wheelSize / 2;
   const orbit = wheelSize * 0.395;
@@ -555,10 +555,10 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
           </View>
 
           <View style={{ marginHorizontal: 12, marginTop: 10, marginBottom: 8, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#54266B', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5 }}>
-            <View style={{ minHeight: 54, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-              {recentWinningSymbols.map((food, index) => (
-                <View key={food.name + '-' + index} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
-                  <GlossyFoodSymbol type={food.type} size={38} />
+            <View style={{ minHeight: 52, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 0 }}>
+              {recentWinningSymbols.slice(0, 8).map((food, index) => (
+                <View key={food.name + '-' + index} style={{ flex: 1, minWidth: 0, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+                  <GlossyFoodSymbol type={food.type} size={Math.min(44, Math.max(38, (screenWidth - 100) / 8))} />
                 </View>
               ))}
             </View>
