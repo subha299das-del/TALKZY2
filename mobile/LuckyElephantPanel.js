@@ -419,7 +419,6 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
             <View style={{ alignItems: 'center', marginTop: 17, paddingHorizontal: 58 }}>
               <Text style={{ color: GOLD, fontFamily: 'cursive', fontSize: Math.min(48, screenWidth * 0.115), fontWeight: '400', lineHeight: Math.min(58, screenWidth * 0.135), letterSpacing: 0.2, textShadowColor: '#A96E32', textShadowRadius: 9, textShadowOffset: { width: 0, height: 2 } }}>Talkzy</Text>
               <Text style={{ color: '#F5D17B', fontFamily: 'cursive', fontSize: 20, fontWeight: '400', marginTop: -1, textShadowColor: '#8D5D2E', textShadowRadius: 5 }}>Lucky Elephant</Text>
-              <Text style={{ color: '#E8D9EF', fontSize: 12, marginTop: 5 }}>Carnival wheel · Pick your lucky symbol</Text>
             </View>
           </View>
 
