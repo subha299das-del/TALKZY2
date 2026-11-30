@@ -290,7 +290,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
   const cabinSize = Math.max(44, Math.min(110, wheelSize * 0.235));
   const centerSize = wheelSize * 0.34;
   const wheelCenter = wheelSize / 2;
-  const orbit = wheelSize * 0.35;
+  const orbit = wheelSize * 0.375;
   const total = Object.values(bets).reduce((sum, value) => sum + value, 0);
   const selectedCount = Object.values(bets).filter(value => value > 0).length;
   const positions = useMemo(() => FOODS.map((food, index) => {
