@@ -283,11 +283,12 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
     return () => clearInterval(animation);
   }, [phase]);
 
-  const wheelSize = Math.min(screenWidth - 20, Math.max(286, screenHeight * 0.79), 700);
-  const cabinSize = Math.max(76, Math.min(166, wheelSize * 0.25));
+  // Keep the game wheel inside the usable Android viewport, including short landscape screens.
+  const wheelSize = Math.max(200, Math.min(screenWidth - 24, screenHeight * (screenHeight < 600 ? 0.56 : 0.74), 700));
+  const cabinSize = Math.max(58, Math.min(154, wheelSize * 0.235));
   const centerSize = wheelSize * 0.34;
   const wheelCenter = wheelSize / 2;
-  const orbit = wheelSize * 0.395;
+  const orbit = wheelSize * 0.35;
   const total = Object.values(bets).reduce((sum, value) => sum + value, 0);
   const selectedCount = Object.values(bets).filter(value => value > 0).length;
   const positions = useMemo(() => FOODS.map((food, index) => {
