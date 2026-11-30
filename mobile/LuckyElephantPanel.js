@@ -511,8 +511,10 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
                 'Each round has 37 seconds for betting, followed by a 10-second drawing animation and a 5-second result display.',
                 'Choose a coin amount, then tap any food symbol to place a bet.',
                 'You can bet on multiple symbols and add repeated bets to the same symbol.',
-                'The amount shown on a food cabin is the total of your bets on that symbol.',
-                'Rounds and winner selection are shared across users. Your selected stake is deducted from your main TALKZY wallet when the server accepts the bet.'
+                'The amount shown on a food cabin is the total of your accepted bets on that symbol.',
+                'Rounds and winner selection are shared across all users. Your stake is deducted from your main TALKZY wallet immediately after the server accepts the bet.',
+                'If your selected food wins, your accepted bet amount multiplied by that food’s displayed multiplier is credited automatically to your main TALKZY wallet. Losing bets are not refunded.',
+                'All wallet deductions and winning payouts are processed once by the server; duplicate requests cannot charge or pay the same bet twice.'
               ].map((rule, index) => (
                 <View key={index} style={{ flexDirection: 'row', marginBottom: 10 }}>
                   <Text style={{ color: '#E8C47D', width: 20, fontWeight: '900' }}>{index + 1}.</Text>
