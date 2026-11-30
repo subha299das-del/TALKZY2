@@ -386,6 +386,33 @@ app.get('/api/games/lucky-elephant/state', userAuth, async (req, res) => {
   }
 });
 
+// Founder-only queue for the next Lucky Elephant special result.
+// The normal random-food result remains active unless the Founder queues a special result.
+app.put('/api/games/lucky-elephant/special-result', ownerAuth, async (req, res) => {
+  const requested = req.body?.result;
+  const specialResult = requested === 'fruit_basket' ? 'Fruit Basket'
+    : requested === 'chicken_biryani' ? 'Chicken Biryani'
+    : requested === 'normal' ? null : undefined;
+  if (specialResult === undefined) {
+    return res.status(400).json({ error: 'Choose fruit_basket, chicken_biryani, or normal.' });
+  }
+  try {
+    const { data, error } = await supabase.rpc('talkzy_lucky_elephant_set_next_special', {
+      p_result: specialResult
+    });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({
+      success: true,
+      queued_result: specialResult,
+      cleared: specialResult === null,
+      state: data || {}
+    });
+  } catch (error) {
+    console.error('Lucky Elephant Founder special-result error:', error.message);
+    res.status(503).json({ error: 'Could not update the next Lucky Elephant result.' });
+  }
+});
+
 app.get('/api/games/lucky-elephant/history', userAuth, async (req, res) => {
   const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 20, 100));
   const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
