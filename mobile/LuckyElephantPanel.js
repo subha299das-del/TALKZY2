@@ -387,11 +387,11 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
       <StatusBar barStyle="light-content" backgroundColor="#170D2B" />
       <ImageBackground source={require('./assets/greedy elephant background.jpg')} resizeMode="cover" style={{ flex: 1 }}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(23, 13, 43, 0.98)' }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }}>
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '58%', backgroundColor: 'rgba(165,130,210,0.12)', borderBottomLeftRadius: 90, borderBottomRightRadius: 90 }} />
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 12, right: 12, height: 3, borderRadius: 3, backgroundColor: 'rgba(220,200,255,0.24)' }} />
         <ScrollView scrollEnabled={activeSection !== 'game'} showsVerticalScrollIndicator={false} bounces={activeSection !== 'game'} contentContainerStyle={{ paddingBottom: 8, backgroundColor: 'transparent', flexGrow: activeSection === 'game' ? 1 : 0 }}>
-          <View style={{ minHeight: 132, paddingHorizontal: 18, paddingTop: 7, alignItems: 'center', backgroundColor: 'rgba(39, 23, 65, 0.98)' }}>
+          <View style={{ minHeight: 132, paddingHorizontal: 18, paddingTop: 7, alignItems: 'center', backgroundColor: 'rgba(39, 23, 65, 0.76)' }}>
             <View style={{ position: 'absolute', top: 18, left: 14, minWidth: 48, height: 34, paddingHorizontal: 10, borderRadius: 18, backgroundColor: '#17452F', borderWidth: 1, borderColor: '#69D69A', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
               <Text style={{ color: '#B9FFD4', fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>LIVE</Text>
             </View>
