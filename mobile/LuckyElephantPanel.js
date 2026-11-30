@@ -479,11 +479,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
           <FoodSideShowcase screenWidth={screenWidth} />
 
           <View style={{ marginHorizontal: 12, marginTop: 5, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#321445', opacity: phase === 'betting' ? 1 : 0.72 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <Text style={{ color: '#FFE9A5', fontSize: 14, fontWeight: '900' }}>SELECT COIN AMOUNT</Text>
-              <Text style={{ color: '#E7D7EC', fontSize: 11 }}>Available balance: <Text style={{ color: GOLD, fontWeight: '900' }}>{accountBalance === null ? '—' : accountBalance.toLocaleString('en-IN')}</Text></Text>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 7 }}>
+<View style={{ flexDirection: 'row', gap: 7 }}>
               {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, minHeight: 48, borderRadius: 13, borderWidth: stake === value ? 2.5 : 1.2, borderColor: stake === value ? '#FFF1B8' : '#A77B54', backgroundColor: stake === value ? '#F5D47A' : '#4A285B', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD875', shadowOpacity: stake === value ? 0.65 : 0, shadowRadius: 8, elevation: stake === value ? 5 : 0 }}>
                 <Text style={{ color: stake === value ? '#4B214F' : '#FFF5E2', fontSize: 15, fontWeight: '900' }}>{value >= 1000 ? (value / 1000) + 'K' : value}</Text>
               </TouchableOpacity>)}
