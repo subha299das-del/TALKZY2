@@ -439,11 +439,11 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
           {activeSection === 'game' && (
           <>
           <View style={{ marginHorizontal: 12, marginTop: 6, marginBottom: 3, flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1, minHeight: 62, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 15, borderWidth: 1.3, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, justifyContent: 'center' }}>
+            <View style={{ flex: 1, height: 64, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 15, borderWidth: 1.3, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, justifyContent: 'center' }}>
               <Text style={{ color: '#E2D1FF', fontSize: 20, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{accountBalance === null ? '—' : accountBalance.toLocaleString('en-IN')}</Text>
             </View>
-            <View style={{ flex: 1, minHeight: 76, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 15, borderWidth: 1.3, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, justifyContent: 'center' }}>
-              <Text style={{ color: '#E2D1FF', fontSize: 23, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{todayWins === null ? '—' : todayWins.toLocaleString('en-IN')}</Text>
+            <View style={{ flex: 1, height: 64, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 15, borderWidth: 1.3, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, justifyContent: 'center' }}>
+              <Text style={{ color: '#E2D1FF', fontSize: 20, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{todayWins === null ? '—' : todayWins.toLocaleString('en-IN')}</Text>
             </View>
           </View>
 
