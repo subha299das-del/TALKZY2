@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Alert, ImageBackground, Modal, SafeAreaView, ScrollView, StatusBar, Text,
+  Alert, Image, ImageBackground, Modal, SafeAreaView, ScrollView, StatusBar, Text,
   TouchableOpacity, View, useWindowDimensions
 } from 'react-native';
 
@@ -241,12 +241,16 @@ function FoodSideShowcase({ screenWidth }) {
   const plate = { width: artSize + 18, height: artSize + 13, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#3B174A', borderWidth: 1.5, borderColor: '#D9AD64', shadowColor: '#F7CF78', shadowOpacity: 0.55, shadowRadius: 10, elevation: 8 };
   return (
     <View style={{ marginHorizontal: 16, marginTop: 1, marginBottom: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <View style={[plate, { transform: [{ rotate: '-3deg' }] }]}><PremiumFruitBasket size={artSize} /></View>
+      <View style={[plate, { transform: [{ rotate: '-3deg' }] }]}>
+        <Image source={require('./assets/fruit basket.jpg')} resizeMode="contain" style={{ width: artSize, height: artSize, borderRadius: 12 }} />
+      </View>
       <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 5 }}>
         <Text style={{ color: '#E8C77D', fontSize: 9, fontWeight: '900', letterSpacing: 1.3 }}>LUCKY ELEPHANT</Text>
         <View style={{ width: 34, height: 2, borderRadius: 2, marginTop: 5, backgroundColor: '#D5A451' }} />
       </View>
-      <View style={[plate, { transform: [{ rotate: '3deg' }] }]}><PremiumWholePizza size={artSize} /></View>
+      <View style={[plate, { transform: [{ rotate: '3deg' }] }]}>
+        <PremiumWholePizza size={artSize} />
+      </View>
     </View>
   );
 }
@@ -471,7 +475,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
               </View>)}
               <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#552064', borderWidth: 7, borderColor: '#F1D276', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
                 <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#B98547' }} />
-                <Text style={{ fontSize: centerSize * 0.53 }}>🐘</Text>
+                <Image source={require('./assets/baby elephant face.png')} resizeMode="contain" style={{ width: centerSize * 0.66, height: centerSize * 0.59 }} />
                 <View style={{ marginTop: 1, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: '#2A0D3D', borderWidth: 1.5, borderColor: '#E7BD61', minWidth: centerSize * 0.58, alignItems: 'center', shadowColor: '#FFD978', shadowOpacity: 0.55, shadowRadius: 6, elevation: 5 }}>
                   <Text style={{ color: '#FFE79A', fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>{phase === 'betting' ? 'BET TIME' : phase === 'drawing' ? 'DRAWING' : 'RESULT'}</Text>
                   <Text style={{ color: '#FFFFFF', fontSize: Math.max(17, centerSize * 0.17), fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: 1 }}>{'00:' + String(countdown).padStart(2, '0')}</Text>
