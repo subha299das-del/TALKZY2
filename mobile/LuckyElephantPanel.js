@@ -286,6 +286,11 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
   const [recentWinningSymbols, setRecentWinningSymbols] = useState([]);
   const [roundWinners, setRoundWinners] = useState([]);
   const [timerDeadline, setTimerDeadline] = useState(null);
+  const [historyRows, setHistoryRows] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
+  const [historyHasMore, setHistoryHasMore] = useState(false);
+  const [historyOffset, setHistoryOffset] = useState(0);
 
   useEffect(() => {
     if (!visible || typeof api !== 'function') return undefined;
@@ -399,6 +404,46 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
     const angle = (Math.PI * 2 * index / FOODS.length) - Math.PI / 2;
     return { left: wheelCenter + Math.cos(angle) * orbit - cabinSize / 2, top: wheelCenter + Math.sin(angle) * orbit - cabinSize / 2 };
   }), [wheelCenter, orbit, cabinSize]);
+
+  useEffect(() => {
+    if (!visible || activeSection !== 'history' || typeof api !== 'function') return undefined;
+    let cancelled = false;
+    const loadHistory = async () => {
+      setHistoryLoading(true);
+      setHistoryError('');
+      try {
+        const result = await api('/api/games/lucky-elephant/history?limit=20&offset=0');
+        if (cancelled) return;
+        const rows = Array.isArray(result?.history) ? result.history : [];
+        setHistoryRows(rows);
+        setHistoryHasMore(Boolean(result?.hasMore));
+        setHistoryOffset(rows.length);
+      } catch (error) {
+        if (!cancelled) setHistoryError(error?.message || 'Could not load game history.');
+      } finally {
+        if (!cancelled) setHistoryLoading(false);
+      }
+    };
+    loadHistory();
+    return () => { cancelled = true; };
+  }, [visible, activeSection, api]);
+
+  const loadMoreHistory = async () => {
+    if (historyLoading || !historyHasMore || typeof api !== 'function') return;
+    setHistoryLoading(true);
+    setHistoryError('');
+    try {
+      const result = await api('/api/games/lucky-elephant/history?limit=20&offset=' + historyOffset);
+      const rows = Array.isArray(result?.history) ? result.history : [];
+      setHistoryRows(current => [...current, ...rows]);
+      setHistoryOffset(current => current + rows.length);
+      setHistoryHasMore(Boolean(result?.hasMore));
+    } catch (error) {
+      setHistoryError(error?.message || 'Could not load more history.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
 
   const addBet = async name => {
     if (phase !== 'betting' || typeof api !== 'function') return;
@@ -550,10 +595,38 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
           )}
 
           {activeSection === 'history' && (
-            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, padding: 16, minHeight: 150, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#54266B', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#FFE9A5', fontSize: 16, fontWeight: '900' }}>GAME HISTORY</Text>
-              <Text style={{ color: '#D7C3DF', fontSize: 12, marginTop: 9, textAlign: 'center', lineHeight: 19 }}>Round history will appear here when Lucky Elephant is connected to live game records.</Text>
-              <Text style={{ color: '#BFA5CC', fontSize: 10, marginTop: 5 }}>No live history is available in this prototype yet.</Text>
+            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18 }}>
+              <Text style={{ color: '#FFE9A5', fontSize: 16, fontWeight: '900', textAlign: 'center', marginBottom: 10 }}>GAME HISTORY</Text>
+              {historyLoading && historyRows.length === 0 ? (
+                <Text style={{ color: '#E8D6EE', textAlign: 'center', padding: 24 }}>Loading your history…</Text>
+              ) : historyError && historyRows.length === 0 ? (
+                <Text style={{ color: '#FFD4C8', textAlign: 'center', padding: 20 }}>{historyError}</Text>
+              ) : historyRows.length === 0 ? (
+                <View style={{ padding: 20, minHeight: 130, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#54266B', justifyContent: 'center', alignItems: 'center' }}>
+                  <Text style={{ color: '#FFE9A5', fontWeight: '900', fontSize: 15 }}>NO COMPLETED BET ROUNDS YET</Text>
+                  <Text style={{ color: '#D7C3DF', textAlign: 'center', marginTop: 8, lineHeight: 19 }}>Your completed Lucky Elephant rounds and bets will appear here.</Text>
+                </View>
+              ) : historyRows.map((item, index) => (
+                <View key={String(item.round_number) + '-' + index} style={{ marginBottom: 10, padding: 13, borderRadius: 16, borderWidth: 1.3, borderColor: '#B78A58', backgroundColor: '#54266B' }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 }}>
+                    <Text style={{ color: '#FFE9A5', fontWeight: '900', fontSize: 14 }}>ROUND #{item.round_number}</Text>
+                    <Text style={{ color: '#D7C3DF', fontSize: 10 }}>{item.started_at ? new Date(item.started_at).toLocaleString() : ''}</Text>
+                  </View>
+                  {(Array.isArray(item.bets) ? item.bets : []).map((bet, betIndex) => (
+                    <View key={bet.food + '-' + betIndex} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
+                      <Text style={{ color: '#F3EBDD', fontSize: 12 }}>{bet.food}</Text>
+                      <Text style={{ color: '#FFE3A3', fontSize: 12, fontWeight: '800' }}>{Number(bet.amount || 0).toLocaleString('en-IN')} coins</Text>
+                    </View>
+                  ))}
+                  <View style={{ height: 1, backgroundColor: '#87603D', marginVertical: 7 }} />
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ color: '#D7C3DF', fontSize: 12 }}>Winning food: <Text style={{ color: '#FFE9A5', fontWeight: '900' }}>{item.winning_food || 'Pending'}</Text></Text>
+                    {Number(item.winning_amount || 0) > 0 && <Text style={{ color: '#8FF0A5', fontSize: 12, fontWeight: '900' }}>Won {Number(item.winning_amount).toLocaleString('en-IN')}</Text>}
+                  </View>
+                </View>
+              ))}
+              {historyError ? <Text style={{ color: '#FFD4C8', textAlign: 'center', marginVertical: 8 }}>{historyError}</Text> : null}
+              {historyHasMore && <TouchableOpacity onPress={loadMoreHistory} disabled={historyLoading} style={{ padding: 13, alignItems: 'center' }}><Text style={{ color: '#FFE9A5', fontWeight: '900' }}>{historyLoading ? 'Loading…' : 'LOAD MORE'}</Text></TouchableOpacity>}
             </View>
           )}
 
