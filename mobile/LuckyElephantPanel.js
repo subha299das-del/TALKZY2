@@ -493,25 +493,25 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-      <StatusBar barStyle="light-content" backgroundColor="#10051D" />
+      <StatusBar barStyle="dark-content" backgroundColor="#FFF8E8" />
       <ImageBackground source={require('./assets/greedy elephant background.jpg')} resizeMode="cover" style={{ flex: 1 }}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(20, 7, 29, 0.16)' }}>
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '58%', backgroundColor: 'rgba(255,255,255,0.035)', borderBottomLeftRadius: 90, borderBottomRightRadius: 90 }} />
+      <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(255, 248, 235, 0.78)' }}>
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '58%', backgroundColor: 'rgba(255,255,255,0.42)', borderBottomLeftRadius: 90, borderBottomRightRadius: 90 }} />
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 12, right: 12, height: 3, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.34)' }} />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 14, backgroundColor: 'transparent' }}>
-          <View style={{ minHeight: 166, paddingHorizontal: 18, paddingTop: 12, alignItems: 'center', backgroundColor: 'rgba(40, 16, 63, 0.52)' }}>
+          <View style={{ minHeight: 166, paddingHorizontal: 18, paddingTop: 12, alignItems: 'center', backgroundColor: 'rgba(255, 247, 225, 0.92)' }}>
             <View style={{ position: 'absolute', top: 18, left: 14, minWidth: 48, height: 34, paddingHorizontal: 10, borderRadius: 18, backgroundColor: '#17452F', borderWidth: 1, borderColor: '#69D69A', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
               <Text style={{ color: '#B9FFD4', fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>LIVE</Text>
             </View>
             <View style={{ position: 'absolute', top: 18, right: 14, zIndex: 2 }}>
-              <TouchableOpacity onPress={() => setSoundOn(value => !value)} style={{ width: 42, height: 42, borderRadius: 24, backgroundColor: '#321344', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: '#FFF2D0', fontSize: 19 }}>{soundOn ? '◖))' : '×'}</Text>
+              <TouchableOpacity onPress={() => setSoundOn(value => !value)} style={{ width: 42, height: 42, borderRadius: 24, backgroundColor: '#FFF0D0', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#63436B', fontSize: 19 }}>{soundOn ? '◖))' : '×'}</Text>
               </TouchableOpacity>
             </View>
             <View style={{ alignItems: 'center', marginTop: 17, paddingHorizontal: 58 }}>
               <Text style={{ color: GOLD, fontFamily: fontsLoaded ? 'DelicatePenScript' : 'serif', fontSize: Math.min(48, screenWidth * 0.115), fontWeight: '400', lineHeight: Math.min(58, screenWidth * 0.135), letterSpacing: 0.2, textShadowColor: '#A96E32', textShadowRadius: 9, textShadowOffset: { width: 0, height: 2 } }}>Talkzy</Text>
-              <Text style={{ color: '#F5D17B', fontFamily: fontsLoaded ? 'DelicatePenScript' : 'serif', fontSize: 20, fontWeight: '400', marginTop: -1, textShadowColor: '#8D5D2E', textShadowRadius: 5 }}>Lucky Elephant</Text>
-              <Text style={{ color: '#E7C98D', fontSize: 11, fontWeight: '900', letterSpacing: 1.4, marginTop: 5 }}>ROUND {roundNumber}</Text>
+              <Text style={{ color: '#76501F', fontFamily: fontsLoaded ? 'DelicatePenScript' : 'serif', fontSize: 20, fontWeight: '400', marginTop: -1, textShadowColor: '#8D5D2E', textShadowRadius: 5 }}>Lucky Elephant</Text>
+              <Text style={{ color: '#76501F', fontSize: 11, fontWeight: '900', letterSpacing: 1.4, marginTop: 5 }}>ROUND {roundNumber}</Text>
             </View>
           </View>
 
@@ -532,39 +532,39 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
           {activeSection === 'game' && (
           <>
           <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 8, flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1, minHeight: 76, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 15, borderWidth: 1.3, borderColor: '#B78A58', backgroundColor: '#54266B', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, justifyContent: 'center' }}>
-              <Text style={{ color: '#D7C3DF', fontSize: 10, fontWeight: '900', letterSpacing: 1, marginBottom: 4 }}>MAIN BALANCE</Text>
-              <Text style={{ color: '#FFE9A5', fontSize: 23, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{accountBalance === null ? '—' : accountBalance.toLocaleString('en-IN')}</Text>
+            <View style={{ flex: 1, minHeight: 76, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 15, borderWidth: 1.3, borderColor: '#B78A58', backgroundColor: '#FFF4DE', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, justifyContent: 'center' }}>
+              <Text style={{ color: '#725B79', fontSize: 10, fontWeight: '900', letterSpacing: 1, marginBottom: 4 }}>MAIN BALANCE</Text>
+              <Text style={{ color: '#76501F', fontSize: 23, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{accountBalance === null ? '—' : accountBalance.toLocaleString('en-IN')}</Text>
             </View>
-            <View style={{ flex: 1, minHeight: 76, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 15, borderWidth: 1.3, borderColor: '#B78A58', backgroundColor: '#54266B', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, justifyContent: 'center' }}>
-              <Text style={{ color: '#D7C3DF', fontSize: 10, fontWeight: '900', letterSpacing: 1, marginBottom: 4 }}>TODAY’S WINNINGS</Text>
-              <Text style={{ color: '#FFE9A5', fontSize: 23, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{todayWins === null ? '—' : todayWins.toLocaleString('en-IN')}</Text>
+            <View style={{ flex: 1, minHeight: 76, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 15, borderWidth: 1.3, borderColor: '#B78A58', backgroundColor: '#FFF4DE', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, justifyContent: 'center' }}>
+              <Text style={{ color: '#725B79', fontSize: 10, fontWeight: '900', letterSpacing: 1, marginBottom: 4 }}>TODAY’S WINNINGS</Text>
+              <Text style={{ color: '#76501F', fontSize: 23, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{todayWins === null ? '—' : todayWins.toLocaleString('en-IN')}</Text>
             </View>
           </View>
 
           <View style={{ alignItems: 'center', marginTop: -3 }}>
             <View style={{ width: wheelSize, height: wheelSize, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ position: 'absolute', width: wheelSize * 0.99, height: wheelSize * 0.99, borderRadius: wheelSize, backgroundColor: '#4B1B60', borderWidth: 3, borderColor: '#F9D978', shadowColor: '#F3CE69', shadowOpacity: 0.9, shadowRadius: 18, elevation: 15 }} />
+              <View style={{ position: 'absolute', width: wheelSize * 0.99, height: wheelSize * 0.99, borderRadius: wheelSize, backgroundColor: '#F2DDF4', borderWidth: 3, borderColor: '#F9D978', shadowColor: '#F3CE69', shadowOpacity: 0.9, shadowRadius: 18, elevation: 15 }} />
               <View style={{ position: 'absolute', width: wheelSize * 0.94, height: wheelSize * 0.94, borderRadius: wheelSize, borderWidth: 2, borderColor: '#FFE7A0' }} />
               <View style={{ position: 'absolute', width: wheelSize * 0.88, height: wheelSize * 0.88, borderRadius: wheelSize, borderWidth: 5, borderColor: '#D7A74E' }} />
-              <View style={{ position: 'absolute', width: wheelSize * 0.79, height: wheelSize * 0.79, borderRadius: wheelSize, borderWidth: 8, borderColor: '#A94B9E', backgroundColor: '#552068' }} />
+              <View style={{ position: 'absolute', width: wheelSize * 0.79, height: wheelSize * 0.79, borderRadius: wheelSize, borderWidth: 8, borderColor: '#A94B9E', backgroundColor: '#EAD7F0' }} />
               <View style={{ position: 'absolute', width: wheelSize * 0.70, height: wheelSize * 0.70, borderRadius: wheelSize, borderWidth: 2, borderColor: 'rgba(255,220,137,0.30)' }} />
               <WheelDots diameter={wheelSize * 0.91} />
               {FOODS.map((food, index) => <View key={'cabin-'+food.name} style={{ position: 'absolute', left: positions[index].left, top: positions[index].top }}>
                 <FoodCabin food={food} size={cabinSize} selected={(bets[food.name] || 0) > 0} highlighted={phase === 'drawing' && drawingIndex === index} dimmed={phase === 'drawing' && drawingIndex !== index} amount={bets[food.name] || 0} onPress={() => addBet(food.name)} />
               </View>)}
-              <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#552064', borderWidth: 7, borderColor: '#F1D276', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
+              <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#EAD8F0', borderWidth: 7, borderColor: '#F1D276', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
                 <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#B98547' }} />
                 <Image source={require('./assets/baby elephant face.png')} resizeMode="contain" style={{ width: centerSize * 0.66, height: centerSize * 0.59 }} />
-                <View style={{ marginTop: 1, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: '#2A0D3D', borderWidth: 1.5, borderColor: '#E7BD61', minWidth: centerSize * 0.58, alignItems: 'center', shadowColor: '#FFD978', shadowOpacity: 0.55, shadowRadius: 6, elevation: 5 }}>
-                  <Text style={{ color: '#FFE79A', fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>{phase === 'betting' ? 'BET TIME' : phase === 'drawing' ? 'DRAWING' : 'RESULT'}</Text>
+                <View style={{ marginTop: 1, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: '#79518A', borderWidth: 1.5, borderColor: '#E7BD61', minWidth: centerSize * 0.58, alignItems: 'center', shadowColor: '#FFD978', shadowOpacity: 0.55, shadowRadius: 6, elevation: 5 }}>
+                  <Text style={{ color: '#FFF8E8', fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>{phase === 'betting' ? 'BET TIME' : phase === 'drawing' ? 'DRAWING' : 'RESULT'}</Text>
                   <Text style={{ color: '#FFFFFF', fontSize: Math.max(17, centerSize * 0.17), fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: 1 }}>{'00:' + String(countdown).padStart(2, '0')}</Text>
                 </View>
               </View>
             </View>
           </View>
 
-          <View style={{ marginHorizontal: 12, marginTop: 5, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#54266B', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, opacity: phase === 'betting' ? 1 : 0.72 }}>
+          <View style={{ marginHorizontal: 12, marginTop: 5, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#FFF4DE', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, opacity: phase === 'betting' ? 1 : 0.72 }}>
 <View style={{ flexDirection: 'row', gap: 7 }}>
               {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, minHeight: 48, borderRadius: 13, borderWidth: stake === value ? 2.5 : 1.2, borderColor: stake === value ? '#FFF1B8' : '#A77B54', backgroundColor: stake === value ? '#F5D47A' : '#4A285B', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD875', shadowOpacity: stake === value ? 0.65 : 0, shadowRadius: 8, elevation: stake === value ? 5 : 0 }}>
                 <Text style={{ color: stake === value ? '#4B214F' : '#FFF5E2', fontSize: 15, fontWeight: '900' }}>{value >= 1000 ? (value / 1000) + 'K' : value}</Text>
@@ -572,8 +572,8 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
             </View>
           </View>
 
-          <View style={{ marginHorizontal: 12, marginTop: 10, marginBottom: 8, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#54266B', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5 }}>
-            <Text style={{ color: '#FFE9A5', fontSize: 11, fontWeight: '900', letterSpacing: 1.1, marginBottom: 7 }}>RECENT WINNING SYMBOLS</Text>
+          <View style={{ marginHorizontal: 12, marginTop: 10, marginBottom: 8, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#FFF4DE', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5 }}>
+            <Text style={{ color: '#76501F', fontSize: 11, fontWeight: '900', letterSpacing: 1.1, marginBottom: 7 }}>RECENT WINNING SYMBOLS</Text>
             <View style={{ minHeight: 52, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 0 }}>
               {recentWinningSymbols.slice(0, 8).map((food, index) => (
                 <View key={food.name + '-' + index} style={{ flex: 1, minWidth: 0, height: 48, alignItems: 'center', justifyContent: 'center' }}>
@@ -592,8 +592,8 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
           )}
 
           {activeSection === 'rules' && (
-            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, padding: 14, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#54266B', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5 }}>
-              <Text style={{ color: '#FFE9A5', fontSize: 17, fontWeight: '900', marginBottom: 12 }}>LUCKY ELEPHANT RULES</Text>
+            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, padding: 14, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#FFF4DE', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5 }}>
+              <Text style={{ color: '#76501F', fontSize: 17, fontWeight: '900', marginBottom: 12 }}>LUCKY ELEPHANT RULES</Text>
               {[
                 'Each round has 37 seconds for betting, followed by a 10-second drawing animation and a 5-second result display.',
                 'The round number and daily winnings reset at midnight India Standard Time (IST).',
@@ -609,14 +609,14 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
               ].map((rule, index) => (
                 <View key={index} style={{ flexDirection: 'row', marginBottom: 10 }}>
                   <Text style={{ color: '#E8C47D', width: 20, fontWeight: '900' }}>{index + 1}.</Text>
-                  <Text style={{ color: '#F3EBDD', flex: 1, fontSize: 13, lineHeight: 19 }}>{rule}</Text>
+                  <Text style={{ color: '#4B3B50', flex: 1, fontSize: 13, lineHeight: 19 }}>{rule}</Text>
                 </View>
               ))}
               <View style={{ height: 1, backgroundColor: '#75502F', marginVertical: 8 }} />
               <Text style={{ color: '#E8C47D', fontSize: 14, fontWeight: '900', marginBottom: 8 }}>SYMBOL PAYOUT MULTIPLIERS</Text>
               {FOODS.map(food => (
                 <View key={food.name} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 }}>
-                  <Text style={{ color: '#F3EBDD', fontSize: 13, fontWeight: '700' }}>{food.name}</Text>
+                  <Text style={{ color: '#4B3B50', fontSize: 13, fontWeight: '700' }}>{food.name}</Text>
                   <Text style={{ color: '#FFE3A3', fontSize: 14, fontWeight: '900' }}>{food.multiplier}×</Text>
                 </View>
               ))}
@@ -625,46 +625,46 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
 
           {activeSection === 'history' && (
             <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18 }}>
-              <Text style={{ color: '#FFE9A5', fontSize: 16, fontWeight: '900', textAlign: 'center', marginBottom: 10 }}>GAME HISTORY</Text>
+              <Text style={{ color: '#76501F', fontSize: 16, fontWeight: '900', textAlign: 'center', marginBottom: 10 }}>GAME HISTORY</Text>
               {historyLoading && historyRows.length === 0 ? (
-                <Text style={{ color: '#E8D6EE', textAlign: 'center', padding: 24 }}>Loading your history…</Text>
+                <Text style={{ color: '#6E5577', textAlign: 'center', padding: 24 }}>Loading your history…</Text>
               ) : historyError && historyRows.length === 0 ? (
                 <Text style={{ color: '#FFD4C8', textAlign: 'center', padding: 20 }}>{historyError}</Text>
               ) : historyRows.length === 0 ? (
-                <View style={{ padding: 20, minHeight: 130, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#54266B', justifyContent: 'center', alignItems: 'center' }}>
-                  <Text style={{ color: '#FFE9A5', fontWeight: '900', fontSize: 15 }}>NO COMPLETED BET ROUNDS YET</Text>
-                  <Text style={{ color: '#D7C3DF', textAlign: 'center', marginTop: 8, lineHeight: 19 }}>Your completed Lucky Elephant rounds and bets will appear here.</Text>
+                <View style={{ padding: 20, minHeight: 130, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#FFF4DE', justifyContent: 'center', alignItems: 'center' }}>
+                  <Text style={{ color: '#76501F', fontWeight: '900', fontSize: 15 }}>NO COMPLETED BET ROUNDS YET</Text>
+                  <Text style={{ color: '#725B79', textAlign: 'center', marginTop: 8, lineHeight: 19 }}>Your completed Lucky Elephant rounds and bets will appear here.</Text>
                 </View>
               ) : historyRows.map((item, index) => (
-                <View key={String(item.round_number) + '-' + index} style={{ marginBottom: 10, padding: 13, borderRadius: 16, borderWidth: 1.3, borderColor: '#B78A58', backgroundColor: '#54266B' }}>
+                <View key={String(item.round_number) + '-' + index} style={{ marginBottom: 10, padding: 13, borderRadius: 16, borderWidth: 1.3, borderColor: '#B78A58', backgroundColor: '#FFF4DE' }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 }}>
-                    <Text style={{ color: '#FFE9A5', fontWeight: '900', fontSize: 14 }}>ROUND #{item.round_number}</Text>
-                    <Text style={{ color: '#D7C3DF', fontSize: 10 }}>{item.started_at ? new Date(item.started_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }) : ''}</Text>
+                    <Text style={{ color: '#76501F', fontWeight: '900', fontSize: 14 }}>ROUND #{item.round_number}</Text>
+                    <Text style={{ color: '#725B79', fontSize: 10 }}>{item.started_at ? new Date(item.started_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }) : ''}</Text>
                   </View>
                   {(Array.isArray(item.bets) ? item.bets : []).map((bet, betIndex) => (
                     <View key={bet.food + '-' + betIndex} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
-                      <Text style={{ color: '#F3EBDD', fontSize: 12 }}>{bet.food === 'Pizza' ? 'Half Pizza' : bet.food}</Text>
+                      <Text style={{ color: '#4B3B50', fontSize: 12 }}>{bet.food === 'Pizza' ? 'Half Pizza' : bet.food}</Text>
                       <Text style={{ color: '#FFE3A3', fontSize: 12, fontWeight: '800' }}>{Number(bet.amount || 0).toLocaleString('en-IN')} coins</Text>
                     </View>
                   ))}
                   <View style={{ height: 1, backgroundColor: '#87603D', marginVertical: 7 }} />
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ color: '#D7C3DF', fontSize: 12 }}>Winning result: <Text style={{ color: '#FFE9A5', fontWeight: '900' }}>{item.winning_food === 'Fruit Basket' ? 'Fruit Basket (VEG special)' : item.winning_food === 'Chicken Biryani' ? 'Chicken Biryani (NON-VEG special)' : item.winning_food === 'Pizza' ? 'Half Pizza' : item.winning_food || 'Pending'}</Text></Text>
+                    <Text style={{ color: '#725B79', fontSize: 12 }}>Winning result: <Text style={{ color: '#76501F', fontWeight: '900' }}>{item.winning_food === 'Fruit Basket' ? 'Fruit Basket (VEG special)' : item.winning_food === 'Chicken Biryani' ? 'Chicken Biryani (NON-VEG special)' : item.winning_food === 'Pizza' ? 'Half Pizza' : item.winning_food || 'Pending'}</Text></Text>
                     {Number(item.winning_amount || 0) > 0 && <Text style={{ color: '#8FF0A5', fontSize: 12, fontWeight: '900' }}>Won {Number(item.winning_amount).toLocaleString('en-IN')}</Text>}
                   </View>
                 </View>
               ))}
               {historyError ? <Text style={{ color: '#FFD4C8', textAlign: 'center', marginVertical: 8 }}>{historyError}</Text> : null}
-              {historyHasMore && <TouchableOpacity onPress={loadMoreHistory} disabled={historyLoading} style={{ padding: 13, alignItems: 'center' }}><Text style={{ color: '#FFE9A5', fontWeight: '900' }}>{historyLoading ? 'Loading…' : 'LOAD MORE'}</Text></TouchableOpacity>}
+              {historyHasMore && <TouchableOpacity onPress={loadMoreHistory} disabled={historyLoading} style={{ padding: 13, alignItems: 'center' }}><Text style={{ color: '#76501F', fontWeight: '900' }}>{historyLoading ? 'Loading…' : 'LOAD MORE'}</Text></TouchableOpacity>}
             </View>
           )}
 
           {activeSection === 'top' && (
             <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, gap: 10 }}>
-              <Text style={{ color: '#FFE9A5', fontSize: 17, fontWeight: '900', textAlign: 'center', marginBottom: 3 }}>TODAY’S TOP WINNERS</Text>
-              <Text style={{ color: '#D7C3DF', fontSize: 10, textAlign: 'center', marginBottom: 5 }}>DAILY RANKING · RESETS AT 00:00 IST</Text>
+              <Text style={{ color: '#76501F', fontSize: 17, fontWeight: '900', textAlign: 'center', marginBottom: 3 }}>TODAY’S TOP WINNERS</Text>
+              <Text style={{ color: '#725B79', fontSize: 10, textAlign: 'center', marginBottom: 5 }}>DAILY RANKING · RESETS AT 00:00 IST</Text>
               {topWinners.map((winner, index) => (
-                <View key={winner.user_id || index} style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1.2, borderColor: index === 0 ? '#E9C36D' : '#8B639F', borderRadius: 15, backgroundColor: '#54266B', padding: 10 }}>
+                <View key={winner.user_id || index} style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1.2, borderColor: index === 0 ? '#E9C36D' : '#8B639F', borderRadius: 15, backgroundColor: '#FFF4DE', padding: 10 }}>
                   <Text style={{ color: '#E9C36D', width: 27, fontSize: 16, fontWeight: '900' }}>{winner.rank || index + 1}</Text>
                   {winner.avatar_url ? (
                     <Image source={{ uri: winner.avatar_url }} style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: '#65452D' }} />
@@ -674,15 +674,15 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
                     </View>
                   )}
                   <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text numberOfLines={1} style={{ color: '#F3EBDD', fontSize: 13, fontWeight: '900' }}>{winner.display_name || 'Player'}</Text>
-                    <Text style={{ color: '#D7C3DF', fontSize: 10 }}>ID: {winner.talkzy_id || '—'}</Text>
+                    <Text numberOfLines={1} style={{ color: '#4B3B50', fontSize: 13, fontWeight: '900' }}>{winner.display_name || 'Player'}</Text>
+                    <Text style={{ color: '#725B79', fontSize: 10 }}>ID: {winner.talkzy_id || '—'}</Text>
                   </View>
                   <Text style={{ color: '#FFE3A3', fontSize: 12, fontWeight: '900' }}>{Number(winner.coins || 0).toLocaleString('en-IN')} coins</Text>
                 </View>
               ))}
               {topWinnersError ? <Text style={{ color: '#FFD4C8', textAlign: 'center', padding: 8 }}>{topWinnersError}</Text> : null}
-              {topWinners.length === 0 && !topWinnersLoading && !topWinnersError ? <Text style={{ color: '#D7C3DF', textAlign: 'center', paddingVertical: 28 }}>No winners yet today</Text> : null}
-              {topWinnersLoading ? <Text style={{ color: '#D7C3DF', textAlign: 'center', padding: 12 }}>Loading…</Text> : null}
+              {topWinners.length === 0 && !topWinnersLoading && !topWinnersError ? <Text style={{ color: '#725B79', textAlign: 'center', paddingVertical: 28 }}>No winners yet today</Text> : null}
+              {topWinnersLoading ? <Text style={{ color: '#725B79', textAlign: 'center', padding: 12 }}>Loading…</Text> : null}
               <TouchableOpacity onPress={loadTopWinners} disabled={topWinnersLoading} style={{ alignSelf: 'center', borderWidth: 1, borderColor: '#B78A58', borderRadius: 12, paddingHorizontal: 22, paddingVertical: 10, marginTop: 4 }}>
                 <Text style={{ color: '#FFE3A3', fontWeight: '900', fontSize: 12 }}>{topWinnersLoading ? 'LOADING…' : 'REFRESH'}</Text>
               </TouchableOpacity>
@@ -690,10 +690,10 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
           )}
         </ScrollView>
         {activeSection === 'game' && phase === 'winner' && winningFood && (
-          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.84)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 18 }}>
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(255,248,232,0.88)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 18 }}>
             <View style={{ width: '100%', maxWidth: 560, borderRadius: 27, borderWidth: 3, borderColor: '#FFE09A', backgroundColor: '#35190F', paddingHorizontal: 16, paddingTop: 20, paddingBottom: 22, shadowColor: '#F8C95E', shadowOpacity: 1, shadowRadius: 30, shadowOffset: { width: 0, height: 0 }, elevation: 26, overflow: 'hidden' }}>
               <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 8, right: 8, height: 42, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: 'rgba(255,236,183,0.10)' }} />
-              <Text style={{ color: '#D9B777', fontSize: 14, letterSpacing: 3, textAlign: 'center', marginBottom: 22 }}>ROUND RESULT</Text>
+              <Text style={{ color: '#76501F', fontSize: 14, letterSpacing: 3, textAlign: 'center', marginBottom: 22 }}>ROUND RESULT</Text>
               <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: '#FFE8A6', fontFamily: 'serif', fontWeight: '900', fontSize: 29, textAlign: 'center', marginBottom: 18 }}>{winningFood.special ? '✨ SPECIAL RESULT' : '👑 WINNING FOOD'}</Text>
               <View style={{ alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
                 <View style={{ width: 126, height: 108, alignItems: 'center', justifyContent: 'center' }}>
@@ -710,19 +710,19 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
                 {winningFood.special ? winningFood.name + ' — ' + winningFood.category + ' wins' : (winningFood.label || winningFood.name) + ' wins at ' + winningFood.multiplier + '×'}
               </Text>
               {winningFood.special ? (
-                <Text style={{ color: '#F1D5A4', fontSize: 13, textAlign: 'center', marginBottom: 12 }}>{winningFood.description}</Text>
+                <Text style={{ color: '#5E4A39', fontSize: 13, textAlign: 'center', marginBottom: 12 }}>{winningFood.description}</Text>
               ) : null}
               {winningAmount > 0 ? (
-                <Text style={{ color: '#F1D5A4', fontSize: 17, textAlign: 'center', marginBottom: 20 }}>Your winning amount: {winningAmount.toLocaleString('en-IN')} coins</Text>
+                <Text style={{ color: '#5E4A39', fontSize: 17, textAlign: 'center', marginBottom: 20 }}>Your winning amount: {winningAmount.toLocaleString('en-IN')} coins</Text>
               ) : (
-                <Text style={{ color: '#F1D5A4', fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 10, marginBottom: 20 }}>YOU DID NOT WIN THIS ROUND</Text>
+                <Text style={{ color: '#5E4A39', fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 10, marginBottom: 20 }}>YOU DID NOT WIN THIS ROUND</Text>
               )}
               {roundWinners.length > 0 ? (
                 <>
-                  <Text style={{ color: '#D9B777', fontSize: 14, letterSpacing: 2.2, textAlign: 'center', marginBottom: 14 }}>TOP 3 WINNERS THIS ROUND</Text>
+                  <Text style={{ color: '#76501F', fontSize: 14, letterSpacing: 2.2, textAlign: 'center', marginBottom: 14 }}>TOP 3 WINNERS THIS ROUND</Text>
                   <View style={{ flexDirection: 'row', gap: 7, marginBottom: 20 }}>
                     {roundWinners.slice(0, 3).map((winner, index) => (
-                      <View key={winner.userId || index} style={{ flex: 1, minWidth: 0, borderWidth: 1, borderColor: '#8E6339', borderRadius: 13, backgroundColor: '#1D0D09', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 3 }}>
+                      <View key={winner.userId || index} style={{ flex: 1, minWidth: 0, borderWidth: 1, borderColor: '#8E6339', borderRadius: 13, backgroundColor: '#F5E8CF', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 3 }}>
                         {winner.avatarUrl ? (
                           <Image source={{ uri: winner.avatarUrl }} style={{ width: 43, height: 43, borderRadius: 22, borderWidth: 2, borderColor: '#F3D17D', backgroundColor: '#E8C77D', marginBottom: 7 }} />
                         ) : (
@@ -730,16 +730,16 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
                             <Text style={{ color: '#3C210F', fontSize: 16, fontWeight: '900' }}>{winner.initials || '—'}</Text>
                           </View>
                         )}
-                        <Text numberOfLines={1} style={{ color: '#F6DDB0', fontSize: 12, marginBottom: 5 }}>{winner.name}</Text>
-                        <Text style={{ color: '#EFD18C', fontSize: 12, fontWeight: '900' }}>🪙 {winner.payout.toLocaleString('en-IN')}</Text>
+                        <Text numberOfLines={1} style={{ color: '#5E4939', fontSize: 12, marginBottom: 5 }}>{winner.name}</Text>
+                        <Text style={{ color: '#76501F', fontSize: 12, fontWeight: '900' }}>🪙 {winner.payout.toLocaleString('en-IN')}</Text>
                       </View>
                     ))}
                   </View>
                 </>
               ) : (
-                <Text style={{ color: '#F1D5A4', fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 10, marginBottom: 20 }}>NO ONE WINS IN THIS ROUND</Text>
+                <Text style={{ color: '#5E4A39', fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 10, marginBottom: 20 }}>NO ONE WINS IN THIS ROUND</Text>
               )}
-              <Text style={{ color: '#D9B777', fontSize: 14, textAlign: 'center' }}>Next round starts automatically in {countdown} seconds</Text>
+              <Text style={{ color: '#76501F', fontSize: 14, textAlign: 'center' }}>Next round starts automatically in {countdown} seconds</Text>
             </View>
           </View>
         )}
