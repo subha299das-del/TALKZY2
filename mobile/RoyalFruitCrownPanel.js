@@ -364,11 +364,11 @@ export default function RoyalFruitCrownPanel({ visible, onClose, api }) {
             </View>
           </View>
 
-          <View style={{ marginTop: compactScreen ? 5 : 11, borderWidth: 1.5, borderColor: '#E5B963', borderRadius: 20, backgroundColor: '#4A2819', padding: compactScreen ? 7 : 11, shadowColor: '#D9973A', shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 9, overflow: 'hidden' }}>
+          <View style={{ marginTop: compactScreen ? 5 : 11, borderWidth: 1.5, borderColor: '#E5B963', borderRadius: 20, backgroundColor: '#4A2819', padding: compactScreen ? 5 : 8, shadowColor: '#D9973A', shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 9, overflow: 'hidden' }}>
             <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 6, right: 6, height: 22, borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: 'rgba(255,238,190,0.11)' }} />
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {STAKES.map(amount => (
-                <TouchableOpacity key={amount} onPress={() => setStake(amount)} style={{ flex: 1, height: compactScreen ? 34 : 42, borderRadius: 11, borderWidth: 1.1, borderColor: GOLD_LINE, backgroundColor: stake === amount ? '#FFE29A' : '#60331E', alignItems: 'center', justifyContent: 'center', shadowColor: stake === amount ? '#FFE08A' : '#1B0904', shadowOpacity: stake === amount ? 0.8 : 0.45, shadowRadius: stake === amount ? 10 : 5, shadowOffset: { width: 0, height: 3 }, elevation: stake === amount ? 8 : 4 }}>
+                <TouchableOpacity key={amount} onPress={() => setStake(amount)} style={{ flex: 1, height: compactScreen ? 30 : 36, borderRadius: 11, borderWidth: 1.1, borderColor: GOLD_LINE, backgroundColor: stake === amount ? '#FFE29A' : '#60331E', alignItems: 'center', justifyContent: 'center', shadowColor: stake === amount ? '#FFE08A' : '#1B0904', shadowOpacity: stake === amount ? 0.8 : 0.45, shadowRadius: stake === amount ? 10 : 5, shadowOffset: { width: 0, height: 3 }, elevation: stake === amount ? 8 : 4 }}>
                 <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 3, right: 3, height: 10, borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: 'rgba(255,255,255,0.16)' }} />
                   <Text style={{ color: stake === amount ? '#35190D' : '#FFE3A3', fontSize: compactScreen ? 13 : 16, fontWeight: '900' }}>{money(amount)}</Text>
                 </TouchableOpacity>
