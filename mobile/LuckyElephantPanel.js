@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useFonts } from 'expo-font';
 import {
-  Alert, Image, ImageBackground, Modal, SafeAreaView, ScrollView, StatusBar, Text,
-  TouchableOpacity, View, useWindowDimensions
+  Alert, Animated, Image, ImageBackground, Modal, SafeAreaView, ScrollView, StatusBar, Text,
+  TouchableOpacity, View, useRef, useWindowDimensions
 } from 'react-native';
 
 const GOLD = '#F8D982';
@@ -142,12 +142,22 @@ function GlossyFoodSymbol({ type, size }) {
   );
 }
 
-function FoodCabin({ food, size, selected, highlighted, amount, onPress }) {
+function FoodCabin({ food, size, selected, highlighted, dimmed, amount, onPress }) {
   const innerSize = size - 12;
   const ringSize = size - 22;
+  const opacity = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    Animated.timing(opacity, {
+      toValue: dimmed ? 0.22 : 1,
+      duration: 220,
+      useNativeDriver: true
+    }).start();
+    return () => opacity.stopAnimation();
+  }, [dimmed, opacity]);
   return (
+    <Animated.View style={{ position: 'absolute', width: size, height: size, opacity }}>
     <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={{
-      position: 'absolute', width: size, height: size,
+      width: size, height: size,
       borderRadius: size / 2, aspectRatio: 1,
       alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
       backgroundColor: '#D99B43', borderWidth: 2.5,
@@ -177,6 +187,7 @@ function FoodCabin({ food, size, selected, highlighted, amount, onPress }) {
         <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#FFF3C5', fontSize: 9, lineHeight: 12, fontWeight: '900', textAlign: 'center' }}>🪙 {amount.toLocaleString('en-IN')}</Text>
       </View>}
     </TouchableOpacity>
+    </Animated.View>
   );
 }
 
@@ -473,7 +484,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
               <View style={{ position: 'absolute', width: wheelSize * 0.70, height: wheelSize * 0.70, borderRadius: wheelSize, borderWidth: 2, borderColor: 'rgba(255,220,137,0.30)' }} />
               <WheelDots diameter={wheelSize * 0.91} />
               {FOODS.map((food, index) => <View key={'cabin-'+food.name} style={{ position: 'absolute', left: positions[index].left, top: positions[index].top }}>
-                <FoodCabin food={food} size={cabinSize} selected={(bets[food.name] || 0) > 0} highlighted={phase === 'drawing' && drawingIndex === index} amount={bets[food.name] || 0} onPress={() => addBet(food.name)} />
+                <FoodCabin food={food} size={cabinSize} selected={(bets[food.name] || 0) > 0} highlighted={phase === 'drawing' && drawingIndex === index} dimmed={phase === 'drawing' && drawingIndex !== index} amount={bets[food.name] || 0} onPress={() => addBet(food.name)} />
               </View>)}
               <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#552064', borderWidth: 7, borderColor: '#F1D276', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
                 <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#B98547' }} />
