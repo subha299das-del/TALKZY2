@@ -392,7 +392,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }}>
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '58%', backgroundColor: 'rgba(165,130,210,0.12)', borderBottomLeftRadius: 90, borderBottomRightRadius: 90 }} />
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 12, right: 12, height: 3, borderRadius: 3, backgroundColor: 'rgba(220,200,255,0.24)' }} />
-        <ScrollView scrollEnabled={activeSection !== 'game'} showsVerticalScrollIndicator={false} bounces={activeSection !== 'game'} contentContainerStyle={{ paddingBottom: 8, backgroundColor: 'transparent', flexGrow: activeSection === 'game' ? 1 : 0 }}>
+        <ScrollView scrollEnabled={activeSection !== 'game'} showsVerticalScrollIndicator={false} bounces={activeSection !== 'game'} contentContainerStyle={{ paddingBottom: 0, backgroundColor: 'transparent', flexGrow: activeSection === 'game' ? 1 : 0 }}>
           <View style={{ minHeight: 132, paddingHorizontal: 18, paddingTop: 7, alignItems: 'center', backgroundColor: 'rgba(39, 23, 65, 0.76)' }}>
             <View style={{ position: 'absolute', top: 18, left: 14, minWidth: 48, height: 34, paddingHorizontal: 10, borderRadius: 18, backgroundColor: '#17452F', borderWidth: 1, borderColor: '#69D69A', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
               <Text style={{ color: '#B9FFD4', fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>LIVE</Text>
@@ -474,15 +474,15 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
             <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 90, height: 72 }} />
           </View>
 
-          <View style={{ marginHorizontal: 10, marginTop: 3, padding: 12, borderRadius: 20, borderWidth: 1.8, borderColor: '#A987D2', backgroundColor: '#2B1A49', borderTopWidth: 2, borderTopColor: 'rgba(255,255,255,0.42)', shadowColor: '#B98AF5', shadowOpacity: 0.28, shadowRadius: 12, elevation: 7, opacity: phase === 'betting' ? 1 : 0.72 }}>
-<View style={{ flexDirection: 'row', gap: 9 }}>
-              {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, minHeight: 64, borderRadius: 16, borderWidth: stake === value ? 3 : 1.5, borderColor: stake === value ? '#E7D4FF' : '#A987D2', backgroundColor: stake === value ? '#956BCB' : '#4A285B', alignItems: 'center', justifyContent: 'center', shadowColor: '#B98AF5', shadowOpacity: stake === value ? 0.75 : 0, shadowRadius: 10, elevation: stake === value ? 7 : 0 }}>
+          <View style={{ marginHorizontal: 10, marginTop: 3, padding: 8, borderRadius: 16, borderWidth: 1.8, borderColor: '#A987D2', backgroundColor: '#2B1A49', borderTopWidth: 2, borderTopColor: 'rgba(255,255,255,0.42)', shadowColor: '#B98AF5', shadowOpacity: 0.24, shadowRadius: 9, elevation: 6, opacity: phase === 'betting' ? 1 : 0.72 }}>
+<View style={{ flexDirection: 'row', gap: 7 }}>
+              {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, minHeight: 52, borderRadius: 13, borderWidth: stake === value ? 3 : 1.5, borderColor: stake === value ? '#E7D4FF' : '#A987D2', backgroundColor: stake === value ? '#956BCB' : '#4A285B', alignItems: 'center', justifyContent: 'center', shadowColor: '#B98AF5', shadowOpacity: stake === value ? 0.75 : 0, shadowRadius: 8, elevation: stake === value ? 6 : 0 }}>
                 <Text style={{ color: stake === value ? '#F4EBFF' : '#F4EDFF', fontSize: 18, fontWeight: '900' }}>{value >= 1000 ? (value / 1000) + 'K' : value}</Text>
               </TouchableOpacity>)}
             </View>
           </View>
 
-          <View style={{ marginHorizontal: 12, marginTop: 5, marginBottom: 4, padding: 8, borderRadius: 18, borderWidth: 1.5, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5 }}>
+          <View style={{ marginHorizontal: 12, marginTop: 'auto', marginBottom: 0, padding: 8, borderRadius: 18, borderWidth: 1.5, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5 }}>
             <Text style={{ color: '#E2D1FF', fontSize: 10, fontWeight: '900', letterSpacing: 1.1, marginBottom: 3 }}>RECENT WINNING SYMBOLS</Text>
             <View style={{ minHeight: 42, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 0 }}>
               {recentWinningSymbols.slice(0, 8).map((food, index) => (
