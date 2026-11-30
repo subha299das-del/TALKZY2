@@ -491,9 +491,11 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
                   {food.special === 'fruit_basket' ? (
                     <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 40, height: 40 }} />
                   ) : food.special === 'chicken_biryani' ? (
-                    <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 40, height: 37 }} />
+                    <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 40, height: 40 }} />
                   ) : (
-                    <Text style={{ fontSize: 30, lineHeight: 36, includeFontPadding: false }}>{food.emoji}</Text>
+                    <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ fontSize: 30, lineHeight: 40, includeFontPadding: false }}>{food.emoji}</Text>
+                    </View>
                   )}
                 </View>
               ))}
