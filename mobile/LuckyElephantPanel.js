@@ -608,13 +608,13 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
               <Text style={{ color: '#E2D1FF', fontSize: 14, letterSpacing: 3, textAlign: 'center', marginBottom: 22 }}>ROUND RESULT</Text>
               <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: '#F0E5FF', fontFamily: 'serif', fontWeight: '900', fontSize: 29, textAlign: 'center', marginBottom: 18 }}>{winningFood.special ? '✨ SPECIAL RESULT' : '👑 WINNING FOOD'}</Text>
               <View style={{ alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
-                <View style={{ width: 126, height: 108, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 100, height: 88, alignItems: 'center', justifyContent: 'center' }}>
                   {winningFood.special === 'fruit_basket' ? (
-                    <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 124, height: 104 }} />
+                    <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 96, height: 80 }} />
                   ) : winningFood.special === 'chicken_biryani' ? (
-                    <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 124, height: 100 }} />
+                    <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 96, height: 78 }} />
                   ) : (
-                    <Text style={{ fontSize: 88, lineHeight: 100, textShadowColor: '#4A2414', textShadowOffset: { width: 0, height: 5 }, textShadowRadius: 8, includeFontPadding: false }}>{winningFood.emoji}</Text>
+                    <Text style={{ fontSize: 68, lineHeight: 78, textShadowColor: '#4A2414', textShadowOffset: { width: 0, height: 5 }, textShadowRadius: 8, includeFontPadding: false }}>{winningFood.emoji}</Text>
                   )}
                 </View>
               </View>
