@@ -488,12 +488,12 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
               {recentWinningSymbols.slice(0, 8).map((food, index) => (
                 <View key={food.name + '-' + index} style={{ flex: 1, minWidth: 0, height: 40, alignItems: 'center', justifyContent: 'center' }}>
                   {food.special === 'fruit_basket' ? (
-                    <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 40, height: 40 }} />
+                    <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 36, height: 36 }} />
                   ) : food.special === 'chicken_biryani' ? (
-                    <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 40, height: 40 }} />
+                    <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 36, height: 36 }} />
                   ) : (
                     <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ fontSize: 30, lineHeight: 40, includeFontPadding: false }}>{food.emoji}</Text>
+                      <Text style={{ fontSize: 27, lineHeight: 36, includeFontPadding: false }}>{food.emoji}</Text>
                     </View>
                   )}
                 </View>
