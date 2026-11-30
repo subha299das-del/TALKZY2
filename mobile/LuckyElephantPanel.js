@@ -284,7 +284,8 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
   }, [phase]);
 
   // Keep the game wheel inside the usable Android viewport, including short landscape screens.
-  const wheelSize = Math.max(160, Math.min(screenWidth - 24, screenHeight * 0.25, 700));
+  // Keep the game panel fixed (non-scrollable) while giving the wheel more of the available screen height.
+  const wheelSize = Math.max(160, Math.min(screenWidth - 24, screenHeight * 0.30, 700));
   const cabinSize = Math.max(44, Math.min(110, wheelSize * 0.235));
   const centerSize = wheelSize * 0.34;
   const wheelCenter = wheelSize / 2;
@@ -461,7 +462,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
 
           <View style={{ marginHorizontal: 12, marginTop: 3, padding: 8, borderRadius: 18, borderWidth: 1.5, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, opacity: phase === 'betting' ? 1 : 0.72 }}>
 <View style={{ flexDirection: 'row', gap: 7 }}>
-              {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, minHeight: 42, borderRadius: 13, borderWidth: stake === value ? 2.5 : 1.2, borderColor: stake === value ? '#D9C4FF' : '#8E6AB8', backgroundColor: stake === value ? '#8B62C0' : '#4A285B', alignItems: 'center', justifyContent: 'center', shadowColor: '#B98AF5', shadowOpacity: stake === value ? 0.65 : 0, shadowRadius: 8, elevation: stake === value ? 5 : 0 }}>
+              {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, minHeight: 48, borderRadius: 13, borderWidth: stake === value ? 2.5 : 1.2, borderColor: stake === value ? '#D9C4FF' : '#8E6AB8', backgroundColor: stake === value ? '#8B62C0' : '#4A285B', alignItems: 'center', justifyContent: 'center', shadowColor: '#B98AF5', shadowOpacity: stake === value ? 0.65 : 0, shadowRadius: 8, elevation: stake === value ? 5 : 0 }}>
                 <Text style={{ color: stake === value ? '#F4EBFF' : '#F4EDFF', fontSize: 15, fontWeight: '900' }}>{value >= 1000 ? (value / 1000) + 'K' : value}</Text>
               </TouchableOpacity>)}
             </View>
