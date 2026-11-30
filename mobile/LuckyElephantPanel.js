@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert, Modal, SafeAreaView, ScrollView, StatusBar, Text,
   TouchableOpacity, View, useWindowDimensions
@@ -259,7 +259,6 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
   const [stake, setStake] = useState(100);
   const [bets, setBets] = useState({});
   const [soundOn, setSoundOn] = useState(true);
-  const [paused, setPaused] = useState(false);
   const [countdown, setCountdown] = useState(37);
   const [phase, setPhase] = useState('betting');
   const [winningFood, setWinningFood] = useState(null);
@@ -269,10 +268,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
   const [activeSection, setActiveSection] = useState('game');
   const [accountBalance, setAccountBalance] = useState(null);
   const [todayWins, setTodayWins] = useState(null);
-  const phaseRef = useRef(phase);
-  const betsRef = useRef(bets);
-  phaseRef.current = phase;
-  betsRef.current = bets;
+  const [timerDeadline, setTimerDeadline] = useState(null);
 
   useEffect(() => {
     if (!visible || typeof api !== 'function') return undefined;
@@ -333,7 +329,6 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
     return () => { cancelled = true; clearInterval(interval); };
   }, [visible, api]);
 
-  const [timerDeadline, setTimerDeadline] = useState(null);
   useEffect(() => {
     if (!visible || !timerDeadline) return undefined;
     const updateCountdown = () => setCountdown(Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000)));
@@ -382,23 +377,29 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
 
   const addBet = async name => {
     if (phase !== 'betting' || typeof api !== 'function') return;
+    const selectedStake = stake;
     try {
       const result = await api('/api/games/lucky-elephant/bet', {
         method: 'POST',
         body: JSON.stringify({
           food: name,
-          amount: stake,
+          amount: selectedStake,
           requestKey: 'lucky-elephant-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12)
         })
       });
       if (!result?.accepted) throw new Error('The server did not confirm this bet.');
       setAccountBalance(Number(result.balance || 0));
-      const state = await api('/api/games/lucky-elephant/state');
-      setAccountBalance(Number(state?.balance || result.balance || 0));
-      setTodayWins(Number(state?.today_wins || 0));
-      setBets(state?.my_bets && typeof state.my_bets === 'object'
-        ? Object.fromEntries(Object.entries(state.my_bets).map(([food, amount]) => [food, Number(amount || 0)]))
-        : {});
+      setBets(current => ({ ...current, [name]: Number(current[name] || 0) + selectedStake }));
+      try {
+        const state = await api('/api/games/lucky-elephant/state');
+        setAccountBalance(Number(state?.balance ?? result.balance ?? 0));
+        setTodayWins(Number(state?.today_wins || 0));
+        if (state?.my_bets && typeof state.my_bets === 'object') {
+          setBets(Object.fromEntries(Object.entries(state.my_bets).map(([food, amount]) => [food, Number(amount || 0)])));
+        }
+      } catch (syncError) {
+        console.log('Lucky Elephant bet accepted; state refresh pending:', syncError?.message || syncError);
+      }
     } catch (error) {
       Alert.alert('Bet not accepted', error?.message || 'Please try again.');
     }
@@ -416,10 +417,8 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
                 <Text style={{ color: '#EADCF2', fontSize: 11, fontWeight: '800' }}>LUCKY ELEPHANT</Text>
               </View>
             </View>
-            <View style={{ position: 'absolute', top: 18, left: 14 }}>
-              <TouchableOpacity onPress={() => setPaused(value => !value)} style={{ width: 42, height: 42, borderRadius: 24, backgroundColor: '#321344', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: '#FFF2D0', fontSize: 19 }}>{paused ? '▶' : 'Ⅱ'}</Text>
-              </TouchableOpacity>
+            <View style={{ position: 'absolute', top: 18, left: 14, minWidth: 48, height: 34, paddingHorizontal: 10, borderRadius: 18, backgroundColor: '#17452F', borderWidth: 1, borderColor: '#69D69A', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#B9FFD4', fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>LIVE</Text>
             </View>
             <View style={{ position: 'absolute', top: 18, right: 14 }}>
               <TouchableOpacity onPress={() => setSoundOn(value => !value)} style={{ width: 42, height: 42, borderRadius: 24, backgroundColor: '#321344', alignItems: 'center', justifyContent: 'center' }}>
