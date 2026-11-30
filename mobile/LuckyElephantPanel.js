@@ -197,8 +197,7 @@ function WheelDots({ diameter, count = 72 }) {
 function PremiumFruitBasket({ size = 104 }) {
   const fruit = (color, left, top, width, height, highlight = '#FFFFFF') => (
     <View key={left + '-' + top} style={{ position: 'absolute', left, top, width, height, borderRadius: height * 0.48, backgroundColor: color, borderWidth: 1.2, borderColor: 'rgba(255,238,190,0.85)', shadowColor: color, shadowOpacity: 0.9, shadowRadius: 5, elevation: 6 }}>
-      <View style={{ position: 'absolute', left: width * 0.2, top: height * 0.12, width: width * 0.22, height: height * 0.48, borderRadius: 99, backgroundColor: highlight, opacity: 0.62, transform: [{ rotate: '18deg' }] }} />      <View style={{ position: 'absolute', right: width * 0.12, bottom: height * 0.16, width: width * 0.16, height: height * 0.12, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.25)' }} />
-    </View>
+      <View style={{ position: 'absolute', left: width * 0.2, top: height * 0.12, width: width * 0.22, height: height * 0.48, borderRadius: 99, backgroundColor: highlight, opacity: 0.62, transform: [{ rotate: '18deg' }] }} />      <View style={{ position: 'absolute', right: width * 0.12, bottom: height * 0.16, width: width * 0.16, height: height * 0.12, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.25)' }} />    </View>
   );
   return (
     <View pointerEvents="none" style={{ width: size, height: size * 0.82, alignItems: 'center', justifyContent: 'flex-end' }}>
@@ -396,9 +395,9 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
         if (state?.my_bets && typeof state.my_bets === 'object') {
           setBets(Object.fromEntries(Object.entries(state.my_bets).map(([food, amount]) => [food, Number(amount || 0)])));
         }
-      } catch (syncError) {        console.log('Lucky Elephant bet accepted; state refresh pending:', syncError?.message || syncError);
-      }
-    } catch (error) {
+      } catch (syncError) {
+        console.log('Lucky Elephant bet accepted; state refresh pending:', syncError?.message || syncError);
+      }    } catch (error) {
       Alert.alert('Bet not accepted', error?.message || 'Please try again.');
     }
   };
