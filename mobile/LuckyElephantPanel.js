@@ -254,7 +254,7 @@ function FoodSideShowcase({ screenWidth }) {
 }
 
 
-export default function LuckyElephantPanel({ visible, onClose }) {
+export default function LuckyElephantPanel({ visible, onClose, api }) {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [stake, setStake] = useState(100);
   const [bets, setBets] = useState({});
@@ -267,10 +267,35 @@ export default function LuckyElephantPanel({ visible, onClose }) {
   const [roundNumber, setRoundNumber] = useState(1);
   const [drawingIndex, setDrawingIndex] = useState(-1);
   const [activeSection, setActiveSection] = useState('game');
+  const [accountBalance, setAccountBalance] = useState(null);
+  const [todayWins, setTodayWins] = useState(null);
   const phaseRef = useRef(phase);
   const betsRef = useRef(bets);
   phaseRef.current = phase;
   betsRef.current = bets;
+
+  useEffect(() => {
+    if (!visible || typeof api !== 'function') return undefined;
+    let cancelled = false;
+    let inFlight = false;
+    const syncWalletSummary = async () => {
+      if (cancelled || inFlight) return;
+      inFlight = true;
+      try {
+        const summary = await api('/api/games/lucky-elephant/wallet-summary');
+        if (cancelled) return;
+        setAccountBalance(Number(summary?.balance || 0));
+        setTodayWins(Number(summary?.today_wins || 0));
+      } catch (error) {
+        if (!cancelled) console.log('Lucky Elephant account totals:', error?.message || error);
+      } finally {
+        inFlight = false;
+      }
+    };
+    syncWalletSummary();
+    const interval = setInterval(syncWalletSummary, 15000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, [visible, api]);
 
   useEffect(() => {
     if (!visible) {
@@ -388,13 +413,10 @@ export default function LuckyElephantPanel({ visible, onClose }) {
           <>
           <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 8, flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1, minHeight: 76, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 15, borderWidth: 1.3, borderColor: '#B78A58', backgroundColor: '#321445', justifyContent: 'center' }}>
-              <Text style={{ color: '#D9B8E4', fontSize: 10, fontWeight: '900', letterSpacing: 0.7 }}>TOTAL COINS</Text>
-              <Text style={{ color: '#FFE9A5', fontSize: 21, fontWeight: '900', marginTop: 5 }}>{total.toLocaleString('en-IN')}</Text>
+              <Text style={{ color: '#FFE9A5', fontSize: 23, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{accountBalance === null ? '—' : accountBalance.toLocaleString('en-IN')}</Text>
             </View>
             <View style={{ flex: 1, minHeight: 76, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 15, borderWidth: 1.3, borderColor: '#B78A58', backgroundColor: '#321445', justifyContent: 'center' }}>
-              <Text style={{ color: '#D9B8E4', fontSize: 10, fontWeight: '900', letterSpacing: 0.7 }}>TODAY'S WINNING</Text>
-              <Text style={{ color: '#FFE9A5', fontSize: 21, fontWeight: '900', marginTop: 5 }}>0</Text>
-              <Text style={{ color: '#BFA5CC', fontSize: 9, marginTop: 1 }}>Awaiting live results</Text>
+              <Text style={{ color: '#FFE9A5', fontSize: 23, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{todayWins === null ? '—' : todayWins.toLocaleString('en-IN')}</Text>
             </View>
           </View>
 
