@@ -464,11 +464,11 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
 
           <View style={{ marginHorizontal: 12, marginTop: 3, marginBottom: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ width: 96, height: 96, borderRadius: 13, borderWidth: 1.5, borderColor: '#D6B36B', backgroundColor: '#2B1A49', alignItems: 'center', justifyContent: 'center', padding: 5, shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 6, elevation: 4 }}>
-              <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 72, height: 62 }} />
+              <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 80, height: 68 }} />
               <Text numberOfLines={1} style={{ color: '#F4D58A', fontSize: 10, fontWeight: '900', letterSpacing: 0.5, marginTop: 1 }}>FRUIT BASKET</Text>
             </View>
             <View style={{ width: 96, height: 96, borderRadius: 13, borderWidth: 1.5, borderColor: '#D6B36B', backgroundColor: '#2B1A49', alignItems: 'center', justifyContent: 'center', padding: 5, shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 6, elevation: 4 }}>
-              <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 72, height: 62 }} />
+              <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 80, height: 68 }} />
               <Text numberOfLines={1} style={{ color: '#F4D58A', fontSize: 10, fontWeight: '900', letterSpacing: 0.5, marginTop: 1 }}>CHICKEN BIRYANI</Text>
             </View>
           </View>
