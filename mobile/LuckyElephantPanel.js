@@ -249,7 +249,7 @@ function FoodSideShowcase({ screenWidth }) {
         <View style={{ width: 34, height: 2, borderRadius: 2, marginTop: 5, backgroundColor: '#D5A451' }} />
       </View>
       <View style={[plate, { transform: [{ rotate: '3deg' }] }]}>
-        <PremiumWholePizza size={artSize} />
+        <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png.png')} resizeMode="contain" style={{ width: artSize, height: artSize * 0.82 }} />
       </View>
     </View>
   );
