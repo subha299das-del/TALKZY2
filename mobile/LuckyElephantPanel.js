@@ -473,7 +473,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
             </View>
           </View>
 
-          <View style={{ marginHorizontal: 12, marginTop: 5, marginBottom: 3, flexDirection: 'row', gap: 8 }}>
+          <View style={{ marginHorizontal: 12, marginTop: 5, marginBottom: 3, flexDirection: 'row', gap: 0 }}>
             <View style={{ flex: 1, minHeight: 48, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 11, borderWidth: 1.2, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', justifyContent: 'center', alignItems: 'center' }}>
               <Text style={{ color: '#C4A9E8', fontSize: 9, fontWeight: '900', letterSpacing: 0.7, marginBottom: 2 }}>TOTAL COINS</Text>
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: '#E2D1FF', fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'], textAlign: 'center' }}>{accountBalance === null ? '—' : accountBalance.toLocaleString('en-IN')}</Text>
