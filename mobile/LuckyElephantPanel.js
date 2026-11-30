@@ -284,8 +284,8 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
   }, [phase]);
 
   // Keep the game wheel inside the usable Android viewport, including short landscape screens.
-  const wheelSize = Math.max(188, Math.min(screenWidth - 24, screenHeight * 0.30, 700));
-  const cabinSize = Math.max(48, Math.min(118, wheelSize * 0.235));
+  const wheelSize = Math.max(160, Math.min(screenWidth - 24, screenHeight * 0.25, 700));
+  const cabinSize = Math.max(44, Math.min(110, wheelSize * 0.235));
   const centerSize = wheelSize * 0.34;
   const wheelCenter = wheelSize / 2;
   const orbit = wheelSize * 0.35;
