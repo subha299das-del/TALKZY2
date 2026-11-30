@@ -14,7 +14,7 @@ const FOODS = [
   { name: 'Mango', type: 'mango', multiplier: 5 },
   { name: 'Fish', type: 'fish', multiplier: 10 },
   { name: 'Burger', type: 'burger', multiplier: 15 },
-  { name: 'Pizza', type: 'pizza', multiplier: 25 }
+  { name: 'Pizza', displayName: 'Half Pizza', type: 'pizza', multiplier: 25 }
 ];
 const COIN_AMOUNTS = [100, 500, 1000, 5000];
 
@@ -248,23 +248,17 @@ function PremiumWholePizza({ size = 104 }) {
   );
 }
 
-function FoodSideShowcase({ screenWidth }) {
-  const artSize = Math.max(84, Math.min(116, screenWidth * 0.25));
-  const plate = { width: artSize + 18, height: artSize + 13, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#3B174A', borderWidth: 1.5, borderColor: '#D9AD64', shadowColor: '#F7CF78', shadowOpacity: 0.55, shadowRadius: 10, elevation: 8 };
-  return (
-    <View style={{ marginHorizontal: 16, marginTop: 1, marginBottom: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <View style={[plate, { transform: [{ rotate: '-3deg' }] }]}>
-        <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: artSize, height: artSize, borderRadius: 12 }} />
-      </View>
-      <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 5 }}>
-        <Text style={{ color: '#E8C77D', fontSize: 9, fontWeight: '900', letterSpacing: 1.3 }}>LUCKY ELEPHANT</Text>
-        <View style={{ width: 34, height: 2, borderRadius: 2, marginTop: 5, backgroundColor: '#D5A451' }} />
-      </View>
-      <View style={[plate, { transform: [{ rotate: '3deg' }] }]}>
-        <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: artSize, height: artSize * 0.82 }} />
-      </View>
-    </View>
-  );
+function resolveLuckyElephantResult(value) {
+  if (value === 'Fruit Basket') return {
+    name: 'Fruit Basket', special: 'fruit_basket', category: 'VEG',
+    description: 'Apple, Lemon, Strawberry and Mango bets win.'
+  };
+  if (value === 'Chicken Biryani') return {
+    name: 'Chicken Biryani', special: 'chicken_biryani', category: 'NON-VEG',
+    description: 'Chicken, Fish, Burger and Half Pizza bets win.'
+  };
+  const food = FOODS.find(item => item.name === value);
+  return food ? { ...food, label: food.displayName || food.name } : null;
 }
 
 
@@ -328,7 +322,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
         setAccountBalance(Number(state?.balance || 0));
         setTodayWins(Number(state?.today_wins || 0));
         const recentSymbols = Array.isArray(state?.recent_winning_symbols) ? state.recent_winning_symbols : [];
-        setRecentWinningSymbols(recentSymbols.slice(0, 8).map(name => FOODS.find(item => item.name === name)).filter(Boolean));
+        setRecentWinningSymbols(recentSymbols.slice(0, 8).map(resolveLuckyElephantResult).filter(Boolean));
         setRoundWinners(Array.isArray(state?.leaders) ? state.leaders.map(winner => ({
           userId: winner.user_id,
           name: winner.display_name || 'Player',
@@ -339,8 +333,8 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
         if (round) {
           setRoundNumber(Number(round.number || 1));
           setPhase(round.phase === 'betting' ? 'betting' : round.phase === 'drawing' ? 'drawing' : 'winner');
-          const food = FOODS.find(item => item.name === round.winning_food) || null;
-          setWinningFood(food);
+          const result = resolveLuckyElephantResult(round.winning_food);
+          setWinningFood(result);
           setWinningAmount(Number(state?.my_winning_amount || 0));
           const deadline = round.phase === 'betting' ? round.bet_closes_at
             : round.phase === 'drawing' ? round.animation_ends_at : round.result_ends_at;
@@ -544,8 +538,6 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
             </View>
           </View>
 
-          <FoodSideShowcase screenWidth={screenWidth} />
-
           <View style={{ marginHorizontal: 12, marginTop: 5, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#54266B', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, opacity: phase === 'betting' ? 1 : 0.72 }}>
 <View style={{ flexDirection: 'row', gap: 7 }}>
               {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, minHeight: 48, borderRadius: 13, borderWidth: stake === value ? 2.5 : 1.2, borderColor: stake === value ? '#FFF1B8' : '#A77B54', backgroundColor: stake === value ? '#F5D47A' : '#4A285B', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD875', shadowOpacity: stake === value ? 0.65 : 0, shadowRadius: 8, elevation: stake === value ? 5 : 0 }}>
@@ -558,7 +550,13 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
             <View style={{ minHeight: 52, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 0 }}>
               {recentWinningSymbols.slice(0, 8).map((food, index) => (
                 <View key={food.name + '-' + index} style={{ flex: 1, minWidth: 0, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-                  <GlossyFoodSymbol type={food.type} size={Math.min(44, Math.max(38, (screenWidth - 100) / 8))} />
+                  {food.special === 'fruit_basket' ? (
+                    <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 46, height: 46 }} />
+                  ) : food.special === 'chicken_biryani' ? (
+                    <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 46, height: 42 }} />
+                  ) : (
+                    <GlossyFoodSymbol type={food.type} size={Math.min(44, Math.max(38, (screenWidth - 100) / 8))} />
+                  )}
                 </View>
               ))}
             </View>
@@ -614,7 +612,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
                   </View>
                   {(Array.isArray(item.bets) ? item.bets : []).map((bet, betIndex) => (
                     <View key={bet.food + '-' + betIndex} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
-                      <Text style={{ color: '#F3EBDD', fontSize: 12 }}>{bet.food}</Text>
+                      <Text style={{ color: '#F3EBDD', fontSize: 12 }}>{bet.food === 'Pizza' ? 'Half Pizza' : bet.food}</Text>
                       <Text style={{ color: '#FFE3A3', fontSize: 12, fontWeight: '800' }}>{Number(bet.amount || 0).toLocaleString('en-IN')} coins</Text>
                     </View>
                   ))}
@@ -645,11 +643,22 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
               <Text style={{ color: '#D9B777', fontSize: 14, letterSpacing: 3, textAlign: 'center', marginBottom: 22 }}>ROUND RESULT</Text>
               <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: '#FFE8A6', fontFamily: 'serif', fontWeight: '900', fontSize: 29, textAlign: 'center', marginBottom: 18 }}>👑 WINNING FOOD</Text>
               <View style={{ alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
-                <View style={{ width: 112, height: 96, alignItems: 'center', justifyContent: 'center' }}>
-                  <GlossyFoodSymbol type={winningFood.type} size={112} />
+                <View style={{ width: 126, height: 108, alignItems: 'center', justifyContent: 'center' }}>
+                  {winningFood.special === 'fruit_basket' ? (
+                    <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 124, height: 104 }} />
+                  ) : winningFood.special === 'chicken_biryani' ? (
+                    <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 124, height: 100 }} />
+                  ) : (
+                    <GlossyFoodSymbol type={winningFood.type} size={112} />
+                  )}
                 </View>
               </View>
-              <Text style={{ color: '#FFE4A6', fontSize: 17, fontWeight: '800', textAlign: 'center', marginBottom: 8 }}>{winningFood.name} wins at {winningFood.multiplier}×</Text>
+              <Text style={{ color: '#FFE4A6', fontSize: 17, fontWeight: '800', textAlign: 'center', marginBottom: 8 }}>
+                {winningFood.special ? winningFood.name + ' — ' + winningFood.category + ' wins' : (winningFood.label || winningFood.name) + ' wins at ' + winningFood.multiplier + '×'}
+              </Text>
+              {winningFood.special ? (
+                <Text style={{ color: '#F1D5A4', fontSize: 13, textAlign: 'center', marginBottom: 12 }}>{winningFood.description}</Text>
+              ) : null}
               {winningAmount > 0 ? (
                 <Text style={{ color: '#F1D5A4', fontSize: 17, textAlign: 'center', marginBottom: 20 }}>Your winning amount: {winningAmount.toLocaleString('en-IN')} coins</Text>
               ) : (
