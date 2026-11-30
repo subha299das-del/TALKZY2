@@ -102,7 +102,7 @@ function FruitTile({ fruit, selected, active, highlighted, betAmount, onPress, t
 export default function RoyalFruitCrownPanel({ visible, onClose, api }) {
   const { height: screenHeight } = useWindowDimensions();
   const compactScreen = screenHeight < 780;
-  const tileHeight = Math.max(68, Math.min(compactScreen ? 82 : 94, Math.floor((screenHeight - 470) / 3)));
+  const tileHeight = Math.max(56, Math.min(compactScreen ? 68 : 78, Math.floor((screenHeight - 510) / 3)));
   const emojiSize = Math.round(tileHeight * 0.47);
   const [stake, setStake] = useState(100);
   const [roundBet, setRoundBet] = useState(0);
@@ -376,7 +376,7 @@ export default function RoyalFruitCrownPanel({ visible, onClose, api }) {
             </View>
           </View>
 
-          <View style={{ marginTop: 'auto', borderWidth: 1.5, borderColor: '#DDB05F', borderRadius: 20, backgroundColor: '#321B13', paddingHorizontal: compactScreen ? 9 : 13, paddingTop: compactScreen ? 7 : 10, paddingBottom: compactScreen ? 9 : 12, minHeight: compactScreen ? 82 : 112, shadowColor: '#D99636', shadowOpacity: 0.38, shadowRadius: 13, shadowOffset: { width: 0, height: 5 }, elevation: 8, overflow: 'hidden' }}>
+          <View style={{ marginTop: 'auto', borderWidth: 1.5, borderColor: '#DDB05F', borderRadius: 20, backgroundColor: '#321B13', paddingHorizontal: compactScreen ? 9 : 13, paddingTop: compactScreen ? 7 : 10, paddingBottom: compactScreen ? 9 : 12, minHeight: compactScreen ? 66 : 82, shadowColor: '#D99636', shadowOpacity: 0.38, shadowRadius: 13, shadowOffset: { width: 0, height: 5 }, elevation: 8, overflow: 'hidden' }}>
             <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 6, right: 6, height: 21, borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: 'rgba(255,238,190,0.10)' }} />
             <Text style={{ color: '#DDBB80', fontSize: compactScreen ? 10 : 13, fontWeight: '900', letterSpacing: 0.7 }}>RECENT WINNING FRUITS</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginTop: compactScreen ? 5 : 8, rowGap: compactScreen ? 3 : 5 }}>
