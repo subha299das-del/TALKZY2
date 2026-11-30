@@ -429,7 +429,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
             </View>
             <View style={{ alignItems: 'center', marginTop: 17, paddingHorizontal: 58 }}>
               <Text style={{ color: GOLD, fontFamily: fontsLoaded ? 'DelicatePenScript' : 'serif', fontSize: Math.min(48, screenWidth * 0.115), fontWeight: '400', lineHeight: Math.min(58, screenWidth * 0.135), letterSpacing: 0.2, textShadowColor: '#6E4A9B', textShadowRadius: 9, textShadowOffset: { width: 0, height: 2 } }}>Talkzy</Text>
-              <Text style={{ color: '#E2D1FF', fontFamily: fontsLoaded ? 'DelicatePenScript' : 'serif', fontSize: 20, fontWeight: '400', marginTop: -1, textShadowColor: '#6E4A9B', textShadowRadius: 5 }}>Lucky Elephant</Text>
+              <Text style={{ color: '#F5D38B', fontFamily: 'serif', fontSize: 20, fontWeight: '900', letterSpacing: 0.15, marginTop: -1, textShadowColor: '#8A5A20', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5 }}>𝐋𝐔𝐂𝐊𝐘 𝐄𝐋𝐄𝐏𝐇𝐀𝐍𝐓</Text>
               <Text style={{ color: '#E2D1FF', fontSize: 11, fontWeight: '900', letterSpacing: 1.4, marginTop: 5 }}>ROUND {roundNumber}</Text>
             </View>
           </View>
