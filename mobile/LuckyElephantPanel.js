@@ -455,6 +455,26 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
             </View>
           </View>
 
+          <View style={{ marginHorizontal: 12, marginTop: 5, marginBottom: 3, padding: 9, borderRadius: 17, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#FFF4DE', shadowColor: '#E8B9FF', shadowOpacity: 0.2, shadowRadius: 8, elevation: 4 }}>
+            <Text style={{ color: '#76501F', fontSize: 10, fontWeight: '900', letterSpacing: 1.1, textAlign: 'center', marginBottom: 7 }}>SPECIAL RESULTS</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1, minWidth: 0, minHeight: 82, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, borderRadius: 13, borderWidth: 1.2, borderColor: '#D9AD63', backgroundColor: '#FFF9EA' }}>
+                <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 62, height: 58 }} />
+                <View style={{ flex: 1, minWidth: 0, marginLeft: 3 }}>
+                  <Text numberOfLines={2} style={{ color: '#6B3B27', fontSize: 11, fontWeight: '900' }}>Fruit Basket</Text>
+                  <Text style={{ color: '#4F8750', fontSize: 9, fontWeight: '900', marginTop: 3 }}>VEG</Text>
+                </View>
+              </View>
+              <View style={{ flex: 1, minWidth: 0, minHeight: 82, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, borderRadius: 13, borderWidth: 1.2, borderColor: '#D9AD63', backgroundColor: '#FFF9EA' }}>
+                <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 62, height: 58 }} />
+                <View style={{ flex: 1, minWidth: 0, marginLeft: 3 }}>
+                  <Text numberOfLines={2} style={{ color: '#6B3B27', fontSize: 11, fontWeight: '900' }}>Chicken Biryani</Text>
+                  <Text style={{ color: '#A44B35', fontSize: 9, fontWeight: '900', marginTop: 3 }}>NON-VEG</Text>
+                </View>
+              </View>
+            </View>
+          </View>
+
           <View style={{ marginHorizontal: 12, marginTop: 5, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#FFF4DE', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#E8B9FF', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, opacity: phase === 'betting' ? 1 : 0.72 }}>
 <View style={{ flexDirection: 'row', gap: 7 }}>
               {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, minHeight: 48, borderRadius: 13, borderWidth: stake === value ? 2.5 : 1.2, borderColor: stake === value ? '#FFF1B8' : '#A77B54', backgroundColor: stake === value ? '#F5D47A' : '#4A285B', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD875', shadowOpacity: stake === value ? 0.65 : 0, shadowRadius: 8, elevation: stake === value ? 5 : 0 }}>
