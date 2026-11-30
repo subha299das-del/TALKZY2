@@ -316,7 +316,7 @@ export default function RoyalFruitCrownPanel({ visible, onClose, api }) {
           <View style={{ position: 'absolute', top: '37%', left: 0, right: 0, height: 1, backgroundColor: 'rgba(225,163,81,0.07)' }} />
           <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 2, backgroundColor: 'rgba(255,218,145,0.10)' }} />
         </View>
-        <ScrollView style={{ flex: 1, backgroundColor: 'transparent' }} scrollEnabled={true} showsVerticalScrollIndicator={activeSection !== 'game'} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 14, paddingTop: compactScreen ? 2 : 8, paddingBottom: compactScreen ? 4 : 22, backgroundColor: 'transparent' }}>
+        <ScrollView style={{ flex: 1, backgroundColor: 'transparent' }} scrollEnabled={activeSection !== 'game'} showsVerticalScrollIndicator={activeSection !== 'game'} bounces={activeSection !== 'game'} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 14, paddingTop: compactScreen ? 2 : 8, paddingBottom: compactScreen ? 2 : 6, backgroundColor: 'transparent' }}>
           <View style={{ alignItems: 'center', marginTop: compactScreen ? 1 : 8, marginBottom: compactScreen ? 6 : 18, paddingTop: compactScreen ? 2 : 5, paddingBottom: compactScreen ? 5 : 12, borderRadius: 24, borderWidth: 1, borderColor: 'rgba(226,177,91,0.42)', backgroundColor: '#26140F', shadowColor: '#D99636', shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 10 }}>
             <Text style={{ color: '#FFF0B5', fontSize: compactScreen ? 25 : 32, lineHeight: compactScreen ? 29 : 38, fontWeight: '900', fontFamily: 'serif', textAlign: 'center', letterSpacing: 1.7, textShadowColor: '#8C4D16', textShadowRadius: 8, textShadowOffset: { width: 0, height: 4 }, includeFontPadding: false }}>ROYAL FRUIT</Text>
             <Text style={{ color: '#FFE1A0', fontSize: compactScreen ? 27 : 35, lineHeight: compactScreen ? 31 : 40, fontWeight: '900', fontFamily: 'serif', textAlign: 'center', letterSpacing: 1.5, textShadowColor: '#8C4D16', textShadowRadius: 8, textShadowOffset: { width: 0, height: 4 }, includeFontPadding: false }}>CROWN</Text>
@@ -376,7 +376,7 @@ export default function RoyalFruitCrownPanel({ visible, onClose, api }) {
             </View>
           </View>
 
-          <View style={{ marginTop: compactScreen ? 5 : 11, borderWidth: 1.5, borderColor: '#DDB05F', borderRadius: 20, backgroundColor: '#321B13', paddingHorizontal: compactScreen ? 9 : 13, paddingTop: compactScreen ? 7 : 10, paddingBottom: compactScreen ? 9 : 12, minHeight: compactScreen ? 82 : 112, shadowColor: '#D99636', shadowOpacity: 0.38, shadowRadius: 13, shadowOffset: { width: 0, height: 5 }, elevation: 8, overflow: 'hidden' }}>
+          <View style={{ marginTop: 'auto', borderWidth: 1.5, borderColor: '#DDB05F', borderRadius: 20, backgroundColor: '#321B13', paddingHorizontal: compactScreen ? 9 : 13, paddingTop: compactScreen ? 7 : 10, paddingBottom: compactScreen ? 9 : 12, minHeight: compactScreen ? 82 : 112, shadowColor: '#D99636', shadowOpacity: 0.38, shadowRadius: 13, shadowOffset: { width: 0, height: 5 }, elevation: 8, overflow: 'hidden' }}>
             <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 6, right: 6, height: 21, borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: 'rgba(255,238,190,0.10)' }} />
             <Text style={{ color: '#DDBB80', fontSize: compactScreen ? 10 : 13, fontWeight: '900', letterSpacing: 0.7 }}>RECENT WINNING FRUITS</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginTop: compactScreen ? 5 : 8, rowGap: compactScreen ? 3 : 5 }}>
@@ -387,7 +387,7 @@ export default function RoyalFruitCrownPanel({ visible, onClose, api }) {
               ))}
             </View>
           </View>
-          <TouchableOpacity onPress={onClose} style={{ alignSelf: 'center', marginTop: compactScreen ? 3 : 14, paddingHorizontal: 24, paddingVertical: compactScreen ? 3 : 8 }}>
+          <TouchableOpacity onPress={onClose} style={{ alignSelf: 'center', marginTop: 0, paddingHorizontal: 24, paddingVertical: compactScreen ? 2 : 5 }}>
             <Text style={{ color: '#C9A36C', fontSize: compactScreen ? 10 : 13, fontWeight: '800' }}>CLOSE GAME</Text>
           </TouchableOpacity>
           </>
