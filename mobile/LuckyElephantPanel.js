@@ -109,7 +109,36 @@ function GlossyFoodSymbol({ type, size }) {
     {shine(w*.39,h*.20,w*.23,h*.07,'-10deg')}
   </>;
 
-  return <View pointerEvents="none" style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>{art}</View>;
+  return (
+    <View pointerEvents="none" style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}>
+      <View style={{
+        position: 'absolute', left: w * 0.16, bottom: h * 0.025,
+        width: w * 0.68, height: h * 0.13, borderRadius: 99,
+        backgroundColor: 'rgba(30,12,8,0.24)',
+        shadowColor: '#2A1008', shadowOpacity: 0.45, shadowRadius: 7,
+        elevation: 5, transform: [{ scaleX: 1.04 }]
+      }} />
+      {art}
+      <View style={{
+        position: 'absolute', left: w * 0.19, top: h * 0.075,
+        width: w * 0.25, height: h * 0.095, borderRadius: 99,
+        backgroundColor: 'rgba(255,255,255,0.30)',
+        transform: [{ rotate: '-28deg' }]
+      }} />
+      <View style={{
+        position: 'absolute', left: w * 0.24, top: h * 0.11,
+        width: w * 0.10, height: h * 0.045, borderRadius: 99,
+        backgroundColor: 'rgba(255,255,255,0.52)',
+        transform: [{ rotate: '-28deg' }]
+      }} />
+      <View style={{
+        position: 'absolute', right: w * 0.17, bottom: h * 0.16,
+        width: w * 0.16, height: h * 0.055, borderRadius: 99,
+        backgroundColor: 'rgba(255,255,255,0.13)',
+        transform: [{ rotate: '-24deg' }]
+      }} />
+    </View>
+  );
 }
 
 function FoodCabin({ food, size, selected, highlighted, amount, onPress }) {
