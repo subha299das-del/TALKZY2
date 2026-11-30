@@ -438,14 +438,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
 
           {activeSection === 'game' && (
           <>
-          <View style={{ marginHorizontal: 12, marginTop: 6, marginBottom: 3, flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1, height: 44, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 11, borderWidth: 1.2, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#B98AF5', shadowOpacity: 0.18, shadowRadius: 7, elevation: 4, justifyContent: 'center', alignItems: 'center' }}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: '#E2D1FF', fontSize: 18, fontWeight: '900', fontVariant: ['tabular-nums'], textAlign: 'center', includeFontPadding: false }}>{accountBalance === null ? '—' : accountBalance.toLocaleString('en-IN')}</Text>
-            </View>
-            <View style={{ flex: 1, height: 44, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 11, borderWidth: 1.2, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#B98AF5', shadowOpacity: 0.18, shadowRadius: 7, elevation: 4, justifyContent: 'center', alignItems: 'center' }}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: '#E2D1FF', fontSize: 18, fontWeight: '900', fontVariant: ['tabular-nums'], textAlign: 'center', includeFontPadding: false }}>{todayWins === null ? '—' : todayWins.toLocaleString('en-IN')}</Text>
-            </View>
-          </View>
+
 
           <View style={{ alignItems: 'center', marginTop: -3 }}>
             <View style={{ width: wheelSize, height: wheelSize, alignItems: 'center', justifyContent: 'center' }}>
@@ -477,6 +470,17 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
             <View style={{ width: 96, height: 96, borderRadius: 13, borderWidth: 1.5, borderColor: '#D6B36B', backgroundColor: '#2B1A49', alignItems: 'center', justifyContent: 'center', padding: 5, shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 6, elevation: 4 }}>
               <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 72, height: 62 }} />
               <Text numberOfLines={1} style={{ color: '#F4D58A', fontSize: 10, fontWeight: '900', letterSpacing: 0.5, marginTop: 1 }}>CHICKEN BIRYANI</Text>
+            </View>
+          </View>
+
+          <View style={{ marginHorizontal: 12, marginTop: 5, marginBottom: 3, flexDirection: 'row', gap: 8 }}>
+            <View style={{ flex: 1, minHeight: 48, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 11, borderWidth: 1.2, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', justifyContent: 'center', alignItems: 'center' }}>
+              <Text style={{ color: '#C4A9E8', fontSize: 9, fontWeight: '900', letterSpacing: 0.7, marginBottom: 2 }}>TOTAL COINS</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: '#E2D1FF', fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'], textAlign: 'center' }}>{accountBalance === null ? '—' : accountBalance.toLocaleString('en-IN')}</Text>
+            </View>
+            <View style={{ flex: 1, minHeight: 48, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 11, borderWidth: 1.2, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', justifyContent: 'center', alignItems: 'center' }}>
+              <Text style={{ color: '#C4A9E8', fontSize: 9, fontWeight: '900', letterSpacing: 0.7, marginBottom: 2 }}>TODAY’S WINNING</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: '#E2D1FF', fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'], textAlign: 'center' }}>{todayWins === null ? '—' : todayWins.toLocaleString('en-IN')}</Text>
             </View>
           </View>
 
