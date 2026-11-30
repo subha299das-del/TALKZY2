@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useFonts } from 'expo-font';
 import {
   Alert, Animated, Image, ImageBackground, Modal, SafeAreaView, ScrollView, StatusBar, Text,
-  TouchableOpacity, View, useRef, useWindowDimensions
+  TouchableOpacity, View, useWindowDimensions
 } from 'react-native';
 
 const GOLD = '#F8D982';
