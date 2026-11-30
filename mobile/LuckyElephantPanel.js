@@ -579,7 +579,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
                 <View key={winner.user_id || index} style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1.2, borderColor: index === 0 ? '#C5A7F2' : '#8E6AB8', borderRadius: 15, backgroundColor: '#2B1A49', padding: 10 }}>
                   <Text style={{ color: '#C5A7F2', width: 27, fontSize: 16, fontWeight: '900' }}>{winner.rank || index + 1}</Text>
                   {winner.avatar_url ? (
-                    <Image source={{ uri: winner.avatar_url }} style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: '#65452D' }} />
+                    <Image source={{ uri: winner.avatar_url }} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#65452D' }} />
                   ) : (
                     <View style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: '#70518F', alignItems: 'center', justifyContent: 'center' }}>
                       <Text style={{ color: '#321B13', fontWeight: '900' }}>{String(winner.display_name || 'P').slice(0, 2).toUpperCase()}</Text>
@@ -603,11 +603,11 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
         </ScrollView>
         {activeSection === 'game' && phase === 'winner' && winningFood && (
           <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(23,13,43,0.90)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 18 }}>
-            <View style={{ width: '100%', maxWidth: 560, borderRadius: 27, borderWidth: 3, borderColor: '#B99BE8', backgroundColor: '#24133F', paddingHorizontal: 16, paddingTop: 20, paddingBottom: 22, shadowColor: '#B98AF5', shadowOpacity: 1, shadowRadius: 30, shadowOffset: { width: 0, height: 0 }, elevation: 26, overflow: 'hidden' }}>
-              <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 8, right: 8, height: 42, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: 'rgba(220,200,255,0.10)' }} />
-              <Text style={{ color: '#E2D1FF', fontSize: 14, letterSpacing: 3, textAlign: 'center', marginBottom: 22 }}>ROUND RESULT</Text>
-              <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: '#F0E5FF', fontFamily: 'serif', fontWeight: '900', fontSize: 29, textAlign: 'center', marginBottom: 18 }}>{winningFood.special ? '✨ SPECIAL RESULT' : '👑 WINNING FOOD'}</Text>
-              <View style={{ alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+            <View style={{ width: '90%', maxWidth: 460, borderRadius: 22, borderWidth: 2, borderColor: '#B99BE8', backgroundColor: '#24133F', paddingHorizontal: 12, paddingTop: 14, paddingBottom: 14, shadowColor: '#B98AF5', shadowOpacity: 1, shadowRadius: 30, shadowOffset: { width: 0, height: 0 }, elevation: 26, overflow: 'hidden' }}>
+              <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 8, right: 8, height: 32, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: 'rgba(220,200,255,0.10)' }} />
+              <Text style={{ color: '#E2D1FF', fontSize: 11, letterSpacing: 2, textAlign: 'center', marginBottom: 12 }}>ROUND RESULT</Text>
+              <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: '#F0E5FF', fontFamily: 'serif', fontWeight: '900', fontSize: 23, textAlign: 'center', marginBottom: 10 }}>{winningFood.special ? '✨ SPECIAL RESULT' : '👑 WINNING FOOD'}</Text>
+              <View style={{ alignItems: 'center', justifyContent: 'center', marginBottom: 7 }}>
                 <View style={{ width: 100, height: 88, alignItems: 'center', justifyContent: 'center' }}>
                   {winningFood.special === 'fruit_basket' ? (
                     <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 96, height: 80 }} />
@@ -618,23 +618,23 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
                   )}
                 </View>
               </View>
-              <Text style={{ color: '#F0E5FF', fontSize: 17, fontWeight: '800', textAlign: 'center', marginBottom: 8 }}>
+              <Text style={{ color: '#F0E5FF', fontSize: 14, fontWeight: '800', textAlign: 'center', marginBottom: 6 }}>
                 {winningFood.special ? winningFood.name + ' — ' + winningFood.category + ' wins' : (winningFood.label || winningFood.name) + ' wins at ' + winningFood.multiplier + '×'}
               </Text>
               {winningFood.special ? (
-                <Text style={{ color: '#E6D9F8', fontSize: 13, textAlign: 'center', marginBottom: 12 }}>{winningFood.description}</Text>
+                <Text style={{ color: '#E6D9F8', fontSize: 11, textAlign: 'center', marginBottom: 8 }}>{winningFood.description}</Text>
               ) : null}
               {winningAmount > 0 ? (
-                <Text style={{ color: '#E6D9F8', fontSize: 17, textAlign: 'center', marginBottom: 20 }}>Your winning amount: {winningAmount.toLocaleString('en-IN')} coins</Text>
+                <Text style={{ color: '#E6D9F8', fontSize: 14, textAlign: 'center', marginBottom: 12 }}>Your winning amount: {winningAmount.toLocaleString('en-IN')} coins</Text>
               ) : (
-                <Text style={{ color: '#E6D9F8', fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 10, marginBottom: 20 }}>YOU DID NOT WIN THIS ROUND</Text>
+                <Text style={{ color: '#E6D9F8', fontSize: 14, fontWeight: '800', textAlign: 'center', marginTop: 6, marginBottom: 12 }}>YOU DID NOT WIN THIS ROUND</Text>
               )}
               {roundWinners.length > 0 ? (
                 <>
-                  <Text style={{ color: '#E2D1FF', fontSize: 14, letterSpacing: 2.2, textAlign: 'center', marginBottom: 14 }}>TOP 3 WINNERS THIS ROUND</Text>
-                  <View style={{ flexDirection: 'row', gap: 7, marginBottom: 20 }}>
+                  <Text style={{ color: '#E2D1FF', fontSize: 11, letterSpacing: 1.5, textAlign: 'center', marginBottom: 9 }}>TOP 3 WINNERS THIS ROUND</Text>
+                  <View style={{ flexDirection: 'row', gap: 5, marginBottom: 12 }}>
                     {roundWinners.slice(0, 3).map((winner, index) => (
-                      <View key={winner.userId || index} style={{ flex: 1, minWidth: 0, borderWidth: 1, borderColor: '#8E6AB8', borderRadius: 13, backgroundColor: '#392653', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 3 }}>
+                      <View key={winner.userId || index} style={{ flex: 1, minWidth: 0, borderWidth: 1, borderColor: '#8E6AB8', borderRadius: 10, backgroundColor: '#392653', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 2 }}>
                         {winner.avatarUrl ? (
                           <Image source={{ uri: winner.avatarUrl }} style={{ width: 43, height: 43, borderRadius: 22, borderWidth: 2, borderColor: '#B99BE8', backgroundColor: '#70518F', marginBottom: 7 }} />
                         ) : (
@@ -642,8 +642,8 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
                             <Text style={{ color: '#F0E5FF', fontSize: 16, fontWeight: '900' }}>{winner.initials || '—'}</Text>
                           </View>
                         )}
-                        <Text numberOfLines={1} style={{ color: '#E6D9F8', fontSize: 12, marginBottom: 5 }}>{winner.name}</Text>
-                        <Text style={{ color: '#E2D1FF', fontSize: 12, fontWeight: '900' }}>🪙 {winner.payout.toLocaleString('en-IN')}</Text>
+                        <Text numberOfLines={1} style={{ color: '#E6D9F8', fontSize: 10, marginBottom: 3 }}>{winner.name}</Text>
+                        <Text style={{ color: '#E2D1FF', fontSize: 10, fontWeight: '900' }}>🪙 {winner.payout.toLocaleString('en-IN')}</Text>
                       </View>
                     ))}
                   </View>
@@ -651,7 +651,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
               ) : (
                 <Text style={{ color: '#E6D9F8', fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 10, marginBottom: 20 }}>NO ONE WINS IN THIS ROUND</Text>
               )}
-              <Text style={{ color: '#E2D1FF', fontSize: 14, textAlign: 'center' }}>Next round starts automatically in {countdown} seconds</Text>
+              <Text style={{ color: '#E2D1FF', fontSize: 11, textAlign: 'center' }}>Next round starts automatically in {countdown} seconds</Text>
             </View>
           </View>
         )}
