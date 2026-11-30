@@ -470,8 +470,8 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
           </View>
 
           <View style={{ marginHorizontal: 12, marginTop: 3, marginBottom: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' }}>
-            <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 76, height: 66 }} />
-            <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 82, height: 66 }} />
+            <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 84, height: 72 }} />
+            <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 90, height: 72 }} />
           </View>
 
           <View style={{ marginHorizontal: 12, marginTop: 3, padding: 8, borderRadius: 18, borderWidth: 1.5, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5, opacity: phase === 'betting' ? 1 : 0.72 }}>
