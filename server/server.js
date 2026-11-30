@@ -372,6 +372,47 @@ app.get('/api/games/lucky-elephant/wallet-summary', userAuth, async (req, res) =
   }
 });
 
+// Lucky Elephant uses the same authenticated main wallet as Royal Fruit Crown.
+app.get('/api/games/lucky-elephant/state', userAuth, async (req, res) => {
+  try {
+    const { error: advanceError } = await supabase.rpc('talkzy_lucky_elephant_advance_round');
+    if (advanceError) throw advanceError;
+    const { data, error } = await supabase.rpc('talkzy_lucky_elephant_get_state', { p_user_id: req.talkzyUser.id });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json(data || {});
+  } catch (error) {
+    console.error('Lucky Elephant state error:', error.message);
+    res.status(503).json({ error: 'Lucky Elephant is temporarily unavailable.' });
+  }
+});
+
+app.post('/api/games/lucky-elephant/bet', userAuth, fruitBetLimiter, async (req, res) => {
+  const food = String(req.body?.food || '').trim();
+  const amount = Number(req.body?.amount);
+  const requestKey = String(req.body?.requestKey || '');
+  if (!['Chicken','Apple','Lemon','Strawberry','Mango','Fish','Burger','Pizza'].includes(food)) {
+    return res.status(400).json({ error: 'Invalid food selection.' });
+  }
+  if (![100,500,1000,5000].includes(amount)) return res.status(400).json({ error: 'Invalid bet amount.' });
+  if (requestKey.length < 12 || requestKey.length > 100) return res.status(400).json({ error: 'Invalid bet request.' });
+  try {
+    const { data, error } = await supabase.rpc('talkzy_lucky_elephant_place_bet', {
+      p_user_id: req.talkzyUser.id, p_food: food, p_amount: amount, p_request_key: requestKey
+    });
+    if (error) {
+      const message = String(error.message || '');
+      if (/INSUFFICIENT_COINS/i.test(message)) return res.status(409).json({ error: 'Not enough coins in your main balance.' });
+      if (/BETTING_CLOSED/i.test(message)) return res.status(409).json({ error: 'Betting has closed for this round.' });
+      if (/INVALID_BET/i.test(message)) return res.status(400).json({ error: 'Invalid bet.' });
+      throw error;
+    }
+    res.set('Cache-Control', 'no-store').json(data || {});
+  } catch (error) {
+    console.error('Lucky Elephant bet error:', error.message);
+    res.status(503).json({ error: 'Your bet could not be processed. Please refresh and try again.' });
+  }
+});
+
 // Royal Fruit Crown uses the authenticated TALKZY account and shared wallet.
 app.get('/api/games/royal-fruit/state', userAuth, async (req, res) => {
   try {
