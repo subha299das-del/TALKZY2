@@ -298,6 +298,51 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
   }, [visible, api]);
 
   useEffect(() => {
+    if (!visible || typeof api !== 'function') return undefined;
+    let cancelled = false;
+    let inFlight = false;
+    const syncGameState = async () => {
+      if (cancelled || inFlight) return;
+      inFlight = true;
+      try {
+        const state = await api('/api/games/lucky-elephant/state');
+        if (cancelled) return;
+        setAccountBalance(Number(state?.balance || 0));
+        setTodayWins(Number(state?.today_wins || 0));
+        const round = state?.round;
+        if (round) {
+          setRoundNumber(Number(round.number || 1));
+          setPhase(round.phase === 'betting' ? 'betting' : round.phase === 'drawing' ? 'drawing' : 'winner');
+          const food = FOODS.find(item => item.name === round.winning_food) || null;
+          setWinningFood(food);
+          setWinningAmount(Number(state?.my_winning_amount || 0));
+          const deadline = round.phase === 'betting' ? round.bet_closes_at
+            : round.phase === 'drawing' ? round.animation_ends_at : round.result_ends_at;
+          setTimerDeadline(deadline ? new Date(deadline).getTime() : null);
+          const nextBets = state?.my_bets && typeof state.my_bets === 'object' ? state.my_bets : {};
+          setBets(Object.fromEntries(Object.entries(nextBets).map(([name, amount]) => [name, Number(amount || 0)])));
+        }
+      } catch (error) {
+        if (!cancelled) console.log('Lucky Elephant live state:', error?.message || error);
+      } finally {
+        inFlight = false;
+      }
+    };
+    syncGameState();
+    const interval = setInterval(syncGameState, 1000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, [visible, api]);
+
+  const [timerDeadline, setTimerDeadline] = useState(null);
+  useEffect(() => {
+    if (!visible || !timerDeadline) return undefined;
+    const updateCountdown = () => setCountdown(Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000)));
+    updateCountdown();
+    const interval = setInterval(updateCountdown, 100);
+    return () => clearInterval(interval);
+  }, [visible, timerDeadline]);
+
+  useEffect(() => {
     if (!visible) {
       setCountdown(37);
       setPhase('betting');
@@ -305,34 +350,10 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
       setWinningAmount(0);
       setRoundNumber(1);
       setBets({});
-      return undefined;
+      setTimerDeadline(null);
     }
-    if (paused) return undefined;
-    const timer = setInterval(() => {
-      setCountdown(value => {
-        if (value > 1) return value - 1;
-        if (phaseRef.current === 'betting') {
-          const winner = FOODS[Math.floor(Math.random() * FOODS.length)];
-          const userBet = Number(betsRef.current[winner.name] || 0);
-          setWinningFood(winner);
-          setWinningAmount(userBet * winner.multiplier);
-          setPhase('drawing');
-          return 10;
-        }
-        if (phaseRef.current === 'drawing') {
-          setPhase('winner');
-          return 5;
-        }
-        setPhase('betting');
-        setWinningFood(null);
-        setWinningAmount(0);
-        setBets({});
-        setRoundNumber(value => value + 1);
-        return 37;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [visible, paused]);
+  }, [visible]);
+
   useEffect(() => {
     if (phase !== 'drawing') {
       setDrawingIndex(-1);
@@ -359,15 +380,29 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
     return { left: wheelCenter + Math.cos(angle) * orbit - cabinSize / 2, top: wheelCenter + Math.sin(angle) * orbit - cabinSize / 2 };
   }), [wheelCenter, orbit, cabinSize]);
 
-  const addBet = name => {
-    if (phase !== 'betting') return;
-    setBets(current => ({ ...current, [name]: (current[name] || 0) + stake }));
+  const addBet = async name => {
+    if (phase !== 'betting' || typeof api !== 'function') return;
+    try {
+      const result = await api('/api/games/lucky-elephant/bet', {
+        method: 'POST',
+        body: JSON.stringify({
+          food: name,
+          amount: stake,
+          requestKey: 'lucky-elephant-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12)
+        })
+      });
+      if (!result?.accepted) throw new Error('The server did not confirm this bet.');
+      setAccountBalance(Number(result.balance || 0));
+      const state = await api('/api/games/lucky-elephant/state');
+      setAccountBalance(Number(state?.balance || result.balance || 0));
+      setTodayWins(Number(state?.today_wins || 0));
+      setBets(state?.my_bets && typeof state.my_bets === 'object'
+        ? Object.fromEntries(Object.entries(state.my_bets).map(([food, amount]) => [food, Number(amount || 0)]))
+        : {});
+    } catch (error) {
+      Alert.alert('Bet not accepted', error?.message || 'Please try again.');
+    }
   };
-  const clearBets = () => setBets({});
-  const confirmBets = () => Alert.alert(
-    'Betting not connected yet',
-    'The panel design is being completed first. Live rounds, wallet deductions and payouts will be connected later.'
-  );
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
@@ -447,7 +482,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
           <View style={{ marginHorizontal: 12, marginTop: 5, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: '#B78A58', backgroundColor: '#321445', opacity: phase === 'betting' ? 1 : 0.72 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <Text style={{ color: '#FFE9A5', fontSize: 14, fontWeight: '900' }}>SELECT COIN AMOUNT</Text>
-              <Text style={{ color: '#E7D7EC', fontSize: 11 }}>Demo balance: <Text style={{ color: GOLD, fontWeight: '900' }}>10,000</Text></Text>
+              <Text style={{ color: '#E7D7EC', fontSize: 11 }}>Available balance: <Text style={{ color: GOLD, fontWeight: '900' }}>{accountBalance === null ? '—' : accountBalance.toLocaleString('en-IN')}</Text></Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 7 }}>
               {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, minHeight: 48, borderRadius: 13, borderWidth: stake === value ? 2.5 : 1.2, borderColor: stake === value ? '#FFF1B8' : '#A77B54', backgroundColor: stake === value ? '#F5D47A' : '#4A285B', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD875', shadowOpacity: stake === value ? 0.65 : 0, shadowRadius: 8, elevation: stake === value ? 5 : 0 }}>
@@ -463,7 +498,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
             </View>
             <View style={{ minHeight: 76, borderRadius: 13, borderWidth: 1, borderColor: '#79518A', backgroundColor: '#281036', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 14 }}>
               <Text style={{ color: '#FFE3A0', fontSize: 13, fontWeight: '800' }}>No winning results yet</Text>
-              <Text style={{ color: '#D7C3DF', fontSize: 11, marginTop: 5, textAlign: 'center' }}>Recent round winners will appear here when live game results are connected.</Text>
+              <Text style={{ color: '#D7C3DF', fontSize: 11, marginTop: 5, textAlign: 'center' }}>Your live round winnings are credited automatically to your TALKZY wallet.</Text>
             </View>
           </View>
           </>
@@ -477,7 +512,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
                 'Choose a coin amount, then tap any food symbol to place a bet.',
                 'You can bet on multiple symbols and add repeated bets to the same symbol.',
                 'The amount shown on a food cabin is the total of your bets on that symbol.',
-                'Round timing and winner selection currently run as a local demo only; live betting, wallet deductions, shared results and payouts are not connected yet.'
+                'Rounds and winner selection are shared across users. Your selected stake is deducted from your main TALKZY wallet when the server accepts the bet.'
               ].map((rule, index) => (
                 <View key={index} style={{ flexDirection: 'row', marginBottom: 10 }}>
                   <Text style={{ color: '#E8C47D', width: 20, fontWeight: '900' }}>{index + 1}.</Text>
@@ -529,7 +564,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
                 <Text style={{ color: '#F1D5A4', fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 10, marginBottom: 20 }}>YOU DID NOT WIN THIS ROUND</Text>
               )}
               <Text style={{ color: '#D9B777', fontSize: 14, textAlign: 'center', marginBottom: 8 }}>Round {roundNumber} · Next round starts automatically in {countdown} seconds</Text>
-              <Text style={{ color: '#BFA5CC', fontSize: 10, textAlign: 'center', letterSpacing: 0.7 }}>DEMO ROUND · LIVE RESULTS AND PAYOUTS NOT CONNECTED</Text>
+              <Text style={{ color: '#BFA5CC', fontSize: 10, textAlign: 'center', letterSpacing: 0.7 }}>LIVE SHARED ROUND · WALLET PAYOUTS</Text>
             </View>
           </View>
         )}
