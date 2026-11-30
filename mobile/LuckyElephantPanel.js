@@ -267,6 +267,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
   const [accountBalance, setAccountBalance] = useState(null);
   const [todayWins, setTodayWins] = useState(null);
   const [recentWinningSymbols, setRecentWinningSymbols] = useState([]);
+  const [roundWinners, setRoundWinners] = useState([]);
   const [timerDeadline, setTimerDeadline] = useState(null);
 
   useEffect(() => {
@@ -306,6 +307,12 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
         setTodayWins(Number(state?.today_wins || 0));
         const recentSymbols = Array.isArray(state?.recent_winning_symbols) ? state.recent_winning_symbols : [];
         setRecentWinningSymbols(recentSymbols.slice(0, 8).map(name => FOODS.find(item => item.name === name)).filter(Boolean));
+        setRoundWinners(Array.isArray(state?.leaders) ? state.leaders.map(winner => ({
+          userId: winner.user_id,
+          name: winner.display_name || 'Player',
+          initials: String(winner.display_name || 'P').slice(0, 2).toUpperCase(),
+          payout: Number(winner.coins || 0)
+        })) : []);
         const round = state?.round;
         if (round) {
           setRoundNumber(Number(round.number || 1));
@@ -555,11 +562,28 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
               ) : (
                 <Text style={{ color: '#F1D5A4', fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 10, marginBottom: 20 }}>YOU DID NOT WIN THIS ROUND</Text>
               )}
-              <Text style={{ color: '#D9B777', fontSize: 14, textAlign: 'center', marginBottom: 8 }}>Round {roundNumber} · Next round starts automatically in {countdown} seconds</Text>
-              <Text style={{ color: '#BFA5CC', fontSize: 10, textAlign: 'center', letterSpacing: 0.7 }}>LIVE SHARED ROUND · WALLET PAYOUTS</Text>
+              {roundWinners.length > 0 ? (
+                <>
+                  <Text style={{ color: '#D9B777', fontSize: 14, letterSpacing: 2.2, textAlign: 'center', marginBottom: 14 }}>TOP 3 WINNERS THIS ROUND</Text>
+                  <View style={{ flexDirection: 'row', gap: 7, marginBottom: 20 }}>
+                    {roundWinners.slice(0, 3).map((winner, index) => (
+                      <View key={winner.userId || index} style={{ flex: 1, minWidth: 0, borderWidth: 1, borderColor: '#8E6339', borderRadius: 13, backgroundColor: '#1D0D09', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 3 }}>
+                        <View style={{ width: 43, height: 43, borderRadius: 22, borderWidth: 2, borderColor: '#F3D17D', backgroundColor: '#E8C77D', alignItems: 'center', justifyContent: 'center', marginBottom: 7 }}>
+                          <Text style={{ color: '#3C210F', fontSize: 16, fontWeight: '900' }}>{winner.initials || '—'}</Text>
+                        </View>
+                        <Text numberOfLines={1} style={{ color: '#F6DDB0', fontSize: 12, marginBottom: 5 }}>{winner.name}</Text>
+                        <Text style={{ color: '#EFD18C', fontSize: 12, fontWeight: '900' }}>🪙 {winner.payout.toLocaleString('en-IN')}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </>
+              ) : (
+                <Text style={{ color: '#F1D5A4', fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 10, marginBottom: 20 }}>NO ONE WINS IN THIS ROUND</Text>
+              )}
+              <Text style={{ color: '#D9B777', fontSize: 14, textAlign: 'center' }}>Next round starts automatically in {countdown} seconds</Text>
             </View>
           </View>
-        )}
+        )}}
       </SafeAreaView>
     </Modal>
   );
