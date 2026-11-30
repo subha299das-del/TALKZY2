@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useFonts } from 'expo-font';
 import {
   Alert, Image, ImageBackground, Modal, SafeAreaView, ScrollView, StatusBar, Text,
   TouchableOpacity, View, useWindowDimensions
@@ -258,6 +259,7 @@ function FoodSideShowcase({ screenWidth }) {
 
 export default function LuckyElephantPanel({ visible, onClose, api }) {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const [fontsLoaded] = useFonts({ DelicatePenScript: require('./assets/BadScript-Regular.ttf') });
   const [stake, setStake] = useState(100);
   const [bets, setBets] = useState({});
   const [soundOn, setSoundOn] = useState(true);
@@ -432,8 +434,8 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
               </TouchableOpacity>
             </View>
             <View style={{ alignItems: 'center', marginTop: 17, paddingHorizontal: 58 }}>
-              <Text style={{ color: GOLD, fontFamily: 'cursive', fontSize: Math.min(48, screenWidth * 0.115), fontWeight: '400', lineHeight: Math.min(58, screenWidth * 0.135), letterSpacing: 0.2, textShadowColor: '#A96E32', textShadowRadius: 9, textShadowOffset: { width: 0, height: 2 } }}>Talkzy</Text>
-              <Text style={{ color: '#F5D17B', fontFamily: 'cursive', fontSize: 20, fontWeight: '400', marginTop: -1, textShadowColor: '#8D5D2E', textShadowRadius: 5 }}>Lucky Elephant</Text>
+              <Text style={{ color: GOLD, fontFamily: fontsLoaded ? 'DelicatePenScript' : 'serif', fontSize: Math.min(48, screenWidth * 0.115), fontWeight: '400', lineHeight: Math.min(58, screenWidth * 0.135), letterSpacing: 0.2, textShadowColor: '#A96E32', textShadowRadius: 9, textShadowOffset: { width: 0, height: 2 } }}>Talkzy</Text>
+              <Text style={{ color: '#F5D17B', fontFamily: fontsLoaded ? 'DelicatePenScript' : 'serif', fontSize: 20, fontWeight: '400', marginTop: -1, textShadowColor: '#8D5D2E', textShadowRadius: 5 }}>Lucky Elephant</Text>
             </View>
           </View>
 
