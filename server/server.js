@@ -413,6 +413,17 @@ app.put('/api/games/lucky-elephant/special-result', ownerAuth, async (req, res) 
   }
 });
 
+app.get('/api/games/lucky-elephant/top-winners', userAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.rpc('talkzy_lucky_elephant_get_daily_top_winners', { p_limit: 10 });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ winners: Array.isArray(data) ? data : [] });
+  } catch (error) {
+    console.error('Lucky Elephant daily leaderboard error:', error.message);
+    res.status(503).json({ error: 'Could not load today’s Lucky Elephant winners.' });
+  }
+});
+
 app.get('/api/games/lucky-elephant/history', userAuth, async (req, res) => {
   const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 20, 100));
   const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
