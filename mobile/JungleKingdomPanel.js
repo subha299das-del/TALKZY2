@@ -70,7 +70,12 @@ function AnimalCabin({ animal, size, selected, highlighted, dimmed, amount, onPr
         backgroundColor: 'rgba(255,255,255,0.28)'
       }} />
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.15, alignSelf: 'center', width: innerSize * 0.82, height: innerSize * 0.70, borderRadius: innerSize, backgroundColor: 'rgba(154,99,56,0.30)', opacity: glowOpacity, transform: [{ scale: glowScale }], shadowColor: '#D2A06B', shadowOpacity: 1, shadowRadius: 22, elevation: 16 }} />
-      <Text style={{ fontSize: Math.round(size * 0.48), lineHeight: Math.round(size * 0.55), textShadowColor: '#4A2414', textShadowOffset: { width: 0, height: 5 }, textShadowRadius: 8, includeFontPadding: false }}>{animal.emoji}</Text>
+      <View pointerEvents="none" style={{ width: innerSize * 0.78, height: innerSize * 0.72, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ position: 'absolute', top: 4, fontSize: Math.round(size * 0.49), lineHeight: Math.round(size * 0.56), opacity: 0.62, textShadowColor: '#24160D', textShadowOffset: { width: 1, height: 5 }, textShadowRadius: 5, includeFontPadding: false }}>{animal.emoji}</Text>
+        <Text style={{ fontSize: Math.round(size * 0.49), lineHeight: Math.round(size * 0.56), textShadowColor: '#3B2415', textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 7, includeFontPadding: false, transform: [{ translateY: -1 }, { scale: 1.04 }] }}>{animal.emoji}</Text>
+        <View style={{ position: 'absolute', top: '13%', left: '24%', width: '35%', height: '13%', borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.42)', transform: [{ rotate: '-28deg' }] }} />
+        <View style={{ position: 'absolute', top: '27%', left: '21%', width: '13%', height: '7%', borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.58)', transform: [{ rotate: '-28deg' }] }} />
+      </View>
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.22, left: '31%', width: 9, height: 22, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.98)', opacity: glintOpacity, transform: [{ rotate: '27deg' }, { scale: glowScale }], shadowColor: '#FFFFFF', shadowOpacity: 1, shadowRadius: 11, elevation: 9 }} />
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.40, left: '29%', width: 6, height: 9, borderRadius: 8, backgroundColor: '#FFFFFF', opacity: glintOpacity }} />
       <Text style={{ color: '#713A35', fontSize: Math.max(10, size * 0.14), fontWeight: '900', marginTop: 1 }}>×{animal.multiplier}</Text>
