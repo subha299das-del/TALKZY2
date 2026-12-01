@@ -622,15 +622,15 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
           )}
         </ScrollView>
         {activeSection === 'game' && phase === 'winner' && winningFood && (
-          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(23,13,43,0.90)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 18 }}>
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(5,18,8,0.90)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 18 }}>
             <View style={{ width: '90%', maxWidth: 460, borderRadius: 22, borderWidth: 2, borderColor: '#7CFC00', backgroundColor: '#174A20', paddingHorizontal: 12, paddingTop: 14, paddingBottom: 14, shadowColor: '#39D353', shadowOpacity: 1, shadowRadius: 30, shadowOffset: { width: 0, height: 0 }, elevation: 26, overflow: 'hidden' }}>
-              <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 8, right: 8, height: 32, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: 'rgba(220,200,255,0.10)' }} />
+              <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 8, right: 8, height: 32, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: 'rgba(220,255,200,0.10)' }} />
               <Text style={{ color: '#E6FFD2', fontSize: 11, letterSpacing: 2, textAlign: 'center', marginBottom: 12 }}>ROUND RESULT</Text>
               <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: '#F2FFE8', fontFamily: 'serif', fontWeight: '900', fontSize: 23, textAlign: 'center', marginBottom: 10 }}>{winningFood.special ? '✨ SPECIAL RESULT' : '👑 WINNING ANIMAL'}</Text>
               <View style={{ alignItems: 'center', justifyContent: 'center', marginBottom: 7 }}>
                 <View style={{ width: 100, height: 88, alignItems: 'center', justifyContent: 'center' }}>
                   {winningFood.special === 'salad' ? (
-                    <Image source={'🥗'} resizeMode="contain" style={{ width: 96, height: 80 }} />
+                    <Text style={{ fontSize: 68, lineHeight: 78, textShadowColor: '#24552B', textShadowOffset: { width: 0, height: 5 }, textShadowRadius: 8, includeFontPadding: false }}>🥗</Text>
                   ) : winningFood.special === 'meat' ? (
                     <Text style={{ fontSize: 68 }}>🍖</Text>
                   ) : (
