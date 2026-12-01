@@ -393,7 +393,7 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
       <StatusBar barStyle="light-content" backgroundColor="#12351A" />
-      <View style={{ flex: 1, backgroundColor: '#102018' }}>
+      <ImageBackground source={require("./assets/lush-jungle-scene-full-green-plants-trees-with-sunlight_43633-13079.jpg")} resizeMode="cover" style={{ flex: 1 }} imageStyle={{ opacity: 0.92 }}>
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }}>
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '58%', backgroundColor: 'rgba(57,211,83,0.14)', borderBottomLeftRadius: 90, borderBottomRightRadius: 90 }} />
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 12, right: 12, height: 3, borderRadius: 3, backgroundColor: 'rgba(184,255,112,0.30)' }} />
@@ -671,7 +671,7 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
           </View>
         )}
       </SafeAreaView>
-      </View>
+      </ImageBackground>
     </Modal>
   );
 }
