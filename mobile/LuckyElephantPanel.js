@@ -388,7 +388,7 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
       <StatusBar barStyle="light-content" backgroundColor="#170D2B" />
-      <ImageBackground source={require('./assets/greedy elephant background.jpg')} resizeMode="cover" style={{ flex: 1 }}>
+      <ImageBackground source={require('./assets/greedy elephant background.jpg')} resizeMode="cover" imageStyle={{ transform: [{ scale: 1.06 }] }} style={{ flex: 1 }}>
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }}>
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '58%', backgroundColor: 'rgba(165,130,210,0.12)', borderBottomLeftRadius: 90, borderBottomRightRadius: 90 }} />
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 12, right: 12, height: 3, borderRadius: 3, backgroundColor: 'rgba(220,200,255,0.24)' }} />
@@ -450,9 +450,9 @@ export default function LuckyElephantPanel({ visible, onClose, api }) {
               </View>)}
               <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#382455', borderWidth: 7, borderColor: '#B99BE8', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
                 <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#A987D2' }} />
-                <Image source={require('./assets/baby elephant face.png')} resizeMode="contain" style={{ width: centerSize * 0.66, height: centerSize * 0.59 }} />
-                <View style={{ marginTop: 1, minWidth: centerSize * 0.48, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, backgroundColor: '#5A367F', borderWidth: 1.5, borderColor: '#E7BD61', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.55, shadowRadius: 6, elevation: 5 }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: Math.max(19, centerSize * 0.19), fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: 1 }}>{countdown}</Text>
+                <Image source={require('./assets/baby elephant face.png')} resizeMode="contain" style={{ width: centerSize * 0.82, height: centerSize * 0.72 }} />
+                <View style={{ marginTop: -7, minWidth: centerSize * 0.52, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: '#101018', borderWidth: 2, borderColor: '#F0C75E', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 9 }}>
+                  <Text style={{ color: '#FFF4C6', fontSize: Math.max(21, centerSize * 0.21), fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: 1, textShadowColor: '#A66B17', textShadowRadius: 5 }}>{countdown}</Text>
                 </View>
               </View>
             </View>
