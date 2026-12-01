@@ -455,9 +455,11 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
               </View>)}
               <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#145322', borderWidth: 7, borderColor: '#7CFC00', alignItems: 'center', justifyContent: 'center', shadowColor: '#A96A35', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
                 <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#8BEA43' }} />
-                <Image source={require("./assets/jungle kingdom.png")} resizeMode="contain" style={{ width: centerSize * 0.76, height: centerSize * 0.70 }} />
-                <View style={{ marginTop: 1, minWidth: centerSize * 0.48, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, backgroundColor: '#218C2E', borderWidth: 1.5, borderColor: '#C18A52', alignItems: 'center', justifyContent: 'center', shadowColor: '#A96A35', shadowOpacity: 0.55, shadowRadius: 6, elevation: 5 }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: Math.max(19, centerSize * 0.19), fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: 1 }}>{countdown}</Text>
+                <Image source={require("./assets/jungle kingdom.png")} resizeMode="contain" style={{ position: 'absolute', width: centerSize * 0.76, height: centerSize * 0.70 }} />
+                <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ minWidth: centerSize * 0.48, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, backgroundColor: 'rgba(33,140,46,0.96)', borderWidth: 1.5, borderColor: '#C18A52', alignItems: 'center', justifyContent: 'center', shadowColor: '#A96A35', shadowOpacity: 0.65, shadowRadius: 7, elevation: 8 }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: Math.max(19, centerSize * 0.19), fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: 1 }}>{countdown}</Text>
+                  </View>
                 </View>
               </View>
             </View>
