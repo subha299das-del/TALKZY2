@@ -1439,19 +1439,35 @@ async function claimLuckyBag(bag) {
 }
 
 useEffect(() => {
+  const walletUserId = session?.user?.id;
   let active = true;
+
+  if (!walletUserId || typeof walletUserId !== 'string' || walletUserId === 'undefined') {
+    setWalletBalance(0);
+    return () => { active = false; };
+  }
+
   async function refreshWallet() {
-    if (!session?.user?.id) { setWalletBalance(0); return; }
-    const { data, error } = await supabase.from('talkzy_wallets').select('balance').eq('user_id', session.user.id).maybeSingle();
-    if (!active) return;
+    if (!active || activeAuthUserIdRef.current !== walletUserId) return;
+    const { data, error } = await supabase.from('talkzy_wallets')
+      .select('balance').eq('user_id', walletUserId).maybeSingle();
+    if (!active || activeAuthUserIdRef.current !== walletUserId) return;
     if (error) { console.log('Wallet balance load:', error.message); return; }
     setWalletBalance(Number(data?.balance || 0));
   }
+
   refreshWallet();
-  const walletChannel = supabase.channel('talkzy-wallet-' + session?.user?.id)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_wallets', filter: 'user_id=eq.' + session?.user?.id }, refreshWallet)
+  const walletChannel = supabase.channel('talkzy-wallet-' + walletUserId)
+    .on('postgres_changes', {
+      event: '*', schema: 'public', table: 'talkzy_wallets',
+      filter: 'user_id=eq.' + walletUserId
+    }, refreshWallet)
     .subscribe();
-  return () => { active = false; supabase.removeChannel(walletChannel); };
+
+  return () => {
+    active = false;
+    supabase.removeChannel(walletChannel);
+  };
 }, [session?.user?.id]);
 
 useEffect(() => {
