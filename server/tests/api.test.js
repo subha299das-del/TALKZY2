@@ -76,6 +76,7 @@ test('room mutations reject unauthenticated requests before processing data', as
     ['/api/games/royal-fruit/bet', 'POST', { fruit: 'apple', amount: 100, requestKey: 'royal-fruit-test-12345' }],
     ['/api/games/divine-jackpot/spin', 'POST', { amount: 100, requestKey: 'divine-jackpot-test-12345' }],
     ['/api/games/jungle-kingdom/bet', 'POST', { animal: 'Lion', amount: 100, requestKey: 'jungle-kingdom-test-12345' }],
+    ['/api/games/jungle-kingdom/special-result', 'PUT', { result: 'salad' }],
   ];
 
   for (const [path, method, body] of requests) {
