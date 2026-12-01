@@ -7,14 +7,14 @@ import {
 
 const GOLD = '#7CFC00';
 const ANIMALS = [
-  { name: 'Lion', type: 'lion', emoji: '🦁', multiplier: 45, side: 'left' },
-  { name: 'Rabbit', type: 'rabbit', emoji: '🐰', multiplier: 5, side: 'right' },
-  { name: 'Monkey', type: 'monkey', emoji: '🐵', multiplier: 5, side: 'right' },
-  { name: 'Tiger', type: 'tiger', emoji: '🐯', multiplier: 25, side: 'left' },
-  { name: 'Sheep', type: 'sheep', emoji: '🐑', multiplier: 5, side: 'right' },
-  { name: 'Bear', type: 'bear', emoji: '🐻', multiplier: 15, side: 'left' },
-  { name: 'Wolf', type: 'wolf', emoji: '🐺', multiplier: 10, side: 'left' },
-  { name: 'Horse', type: 'horse', emoji: '🐴', multiplier: 5, side: 'right' }
+  { name: 'Lion', type: 'lion', emoji: '🦁', multiplier: 45, side: 'left', category: 'NON-VEG' },
+  { name: 'Rabbit', type: 'rabbit', emoji: '🐰', multiplier: 5, side: 'right', category: 'VEG' },
+  { name: 'Monkey', type: 'monkey', emoji: '🐵', multiplier: 5, side: 'right', category: 'VEG' },
+  { name: 'Tiger', type: 'tiger', emoji: '🐯', multiplier: 25, side: 'left', category: 'NON-VEG' },
+  { name: 'Sheep', type: 'sheep', emoji: '🐑', multiplier: 5, side: 'right', category: 'VEG' },
+  { name: 'Bear', type: 'bear', emoji: '🐻', multiplier: 15, side: 'left', category: 'NON-VEG' },
+  { name: 'Wolf', type: 'wolf', emoji: '🐺', multiplier: 10, side: 'left', category: 'NON-VEG' },
+  { name: 'Horse', type: 'horse', emoji: '🐴', multiplier: 5, side: 'right', category: 'VEG' }
 ];
 const COIN_AMOUNTS = [100, 500, 1000, 5000];
 
@@ -146,12 +146,12 @@ function PremiumWholeHorse({ size = 104 }) {
 
 function resolveJungleKingdomResult(value) {
   if (value === 'Salad') return {
-    name: 'Salad', special: 'salad', category: 'SPECIAL',
-    description: 'Jungle Kingdom special Salad result.'
+    name: 'Salad', special: 'salad', category: 'VEG',
+    description: 'Rabbit, Monkey, Sheep and Horse bets win.'
   };
   if (value === 'Meat') return {
-    name: 'Meat', special: 'meat', category: 'SPECIAL',
-    description: 'Jungle Kingdom special Meat result.'
+    name: 'Meat', special: 'meat', category: 'NON-VEG',
+    description: 'Lion, Tiger, Bear and Wolf bets win.'
   };
   const animal = ANIMALS.find(item => item.name === value);
   return animal ? { ...animal, label: animal.displayName || animal.name } : null;
@@ -529,7 +529,8 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
                 'Each round has 37 seconds for betting, followed by a 10-second drawing animation and a 5-second result display.',
                 'The round number and daily winnings reset at midnight India Standard Time (IST).',
                 'The eight animal symbols are the only bettable choices. Salad and Meat are special-result displays, never betting tiles.',
-                'Salad and Meat use Jungle Kingdom special-result rules, which are kept separate from the eight animal betting symbols.',
+                'Salad is a special VEG result, never a bettable option. If Salad wins, accepted bets on Rabbit, Monkey, Sheep and Horse win; bets on Lion, Tiger, Bear and Wolf lose.',
+                'Meat is a special NON-VEG result, never a bettable option. If Meat wins, accepted bets on Lion, Tiger, Bear and Wolf win; bets on Rabbit, Monkey, Sheep and Horse lose.',
                 'The winning result appears in the result popup and the recent winning symbols section. Animal and special-result selection is controlled by the Jungle Kingdom round rules.',
                 'Choose a coin amount, then tap any animal symbol to place a bet.',
                 'You can bet on multiple symbols and add repeated bets to the same symbol.',
