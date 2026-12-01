@@ -96,10 +96,13 @@ export default function Royal77Panel({ visible, onClose }) {
             <View style={{ marginTop: 7, padding: 9, borderRadius: 8, borderWidth: 1, borderColor: '#D88AFF', backgroundColor: '#180925', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><View><Text style={{ color: '#EACDFF', fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>RIGHTMOST SPECIAL REEL</Text><Text style={{ color: '#D2B1E6', fontSize: 8, marginTop: 3 }}>RESPIN / MULTIPLIER BONUS</Text></View><Text style={{ color: GOLD, fontWeight: '900', fontSize: 18 }}>✦ 10×</Text></View>
           </View>
           <View style={{ borderRadius: 12, borderWidth: 1, borderColor: GOLD_LINE, backgroundColor: '#281039', padding: 10 }}>
-            <Text style={{ color: GOLD, fontWeight: '900', textAlign: 'center', letterSpacing: 1 }}>SELECT BET</Text>
+            <Text style={{ color: '#9FF2C1', fontSize: 11, fontWeight: '900', textAlign: 'center' }}>DEMO BALANCE • {demoCoins.toLocaleString()} COINS</Text>
+            <Text style={{ color: GOLD, fontWeight: '900', textAlign: 'center', letterSpacing: 1, marginTop: 8 }}>SELECT BET</Text>
             <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>{[50,100,250,500,1000].map(n => <TouchableOpacity key={n} onPress={() => setBet(n)} style={{ flex: 1, paddingVertical: 9, borderRadius: 8, borderWidth: 1, borderColor: bet === n ? '#FFF0A5' : GOLD_LINE, backgroundColor: bet === n ? '#B77928' : '#421C50', alignItems: 'center' }}><Text style={{ color: bet === n ? '#2B1232' : '#FFE7A0', fontSize: 10, fontWeight: '900' }}>{n >= 1000 ? '1K' : n}</Text></TouchableOpacity>)}</View>
-            <TouchableOpacity onPress={openNotReady} style={{ marginTop: 9, padding: 14, borderRadius: 10, borderWidth: 2, borderColor: '#FFF0A5', backgroundColor: '#176B3D', alignItems: 'center' }}><Text style={{ color: '#FFF3B7', fontSize: 19, fontWeight: '900', letterSpacing: 2 }}>SPIN ↻</Text></TouchableOpacity>
-            <Text style={{ color: '#E4C9F4', textAlign: 'center', fontSize: 9, marginTop: 6 }}>VISUAL PREVIEW — LIVE GAMEPLAY NOT CONNECTED</Text>
+            <TouchableOpacity onPress={spinDemo} style={{ marginTop: 9, padding: 14, borderRadius: 10, borderWidth: 2, borderColor: '#FFF0A5', backgroundColor: '#176B3D', alignItems: 'center' }}><Text style={{ color: '#FFF3B7', fontSize: 19, fontWeight: '900', letterSpacing: 2 }}>SPIN ↻</Text></TouchableOpacity>
+            <Text style={{ color: '#FFF0A5', textAlign: 'center', fontSize: 11, fontWeight: '900', marginTop: 8 }}>{lastResult}</Text>
+            <TouchableOpacity onPress={resetDemo} style={{ alignSelf: 'center', marginTop: 8, padding: 8 }}><Text style={{ color: '#D8B9E8', fontSize: 10, fontWeight: '900' }}>RESET DEMO COINS</Text></TouchableOpacity>
+            <Text style={{ color: '#E4C9F4', textAlign: 'center', fontSize: 9, marginTop: 4 }}>TEST COINS ONLY • NOT CONNECTED TO YOUR REAL WALLET</Text>
           </View>
           <View style={{ borderRadius: 12, borderWidth: 1, borderColor: GOLD_LINE, backgroundColor: '#281039', padding: 9 }}>
             <Text style={{ color: GOLD, fontWeight: '900', marginBottom: 8 }}>GAME RULES & PAYTABLE</Text>
