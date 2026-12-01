@@ -27,14 +27,46 @@ function SymbolFace({ item, compact = false }) {
 export default function Royal77Panel({ visible, onClose }) {
   const [activeRule, setActiveRule] = useState('PAYTABLE');
   const [bet, setBet] = useState(100);
+  const [demoCoins, setDemoCoins] = useState(10000);
+  const [reels, setReels] = useState(['777', '77', 'BAR1']);
+  const [lastResult, setLastResult] = useState('Welcome! Demo coins: 10,000');
+  const [lastWin, setLastWin] = useState(0);
+  const [lastMultiplier, setLastMultiplier] = useState(1);
   const ruleText = {
     PAYTABLE: 'Three matching symbols on the fixed centre payline pay according to the values shown below. The paytable is a visual reference from the supplied slot design; final server payout validation is still pending.',
     PAYLINE: 'The game layout uses three main reels and one fixed horizontal payline through the centre of each main reel. The separate rightmost Special Reel is used for the bonus feature.',
     MULTIPLIER: 'The multiplier symbols shown are 2×, 3×, 5× and 10×. An awarded multiplier is intended to multiply the main-reel winning amount.',
     RESPIN: 'The supplied design includes a Special Reel and a Respin bonus sequence. The exact trigger conditions and sequence must be connected to the verified game rules before live play.',
-    'GAME RULES': 'Choose a coin bet and spin the three main reels. The centre payline is evaluated against the paytable. The Special Reel is reserved for the Respin / multiplier feature. This screen is the visual panel only; live spin, wallet debit, payouts and history are not connected yet.'
+    'GAME RULES': 'Choose a coin bet and spin the three main reels. The centre payline is evaluated against the paytable. The Special Reel is reserved for the Respin / multiplier feature. This is a demo simulation. Spins use demo coins only; no real wallet debit or payout occurs. Official Special Reel trigger rules remain unverified.'
   };
-  const openNotReady = () => Alert.alert('Royal 77', 'The visual design is ready. Live spin, multiplier awards and TALKZY wallet integration still need to be implemented and tested.');
+  const spinDemo = () => {
+    if (demoCoins < bet) {
+      Alert.alert('Not enough demo coins', 'Reset your demo balance or choose a smaller bet.');
+      return;
+    }
+    const symbols = ['777', '77', '7', 'BAR3', 'BAR2', 'BAR1', 'CHERRY'];
+    const next = Array.from({ length: 3 }, () => symbols[Math.floor(Math.random() * symbols.length)]);
+    const payoutMap = { '777': 50, '77': 25, '7': 15, 'BAR3': 8, 'BAR2': 6, 'BAR1': 4, 'CHERRY': 2 };
+    const multiplierOptions = [2, 3, 5, 10];
+    const won = next.every(symbol => symbol === next[0]);
+    const baseWin = won ? bet * payoutMap[next[0]] : 0;
+    // Demo-only bonus simulation; official Special Reel trigger rules are not yet verified.
+    const multiplier = won ? multiplierOptions[Math.floor(Math.random() * multiplierOptions.length)] : 1;
+    const totalWin = baseWin * multiplier;
+    setDemoCoins(current => current - bet + totalWin);
+    setReels(next);
+    setLastWin(totalWin);
+    setLastMultiplier(multiplier);
+    setLastResult(won
+      ? `WIN! ${next[0]} • ${baseWin.toLocaleString()} × ${multiplier} = ${totalWin.toLocaleString()} demo coins`
+      : 'No win this spin. Try again!');
+  };
+  const resetDemo = () => {
+    setDemoCoins(10000);
+    setLastWin(0);
+    setLastMultiplier(1);
+    setLastResult('Demo balance reset to 10,000 coins.');
+  };
   return (
     <Modal visible={!!visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
       <StatusBar barStyle="light-content" backgroundColor="#10051C" />
@@ -45,7 +77,7 @@ export default function Royal77Panel({ visible, onClose }) {
             <View style={{ alignItems: 'center', flex: 1 }}><Text style={{ color: GOLD, fontSize: 27, fontWeight: '900', letterSpacing: 2, textShadowColor: '#9C4C14', textShadowRadius: 8 }}>TALKZY 777</Text><Text style={{ color: '#DAB8EF', fontSize: 9, letterSpacing: 3 }}>ROYAL SLOT • GOLD EDITION</Text></View>
             <View style={{ width: 38 }} />
           </View>
-          <View style={{ borderRadius: 10, borderWidth: 1, borderColor: GOLD_LINE, padding: 11, backgroundColor: '#281039', flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: '#F5DDA8', fontWeight: '900' }}>✦ ROYAL PAYTABLE</Text><Text style={{ color: '#E9C5FF', fontSize: 10 }}>DESIGN PREVIEW</Text></View>
+          <View style={{ borderRadius: 10, borderWidth: 1, borderColor: GOLD_LINE, padding: 11, backgroundColor: '#281039', flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: '#F5DDA8', fontWeight: '900' }}>✦ ROYAL PAYTABLE</Text><Text style={{ color: '#9FF2C1', fontSize: 10, fontWeight: '900' }}>DEMO MODE</Text></View>
           <View style={{ borderRadius: 13, borderWidth: 2, borderColor: GOLD, padding: 8, backgroundColor: '#42123D' }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 5 }}>
               {SYMBOLS.map(item => <View key={item.key} style={{ width: '31.5%', minHeight: 72, borderRadius: 8, borderWidth: 1, borderColor: GOLD_LINE, backgroundColor: '#310A2A', alignItems: 'center', justifyContent: 'center', padding: 5 }}><Text style={{ color: item.color, fontSize: item.key.startsWith('BAR') ? 11 : 18, fontWeight: '900', textAlign: 'center' }}>{item.label}</Text><Text style={{ color: '#FFE7A0', fontSize: 12, fontWeight: '900', marginTop: 4 }}>{item.payout}</Text></View>)}
@@ -59,7 +91,7 @@ export default function Royal77Panel({ visible, onClose }) {
           <View style={{ borderRadius: 15, borderWidth: 3, borderColor: GOLD, padding: 8, backgroundColor: '#260B35' }}>
             <Text style={{ color: GOLD, fontSize: 10, fontWeight: '900', textAlign: 'center', letterSpacing: 2, marginBottom: 7 }}>THREE MAIN REELS</Text>
             <View style={{ flexDirection: 'row', gap: 5 }}>
-              {['777','77','BAR'].map((label, i) => <View key={i} style={{ flex: 1, height: 88, borderRadius: 8, backgroundColor: '#F4DCA8', borderWidth: 2, borderColor: '#A86D2A', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: i === 2 ? '#174D9A' : '#B32125', fontSize: label === 'BAR' ? 18 : 30, fontWeight: '900', textShadowColor: '#FFF0B5', textShadowRadius: 3 }}>{label}</Text></View>)}
+              {reels.map((label, i) => <View key={i} style={{ flex: 1, height: 88, borderRadius: 8, backgroundColor: '#F4DCA8', borderWidth: 2, borderColor: '#A86D2A', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: label.startsWith('BAR') ? '#174D9A' : label === 'CHERRY' ? '#B32125' : '#B32125', fontSize: label.startsWith('BAR') ? 15 : label === 'CHERRY' ? 25 : 25, fontWeight: '900', textAlign: 'center', textShadowColor: '#FFF0B5', textShadowRadius: 3 }}>{label === 'CHERRY' ? '🍒' : label.startsWith('BAR') ? label === 'BAR3' ? 'BAR\nBAR\nBAR' : label === 'BAR2' ? 'BAR\nBAR' : 'BAR' : label}</Text></View>)}
             </View>
             <View style={{ marginTop: 7, padding: 9, borderRadius: 8, borderWidth: 1, borderColor: '#D88AFF', backgroundColor: '#180925', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><View><Text style={{ color: '#EACDFF', fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>RIGHTMOST SPECIAL REEL</Text><Text style={{ color: '#D2B1E6', fontSize: 8, marginTop: 3 }}>RESPIN / MULTIPLIER BONUS</Text></View><Text style={{ color: GOLD, fontWeight: '900', fontSize: 18 }}>✦ 10×</Text></View>
           </View>
