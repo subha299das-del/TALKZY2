@@ -462,9 +462,9 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
                   <Image source={require("./assets/jungle kingdom.png")} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
                 </View>
                 <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#8BEA43' }} />
-                <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-                  <View style={{ paddingHorizontal: 0, paddingVertical: 0, borderRadius: 4, backgroundColor: 'rgba(33,140,46,0.96)', borderWidth: 1.2, borderColor: '#C18A52', alignItems: 'center', justifyContent: 'center', shadowColor: '#A96A35', shadowOpacity: 0.65, shadowRadius: 7, elevation: 8 }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: Math.max(16, centerSize * 0.16), fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: 1 }}>{countdown}</Text>
+                <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: centerSize * 0.075, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, backgroundColor: 'rgba(33,140,46,0.96)', borderWidth: 1.2, borderColor: '#C18A52', alignItems: 'center', justifyContent: 'center', shadowColor: '#A96A35', shadowOpacity: 0.65, shadowRadius: 7, elevation: 8 }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: Math.max(14, centerSize * 0.13), fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: 1, includeFontPadding: false }}>{countdown}</Text>
                   </View>
                 </View>
               </View>
