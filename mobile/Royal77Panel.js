@@ -88,12 +88,34 @@ export default function Royal77Panel({ visible, onClose }) {
             <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>{MULTIPLIERS.map((m, i) => <View key={m} style={{ flex: 1, minHeight: 65, borderRadius: 9, borderWidth: 1, borderColor: '#FFE08A', backgroundColor: ['#7D2C61', '#6D2B75', '#58318C', '#8C4D21'][i], alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFF0A7', fontSize: 23, fontWeight: '900', textShadowColor: '#6C2800', textShadowRadius: 3 }}>{m}</Text><Text style={{ color: '#FFF0DC', fontSize: 7, fontWeight: '900' }}>{['DOUBLE','TRIPLE','FIVE TIMES','TEN TIMES'][i]}</Text></View>)}</View>
             <Text style={{ color: '#E4C9F4', fontSize: 10, textAlign: 'center', marginTop: 7 }}>Multiplier applies to the main reel win when awarded.</Text>
           </View>
-          <View style={{ borderRadius: 15, borderWidth: 3, borderColor: GOLD, padding: 8, backgroundColor: '#260B35' }}>
-            <Text style={{ color: GOLD, fontSize: 10, fontWeight: '900', textAlign: 'center', letterSpacing: 2, marginBottom: 7 }}>THREE MAIN REELS</Text>
-            <View style={{ flexDirection: 'row', gap: 5 }}>
-              {reels.map((label, i) => <View key={i} style={{ flex: 1, height: 88, borderRadius: 8, backgroundColor: '#F4DCA8', borderWidth: 2, borderColor: '#A86D2A', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: label.startsWith('BAR') ? '#174D9A' : label === 'CHERRY' ? '#B32125' : '#B32125', fontSize: label.startsWith('BAR') ? 15 : label === 'CHERRY' ? 25 : 25, fontWeight: '900', textAlign: 'center', textShadowColor: '#FFF0B5', textShadowRadius: 3 }}>{label === 'CHERRY' ? '🍒' : label.startsWith('BAR') ? label === 'BAR3' ? 'BAR\nBAR\nBAR' : label === 'BAR2' ? 'BAR\nBAR' : 'BAR' : label}</Text></View>)}
+          <View style={{ borderRadius: 20, borderWidth: 3, borderColor: '#D99B48', padding: 7, backgroundColor: '#321025', shadowColor: '#F5B84C', shadowOpacity: 0.35, shadowRadius: 12, elevation: 9 }}>
+            <View style={{ alignItems: 'center', paddingVertical: 8, borderRadius: 45, borderWidth: 3, borderColor: '#E7B75E', backgroundColor: '#6C163A', marginHorizontal: 12, marginBottom: 7 }}>
+              <Text style={{ color: '#FFE6A0', fontSize: 9, fontWeight: '900', letterSpacing: 4 }}>✦ TALKZY CASINO ✦</Text>
+              <Text style={{ color: '#FFF0B0', fontSize: 29, fontWeight: '900', fontStyle: 'italic', letterSpacing: 2, textShadowColor: '#FF6B87', textShadowRadius: 9 }}>ROYAL 777</Text>
             </View>
-            <View style={{ marginTop: 7, padding: 9, borderRadius: 8, borderWidth: 1, borderColor: '#D88AFF', backgroundColor: '#180925', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><View><Text style={{ color: '#EACDFF', fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>RIGHTMOST SPECIAL REEL</Text><Text style={{ color: '#D2B1E6', fontSize: 8, marginTop: 3 }}>RESPIN / MULTIPLIER BONUS</Text></View><Text style={{ color: GOLD, fontWeight: '900', fontSize: 18 }}>✦ 10×</Text></View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', padding: 7, borderRadius: 12, borderWidth: 3, borderColor: '#A96832', backgroundColor: '#160B17' }}>
+              <View style={{ flex: 1, padding: 6, borderRadius: 9, borderWidth: 2, borderColor: '#E0B45D', backgroundColor: '#09070D' }}>
+                <View style={{ flexDirection: 'row', gap: 5 }}>
+                  {reels.map((label, i) => <View key={i} style={{ flex: 1, height: 112, borderRadius: 7, backgroundColor: '#F5E2B9', borderWidth: 3, borderColor: '#B57A3B', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', shadowColor: '#FFF0C2', shadowOpacity: 0.3, shadowRadius: 4 }}>
+                    <View style={{ position: 'absolute', top: 5, left: 0, right: 0, height: 2, backgroundColor: '#B8A078' }} />
+                    <Text style={{ color: label.startsWith('BAR') ? '#153E72' : '#B31F32', fontSize: label.startsWith('BAR') ? 13 : label === 'CHERRY' ? 26 : 29, fontWeight: '900', textAlign: 'center', lineHeight: label.startsWith('BAR') ? 15 : undefined, textShadowColor: '#FFF9E7', textShadowRadius: 3 }}>{label === 'CHERRY' ? '🍒' : label === 'BAR3' ? 'BAR\\nBAR\\nBAR' : label === 'BAR2' ? 'BAR\\nBAR' : label === 'BAR1' ? 'BAR' : label}</Text>
+                    <View style={{ position: 'absolute', bottom: 5, left: 0, right: 0, height: 2, backgroundColor: '#B8A078' }} />
+                  </View>)}
+                </View>
+                <View style={{ height: 4, backgroundColor: '#D89A45', marginTop: 6, borderRadius: 4 }} />
+                <Text style={{ color: '#F9D68A', fontSize: 8, textAlign: 'center', fontWeight: '900', letterSpacing: 2, marginTop: 5 }}>LUCKY PAYLINE</Text>
+              </View>
+              <View style={{ width: 30, height: 150, alignItems: 'center', justifyContent: 'center', marginLeft: 3 }}>
+                <View style={{ width: 8, height: 116, borderRadius: 8, backgroundColor: '#D7A04B', transform: [{ rotate: '10deg' }] }} />
+                <View style={{ position: 'absolute', top: 2, width: 25, height: 25, borderRadius: 13, backgroundColor: '#E52C49', borderWidth: 3, borderColor: '#FFB5A0', shadowColor: '#FF244C', shadowOpacity: 0.8, shadowRadius: 7 }} />
+                <View style={{ position: 'absolute', bottom: 4, width: 22, height: 16, borderRadius: 5, backgroundColor: '#9A5A2B', borderWidth: 2, borderColor: '#E7B75E' }} />
+              </View>
+            </View>
+            <View style={{ marginTop: 7, paddingVertical: 8, borderRadius: 8, borderWidth: 2, borderColor: '#C68A42', backgroundColor: '#65153C', alignItems: 'center' }}>
+              <Text style={{ color: '#FFE3A1', fontSize: 17, fontWeight: '900', fontStyle: 'italic', letterSpacing: 2 }}>ROYAL JACKPOT</Text>
+              <Text style={{ color: '#E5C9FF', fontSize: 8, letterSpacing: 2, marginTop: 2 }}>THREE REELS • ONE LUCKY LINE</Text>
+            </View>
+            <View style={{ marginTop: 6, padding: 8, borderRadius: 8, borderWidth: 1, borderColor: '#D88AFF', backgroundColor: '#180925', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><View><Text style={{ color: '#EACDFF', fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>SPECIAL BONUS REEL</Text><Text style={{ color: '#D2B1E6', fontSize: 8, marginTop: 3 }}>RESPIN / MULTIPLIER FEATURE</Text></View><Text style={{ color: GOLD, fontWeight: '900', fontSize: 18 }}>✦ 10×</Text></View>
           </View>
           <View style={{ borderRadius: 12, borderWidth: 1, borderColor: GOLD_LINE, backgroundColor: '#281039', padding: 10 }}>
             <Text style={{ color: '#9FF2C1', fontSize: 11, fontWeight: '900', textAlign: 'center' }}>DEMO BALANCE • {demoCoins.toLocaleString()} COINS</Text>
