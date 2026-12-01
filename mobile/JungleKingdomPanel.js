@@ -38,9 +38,6 @@ function AnimalArtwork({ animalName, size }) {
 
 function AnimalCabin({ animal, size, selected, highlighted, dimmed, amount, onPress }) {
   const innerSize = size - 12;
-  const glowOpacity = 0.58;
-  const glintOpacity = 0.72;
-  const glowScale = 1;
   const ringSize = size - 22;
   const opacity = useRef(new Animated.Value(1)).current;
   useEffect(() => {
@@ -60,8 +57,8 @@ function AnimalCabin({ animal, size, selected, highlighted, dimmed, amount, onPr
       backgroundColor: '#80502B', borderWidth: 2.5,
       borderColor: highlighted ? '#FFFFFF' : selected ? '#FFFBE0' : '#C18A52',
       borderWidth: highlighted ? 4 : 2.5,
-      shadowColor: '#9A6338', shadowOpacity: highlighted ? 1 : 0.85, shadowRadius: highlighted ? 22 : 9,
-      shadowOffset: { width: 0, height: 5 }, elevation: highlighted ? 24 : 12
+      shadowColor: '#2B1A0D', shadowOpacity: highlighted ? 0.72 : 0.34, shadowRadius: highlighted ? 16 : 5,
+      shadowOffset: { width: 0, height: 4 }, elevation: highlighted ? 18 : 7
     }}>
       <View pointerEvents="none" style={{
         position: 'absolute', width: innerSize, height: innerSize,
@@ -69,21 +66,14 @@ function AnimalCabin({ animal, size, selected, highlighted, dimmed, amount, onPr
         borderWidth: 1.5, borderColor: '#D2A06B'
       }} />
       <View pointerEvents="none" style={{
-        position: 'absolute', width: ringSize, height: ringSize,
-        borderRadius: ringSize / 2, borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.62)'
-      }} />
-      <View pointerEvents="none" style={{
         position: 'absolute', width: innerSize * 0.78, height: innerSize * 0.30,
         top: size * 0.10, borderRadius: innerSize / 2,
-        backgroundColor: 'rgba(255,255,255,0.28)'
+        backgroundColor: 'rgba(255,226,177,0.13)', transform: [{ rotate: '-18deg' }]
       }} />
-      <View pointerEvents="none" style={{ position: 'absolute', top: size * 0.15, alignSelf: 'center', width: innerSize * 0.82, height: innerSize * 0.70, borderRadius: innerSize, backgroundColor: 'rgba(154,99,56,0.30)', opacity: glowOpacity }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: size * 0.13, left: size * 0.12, width: innerSize * 0.48, height: innerSize * 0.22, borderRadius: innerSize, backgroundColor: 'rgba(255,226,177,0.16)', transform: [{ rotate: '-32deg' }] }} />
       <View pointerEvents="none" style={{ width: innerSize * 0.78, height: innerSize * 0.78, alignItems: 'center', justifyContent: 'center' }}>
         <AnimalArtwork animalName={animal.name} size={innerSize * 0.78} />
       </View>
-      <View pointerEvents="none" style={{ position: 'absolute', top: size * 0.22, left: '31%', width: 9, height: 22, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.98)', opacity: glintOpacity, transform: [{ rotate: '27deg' }] }} />
-      <View pointerEvents="none" style={{ position: 'absolute', top: size * 0.40, left: '29%', width: 6, height: 9, borderRadius: 8, backgroundColor: '#FFFFFF', opacity: glintOpacity }} />
       <Text style={{ color: '#FFFFFF', fontSize: Math.max(10, size * 0.14), fontWeight: '900', marginTop: 1 }}>×{animal.multiplier}</Text>
       {amount > 0 && <View pointerEvents="none" style={{ position: 'absolute', top: 3, right: 4, minWidth: 42, maxWidth: '88%', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 9, backgroundColor: '#187A25', borderWidth: 1, borderColor: '#FFE9A5', zIndex: 8, elevation: 12 }}>
         <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#F2FFE8', fontSize: 9, lineHeight: 12, fontWeight: '900', textAlign: 'center' }}>🪙 {amount.toLocaleString('en-IN')}</Text>
