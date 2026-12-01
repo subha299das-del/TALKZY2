@@ -1,0 +1,82 @@
+import React, { useState } from 'react';
+import { Modal, SafeAreaView, ScrollView, View, Text, TouchableOpacity, StatusBar, Alert } from 'react-native';
+
+const GOLD = '#F5D987';
+const GOLD_LINE = '#C28D43';
+const PANEL = '#2A103A';
+const SYMBOLS = [
+  { key: '777', label: '777', payout: '3 × 50', color: '#F5D987' },
+  { key: '77', label: '77', payout: '3 × 25', color: '#F5D987' },
+  { key: '7', label: '7', payout: '3 × 15', color: '#F5D987' },
+  { key: 'BAR3', label: 'BAR\nBAR\nBAR', payout: '3 × 8', color: '#F2D7A1' },
+  { key: 'BAR2', label: 'BAR\nBAR', payout: '3 × 6', color: '#E8D8FF' },
+  { key: 'BAR1', label: 'BAR', payout: '3 × 4', color: '#D7E5FF' },
+  { key: 'CHERRY', label: '🍒', payout: '3 × 2', color: '#FFB5B5' }
+];
+const MULTIPLIERS = ['2×', '3×', '5×', '10×'];
+const RULE_TABS = ['PAYTABLE', 'PAYLINE', 'MULTIPLIER', 'RESPIN', 'GAME RULES'];
+
+function SymbolFace({ item, compact = false }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: compact ? 42 : 82, borderRadius: 9, borderWidth: 1, borderColor: '#DDB15D', backgroundColor: '#F1D9A6', padding: 3 }}>
+      <Text style={{ color: item.color, fontSize: item.key.startsWith('BAR') ? (compact ? 9 : 13) : (compact ? 17 : 25), fontWeight: '900', textAlign: 'center', lineHeight: item.key.startsWith('BAR') ? 12 : undefined, textShadowColor: '#54210A', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 }}>{item.label}</Text>
+    </View>
+  );
+}
+
+export default function Royal77Panel({ visible, onClose }) {
+  const [activeRule, setActiveRule] = useState('PAYTABLE');
+  const [bet, setBet] = useState(100);
+  const ruleText = {
+    PAYTABLE: 'Three matching symbols on the fixed centre payline pay according to the values shown below. The paytable is a visual reference from the supplied slot design; final server payout validation is still pending.',
+    PAYLINE: 'The game layout uses three main reels and one fixed horizontal payline through the centre of each main reel. The separate rightmost Special Reel is used for the bonus feature.',
+    MULTIPLIER: 'The multiplier symbols shown are 2×, 3×, 5× and 10×. An awarded multiplier is intended to multiply the main-reel winning amount.',
+    RESPIN: 'The supplied design includes a Special Reel and a Respin bonus sequence. The exact trigger conditions and sequence must be connected to the verified game rules before live play.',
+    'GAME RULES': 'Choose a coin bet and spin the three main reels. The centre payline is evaluated against the paytable. The Special Reel is reserved for the Respin / multiplier feature. This screen is the visual panel only; live spin, wallet debit, payouts and history are not connected yet.'
+  };
+  const openNotReady = () => Alert.alert('Royal 77', 'The visual design is ready. Live spin, multiplier awards and TALKZY wallet integration still need to be implemented and tested.');
+  return (
+    <Modal visible={!!visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
+      <StatusBar barStyle="light-content" backgroundColor="#10051C" />
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#10051C' }}>
+        <ScrollView contentContainerStyle={{ padding: 10, paddingBottom: 24, gap: 9 }} showsVerticalScrollIndicator={false}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <TouchableOpacity onPress={onClose} style={{ width: 38, height: 38, borderRadius: 20, borderWidth: 1, borderColor: GOLD_LINE, alignItems: 'center', justifyContent: 'center', backgroundColor: '#351446' }}><Text style={{ color: GOLD, fontSize: 22 }}>‹</Text></TouchableOpacity>
+            <View style={{ alignItems: 'center', flex: 1 }}><Text style={{ color: GOLD, fontSize: 27, fontWeight: '900', letterSpacing: 2, textShadowColor: '#9C4C14', textShadowRadius: 8 }}>TALKZY 777</Text><Text style={{ color: '#DAB8EF', fontSize: 9, letterSpacing: 3 }}>ROYAL SLOT • GOLD EDITION</Text></View>
+            <View style={{ width: 38 }} />
+          </View>
+          <View style={{ borderRadius: 10, borderWidth: 1, borderColor: GOLD_LINE, padding: 11, backgroundColor: '#281039', flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: '#F5DDA8', fontWeight: '900' }}>✦ ROYAL PAYTABLE</Text><Text style={{ color: '#E9C5FF', fontSize: 10 }}>DESIGN PREVIEW</Text></View>
+          <View style={{ borderRadius: 13, borderWidth: 2, borderColor: GOLD, padding: 8, backgroundColor: '#42123D' }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 5 }}>
+              {SYMBOLS.map(item => <View key={item.key} style={{ width: '31.5%', minHeight: 72, borderRadius: 8, borderWidth: 1, borderColor: GOLD_LINE, backgroundColor: '#310A2A', alignItems: 'center', justifyContent: 'center', padding: 5 }}><Text style={{ color: item.color, fontSize: item.key.startsWith('BAR') ? 11 : 18, fontWeight: '900', textAlign: 'center' }}>{item.label}</Text><Text style={{ color: '#FFE7A0', fontSize: 12, fontWeight: '900', marginTop: 4 }}>{item.payout}</Text></View>)}
+            </View>
+          </View>
+          <View style={{ borderRadius: 13, borderWidth: 2, borderColor: GOLD, padding: 9, backgroundColor: '#351047' }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: GOLD, fontWeight: '900', letterSpacing: 1.4 }}>✦ MULTIPLIER ✦</Text><Text style={{ color: '#F3D7FF', fontSize: 10 }}>BONUS FEATURE</Text></View>
+            <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>{MULTIPLIERS.map((m, i) => <View key={m} style={{ flex: 1, minHeight: 65, borderRadius: 9, borderWidth: 1, borderColor: '#FFE08A', backgroundColor: ['#7D2C61', '#6D2B75', '#58318C', '#8C4D21'][i], alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFF0A7', fontSize: 23, fontWeight: '900', textShadowColor: '#6C2800', textShadowRadius: 3 }}>{m}</Text><Text style={{ color: '#FFF0DC', fontSize: 7, fontWeight: '900' }}>{['DOUBLE','TRIPLE','FIVE TIMES','TEN TIMES'][i]}</Text></View>)}</View>
+            <Text style={{ color: '#E4C9F4', fontSize: 10, textAlign: 'center', marginTop: 7 }}>Multiplier applies to the main reel win when awarded.</Text>
+          </View>
+          <View style={{ borderRadius: 15, borderWidth: 3, borderColor: GOLD, padding: 8, backgroundColor: '#260B35' }}>
+            <Text style={{ color: GOLD, fontSize: 10, fontWeight: '900', textAlign: 'center', letterSpacing: 2, marginBottom: 7 }}>THREE MAIN REELS</Text>
+            <View style={{ flexDirection: 'row', gap: 5 }}>
+              {['777','77','BAR'].map((label, i) => <View key={i} style={{ flex: 1, height: 88, borderRadius: 8, backgroundColor: '#F4DCA8', borderWidth: 2, borderColor: '#A86D2A', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: i === 2 ? '#174D9A' : '#B32125', fontSize: label === 'BAR' ? 18 : 30, fontWeight: '900', textShadowColor: '#FFF0B5', textShadowRadius: 3 }}>{label}</Text></View>)}
+            </View>
+            <View style={{ marginTop: 7, padding: 9, borderRadius: 8, borderWidth: 1, borderColor: '#D88AFF', backgroundColor: '#180925', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><View><Text style={{ color: '#EACDFF', fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>RIGHTMOST SPECIAL REEL</Text><Text style={{ color: '#D2B1E6', fontSize: 8, marginTop: 3 }}>RESPIN / MULTIPLIER BONUS</Text></View><Text style={{ color: GOLD, fontWeight: '900', fontSize: 18 }}>✦ 10×</Text></View>
+          </View>
+          <View style={{ borderRadius: 12, borderWidth: 1, borderColor: GOLD_LINE, backgroundColor: '#281039', padding: 10 }}>
+            <Text style={{ color: GOLD, fontWeight: '900', textAlign: 'center', letterSpacing: 1 }}>SELECT BET</Text>
+            <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>{[50,100,250,500,1000].map(n => <TouchableOpacity key={n} onPress={() => setBet(n)} style={{ flex: 1, paddingVertical: 9, borderRadius: 8, borderWidth: 1, borderColor: bet === n ? '#FFF0A5' : GOLD_LINE, backgroundColor: bet === n ? '#B77928' : '#421C50', alignItems: 'center' }}><Text style={{ color: bet === n ? '#2B1232' : '#FFE7A0', fontSize: 10, fontWeight: '900' }}>{n >= 1000 ? '1K' : n}</Text></TouchableOpacity>)}</View>
+            <TouchableOpacity onPress={openNotReady} style={{ marginTop: 9, padding: 14, borderRadius: 10, borderWidth: 2, borderColor: '#FFF0A5', backgroundColor: '#176B3D', alignItems: 'center' }}><Text style={{ color: '#FFF3B7', fontSize: 19, fontWeight: '900', letterSpacing: 2 }}>SPIN ↻</Text></TouchableOpacity>
+            <Text style={{ color: '#E4C9F4', textAlign: 'center', fontSize: 9, marginTop: 6 }}>VISUAL PREVIEW — LIVE GAMEPLAY NOT CONNECTED</Text>
+          </View>
+          <View style={{ borderRadius: 12, borderWidth: 1, borderColor: GOLD_LINE, backgroundColor: '#281039', padding: 9 }}>
+            <Text style={{ color: GOLD, fontWeight: '900', marginBottom: 8 }}>GAME RULES & PAYTABLE</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>{RULE_TABS.map(tab => <TouchableOpacity key={tab} onPress={() => setActiveRule(tab)} style={{ paddingVertical: 8, paddingHorizontal: 9, borderRadius: 7, borderWidth: 1, borderColor: activeRule === tab ? '#FFE6A0' : '#865B9B', backgroundColor: activeRule === tab ? '#8C5421' : '#351047' }}><Text style={{ color: activeRule === tab ? '#FFF1C0' : '#E7C9F6', fontSize: 8, fontWeight: '900' }}>{tab}</Text></TouchableOpacity>)}</View>
+            <Text style={{ color: '#F5E8FF', fontSize: 12, lineHeight: 19, marginTop: 10 }}>{ruleText[activeRule]}</Text>
+          </View>
+          <TouchableOpacity onPress={onClose} style={{ alignSelf: 'center', padding: 10 }}><Text style={{ color: '#D8B9E8', fontWeight: '900', fontSize: 11 }}>CLOSE GAME</Text></TouchableOpacity>
+        </ScrollView>
+      </SafeAreaView>
+    </Modal>
+  );
+}
