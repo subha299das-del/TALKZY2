@@ -88,34 +88,50 @@ export default function Royal77Panel({ visible, onClose }) {
             <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>{MULTIPLIERS.map((m, i) => <View key={m} style={{ flex: 1, minHeight: 65, borderRadius: 9, borderWidth: 1, borderColor: '#FFE08A', backgroundColor: ['#7D2C61', '#6D2B75', '#58318C', '#8C4D21'][i], alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFF0A7', fontSize: 23, fontWeight: '900', textShadowColor: '#6C2800', textShadowRadius: 3 }}>{m}</Text><Text style={{ color: '#FFF0DC', fontSize: 7, fontWeight: '900' }}>{['DOUBLE','TRIPLE','FIVE TIMES','TEN TIMES'][i]}</Text></View>)}</View>
             <Text style={{ color: '#E4C9F4', fontSize: 10, textAlign: 'center', marginTop: 7 }}>Multiplier applies to the main reel win when awarded.</Text>
           </View>
-          <View style={{ borderRadius: 20, borderWidth: 3, borderColor: '#D99B48', padding: 7, backgroundColor: '#321025', shadowColor: '#F5B84C', shadowOpacity: 0.35, shadowRadius: 12, elevation: 9 }}>
-            <View style={{ alignItems: 'center', paddingVertical: 8, borderRadius: 45, borderWidth: 3, borderColor: '#E7B75E', backgroundColor: '#6C163A', marginHorizontal: 12, marginBottom: 7 }}>
-              <Text style={{ color: '#FFE6A0', fontSize: 9, fontWeight: '900', letterSpacing: 4 }}>✦ TALKZY CASINO ✦</Text>
-              <Text style={{ color: '#FFF0B0', fontSize: 29, fontWeight: '900', fontStyle: 'italic', letterSpacing: 2, textShadowColor: '#FF6B87', textShadowRadius: 9 }}>ROYAL 777</Text>
+          <View style={{ alignItems: 'center', paddingTop: 12, paddingBottom: 4, backgroundColor: '#080609' }}>
+            <Text style={{ color: '#F8D18A', fontSize: 24, lineHeight: 27, textShadowColor: '#E78A3B', textShadowRadius: 8 }}>★</Text>
+            <View style={{ width: '82%', borderTopLeftRadius: 105, borderTopRightRadius: 105, borderBottomLeftRadius: 16, borderBottomRightRadius: 16, borderWidth: 5, borderColor: '#A96835', backgroundColor: '#4B102A', paddingTop: 13, paddingBottom: 11, alignItems: 'center', shadowColor: '#FFB85A', shadowOpacity: 0.35, shadowRadius: 9, elevation: 8 }}>
+              <View style={{ width: '94%', borderTopLeftRadius: 90, borderTopRightRadius: 90, borderBottomLeftRadius: 10, borderBottomRightRadius: 10, borderWidth: 2, borderColor: '#E7BD70', backgroundColor: '#650E36', paddingVertical: 10, alignItems: 'center' }}>
+                <Text style={{ color: '#FFE4A3', fontSize: 11, fontWeight: '900', letterSpacing: 3 }}>TALKZY</Text>
+                <Text style={{ color: '#FFF0B2', fontSize: 28, fontWeight: '900', fontStyle: 'italic', letterSpacing: 1, textShadowColor: '#FF5578', textShadowRadius: 10 }}>CASINO</Text>
+              </View>
+              <View style={{ height: 9, width: '108%', marginTop: 5, borderRadius: 4, borderWidth: 2, borderColor: '#E9BD70', backgroundColor: '#9A572E' }} />
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', padding: 7, borderRadius: 12, borderWidth: 3, borderColor: '#A96832', backgroundColor: '#160B17' }}>
-              <View style={{ flex: 1, padding: 6, borderRadius: 9, borderWidth: 2, borderColor: '#E0B45D', backgroundColor: '#09070D' }}>
+            <View style={{ width: '90%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: -1 }}>
+              <View style={{ flex: 1, height: 13, borderTopWidth: 4, borderBottomWidth: 3, borderColor: '#D99A50', backgroundColor: '#391323' }} />
+              <View style={{ width: '82%', height: 15, borderWidth: 2, borderColor: '#E5B76B', backgroundColor: '#6B2A35', borderRadius: 4 }} />
+              <View style={{ flex: 1, height: 13, borderTopWidth: 4, borderBottomWidth: 3, borderColor: '#D99A50', backgroundColor: '#391323' }} />
+            </View>
+            <View style={{ width: '88%', flexDirection: 'row', alignItems: 'center', padding: 7, borderWidth: 4, borderColor: '#9D5E36', backgroundColor: '#170C17', borderRadius: 9 }}>
+              <View style={{ flex: 1, padding: 6, borderRadius: 7, borderWidth: 3, borderColor: '#DDAE61', backgroundColor: '#09070D' }}>
                 <View style={{ flexDirection: 'row', gap: 5 }}>
-                  {reels.map((label, i) => <View key={i} style={{ flex: 1, height: 112, borderRadius: 7, backgroundColor: '#F5E2B9', borderWidth: 3, borderColor: '#B57A3B', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', shadowColor: '#FFF0C2', shadowOpacity: 0.3, shadowRadius: 4 }}>
-                    <View style={{ position: 'absolute', top: 5, left: 0, right: 0, height: 2, backgroundColor: '#B8A078' }} />
-                    <Text style={{ color: label.startsWith('BAR') ? '#153E72' : '#B31F32', fontSize: label.startsWith('BAR') ? 13 : label === 'CHERRY' ? 26 : 29, fontWeight: '900', textAlign: 'center', lineHeight: label.startsWith('BAR') ? 15 : undefined, textShadowColor: '#FFF9E7', textShadowRadius: 3 }}>{label === 'CHERRY' ? '🍒' : label === 'BAR3' ? 'BAR\\nBAR\\nBAR' : label === 'BAR2' ? 'BAR\\nBAR' : label === 'BAR1' ? 'BAR' : label}</Text>
-                    <View style={{ position: 'absolute', bottom: 5, left: 0, right: 0, height: 2, backgroundColor: '#B8A078' }} />
+                  {reels.map((label, i) => <View key={i} style={{ flex: 1, height: 118, borderRadius: 5, backgroundColor: '#F3DDB2', borderWidth: 3, borderColor: '#B47A3D', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', shadowColor: '#FFF0C2', shadowOpacity: 0.35, shadowRadius: 4 }}>
+                    <View style={{ position: 'absolute', top: 5, left: 0, right: 0, height: 2, backgroundColor: '#9D8060' }} />
+                    <Text style={{ color: label.startsWith('BAR') ? '#173F72' : '#B51D31', fontSize: label.startsWith('BAR') ? 13 : label === 'CHERRY' ? 27 : 31, fontWeight: '900', textAlign: 'center', lineHeight: label.startsWith('BAR') ? 15 : undefined, textShadowColor: '#FFF9E7', textShadowRadius: 3 }}>{label === 'CHERRY' ? '🍒' : label === 'BAR3' ? 'BAR\\nBAR\\nBAR' : label === 'BAR2' ? 'BAR\\nBAR' : label === 'BAR1' ? 'BAR' : label}</Text>
+                    <View style={{ position: 'absolute', bottom: 5, left: 0, right: 0, height: 2, backgroundColor: '#9D8060' }} />
                   </View>)}
                 </View>
-                <View style={{ height: 4, backgroundColor: '#D89A45', marginTop: 6, borderRadius: 4 }} />
-                <Text style={{ color: '#F9D68A', fontSize: 8, textAlign: 'center', fontWeight: '900', letterSpacing: 2, marginTop: 5 }}>LUCKY PAYLINE</Text>
+                <View style={{ height: 3, backgroundColor: '#D99A50', marginTop: 5, borderRadius: 3 }} />
+                <Text style={{ color: '#F8D58E', fontSize: 8, textAlign: 'center', fontWeight: '900', letterSpacing: 2, marginTop: 4 }}>FIXED LUCKY PAYLINE</Text>
               </View>
-              <View style={{ width: 30, height: 150, alignItems: 'center', justifyContent: 'center', marginLeft: 3 }}>
-                <View style={{ width: 8, height: 116, borderRadius: 8, backgroundColor: '#D7A04B', transform: [{ rotate: '10deg' }] }} />
-                <View style={{ position: 'absolute', top: 2, width: 25, height: 25, borderRadius: 13, backgroundColor: '#E52C49', borderWidth: 3, borderColor: '#FFB5A0', shadowColor: '#FF244C', shadowOpacity: 0.8, shadowRadius: 7 }} />
-                <View style={{ position: 'absolute', bottom: 4, width: 22, height: 16, borderRadius: 5, backgroundColor: '#9A5A2B', borderWidth: 2, borderColor: '#E7B75E' }} />
+              <View style={{ width: 35, height: 150, alignItems: 'center', justifyContent: 'center', marginLeft: 2 }}>
+                <View style={{ width: 8, height: 118, borderRadius: 8, backgroundColor: '#D9A04B', borderWidth: 1, borderColor: '#FFE09A', transform: [{ rotate: '9deg' }] }} />
+                <View style={{ position: 'absolute', top: 0, width: 29, height: 29, borderRadius: 16, backgroundColor: '#E32648', borderWidth: 3, borderColor: '#FFB39B', shadowColor: '#FF244C', shadowOpacity: 0.9, shadowRadius: 8, elevation: 6 }} />
+                <View style={{ position: 'absolute', bottom: 3, width: 25, height: 18, borderRadius: 5, backgroundColor: '#8E4B2B', borderWidth: 2, borderColor: '#E7B75E' }} />
               </View>
             </View>
-            <View style={{ marginTop: 7, paddingVertical: 8, borderRadius: 8, borderWidth: 2, borderColor: '#C68A42', backgroundColor: '#65153C', alignItems: 'center' }}>
-              <Text style={{ color: '#FFE3A1', fontSize: 17, fontWeight: '900', fontStyle: 'italic', letterSpacing: 2 }}>ROYAL JACKPOT</Text>
-              <Text style={{ color: '#E5C9FF', fontSize: 8, letterSpacing: 2, marginTop: 2 }}>THREE REELS • ONE LUCKY LINE</Text>
+            <View style={{ width: '93%', height: 18, borderWidth: 3, borderColor: '#E3B66C', borderRadius: 5, backgroundColor: '#9B5B34', marginTop: -1, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7 }}>
+              {['◆','◆','◆','◆','◆'].map((v,i)=><Text key={i} style={{ color: '#FFF0B2', fontSize: 8 }}>{v}</Text>)}
+              <Text style={{ color: '#FFF0B2', fontSize: 8, fontWeight: '900' }}>777</Text>
+              <Text style={{ color: '#FFF0B2', fontSize: 8 }}>◆</Text>
             </View>
-            <View style={{ marginTop: 6, padding: 8, borderRadius: 8, borderWidth: 1, borderColor: '#D88AFF', backgroundColor: '#180925', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><View><Text style={{ color: '#EACDFF', fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>SPECIAL BONUS REEL</Text><Text style={{ color: '#D2B1E6', fontSize: 8, marginTop: 3 }}>RESPIN / MULTIPLIER FEATURE</Text></View><Text style={{ color: GOLD, fontWeight: '900', fontSize: 18 }}>✦ 10×</Text></View>
+            <View style={{ width: '90%', paddingVertical: 12, borderWidth: 4, borderColor: '#A96A39', borderRadius: 5, backgroundColor: '#54112F', alignItems: 'center', marginTop: 3, shadowColor: '#FFB45D', shadowOpacity: 0.25, shadowRadius: 7 }}>
+              <Text style={{ color: '#FFE5A5', fontSize: 23, fontWeight: '900', fontStyle: 'italic', textShadowColor: '#FF567A', textShadowRadius: 8, letterSpacing: 2 }}>ROYAL 777</Text>
+              <Text style={{ color: '#E6C5E9', fontSize: 8, letterSpacing: 3, marginTop: 2 }}>JACKPOT • THREE REELS</Text>
+            </View>
+            <View style={{ width: '86%', height: 24, borderWidth: 3, borderColor: '#A66B3C', backgroundColor: '#27101C', alignItems: 'center', justifyContent: 'center', borderBottomLeftRadius: 9, borderBottomRightRadius: 9 }}>
+              <Text style={{ color: '#62C9F2', fontSize: 12, fontWeight: '900', letterSpacing: 4, textShadowColor: '#1677B2', textShadowRadius: 5 }}>TALKZY SLOT</Text>
+            </View>
           </View>
           <View style={{ borderRadius: 12, borderWidth: 1, borderColor: GOLD_LINE, backgroundColor: '#281039', padding: 10 }}>
             <Text style={{ color: '#9FF2C1', fontSize: 11, fontWeight: '900', textAlign: 'center' }}>DEMO BALANCE • {demoCoins.toLocaleString()} COINS</Text>
