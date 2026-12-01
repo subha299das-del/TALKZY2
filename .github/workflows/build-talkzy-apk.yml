@@ -67,6 +67,10 @@ jobs:
         working-directory: mobile
         run: npx expo-doctor
 
+      - name: Apply non-breaking production dependency security fixes
+        working-directory: mobile
+        run: npm audit fix --omit=dev --no-fund
+
       - name: Require no high-severity production dependency vulnerabilities
         working-directory: mobile
         run: npm audit --omit=dev --audit-level=high
