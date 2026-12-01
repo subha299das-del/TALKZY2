@@ -454,7 +454,7 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
                 <AnimalCabin animal={animal} size={cabinSize} selected={(bets[animal.name] || 0) > 0} highlighted={phase === 'drawing' && drawingIndex === index} dimmed={phase === 'drawing' && drawingIndex !== index} amount={bets[animal.name] || 0} onPress={() => addBet(animal.name)} />
               </View>)}
               <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#145322', borderWidth: 7, borderColor: '#7CFC00', alignItems: 'center', justifyContent: 'center', shadowColor: '#A96A35', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
-                <View style={{ position: 'absolute', left: 4, right: 4, top: 4, bottom: 4, borderRadius: (centerSize - 8) / 2, overflow: 'hidden', backgroundColor: '#145322' }}>
+                <View style={{ position: 'absolute', left: 3, right: 3, top: 3, bottom: 3, borderRadius: (centerSize - 6) / 2, overflow: 'hidden', backgroundColor: '#145322' }}>
                   <Image source={require("./assets/jungle kingdom.png")} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
                 </View>
                 <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#8BEA43' }} />
