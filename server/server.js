@@ -467,6 +467,129 @@ app.post('/api/games/lucky-elephant/bet', userAuth, fruitBetLimiter, async (req,
   }
 });
 
+// Jungle Kingdom uses the authenticated TALKZY main wallet and a shared global round engine.
+app.get('/api/games/jungle-kingdom/wallet-summary', userAuth, async (req, res) => {
+  try {
+    const now = new Date();
+    const istNow = new Date(now.getTime() + 330 * 60 * 1000);
+    const istDayStart = new Date(Date.UTC(
+      istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()
+    ) - 330 * 60 * 1000).toISOString();
+    const userId = req.talkzyUser.id;
+    const [walletResult, winsResult] = await Promise.all([
+      supabase.from('talkzy_wallets').select('balance').eq('user_id', userId).maybeSingle(),
+      supabase.from('talkzy_coin_ledger').select('amount')
+        .eq('user_id', userId).eq('event_type', 'jungle_kingdom_win')
+        .gte('created_at', istDayStart).gt('amount', 0)
+    ]);
+    if (walletResult.error) throw walletResult.error;
+    if (winsResult.error) throw winsResult.error;
+    const todayWins = (winsResult.data || []).reduce((sum, row) => sum + Number(row.amount || 0), 0);
+    res.set('Cache-Control', 'no-store').json({
+      balance: Number(walletResult.data?.balance || 0),
+      today_wins: todayWins
+    });
+  } catch (error) {
+    console.error('Jungle Kingdom wallet summary error:', error.message);
+    res.status(503).json({ error: 'Could not load your Jungle Kingdom account totals.' });
+  }
+});
+
+app.get('/api/games/jungle-kingdom/state', userAuth, async (req, res) => {
+  try {
+    const { error: advanceError } = await supabase.rpc('talkzy_jungle_kingdom_advance_round');
+    if (advanceError) throw advanceError;
+    const { data, error } = await supabase.rpc('talkzy_jungle_kingdom_get_state', {
+      p_user_id: req.talkzyUser.id
+    });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json(data || {});
+  } catch (error) {
+    console.error('Jungle Kingdom state error:', error.message);
+    res.status(503).json({ error: 'Jungle Kingdom is temporarily unavailable.' });
+  }
+});
+
+// Only the Main Owner/Founder may queue Salad or Meat for the next round.
+app.put('/api/games/jungle-kingdom/special-result', ownerAuth, async (req, res) => {
+  const requested = req.body?.result;
+  const specialResult = requested === 'salad' ? 'Salad'
+    : requested === 'meat' ? 'Meat'
+    : requested === 'normal' ? null : undefined;
+  if (specialResult === undefined) {
+    return res.status(400).json({ error: 'Choose salad, meat, or normal.' });
+  }
+  try {
+    const { data, error } = await supabase.rpc('talkzy_jungle_kingdom_set_next_special', {
+      p_result: specialResult
+    });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({
+      success: true,
+      queued_result: specialResult,
+      cleared: specialResult === null,
+      state: data || {}
+    });
+  } catch (error) {
+    console.error('Jungle Kingdom Founder special-result error:', error.message);
+    res.status(503).json({ error: 'Could not update the next Jungle Kingdom result.' });
+  }
+});
+
+app.get('/api/games/jungle-kingdom/top-winners', userAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.rpc('talkzy_jungle_kingdom_get_daily_top_winners', { p_limit: 10 });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ winners: Array.isArray(data) ? data : [] });
+  } catch (error) {
+    console.error('Jungle Kingdom daily leaderboard error:', error.message);
+    res.status(503).json({ error: 'Could not load today’s Jungle Kingdom winners.' });
+  }
+});
+
+app.get('/api/games/jungle-kingdom/history', userAuth, async (req, res) => {
+  const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 20, 100));
+  const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
+  try {
+    const { data, error } = await supabase.rpc('talkzy_jungle_kingdom_get_history', {
+      p_user_id: req.talkzyUser.id, p_limit: limit, p_offset: offset
+    });
+    if (error) throw error;
+    const history = Array.isArray(data) ? data : [];
+    res.set('Cache-Control', 'no-store').json({ history, hasMore: history.length === limit });
+  } catch (error) {
+    console.error('Jungle Kingdom history error:', error.message);
+    res.status(503).json({ error: 'Could not load your Jungle Kingdom history.' });
+  }
+});
+
+app.post('/api/games/jungle-kingdom/bet', userAuth, fruitBetLimiter, async (req, res) => {
+  const animal = String(req.body?.animal || '').trim();
+  const amount = Number(req.body?.amount);
+  const requestKey = String(req.body?.requestKey || '');
+  if (!['Lion','Rabbit','Monkey','Tiger','Sheep','Bear','Wolf','Horse'].includes(animal)) {
+    return res.status(400).json({ error: 'Invalid animal selection.' });
+  }
+  if (![100,500,1000,5000].includes(amount)) return res.status(400).json({ error: 'Invalid bet amount.' });
+  if (requestKey.length < 12 || requestKey.length > 100) return res.status(400).json({ error: 'Invalid bet request.' });
+  try {
+    const { data, error } = await supabase.rpc('talkzy_jungle_kingdom_place_bet', {
+      p_user_id: req.talkzyUser.id, p_animal: animal, p_amount: amount, p_request_key: requestKey
+    });
+    if (error) {
+      const message = String(error.message || '');
+      if (/INSUFFICIENT_COINS/i.test(message)) return res.status(409).json({ error: 'Not enough coins in your main balance.' });
+      if (/BETTING_CLOSED/i.test(message)) return res.status(409).json({ error: 'Betting has closed for this round.' });
+      if (/INVALID_BET/i.test(message)) return res.status(400).json({ error: 'Invalid bet.' });
+      throw error;
+    }
+    res.set('Cache-Control', 'no-store').json(data || {});
+  } catch (error) {
+    console.error('Jungle Kingdom bet error:', error.message);
+    res.status(503).json({ error: 'Your bet could not be processed. Please refresh and try again.' });
+  }
+});
+
 // Royal Fruit Crown uses the authenticated TALKZY account and shared wallet.
 app.get('/api/games/royal-fruit/state', userAuth, async (req, res) => {
   try {
