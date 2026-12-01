@@ -38,18 +38,9 @@ function AnimalArtwork({ animalName, size }) {
 
 function AnimalCabin({ animal, size, selected, highlighted, dimmed, amount, onPress }) {
   const innerSize = size - 12;
-  const shine = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const animation = Animated.loop(Animated.sequence([
-      Animated.timing(shine, { toValue: 1, duration: 1050, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(shine, { toValue: 0, duration: 1050, easing: Easing.inOut(Easing.sin), useNativeDriver: true })
-    ]));
-    animation.start();
-    return () => animation.stop();
-  }, [shine]);
-  const glowOpacity = shine.interpolate({ inputRange: [0, 1], outputRange: [0.28, 0.95] });
-  const glintOpacity = shine.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] });
-  const glowScale = shine.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1.16] });
+  const glowOpacity = 0.58;
+  const glintOpacity = 0.72;
+  const glowScale = 1;
   const ringSize = size - 22;
   const opacity = useRef(new Animated.Value(1)).current;
   useEffect(() => {
@@ -87,12 +78,12 @@ function AnimalCabin({ animal, size, selected, highlighted, dimmed, amount, onPr
         top: size * 0.10, borderRadius: innerSize / 2,
         backgroundColor: 'rgba(255,255,255,0.28)'
       }} />
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.15, alignSelf: 'center', width: innerSize * 0.82, height: innerSize * 0.70, borderRadius: innerSize, backgroundColor: 'rgba(154,99,56,0.30)', opacity: glowOpacity, transform: [{ scale: glowScale }], shadowColor: '#D2A06B', shadowOpacity: 1, shadowRadius: 22, elevation: 16 }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: size * 0.15, alignSelf: 'center', width: innerSize * 0.82, height: innerSize * 0.70, borderRadius: innerSize, backgroundColor: 'rgba(154,99,56,0.30)', opacity: glowOpacity }} />
       <View pointerEvents="none" style={{ width: innerSize * 0.78, height: innerSize * 0.78, alignItems: 'center', justifyContent: 'center' }}>
         <AnimalArtwork animalName={animal.name} size={innerSize * 0.78} />
       </View>
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.22, left: '31%', width: 9, height: 22, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.98)', opacity: glintOpacity, transform: [{ rotate: '27deg' }, { scale: glowScale }], shadowColor: '#FFFFFF', shadowOpacity: 1, shadowRadius: 11, elevation: 9 }} />
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.40, left: '29%', width: 6, height: 9, borderRadius: 8, backgroundColor: '#FFFFFF', opacity: glintOpacity }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: size * 0.22, left: '31%', width: 9, height: 22, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.98)', opacity: glintOpacity, transform: [{ rotate: '27deg' }] }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: size * 0.40, left: '29%', width: 6, height: 9, borderRadius: 8, backgroundColor: '#FFFFFF', opacity: glintOpacity }} />
       <Text style={{ color: '#FFFFFF', fontSize: Math.max(10, size * 0.14), fontWeight: '900', marginTop: 1 }}>×{animal.multiplier}</Text>
       {amount > 0 && <View pointerEvents="none" style={{ position: 'absolute', top: 3, right: 4, minWidth: 42, maxWidth: '88%', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 9, backgroundColor: '#187A25', borderWidth: 1, borderColor: '#FFE9A5', zIndex: 8, elevation: 12 }}>
         <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#F2FFE8', fontSize: 9, lineHeight: 12, fontWeight: '900', textAlign: 'center' }}>🪙 {amount.toLocaleString('en-IN')}</Text>
@@ -214,27 +205,30 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
         setAccountBalance(Number(state?.balance || 0));
         setTodayWins(Number(state?.today_wins || 0));
         const recentSymbols = Array.isArray(state?.recent_winning_symbols) ? state.recent_winning_symbols : [];
-        setRecentWinningSymbols(recentSymbols.slice(0, 8).map(resolveJungleKingdomResult).filter(Boolean));
-        setRoundWinners(Array.isArray(state?.leaders) ? state.leaders.map(winner => ({
+        const nextRecentSymbols = recentSymbols.slice(0, 8).map(resolveJungleKingdomResult).filter(Boolean);
+        setRecentWinningSymbols(current => JSON.stringify(current) === JSON.stringify(nextRecentSymbols) ? current : nextRecentSymbols);
+        const nextRoundWinners = Array.isArray(state?.leaders) ? state.leaders.map(winner => ({
           userId: winner.user_id,
           name: winner.display_name || 'Player',
           talkzyId: winner.talkzy_id || '',
           avatarUrl: winner.avatar_url || null,
           initials: String(winner.display_name || 'P').slice(0, 2).toUpperCase(),
           payout: Number(winner.coins || 0)
-        })) : []);
+        })) : [];
+        setRoundWinners(current => JSON.stringify(current) === JSON.stringify(nextRoundWinners) ? current : nextRoundWinners);
         const round = state?.round;
         if (round) {
           setRoundNumber(Number(state?.daily_round_number ?? round.number ?? 1));
           setPhase(round.phase === 'betting' ? 'betting' : round.phase === 'drawing' ? 'drawing' : 'winner');
           const result = resolveJungleKingdomResult(round.winning_animal);
-          setWinningFood(result);
+          setWinningFood(current => JSON.stringify(current) === JSON.stringify(result) ? current : result);
           setWinningAmount(Number(state?.my_winning_amount || 0));
           const deadline = round.phase === 'betting' ? round.bet_closes_at
             : round.phase === 'drawing' ? round.animation_ends_at : round.result_ends_at;
           setTimerDeadline(deadline ? new Date(deadline).getTime() : null);
           const nextBets = state?.my_bets && typeof state.my_bets === 'object' ? state.my_bets : {};
-          setBets(Object.fromEntries(Object.entries(nextBets).map(([name, amount]) => [name, Number(amount || 0)])));
+          const normalizedBets = Object.fromEntries(Object.entries(nextBets).map(([name, amount]) => [name, Number(amount || 0)]));
+          setBets(current => JSON.stringify(current) === JSON.stringify(normalizedBets) ? current : normalizedBets);
         }
       } catch (error) {
         if (!cancelled) console.log('Jungle Kingdom live state:', error?.message || error);
