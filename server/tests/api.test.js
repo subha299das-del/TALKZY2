@@ -55,6 +55,10 @@ test('private room and chat APIs reject requests without a user session', async 
     '/api/games/divine-jackpot/state',
     '/api/games/divine-jackpot/history',
     '/api/games/divine-jackpot/top-winners',
+    '/api/games/jungle-kingdom/state',
+    '/api/games/jungle-kingdom/history',
+    '/api/games/jungle-kingdom/top-winners',
+    '/api/games/jungle-kingdom/wallet-summary',
   ];
 
   for (const path of paths) {
@@ -71,6 +75,7 @@ test('room mutations reject unauthenticated requests before processing data', as
     ['/api/rooms/test-room/youtube', 'PUT', { video_id: null, queue: [] }],
     ['/api/games/royal-fruit/bet', 'POST', { fruit: 'apple', amount: 100, requestKey: 'royal-fruit-test-12345' }],
     ['/api/games/divine-jackpot/spin', 'POST', { amount: 100, requestKey: 'divine-jackpot-test-12345' }],
+    ['/api/games/jungle-kingdom/bet', 'POST', { animal: 'Lion', amount: 100, requestKey: 'jungle-kingdom-test-12345' }],
   ];
 
   for (const [path, method, body] of requests) {
