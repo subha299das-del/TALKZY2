@@ -19,17 +19,30 @@ const ANIMALS = [
 ];
 const COIN_AMOUNTS = [100, 500, 1000, 5000];
 
+const JUNGLE_ANIMAL_FALLBACK = {
+  Lion: '🦁', Rabbit: '🐰', Monkey: '🐵', Tiger: '🐯',
+  Sheep: '🐑', Bear: '🐻', Wolf: '🐺', Horse: '🐴'
+};
+
 function AnimalArtwork({ animalName, size }) {
+  const [imageFailed, setImageFailed] = useState(false);
   const index = JUNGLE_ANIMAL_INDEX[animalName];
-  if (index === undefined) return null;
   const tile = size;
-  const column = index % 4;
-  const row = Math.floor(index / 4);
+  const column = (index ?? 0) % 4;
+  const row = Math.floor((index ?? 0) / 4);
+  if (index === undefined || imageFailed) {
+    return (
+      <View pointerEvents="none" style={{ width: tile, height: tile, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontSize: tile * 0.78, lineHeight: tile, textAlign: 'center' }}>{JUNGLE_ANIMAL_FALLBACK[animalName] || '🐾'}</Text>
+      </View>
+    );
+  }
   return (
     <View pointerEvents="none" style={{ width: tile, height: tile, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
       <Image
         source={JUNGLE_ANIMAL_ATLAS}
         resizeMode="stretch"
+        onError={() => setImageFailed(true)}
         style={{ position: 'absolute', width: tile * 4, height: tile * 2, left: -column * tile, top: -row * tile }}
       />
     </View>
