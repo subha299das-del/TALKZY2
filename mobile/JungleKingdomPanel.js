@@ -5,7 +5,7 @@ import {
   TouchableOpacity, View, useWindowDimensions
 } from 'react-native';
 
-const GOLD = '#DCC5FF';
+const GOLD = '#7CFC00';
 const ANIMALS = [
   { name: 'Lion', type: 'lion', emoji: '🦁', multiplier: 45 },
   { name: 'Rabbit', type: 'rabbit', emoji: '🐰', multiplier: 5 },
@@ -74,8 +74,8 @@ function AnimalCabin({ animal, size, selected, highlighted, dimmed, amount, onPr
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.22, left: '31%', width: 9, height: 22, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.98)', opacity: glintOpacity, transform: [{ rotate: '27deg' }, { scale: glowScale }], shadowColor: '#FFFFFF', shadowOpacity: 1, shadowRadius: 11, elevation: 9 }} />
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.40, left: '29%', width: 6, height: 9, borderRadius: 8, backgroundColor: '#FFFFFF', opacity: glintOpacity }} />
       <Text style={{ color: '#713A35', fontSize: Math.max(10, size * 0.14), fontWeight: '900', marginTop: 1 }}>×{animal.multiplier}</Text>
-      {amount > 0 && <View pointerEvents="none" style={{ position: 'absolute', top: 3, right: 4, minWidth: 42, maxWidth: '88%', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 9, backgroundColor: '#54205F', borderWidth: 1, borderColor: '#FFE9A5', zIndex: 8, elevation: 12 }}>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#F4EDFF', fontSize: 9, lineHeight: 12, fontWeight: '900', textAlign: 'center' }}>🪙 {amount.toLocaleString('en-IN')}</Text>
+      {amount > 0 && <View pointerEvents="none" style={{ position: 'absolute', top: 3, right: 4, minWidth: 42, maxWidth: '88%', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 9, backgroundColor: '#187A25', borderWidth: 1, borderColor: '#FFE9A5', zIndex: 8, elevation: 12 }}>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#F2FFE8', fontSize: 9, lineHeight: 12, fontWeight: '900', textAlign: 'center' }}>🪙 {amount.toLocaleString('en-IN')}</Text>
       </View>}
     </TouchableOpacity>
     </Animated.View>
@@ -91,7 +91,7 @@ function WheelDots({ diameter, count = 72 }) {
       position: 'absolute', left: radius + Math.cos(angle) * radius - dot / 2,
       top: radius + Math.sin(angle) * radius - dot / 2,
       width: dot, height: dot, borderRadius: dot / 2,
-      backgroundColor: i % 2 ? '#DCCBFA' : '#8A61BA',
+      backgroundColor: i % 2 ? '#B8FF70' : '#239A32',
       opacity: i % 3 ? 0.95 : 0.55
     }} />;
   });
@@ -127,7 +127,7 @@ function PremiumWholeHorse({ size = 104 }) {
       <View style={{ width: size * 0.90, height: size * 0.76, borderRadius: size, backgroundColor: '#8E3F16', borderWidth: 3, borderColor: '#6B2B12', shadowColor: '#FFB84E', shadowOpacity: 0.95, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 12, transform: [{ rotate: '-8deg' }] }}>
         <View style={{ position: 'absolute', top: 2, left: 2, right: 2, bottom: 5, borderRadius: size, backgroundColor: '#E9A33D', borderWidth: 3, borderColor: '#FFD477' }}>
           <View style={{ position: 'absolute', top: 6, left: 6, right: 6, bottom: 8, borderRadius: size, backgroundColor: '#C94325', borderWidth: 2, borderColor: '#F8D36D' }} />
-          <View style={{ position: 'absolute', top: 9, left: 9, right: 9, bottom: 11, borderRadius: size, backgroundColor: '#F5C34F', borderWidth: 1, borderColor: '#DCCBFA' }} />
+          <View style={{ position: 'absolute', top: 9, left: 9, right: 9, bottom: 11, borderRadius: size, backgroundColor: '#F5C34F', borderWidth: 1, borderColor: '#B8FF70' }} />
           {[[0.27,0.23],[0.57,0.19],[0.72,0.47],[0.43,0.58],[0.20,0.57],[0.54,0.42]].map(([x,y],i) => <View key={'pep-' + i} style={{ position: 'absolute', left: size * x, top: size * y, width: size * 0.12, height: size * 0.12, borderRadius: size, backgroundColor: '#B8202D', borderWidth: 2, borderColor: '#F48A63', shadowColor: '#7A171F', shadowOpacity: 0.8, shadowRadius: 3, elevation: 4 }} />)}
           {[[0.40,0.17],[0.68,0.34],[0.31,0.43],[0.57,0.62],[0.18,0.38]].map(([x,y],i) => <View key={'olive-' + i} style={{ position: 'absolute', left: size * x, top: size * y, width: size * 0.065, height: size * 0.065, borderRadius: size, backgroundColor: '#39743B', borderWidth: 1, borderColor: '#A4D56A' }} />)}
           <View style={{ position: 'absolute', top: size * 0.13, left: size * 0.20, width: size * 0.35, height: size * 0.075, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.48)', transform: [{ rotate: '-24deg' }] }} />
@@ -387,30 +387,30 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-      <StatusBar barStyle="light-content" backgroundColor="#170D2B" />
+      <StatusBar barStyle="light-content" backgroundColor="#12351A" />
       <View style={{ flex: 1, backgroundColor: '#102018' }}>
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }}>
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '58%', backgroundColor: 'rgba(165,130,210,0.12)', borderBottomLeftRadius: 90, borderBottomRightRadius: 90 }} />
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 12, right: 12, height: 3, borderRadius: 3, backgroundColor: 'rgba(220,200,255,0.24)' }} />
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '58%', backgroundColor: 'rgba(57,211,83,0.14)', borderBottomLeftRadius: 90, borderBottomRightRadius: 90 }} />
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 12, right: 12, height: 3, borderRadius: 3, backgroundColor: 'rgba(184,255,112,0.30)' }} />
         <ScrollView scrollEnabled={activeSection !== 'game'} showsVerticalScrollIndicator={false} bounces={activeSection !== 'game'} contentContainerStyle={{ paddingBottom: 0, backgroundColor: 'transparent', flexGrow: activeSection === 'game' ? 1 : 0 }}>
-          <View style={{ minHeight: 132, paddingHorizontal: 18, paddingTop: 7, alignItems: 'center', backgroundColor: 'rgba(39, 23, 65, 0.76)' }}>
+          <View style={{ minHeight: 132, paddingHorizontal: 18, paddingTop: 7, alignItems: 'center', backgroundColor: 'rgba(22, 77, 31, 0.88)' }}>
             <View style={{ position: 'absolute', top: 18, right: 14, zIndex: 20, alignItems: 'flex-end' }}>
               <View style={{ flexDirection: 'row', gap: 7 }}>
-                <TouchableOpacity onPress={() => setSoundOn(value => !value)} style={{ width: 42, height: 42, borderRadius: 24, backgroundColor: '#3A255A', alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ color: '#E2D1FF', fontSize: 19 }}>{soundOn ? '◖))' : '×'}</Text>
+                <TouchableOpacity onPress={() => setSoundOn(value => !value)} style={{ width: 42, height: 42, borderRadius: 24, backgroundColor: '#1D6E2A', alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: '#E6FFD2', fontSize: 19 }}>{soundOn ? '◖))' : '×'}</Text>
                 </TouchableOpacity>
                 {activeSection === 'game' ? (
-                  <TouchableOpacity onPress={() => setShowQuickMenu(value => !value)} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#4A285B', borderWidth: 1.3, borderColor: '#DCC5FF', alignItems: 'center', justifyContent: 'center' }}>
+                  <TouchableOpacity onPress={() => setShowQuickMenu(value => !value)} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#218C2E', borderWidth: 1.3, borderColor: '#7CFC00', alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ color: '#FFE29A', fontSize: 22, fontWeight: '900' }}>⋮</Text>
                   </TouchableOpacity>
                 ) : (
-                  <TouchableOpacity onPress={() => { setActiveSection('game'); setShowQuickMenu(false); }} style={{ minWidth: 58, height: 42, paddingHorizontal: 10, borderRadius: 14, backgroundColor: '#4A285B', borderWidth: 1.3, borderColor: '#DCC5FF', alignItems: 'center', justifyContent: 'center' }}>
+                  <TouchableOpacity onPress={() => { setActiveSection('game'); setShowQuickMenu(false); }} style={{ minWidth: 58, height: 42, paddingHorizontal: 10, borderRadius: 14, backgroundColor: '#218C2E', borderWidth: 1.3, borderColor: '#7CFC00', alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ color: '#FFE29A', fontSize: 11, fontWeight: '900' }}>GAME</Text>
                   </TouchableOpacity>
                 )}
               </View>
               {showQuickMenu && activeSection === 'game' && (
-                <View style={{ marginTop: 7, width: 142, padding: 5, borderRadius: 13, backgroundColor: '#241437', borderWidth: 1.4, borderColor: '#DCC5FF', shadowColor: '#000000', shadowOpacity: 0.4, shadowRadius: 9, elevation: 18 }}>
+                <View style={{ marginTop: 7, width: 142, padding: 5, borderRadius: 13, backgroundColor: '#164D1F', borderWidth: 1.4, borderColor: '#7CFC00', shadowColor: '#000000', shadowOpacity: 0.4, shadowRadius: 9, elevation: 18 }}>
                   {[
                     { key: 'rules', label: 'RULES', icon: '📜' },
                     { key: 'history', label: 'HISTORY', icon: '🕘' },
@@ -418,16 +418,16 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
                   ].map(item => (
                     <TouchableOpacity key={item.key} onPress={() => { setActiveSection(item.key); setShowQuickMenu(false); }} style={{ minHeight: 40, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 9 }}>
                       <Text style={{ fontSize: 16 }}>{item.icon}</Text>
-                      <Text style={{ color: '#F0E5FF', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 }}>{item.label}</Text>
+                      <Text style={{ color: '#F2FFE8', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 }}>{item.label}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
               )}
             </View>
             <View style={{ alignItems: 'center', marginTop: 17, paddingHorizontal: 58 }}>
-              <Text style={{ color: GOLD, fontFamily: fontsLoaded ? 'DelicatePenScript' : 'serif', fontSize: Math.min(48, screenWidth * 0.115), fontWeight: '400', lineHeight: Math.min(58, screenWidth * 0.135), letterSpacing: 0.2, textShadowColor: '#6E4A9B', textShadowRadius: 9, textShadowOffset: { width: 0, height: 2 } }}>Talkzy</Text>
+              <Text style={{ color: GOLD, fontFamily: fontsLoaded ? 'DelicatePenScript' : 'serif', fontSize: Math.min(48, screenWidth * 0.115), fontWeight: '400', lineHeight: Math.min(58, screenWidth * 0.135), letterSpacing: 0.2, textShadowColor: '#1B7A28', textShadowRadius: 9, textShadowOffset: { width: 0, height: 2 } }}>Talkzy</Text>
               <Text style={{ color: '#F5D38B', fontFamily: 'serif', fontSize: 20, fontWeight: '900', letterSpacing: 0.15, marginTop: -1, textShadowColor: '#8A5A20', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5 }}>𝐉𝐔𝐍𝐆𝐋𝐄 𝐊𝐈𝐍𝐆𝐃𝐎𝐌</Text>
-              <Text style={{ color: '#E2D1FF', fontSize: 11, fontWeight: '900', letterSpacing: 1.4, marginTop: 5 }}>ROUND {roundNumber}</Text>
+              <Text style={{ color: '#E6FFD2', fontSize: 11, fontWeight: '900', letterSpacing: 1.4, marginTop: 5 }}>ROUND {roundNumber}</Text>
             </View>
           </View>
 
@@ -439,19 +439,19 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
 
           <View style={{ alignItems: 'center', marginTop: -3 }}>
             <View style={{ width: wheelSize, height: wheelSize, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ position: 'absolute', width: wheelSize * 0.99, height: wheelSize * 0.99, borderRadius: wheelSize, backgroundColor: '#F2DDF4', borderWidth: 3, borderColor: '#B99BE8', shadowColor: '#F3CE69', shadowOpacity: 0.9, shadowRadius: 18, elevation: 15 }} />
+              <View style={{ position: 'absolute', width: wheelSize * 0.99, height: wheelSize * 0.99, borderRadius: wheelSize, backgroundColor: '#39D353', borderWidth: 3, borderColor: '#7CFC00', shadowColor: '#F3CE69', shadowOpacity: 0.9, shadowRadius: 18, elevation: 15 }} />
               <View style={{ position: 'absolute', width: wheelSize * 0.94, height: wheelSize * 0.94, borderRadius: wheelSize, borderWidth: 2, borderColor: '#DCCBFA' }} />
-              <View style={{ position: 'absolute', width: wheelSize * 0.88, height: wheelSize * 0.88, borderRadius: wheelSize, borderWidth: 5, borderColor: '#9C78CB' }} />
-              <View style={{ position: 'absolute', width: wheelSize * 0.79, height: wheelSize * 0.79, borderRadius: wheelSize, borderWidth: 8, borderColor: '#7046A5', backgroundColor: '#382455' }} />
+              <View style={{ position: 'absolute', width: wheelSize * 0.88, height: wheelSize * 0.88, borderRadius: wheelSize, borderWidth: 5, borderColor: '#32B943' }} />
+              <View style={{ position: 'absolute', width: wheelSize * 0.79, height: wheelSize * 0.79, borderRadius: wheelSize, borderWidth: 8, borderColor: '#168A2B', backgroundColor: '#145322' }} />
               <View style={{ position: 'absolute', width: wheelSize * 0.70, height: wheelSize * 0.70, borderRadius: wheelSize, borderWidth: 2, borderColor: 'rgba(255,220,137,0.30)' }} />
               <WheelDots diameter={wheelSize * 0.91} />
               {ANIMALS.map((animal, index) => <View key={'cabin-'+animal.name} style={{ position: 'absolute', left: positions[index].left, top: positions[index].top }}>
                 <AnimalCabin animal={animal} size={cabinSize} selected={(bets[animal.name] || 0) > 0} highlighted={phase === 'drawing' && drawingIndex === index} dimmed={phase === 'drawing' && drawingIndex !== index} amount={bets[animal.name] || 0} onPress={() => addBet(animal.name)} />
               </View>)}
-              <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#382455', borderWidth: 7, borderColor: '#B99BE8', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
-                <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#A987D2' }} />
+              <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#145322', borderWidth: 7, borderColor: '#7CFC00', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
+                <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#8BEA43' }} />
                 <Text style={{ fontSize: centerSize * 0.48 }}>🌳</Text>
-                <View style={{ marginTop: 1, minWidth: centerSize * 0.48, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, backgroundColor: '#5A367F', borderWidth: 1.5, borderColor: '#E7BD61', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.55, shadowRadius: 6, elevation: 5 }}>
+                <View style={{ marginTop: 1, minWidth: centerSize * 0.48, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, backgroundColor: '#218C2E', borderWidth: 1.5, borderColor: '#E7BD61', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.55, shadowRadius: 6, elevation: 5 }}>
                   <Text style={{ color: '#FFFFFF', fontSize: Math.max(19, centerSize * 0.19), fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: 1 }}>{countdown}</Text>
                 </View>
               </View>
@@ -459,37 +459,37 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
           </View>
 
           <View style={{ marginHorizontal: 12, marginTop: 3, marginBottom: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <View style={{ width: 96, height: 96, borderRadius: 13, borderWidth: 1.5, borderColor: '#D6B36B', backgroundColor: '#2B1A49', alignItems: 'center', justifyContent: 'center', padding: 5, shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 6, elevation: 4 }}>
+            <View style={{ width: 96, height: 96, borderRadius: 13, borderWidth: 1.5, borderColor: '#D6B36B', backgroundColor: '#174F22', alignItems: 'center', justifyContent: 'center', padding: 5, shadowColor: '#39D353', shadowOpacity: 0.22, shadowRadius: 6, elevation: 4 }}>
               <Text style={{ fontSize: 48 }}>🥗</Text>
               <Text numberOfLines={1} style={{ color: '#F4D58A', fontSize: 10, fontWeight: '900', letterSpacing: 0.5, marginTop: 1 }}>SALAD</Text>
             </View>
-            <View style={{ width: 96, height: 96, borderRadius: 13, borderWidth: 1.5, borderColor: '#D6B36B', backgroundColor: '#2B1A49', alignItems: 'center', justifyContent: 'center', padding: 5, shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 6, elevation: 4 }}>
+            <View style={{ width: 96, height: 96, borderRadius: 13, borderWidth: 1.5, borderColor: '#D6B36B', backgroundColor: '#174F22', alignItems: 'center', justifyContent: 'center', padding: 5, shadowColor: '#39D353', shadowOpacity: 0.22, shadowRadius: 6, elevation: 4 }}>
               <Text style={{ fontSize: 48 }}>🍖</Text>
               <Text numberOfLines={1} style={{ color: '#F4D58A', fontSize: 10, fontWeight: '900', letterSpacing: 0.5, marginTop: 1 }}>MEAT</Text>
             </View>
           </View>
 
           <View style={{ marginHorizontal: 12, marginTop: 5, marginBottom: 0, flexDirection: 'row', gap: 0 }}>
-            <View style={{ flex: 1, minHeight: 48, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 11, borderWidth: 1.2, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', justifyContent: 'center', alignItems: 'center' }}>
-              <Text style={{ color: '#C4A9E8', fontSize: 9, fontWeight: '900', letterSpacing: 0.7, marginBottom: 2 }}>TOTAL COINS</Text>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: '#E2D1FF', fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'], textAlign: 'center' }}>{accountBalance === null ? '—' : accountBalance.toLocaleString('en-IN')}</Text>
+            <View style={{ flex: 1, minHeight: 48, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 11, borderWidth: 1.2, borderColor: '#66D943', backgroundColor: '#174F22', justifyContent: 'center', alignItems: 'center' }}>
+              <Text style={{ color: '#C5FF9B', fontSize: 9, fontWeight: '900', letterSpacing: 0.7, marginBottom: 2 }}>TOTAL COINS</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: '#E6FFD2', fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'], textAlign: 'center' }}>{accountBalance === null ? '—' : accountBalance.toLocaleString('en-IN')}</Text>
             </View>
-            <View style={{ flex: 1, minHeight: 48, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 11, borderWidth: 1.2, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', justifyContent: 'center', alignItems: 'center' }}>
-              <Text style={{ color: '#C4A9E8', fontSize: 9, fontWeight: '900', letterSpacing: 0.7, marginBottom: 2 }}>TODAY’S WINNING</Text>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: '#E2D1FF', fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'], textAlign: 'center' }}>{todayWins === null ? '—' : todayWins.toLocaleString('en-IN')}</Text>
+            <View style={{ flex: 1, minHeight: 48, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 11, borderWidth: 1.2, borderColor: '#66D943', backgroundColor: '#174F22', justifyContent: 'center', alignItems: 'center' }}>
+              <Text style={{ color: '#C5FF9B', fontSize: 9, fontWeight: '900', letterSpacing: 0.7, marginBottom: 2 }}>TODAY’S WINNING</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: '#E6FFD2', fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'], textAlign: 'center' }}>{todayWins === null ? '—' : todayWins.toLocaleString('en-IN')}</Text>
             </View>
           </View>
 
-          <View style={{ marginHorizontal: 10, marginTop: 0, paddingHorizontal: 5, paddingVertical: 4, borderRadius: 12, borderWidth: 1.5, borderColor: '#A987D2', backgroundColor: '#2B1A49', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.42)', shadowColor: '#B98AF5', shadowOpacity: 0.18, shadowRadius: 6, elevation: 4, opacity: phase === 'betting' ? 1 : 0.72 }}>
+          <View style={{ marginHorizontal: 10, marginTop: 0, paddingHorizontal: 5, paddingVertical: 4, borderRadius: 12, borderWidth: 1.5, borderColor: '#8BEA43', backgroundColor: '#174F22', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.42)', shadowColor: '#39D353', shadowOpacity: 0.18, shadowRadius: 6, elevation: 4, opacity: phase === 'betting' ? 1 : 0.72 }}>
             <View style={{ flexDirection: 'row', gap: 5 }}>
-              {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, height: 32, borderRadius: 9, borderWidth: stake === value ? 2 : 1, borderColor: stake === value ? '#E7D4FF' : '#A987D2', backgroundColor: stake === value ? '#956BCB' : '#4A285B', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: stake === value ? '#F4EBFF' : '#F4EDFF', fontSize: 15, fontWeight: '900' }}>{value >= 1000 ? (value / 1000) + 'K' : value}</Text>
+              {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, height: 32, borderRadius: 9, borderWidth: stake === value ? 2 : 1, borderColor: stake === value ? '#B8FF70' : '#8BEA43', backgroundColor: stake === value ? '#32CD32' : '#218C2E', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: stake === value ? '#F2FFE8' : '#F2FFE8', fontSize: 15, fontWeight: '900' }}>{value >= 1000 ? (value / 1000) + 'K' : value}</Text>
               </TouchableOpacity>)}
             </View>
           </View>
 
-          <View style={{ marginHorizontal: 12, marginTop: 0, marginBottom: 0, padding: 8, borderRadius: 18, borderWidth: 1.5, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5 }}>
-            <Text style={{ color: '#E2D1FF', fontSize: 10, fontWeight: '900', letterSpacing: 1.1, marginBottom: 3 }}>RECENT WINNING SYMBOLS</Text>
+          <View style={{ marginHorizontal: 12, marginTop: 0, marginBottom: 0, padding: 8, borderRadius: 18, borderWidth: 1.5, borderColor: '#66D943', backgroundColor: '#174F22', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#39D353', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5 }}>
+            <Text style={{ color: '#E6FFD2', fontSize: 10, fontWeight: '900', letterSpacing: 1.1, marginBottom: 3 }}>RECENT WINNING SYMBOLS</Text>
             <View style={{ minHeight: 42, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 0 }}>
               {recentWinningSymbols.slice(0, 8).map((animal, index) => (
                 <View key={animal.name + '-' + index} style={{ flex: 1, minWidth: 0, height: 40, alignItems: 'center', justifyContent: 'center' }}>
@@ -510,8 +510,8 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
           )}
 
           {activeSection === 'rules' && (
-            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, padding: 14, borderRadius: 18, borderWidth: 1.5, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5 }}>
-              <Text style={{ color: '#E2D1FF', fontSize: 17, fontWeight: '900', marginBottom: 12 }}>JUNGLE KINGDOM RULES</Text>
+            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, padding: 14, borderRadius: 18, borderWidth: 1.5, borderColor: '#66D943', backgroundColor: '#174F22', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#39D353', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5 }}>
+              <Text style={{ color: '#E6FFD2', fontSize: 17, fontWeight: '900', marginBottom: 12 }}>JUNGLE KINGDOM RULES</Text>
               {[
                 'Each round has 37 seconds for betting, followed by a 10-second drawing animation and a 5-second result display.',
                 'The round number and daily winnings reset at midnight India Standard Time (IST).',
@@ -526,16 +526,16 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
                 'All wallet deductions and winning payouts are processed once by the server; duplicate requests cannot charge or pay the same bet twice.'
               ].map((rule, index) => (
                 <View key={index} style={{ flexDirection: 'row', marginBottom: 10 }}>
-                  <Text style={{ color: '#B99BE8', width: 20, fontWeight: '900' }}>{index + 1}.</Text>
-                  <Text style={{ color: '#F0E8FF', flex: 1, fontSize: 13, lineHeight: 19 }}>{rule}</Text>
+                  <Text style={{ color: '#7CFC00', width: 20, fontWeight: '900' }}>{index + 1}.</Text>
+                  <Text style={{ color: '#F2FFE8', flex: 1, fontSize: 13, lineHeight: 19 }}>{rule}</Text>
                 </View>
               ))}
-              <View style={{ height: 1, backgroundColor: '#8E6AB8', marginVertical: 8 }} />
-              <Text style={{ color: '#B99BE8', fontSize: 14, fontWeight: '900', marginBottom: 8 }}>SYMBOL PAYOUT MULTIPLIERS</Text>
+              <View style={{ height: 1, backgroundColor: '#66D943', marginVertical: 8 }} />
+              <Text style={{ color: '#7CFC00', fontSize: 14, fontWeight: '900', marginBottom: 8 }}>SYMBOL PAYOUT MULTIPLIERS</Text>
               {ANIMALS.map(animal => (
                 <View key={animal.name} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 }}>
-                  <Text style={{ color: '#F0E8FF', fontSize: 13, fontWeight: '700' }}>{animal.name}</Text>
-                  <Text style={{ color: '#E6D8FF', fontSize: 14, fontWeight: '900' }}>{animal.multiplier}×</Text>
+                  <Text style={{ color: '#F2FFE8', fontSize: 13, fontWeight: '700' }}>{animal.name}</Text>
+                  <Text style={{ color: '#D8FFC4', fontSize: 14, fontWeight: '900' }}>{animal.multiplier}×</Text>
                 </View>
               ))}
             </View>
@@ -543,76 +543,76 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
 
           {activeSection === 'history' && (
             <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18 }}>
-              <Text style={{ color: '#E2D1FF', fontSize: 16, fontWeight: '900', textAlign: 'center', marginBottom: 10 }}>GAME HISTORY</Text>
+              <Text style={{ color: '#E6FFD2', fontSize: 16, fontWeight: '900', textAlign: 'center', marginBottom: 10 }}>GAME HISTORY</Text>
               {historyLoading && historyRows.length === 0 ? (
-                <Text style={{ color: '#C4B0E2', textAlign: 'center', padding: 24 }}>Loading your history…</Text>
+                <Text style={{ color: '#D8F8C7', textAlign: 'center', padding: 24 }}>Loading your history…</Text>
               ) : historyError && historyRows.length === 0 ? (
                 <Text style={{ color: '#FFD4C8', textAlign: 'center', padding: 20 }}>{historyError}</Text>
               ) : historyRows.length === 0 ? (
-                <View style={{ padding: 20, minHeight: 130, borderRadius: 18, borderWidth: 1.5, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', justifyContent: 'center', alignItems: 'center' }}>
-                  <Text style={{ color: '#E2D1FF', fontWeight: '900', fontSize: 15 }}>NO COMPLETED BET ROUNDS YET</Text>
-                  <Text style={{ color: '#C4B0E2', textAlign: 'center', marginTop: 8, lineHeight: 19 }}>Your completed Jungle Kingdom rounds and bets will appear here.</Text>
+                <View style={{ padding: 20, minHeight: 130, borderRadius: 18, borderWidth: 1.5, borderColor: '#66D943', backgroundColor: '#174F22', justifyContent: 'center', alignItems: 'center' }}>
+                  <Text style={{ color: '#E6FFD2', fontWeight: '900', fontSize: 15 }}>NO COMPLETED BET ROUNDS YET</Text>
+                  <Text style={{ color: '#D8F8C7', textAlign: 'center', marginTop: 8, lineHeight: 19 }}>Your completed Jungle Kingdom rounds and bets will appear here.</Text>
                 </View>
               ) : historyRows.map((item, index) => (
-                <View key={String(item.round_number) + '-' + index} style={{ marginBottom: 10, padding: 13, borderRadius: 16, borderWidth: 1.3, borderColor: '#8E6AB8', backgroundColor: '#2B1A49' }}>
+                <View key={String(item.round_number) + '-' + index} style={{ marginBottom: 10, padding: 13, borderRadius: 16, borderWidth: 1.3, borderColor: '#66D943', backgroundColor: '#174F22' }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 }}>
-                    <Text style={{ color: '#E2D1FF', fontWeight: '900', fontSize: 14 }}>ROUND #{item.round_number}</Text>
-                    <Text style={{ color: '#C4B0E2', fontSize: 10 }}>{item.started_at ? new Date(item.started_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }) : ''}</Text>
+                    <Text style={{ color: '#E6FFD2', fontWeight: '900', fontSize: 14 }}>ROUND #{item.round_number}</Text>
+                    <Text style={{ color: '#D8F8C7', fontSize: 10 }}>{item.started_at ? new Date(item.started_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }) : ''}</Text>
                   </View>
                   {(Array.isArray(item.bets) ? item.bets : []).map((bet, betIndex) => (
                     <View key={bet.animal + '-' + betIndex} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
-                      <Text style={{ color: '#F0E8FF', fontSize: 12 }}>{bet.animal === 'Horse' ? 'Horse' : bet.animal}</Text>
-                      <Text style={{ color: '#E6D8FF', fontSize: 12, fontWeight: '800' }}>{Number(bet.amount || 0).toLocaleString('en-IN')} coins</Text>
+                      <Text style={{ color: '#F2FFE8', fontSize: 12 }}>{bet.animal === 'Horse' ? 'Horse' : bet.animal}</Text>
+                      <Text style={{ color: '#D8FFC4', fontSize: 12, fontWeight: '800' }}>{Number(bet.amount || 0).toLocaleString('en-IN')} coins</Text>
                     </View>
                   ))}
-                  <View style={{ height: 1, backgroundColor: '#8E6AB8', marginVertical: 7 }} />
+                  <View style={{ height: 1, backgroundColor: '#66D943', marginVertical: 7 }} />
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ color: '#C4B0E2', fontSize: 12 }}>Winning result: <Text style={{ color: '#E2D1FF', fontWeight: '900' }}>{item.winning_animal === 'Salad' ? 'Salad (special result)' : item.winning_animal === 'Meat' ? 'Meat (special result)' : item.winning_animal === 'Horse' ? 'Horse' : item.winning_animal || 'Pending'}</Text></Text>
+                    <Text style={{ color: '#D8F8C7', fontSize: 12 }}>Winning result: <Text style={{ color: '#E6FFD2', fontWeight: '900' }}>{item.winning_animal === 'Salad' ? 'Salad (special result)' : item.winning_animal === 'Meat' ? 'Meat (special result)' : item.winning_animal === 'Horse' ? 'Horse' : item.winning_animal || 'Pending'}</Text></Text>
                     {Number(item.winning_amount || 0) > 0 && <Text style={{ color: '#B8F2C8', fontSize: 12, fontWeight: '900' }}>Won {Number(item.winning_amount).toLocaleString('en-IN')}</Text>}
                   </View>
                 </View>
               ))}
               {historyError ? <Text style={{ color: '#FFD4C8', textAlign: 'center', marginVertical: 8 }}>{historyError}</Text> : null}
-              {historyHasMore && <TouchableOpacity onPress={loadMoreHistory} disabled={historyLoading} style={{ padding: 13, alignItems: 'center' }}><Text style={{ color: '#E2D1FF', fontWeight: '900' }}>{historyLoading ? 'Loading…' : 'LOAD MORE'}</Text></TouchableOpacity>}
+              {historyHasMore && <TouchableOpacity onPress={loadMoreHistory} disabled={historyLoading} style={{ padding: 13, alignItems: 'center' }}><Text style={{ color: '#E6FFD2', fontWeight: '900' }}>{historyLoading ? 'Loading…' : 'LOAD MORE'}</Text></TouchableOpacity>}
             </View>
           )}
 
           {activeSection === 'top' && (
             <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, gap: 10 }}>
-              <Text style={{ color: '#E2D1FF', fontSize: 17, fontWeight: '900', textAlign: 'center', marginBottom: 3 }}>TODAY’S TOP WINNERS</Text>
-              <Text style={{ color: '#C4B0E2', fontSize: 10, textAlign: 'center', marginBottom: 5 }}>DAILY RANKING · RESETS AT 00:00 IST</Text>
+              <Text style={{ color: '#E6FFD2', fontSize: 17, fontWeight: '900', textAlign: 'center', marginBottom: 3 }}>TODAY’S TOP WINNERS</Text>
+              <Text style={{ color: '#D8F8C7', fontSize: 10, textAlign: 'center', marginBottom: 5 }}>DAILY RANKING · RESETS AT 00:00 IST</Text>
               {topWinners.map((winner, index) => (
-                <View key={winner.user_id || index} style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1.2, borderColor: index === 0 ? '#C5A7F2' : '#8E6AB8', borderRadius: 15, backgroundColor: '#2B1A49', padding: 10 }}>
-                  <Text style={{ color: '#C5A7F2', width: 27, fontSize: 16, fontWeight: '900' }}>{winner.rank || index + 1}</Text>
+                <View key={winner.user_id || index} style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1.2, borderColor: index === 0 ? '#B6FF72' : '#66D943', borderRadius: 15, backgroundColor: '#174F22', padding: 10 }}>
+                  <Text style={{ color: '#B6FF72', width: 27, fontSize: 16, fontWeight: '900' }}>{winner.rank || index + 1}</Text>
                   {winner.avatar_url ? (
                     <Image source={{ uri: winner.avatar_url }} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#65452D' }} />
                   ) : (
-                    <View style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: '#70518F', alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: '#278E35', alignItems: 'center', justifyContent: 'center' }}>
                       <Text style={{ color: '#321B13', fontWeight: '900' }}>{String(winner.display_name || 'P').slice(0, 2).toUpperCase()}</Text>
                     </View>
                   )}
                   <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text numberOfLines={1} style={{ color: '#F0E8FF', fontSize: 13, fontWeight: '900' }}>{winner.display_name || 'Player'}</Text>
-                    <Text style={{ color: '#C4B0E2', fontSize: 10 }}>ID: {winner.talkzy_id || '—'}</Text>
+                    <Text numberOfLines={1} style={{ color: '#F2FFE8', fontSize: 13, fontWeight: '900' }}>{winner.display_name || 'Player'}</Text>
+                    <Text style={{ color: '#D8F8C7', fontSize: 10 }}>ID: {winner.talkzy_id || '—'}</Text>
                   </View>
-                  <Text style={{ color: '#E6D8FF', fontSize: 12, fontWeight: '900' }}>{Number(winner.coins || 0).toLocaleString('en-IN')} coins</Text>
+                  <Text style={{ color: '#D8FFC4', fontSize: 12, fontWeight: '900' }}>{Number(winner.coins || 0).toLocaleString('en-IN')} coins</Text>
                 </View>
               ))}
               {topWinnersError ? <Text style={{ color: '#FFD4C8', textAlign: 'center', padding: 8 }}>{topWinnersError}</Text> : null}
-              {topWinners.length === 0 && !topWinnersLoading && !topWinnersError ? <Text style={{ color: '#C4B0E2', textAlign: 'center', paddingVertical: 28 }}>No winners yet today</Text> : null}
-              {topWinnersLoading ? <Text style={{ color: '#C4B0E2', textAlign: 'center', padding: 12 }}>Loading…</Text> : null}
-              <TouchableOpacity onPress={loadTopWinners} disabled={topWinnersLoading} style={{ alignSelf: 'center', borderWidth: 1, borderColor: '#8E6AB8', borderRadius: 12, paddingHorizontal: 22, paddingVertical: 10, marginTop: 4 }}>
-                <Text style={{ color: '#E6D8FF', fontWeight: '900', fontSize: 12 }}>{topWinnersLoading ? 'LOADING…' : 'REFRESH'}</Text>
+              {topWinners.length === 0 && !topWinnersLoading && !topWinnersError ? <Text style={{ color: '#D8F8C7', textAlign: 'center', paddingVertical: 28 }}>No winners yet today</Text> : null}
+              {topWinnersLoading ? <Text style={{ color: '#D8F8C7', textAlign: 'center', padding: 12 }}>Loading…</Text> : null}
+              <TouchableOpacity onPress={loadTopWinners} disabled={topWinnersLoading} style={{ alignSelf: 'center', borderWidth: 1, borderColor: '#66D943', borderRadius: 12, paddingHorizontal: 22, paddingVertical: 10, marginTop: 4 }}>
+                <Text style={{ color: '#D8FFC4', fontWeight: '900', fontSize: 12 }}>{topWinnersLoading ? 'LOADING…' : 'REFRESH'}</Text>
               </TouchableOpacity>
             </View>
           )}
         </ScrollView>
         {activeSection === 'game' && phase === 'winner' && winningFood && (
           <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(23,13,43,0.90)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 18 }}>
-            <View style={{ width: '90%', maxWidth: 460, borderRadius: 22, borderWidth: 2, borderColor: '#B99BE8', backgroundColor: '#24133F', paddingHorizontal: 12, paddingTop: 14, paddingBottom: 14, shadowColor: '#B98AF5', shadowOpacity: 1, shadowRadius: 30, shadowOffset: { width: 0, height: 0 }, elevation: 26, overflow: 'hidden' }}>
+            <View style={{ width: '90%', maxWidth: 460, borderRadius: 22, borderWidth: 2, borderColor: '#7CFC00', backgroundColor: '#174A20', paddingHorizontal: 12, paddingTop: 14, paddingBottom: 14, shadowColor: '#39D353', shadowOpacity: 1, shadowRadius: 30, shadowOffset: { width: 0, height: 0 }, elevation: 26, overflow: 'hidden' }}>
               <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 8, right: 8, height: 32, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: 'rgba(220,200,255,0.10)' }} />
-              <Text style={{ color: '#E2D1FF', fontSize: 11, letterSpacing: 2, textAlign: 'center', marginBottom: 12 }}>ROUND RESULT</Text>
-              <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: '#F0E5FF', fontFamily: 'serif', fontWeight: '900', fontSize: 23, textAlign: 'center', marginBottom: 10 }}>{winningFood.special ? '✨ SPECIAL RESULT' : '👑 WINNING ANIMAL'}</Text>
+              <Text style={{ color: '#E6FFD2', fontSize: 11, letterSpacing: 2, textAlign: 'center', marginBottom: 12 }}>ROUND RESULT</Text>
+              <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: '#F2FFE8', fontFamily: 'serif', fontWeight: '900', fontSize: 23, textAlign: 'center', marginBottom: 10 }}>{winningFood.special ? '✨ SPECIAL RESULT' : '👑 WINNING ANIMAL'}</Text>
               <View style={{ alignItems: 'center', justifyContent: 'center', marginBottom: 7 }}>
                 <View style={{ width: 100, height: 88, alignItems: 'center', justifyContent: 'center' }}>
                   {winningFood.special === 'salad' ? (
@@ -624,40 +624,40 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
                   )}
                 </View>
               </View>
-              <Text style={{ color: '#F0E5FF', fontSize: 14, fontWeight: '800', textAlign: 'center', marginBottom: 6 }}>
+              <Text style={{ color: '#F2FFE8', fontSize: 14, fontWeight: '800', textAlign: 'center', marginBottom: 6 }}>
                 {winningFood.special ? winningFood.name + ' — ' + winningFood.category + ' wins' : (winningFood.label || winningFood.name) + ' wins at ' + winningFood.multiplier + '×'}
               </Text>
               {winningFood.special ? (
-                <Text style={{ color: '#E6D9F8', fontSize: 11, textAlign: 'center', marginBottom: 8 }}>{winningFood.description}</Text>
+                <Text style={{ color: '#E3FFD5', fontSize: 11, textAlign: 'center', marginBottom: 8 }}>{winningFood.description}</Text>
               ) : null}
               {winningAmount > 0 ? (
-                <Text style={{ color: '#E6D9F8', fontSize: 14, textAlign: 'center', marginBottom: 12 }}>Your winning amount: {winningAmount.toLocaleString('en-IN')} coins</Text>
+                <Text style={{ color: '#E3FFD5', fontSize: 14, textAlign: 'center', marginBottom: 12 }}>Your winning amount: {winningAmount.toLocaleString('en-IN')} coins</Text>
               ) : (
-                <Text style={{ color: '#E6D9F8', fontSize: 14, fontWeight: '800', textAlign: 'center', marginTop: 6, marginBottom: 12 }}>YOU DID NOT WIN THIS ROUND</Text>
+                <Text style={{ color: '#E3FFD5', fontSize: 14, fontWeight: '800', textAlign: 'center', marginTop: 6, marginBottom: 12 }}>YOU DID NOT WIN THIS ROUND</Text>
               )}
               {roundWinners.length > 0 ? (
                 <>
-                  <Text style={{ color: '#E2D1FF', fontSize: 11, letterSpacing: 1.5, textAlign: 'center', marginBottom: 9 }}>TOP 3 WINNERS THIS ROUND</Text>
+                  <Text style={{ color: '#E6FFD2', fontSize: 11, letterSpacing: 1.5, textAlign: 'center', marginBottom: 9 }}>TOP 3 WINNERS THIS ROUND</Text>
                   <View style={{ flexDirection: 'row', gap: 5, marginBottom: 12 }}>
                     {roundWinners.slice(0, 3).map((winner, index) => (
-                      <View key={winner.userId || index} style={{ flex: 1, minWidth: 0, borderWidth: 1, borderColor: '#8E6AB8', borderRadius: 10, backgroundColor: '#392653', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 2 }}>
+                      <View key={winner.userId || index} style={{ flex: 1, minWidth: 0, borderWidth: 1, borderColor: '#66D943', borderRadius: 10, backgroundColor: '#20652B', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 2 }}>
                         {winner.avatarUrl ? (
-                          <Image source={{ uri: winner.avatarUrl }} style={{ width: 43, height: 43, borderRadius: 22, borderWidth: 2, borderColor: '#B99BE8', backgroundColor: '#70518F', marginBottom: 7 }} />
+                          <Image source={{ uri: winner.avatarUrl }} style={{ width: 43, height: 43, borderRadius: 22, borderWidth: 2, borderColor: '#7CFC00', backgroundColor: '#278E35', marginBottom: 7 }} />
                         ) : (
-                          <View style={{ width: 43, height: 43, borderRadius: 22, borderWidth: 2, borderColor: '#B99BE8', backgroundColor: '#70518F', alignItems: 'center', justifyContent: 'center', marginBottom: 7 }}>
-                            <Text style={{ color: '#F0E5FF', fontSize: 16, fontWeight: '900' }}>{winner.initials || '—'}</Text>
+                          <View style={{ width: 43, height: 43, borderRadius: 22, borderWidth: 2, borderColor: '#7CFC00', backgroundColor: '#278E35', alignItems: 'center', justifyContent: 'center', marginBottom: 7 }}>
+                            <Text style={{ color: '#F2FFE8', fontSize: 16, fontWeight: '900' }}>{winner.initials || '—'}</Text>
                           </View>
                         )}
-                        <Text numberOfLines={1} style={{ color: '#E6D9F8', fontSize: 10, marginBottom: 3 }}>{winner.name}</Text>
-                        <Text style={{ color: '#E2D1FF', fontSize: 10, fontWeight: '900' }}>🪙 {winner.payout.toLocaleString('en-IN')}</Text>
+                        <Text numberOfLines={1} style={{ color: '#E3FFD5', fontSize: 10, marginBottom: 3 }}>{winner.name}</Text>
+                        <Text style={{ color: '#E6FFD2', fontSize: 10, fontWeight: '900' }}>🪙 {winner.payout.toLocaleString('en-IN')}</Text>
                       </View>
                     ))}
                   </View>
                 </>
               ) : (
-                <Text style={{ color: '#E6D9F8', fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 10, marginBottom: 20 }}>NO ONE WINS IN THIS ROUND</Text>
+                <Text style={{ color: '#E3FFD5', fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 10, marginBottom: 20 }}>NO ONE WINS IN THIS ROUND</Text>
               )}
-              <Text style={{ color: '#E2D1FF', fontSize: 11, textAlign: 'center' }}>Next round starts automatically in {countdown} seconds</Text>
+              <Text style={{ color: '#E6FFD2', fontSize: 11, textAlign: 'center' }}>Next round starts automatically in {countdown} seconds</Text>
             </View>
           </View>
         )}
