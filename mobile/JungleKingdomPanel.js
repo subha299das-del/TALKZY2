@@ -48,16 +48,16 @@ function AnimalCabin({ animal, size, selected, highlighted, dimmed, amount, onPr
       width: size, height: size,
       borderRadius: size / 2, aspectRatio: 1,
       alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
-      backgroundColor: '#D69B18', borderWidth: 2.5,
-      borderColor: highlighted ? '#FFFFFF' : selected ? '#FFFBE0' : '#F7D56B',
+      backgroundColor: '#80502B', borderWidth: 2.5,
+      borderColor: highlighted ? '#FFFFFF' : selected ? '#FFFBE0' : '#C18A52',
       borderWidth: highlighted ? 4 : 2.5,
-      shadowColor: '#FFD84D', shadowOpacity: highlighted ? 1 : 0.85, shadowRadius: highlighted ? 22 : 9,
+      shadowColor: '#9A6338', shadowOpacity: highlighted ? 1 : 0.85, shadowRadius: highlighted ? 22 : 9,
       shadowOffset: { width: 0, height: 5 }, elevation: highlighted ? 24 : 12
     }}>
       <View pointerEvents="none" style={{
         position: 'absolute', width: innerSize, height: innerSize,
-        borderRadius: innerSize / 2, backgroundColor: '#F4C542',
-        borderWidth: 1.5, borderColor: '#FFF0A6'
+        borderRadius: innerSize / 2, backgroundColor: '#A96A35',
+        borderWidth: 1.5, borderColor: '#D2A06B'
       }} />
       <View pointerEvents="none" style={{
         position: 'absolute', width: ringSize, height: ringSize,
@@ -69,7 +69,7 @@ function AnimalCabin({ animal, size, selected, highlighted, dimmed, amount, onPr
         top: size * 0.10, borderRadius: innerSize / 2,
         backgroundColor: 'rgba(255,255,255,0.28)'
       }} />
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.15, alignSelf: 'center', width: innerSize * 0.82, height: innerSize * 0.70, borderRadius: innerSize, backgroundColor: 'rgba(255,218,92,0.34)', opacity: glowOpacity, transform: [{ scale: glowScale }], shadowColor: '#FFF0A6', shadowOpacity: 1, shadowRadius: 22, elevation: 16 }} />
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.15, alignSelf: 'center', width: innerSize * 0.82, height: innerSize * 0.70, borderRadius: innerSize, backgroundColor: 'rgba(154,99,56,0.30)', opacity: glowOpacity, transform: [{ scale: glowScale }], shadowColor: '#D2A06B', shadowOpacity: 1, shadowRadius: 22, elevation: 16 }} />
       <Text style={{ fontSize: Math.round(size * 0.48), lineHeight: Math.round(size * 0.55), textShadowColor: '#4A2414', textShadowOffset: { width: 0, height: 5 }, textShadowRadius: 8, includeFontPadding: false }}>{animal.emoji}</Text>
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.22, left: '31%', width: 9, height: 22, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.98)', opacity: glintOpacity, transform: [{ rotate: '27deg' }, { scale: glowScale }], shadowColor: '#FFFFFF', shadowOpacity: 1, shadowRadius: 11, elevation: 9 }} />
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.40, left: '29%', width: 6, height: 9, borderRadius: 8, backgroundColor: '#FFFFFF', opacity: glintOpacity }} />
@@ -104,19 +104,19 @@ function PremiumFruitBasket({ size = 104 }) {
   );
   return (
     <View pointerEvents="none" style={{ width: size, height: size * 0.82, alignItems: 'center', justifyContent: 'flex-end' }}>
-      <View style={{ position: 'absolute', top: size * 0.02, width: size * 0.60, height: size * 0.40, borderTopWidth: 5, borderColor: '#D7A45A', borderTopLeftRadius: size, borderTopRightRadius: size, opacity: 0.95 }} />
+      <View style={{ position: 'absolute', top: size * 0.02, width: size * 0.60, height: size * 0.40, borderTopWidth: 5, borderColor: '#9A6338', borderTopLeftRadius: size, borderTopRightRadius: size, opacity: 0.95 }} />
       <View style={{ position: 'absolute', top: size * 0.13, left: size * 0.18, width: size * 0.65, height: size * 0.42, borderRadius: size * 0.42, backgroundColor: '#4A9B47', borderWidth: 1, borderColor: '#A8D66D', transform: [{ rotate: '-8deg' }] }} />
       {fruit('#D51F37', size * 0.25, size * 0.16, size * 0.30, size * 0.34)}
       {fruit('#F7C52F', size * 0.49, size * 0.20, size * 0.28, size * 0.32)}
       {fruit('#F28B24', size * 0.37, size * 0.02, size * 0.31, size * 0.35)}
       {fruit('#A82B67', size * 0.16, size * 0.28, size * 0.18, size * 0.20)}
       {fruit('#7B3C9D', size * 0.66, size * 0.30, size * 0.16, size * 0.18)}
-      <View style={{ position: 'absolute', bottom: size * 0.02, width: size * 0.84, height: size * 0.40, borderBottomLeftRadius: size * 0.28, borderBottomRightRadius: size * 0.28, borderTopLeftRadius: size * 0.12, borderTopRightRadius: size * 0.12, backgroundColor: '#A96A2D', borderWidth: 2.5, borderColor: '#F0C47A', overflow: 'hidden', shadowColor: '#F6C56E', shadowOpacity: 0.9, shadowRadius: 8, elevation: 10 }}>
-        {Array.from({ length: 7 }, (_, i) => <View key={'weave-h-' + i} style={{ position: 'absolute', left: -4, right: -4, top: 5 + i * size * 0.047, height: 4, borderRadius: 4, backgroundColor: i % 2 ? '#D69A4E' : '#7E471F', borderTopWidth: 1, borderColor: '#F3C77B' }} />)}
-        {Array.from({ length: 6 }, (_, i) => <View key={'weave-v-' + i} style={{ position: 'absolute', top: -4, bottom: -4, left: 5 + i * size * 0.14, width: 5, backgroundColor: i % 2 ? '#8A4D22' : '#DCA65D', borderLeftWidth: 1, borderColor: '#F3CB85', transform: [{ rotate: i % 2 ? '5deg' : '-5deg' }] }} />)}
+      <View style={{ position: 'absolute', bottom: size * 0.02, width: size * 0.84, height: size * 0.40, borderBottomLeftRadius: size * 0.28, borderBottomRightRadius: size * 0.28, borderTopLeftRadius: size * 0.12, borderTopRightRadius: size * 0.12, backgroundColor: '#A96A2D', borderWidth: 2.5, borderColor: '#C18A52', overflow: 'hidden', shadowColor: '#A96A35', shadowOpacity: 0.9, shadowRadius: 8, elevation: 10 }}>
+        {Array.from({ length: 7 }, (_, i) => <View key={'weave-h-' + i} style={{ position: 'absolute', left: -4, right: -4, top: 5 + i * size * 0.047, height: 4, borderRadius: 4, backgroundColor: i % 2 ? '#9A6338' : '#7E471F', borderTopWidth: 1, borderColor: '#C18A52' }} />)}
+        {Array.from({ length: 6 }, (_, i) => <View key={'weave-v-' + i} style={{ position: 'absolute', top: -4, bottom: -4, left: 5 + i * size * 0.14, width: 5, backgroundColor: i % 2 ? '#8A4D22' : '#A96A35', borderLeftWidth: 1, borderColor: '#C18A52', transform: [{ rotate: i % 2 ? '5deg' : '-5deg' }] }} />)}
         <View style={{ position: 'absolute', top: 3, left: 8, right: 8, height: 5, borderRadius: 9, backgroundColor: 'rgba(255,238,190,0.55)' }} />
       </View>
-      <View style={{ position: 'absolute', bottom: size * 0.37, width: size * 0.90, height: 8, borderRadius: 8, backgroundColor: '#E4B66E', borderWidth: 1.5, borderColor: '#FFE2A6', shadowColor: '#FFE2A6', shadowOpacity: 0.8, shadowRadius: 4, elevation: 6 }} />
+      <View style={{ position: 'absolute', bottom: size * 0.37, width: size * 0.90, height: 8, borderRadius: 8, backgroundColor: '#9A6338', borderWidth: 1.5, borderColor: '#D2A06B', shadowColor: '#D2A06B', shadowOpacity: 0.8, shadowRadius: 4, elevation: 6 }} />
     </View>
   );
 }
@@ -124,7 +124,7 @@ function PremiumFruitBasket({ size = 104 }) {
 function PremiumWholeHorse({ size = 104 }) {
   return (
     <View pointerEvents="none" style={{ width: size, height: size * 0.82, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: size * 0.90, height: size * 0.76, borderRadius: size, backgroundColor: '#8E3F16', borderWidth: 3, borderColor: '#6B2B12', shadowColor: '#FFB84E', shadowOpacity: 0.95, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 12, transform: [{ rotate: '-8deg' }] }}>
+      <View style={{ width: size * 0.90, height: size * 0.76, borderRadius: size, backgroundColor: '#8E3F16', borderWidth: 3, borderColor: '#6B2B12', shadowColor: '#8A542E', shadowOpacity: 0.95, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 12, transform: [{ rotate: '-8deg' }] }}>
         <View style={{ position: 'absolute', top: 2, left: 2, right: 2, bottom: 5, borderRadius: size, backgroundColor: '#E9A33D', borderWidth: 3, borderColor: '#FFD477' }}>
           <View style={{ position: 'absolute', top: 6, left: 6, right: 6, bottom: 8, borderRadius: size, backgroundColor: '#C94325', borderWidth: 2, borderColor: '#F8D36D' }} />
           <View style={{ position: 'absolute', top: 9, left: 9, right: 9, bottom: 11, borderRadius: size, backgroundColor: '#F5C34F', borderWidth: 1, borderColor: '#B8FF70' }} />
@@ -134,7 +134,7 @@ function PremiumWholeHorse({ size = 104 }) {
           <View style={{ position: 'absolute', top: size * 0.28, right: size * 0.15, width: size * 0.13, height: size * 0.055, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.32)', transform: [{ rotate: '35deg' }] }} />
         </View>
       </View>
-      <View style={{ position: 'absolute', bottom: 1, width: size * 0.70, height: 5, borderRadius: 99, backgroundColor: 'rgba(255,211,128,0.65)' }} />
+      <View style={{ position: 'absolute', bottom: 1, width: size * 0.70, height: 5, borderRadius: 99, backgroundColor: 'rgba(154,99,56,0.65)' }} />
     </View>
   );
 }
@@ -401,11 +401,11 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
                 </TouchableOpacity>
                 {activeSection === 'game' ? (
                   <TouchableOpacity onPress={() => setShowQuickMenu(value => !value)} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#218C2E', borderWidth: 1.3, borderColor: '#7CFC00', alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: '#FFE29A', fontSize: 22, fontWeight: '900' }}>⋮</Text>
+                    <Text style={{ color: '#C18A52', fontSize: 22, fontWeight: '900' }}>⋮</Text>
                   </TouchableOpacity>
                 ) : (
                   <TouchableOpacity onPress={() => { setActiveSection('game'); setShowQuickMenu(false); }} style={{ minWidth: 58, height: 42, paddingHorizontal: 10, borderRadius: 14, backgroundColor: '#218C2E', borderWidth: 1.3, borderColor: '#7CFC00', alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: '#FFE29A', fontSize: 11, fontWeight: '900' }}>GAME</Text>
+                    <Text style={{ color: '#C18A52', fontSize: 11, fontWeight: '900' }}>GAME</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -426,7 +426,7 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
             </View>
             <View style={{ alignItems: 'center', marginTop: 17, paddingHorizontal: 58 }}>
               <Text style={{ color: GOLD, fontFamily: fontsLoaded ? 'DelicatePenScript' : 'serif', fontSize: Math.min(48, screenWidth * 0.115), fontWeight: '400', lineHeight: Math.min(58, screenWidth * 0.135), letterSpacing: 0.2, textShadowColor: '#1B7A28', textShadowRadius: 9, textShadowOffset: { width: 0, height: 2 } }}>Talkzy</Text>
-              <Text style={{ color: '#F5D38B', fontFamily: 'serif', fontSize: 20, fontWeight: '900', letterSpacing: 0.15, marginTop: -1, textShadowColor: '#8A5A20', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5 }}>𝐉𝐔𝐍𝐆𝐋𝐄 𝐊𝐈𝐍𝐆𝐃𝐎𝐌</Text>
+              <Text style={{ color: '#C18A52', fontFamily: 'serif', fontSize: 20, fontWeight: '900', letterSpacing: 0.15, marginTop: -1, textShadowColor: '#4A2C1A', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5 }}>𝐉𝐔𝐍𝐆𝐋𝐄 𝐊𝐈𝐍𝐆𝐃𝐎𝐌</Text>
               <Text style={{ color: '#E6FFD2', fontSize: 11, fontWeight: '900', letterSpacing: 1.4, marginTop: 5 }}>ROUND {roundNumber}</Text>
             </View>
           </View>
@@ -439,19 +439,19 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
 
           <View style={{ alignItems: 'center', marginTop: -3 }}>
             <View style={{ width: wheelSize, height: wheelSize, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ position: 'absolute', width: wheelSize * 0.99, height: wheelSize * 0.99, borderRadius: wheelSize, backgroundColor: '#39D353', borderWidth: 3, borderColor: '#7CFC00', shadowColor: '#F3CE69', shadowOpacity: 0.9, shadowRadius: 18, elevation: 15 }} />
+              <View style={{ position: 'absolute', width: wheelSize * 0.99, height: wheelSize * 0.99, borderRadius: wheelSize, backgroundColor: '#39D353', borderWidth: 3, borderColor: '#7CFC00', shadowColor: '#9A6338', shadowOpacity: 0.9, shadowRadius: 18, elevation: 15 }} />
               <View style={{ position: 'absolute', width: wheelSize * 0.94, height: wheelSize * 0.94, borderRadius: wheelSize, borderWidth: 2, borderColor: '#B8FF70' }} />
               <View style={{ position: 'absolute', width: wheelSize * 0.88, height: wheelSize * 0.88, borderRadius: wheelSize, borderWidth: 5, borderColor: '#32B943' }} />
               <View style={{ position: 'absolute', width: wheelSize * 0.79, height: wheelSize * 0.79, borderRadius: wheelSize, borderWidth: 8, borderColor: '#168A2B', backgroundColor: '#145322' }} />
-              <View style={{ position: 'absolute', width: wheelSize * 0.70, height: wheelSize * 0.70, borderRadius: wheelSize, borderWidth: 2, borderColor: 'rgba(255,220,137,0.30)' }} />
+              <View style={{ position: 'absolute', width: wheelSize * 0.70, height: wheelSize * 0.70, borderRadius: wheelSize, borderWidth: 2, borderColor: 'rgba(193,138,82,0.34)' }} />
               <WheelDots diameter={wheelSize * 0.91} />
               {ANIMALS.map((animal, index) => <View key={'cabin-'+animal.name} style={{ position: 'absolute', left: positions[index].left, top: positions[index].top }}>
                 <AnimalCabin animal={animal} size={cabinSize} selected={(bets[animal.name] || 0) > 0} highlighted={phase === 'drawing' && drawingIndex === index} dimmed={phase === 'drawing' && drawingIndex !== index} amount={bets[animal.name] || 0} onPress={() => addBet(animal.name)} />
               </View>)}
-              <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#145322', borderWidth: 7, borderColor: '#7CFC00', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
+              <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#145322', borderWidth: 7, borderColor: '#7CFC00', alignItems: 'center', justifyContent: 'center', shadowColor: '#A96A35', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
                 <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#8BEA43' }} />
                 <Text style={{ fontSize: centerSize * 0.48 }}>🌳</Text>
-                <View style={{ marginTop: 1, minWidth: centerSize * 0.48, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, backgroundColor: '#218C2E', borderWidth: 1.5, borderColor: '#E7BD61', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.55, shadowRadius: 6, elevation: 5 }}>
+                <View style={{ marginTop: 1, minWidth: centerSize * 0.48, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, backgroundColor: '#218C2E', borderWidth: 1.5, borderColor: '#C18A52', alignItems: 'center', justifyContent: 'center', shadowColor: '#A96A35', shadowOpacity: 0.55, shadowRadius: 6, elevation: 5 }}>
                   <Text style={{ color: '#FFFFFF', fontSize: Math.max(19, centerSize * 0.19), fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: 1 }}>{countdown}</Text>
                 </View>
               </View>
@@ -459,13 +459,13 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
           </View>
 
           <View style={{ marginHorizontal: 12, marginTop: 3, marginBottom: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <View style={{ width: 96, height: 96, borderRadius: 13, borderWidth: 1.5, borderColor: '#D6B36B', backgroundColor: '#174F22', alignItems: 'center', justifyContent: 'center', padding: 5, shadowColor: '#39D353', shadowOpacity: 0.22, shadowRadius: 6, elevation: 4 }}>
+            <View style={{ width: 96, height: 96, borderRadius: 13, borderWidth: 1.5, borderColor: '#9A6338', backgroundColor: '#174F22', alignItems: 'center', justifyContent: 'center', padding: 5, shadowColor: '#39D353', shadowOpacity: 0.22, shadowRadius: 6, elevation: 4 }}>
               <Text style={{ fontSize: 48 }}>🥗</Text>
-              <Text numberOfLines={1} style={{ color: '#F4D58A', fontSize: 10, fontWeight: '900', letterSpacing: 0.5, marginTop: 1 }}>SALAD</Text>
+              <Text numberOfLines={1} style={{ color: '#C18A52', fontSize: 10, fontWeight: '900', letterSpacing: 0.5, marginTop: 1 }}>SALAD</Text>
             </View>
-            <View style={{ width: 96, height: 96, borderRadius: 13, borderWidth: 1.5, borderColor: '#D6B36B', backgroundColor: '#174F22', alignItems: 'center', justifyContent: 'center', padding: 5, shadowColor: '#39D353', shadowOpacity: 0.22, shadowRadius: 6, elevation: 4 }}>
+            <View style={{ width: 96, height: 96, borderRadius: 13, borderWidth: 1.5, borderColor: '#9A6338', backgroundColor: '#174F22', alignItems: 'center', justifyContent: 'center', padding: 5, shadowColor: '#39D353', shadowOpacity: 0.22, shadowRadius: 6, elevation: 4 }}>
               <Text style={{ fontSize: 48 }}>🍖</Text>
-              <Text numberOfLines={1} style={{ color: '#F4D58A', fontSize: 10, fontWeight: '900', letterSpacing: 0.5, marginTop: 1 }}>MEAT</Text>
+              <Text numberOfLines={1} style={{ color: '#C18A52', fontSize: 10, fontWeight: '900', letterSpacing: 0.5, marginTop: 1 }}>MEAT</Text>
             </View>
           </View>
 
