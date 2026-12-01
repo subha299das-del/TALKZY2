@@ -205,29 +205,6 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
     if (!visible || typeof api !== 'function') return undefined;
     let cancelled = false;
     let inFlight = false;
-    const syncWalletSummary = async () => {
-      if (cancelled || inFlight) return;
-      inFlight = true;
-      try {
-        const summary = await api('/api/games/jungle-kingdom/wallet-summary');
-        if (cancelled) return;
-        setAccountBalance(Number(summary?.balance || 0));
-        setTodayWins(Number(summary?.today_wins || 0));
-      } catch (error) {
-        if (!cancelled) console.log('Jungle Kingdom account totals:', error?.message || error);
-      } finally {
-        inFlight = false;
-      }
-    };
-    syncWalletSummary();
-    const interval = setInterval(syncWalletSummary, 15000);
-    return () => { cancelled = true; clearInterval(interval); };
-  }, [visible, api]);
-
-  useEffect(() => {
-    if (!visible || typeof api !== 'function') return undefined;
-    let cancelled = false;
-    let inFlight = false;
     const syncGameState = async () => {
       if (cancelled || inFlight) return;
       inFlight = true;
@@ -266,7 +243,7 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
       }
     };
     syncGameState();
-    const interval = setInterval(syncGameState, 1000);
+    const interval = setInterval(syncGameState, 2000);
     return () => { cancelled = true; clearInterval(interval); };
   }, [visible, api]);
 
@@ -274,7 +251,7 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
     if (!visible || !timerDeadline) return undefined;
     const updateCountdown = () => setCountdown(Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000)));
     updateCountdown();
-    const interval = setInterval(updateCountdown, 100);
+    const interval = setInterval(updateCountdown, 250);
     return () => clearInterval(interval);
   }, [visible, timerDeadline]);
 
