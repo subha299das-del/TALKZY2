@@ -9,7 +9,7 @@ const GOLD = '#7CFC00';
 const ANIMALS = [
   { name: 'Lion', type: 'lion', emoji: '🦁', multiplier: 45, side: 'left' },
   { name: 'Rabbit', type: 'rabbit', emoji: '🐰', multiplier: 5, side: 'right' },
-  { name: 'Monkey', type: 'monkey', emoji: '🐵', multiplier: 5, side: 'left' },
+  { name: 'Monkey', type: 'monkey', emoji: '🐵', multiplier: 5, side: 'right' },
   { name: 'Tiger', type: 'tiger', emoji: '🐯', multiplier: 25, side: 'left' },
   { name: 'Sheep', type: 'sheep', emoji: '🐑', multiplier: 5, side: 'right' },
   { name: 'Bear', type: 'bear', emoji: '🐻', multiplier: 15, side: 'left' },
