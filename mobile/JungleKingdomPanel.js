@@ -1,5 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { JUNGLE_ANIMAL_ATLAS, JUNGLE_ANIMAL_INDEX } from './JungleAnimalArtwork';
+const JUNGLE_ANIMAL_IMAGES = {
+  Lion: require('./assets/lion.png'),
+  Rabbit: require('./assets/rabbit.png'),
+  Monkey: require('./assets/monkey.png'),
+  Tiger: require('./assets/tiger.png'),
+  Sheep: require('./assets/sheep.png'),
+  Bear: require('./assets/bear.png'),
+  Wolf: require('./assets/wolf.png'),
+  Horse: require('./assets/horse.png')
+};
 import { useFonts } from 'expo-font';
 import {
   Alert, Animated, Easing, Image, ImageBackground, Modal, SafeAreaView, ScrollView, StatusBar, Text,
@@ -26,24 +35,21 @@ const JUNGLE_ANIMAL_FALLBACK = {
 
 function AnimalArtwork({ animalName, size }) {
   const [imageFailed, setImageFailed] = useState(false);
-  const index = JUNGLE_ANIMAL_INDEX[animalName];
-  const tile = size;
-  const column = (index ?? 0) % 4;
-  const row = Math.floor((index ?? 0) / 4);
-  if (index === undefined || imageFailed) {
+  const source = JUNGLE_ANIMAL_IMAGES[animalName];
+  if (!source || imageFailed) {
     return (
-      <View pointerEvents="none" style={{ width: tile, height: tile, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontSize: tile * 0.78, lineHeight: tile, textAlign: 'center' }}>{JUNGLE_ANIMAL_FALLBACK[animalName] || '🐾'}</Text>
+      <View pointerEvents="none" style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontSize: size * 0.72, lineHeight: size, textAlign: 'center' }}>{JUNGLE_ANIMAL_FALLBACK[animalName] || '🐾'}</Text>
       </View>
     );
   }
   return (
-    <View pointerEvents="none" style={{ width: tile, height: tile, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+    <View pointerEvents="none" style={{ width: size, height: size, overflow: 'visible', alignItems: 'center', justifyContent: 'center' }}>
       <Image
-        source={JUNGLE_ANIMAL_ATLAS}
-        resizeMode="stretch"
+        source={source}
+        resizeMode="contain"
         onError={() => setImageFailed(true)}
-        style={{ position: 'absolute', width: tile * 4, height: tile * 2, left: -column * tile, top: -row * tile }}
+        style={{ width: size, height: size }}
       />
     </View>
   );
@@ -51,7 +57,6 @@ function AnimalArtwork({ animalName, size }) {
 
 function AnimalCabin({ animal, size, selected, highlighted, dimmed, amount, onPress }) {
   const innerSize = size - 12;
-  const ringSize = size - 22;
   const opacity = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     Animated.timing(opacity, {
@@ -62,36 +67,55 @@ function AnimalCabin({ animal, size, selected, highlighted, dimmed, amount, onPr
     return () => opacity.stopAnimation();
   }, [dimmed, opacity]);
   return (
-    <Animated.View style={{ position: 'absolute', width: size, height: size, opacity }}>
-    <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={{
-      width: size, height: size,
-      borderRadius: size / 2, aspectRatio: 1,
-      alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
-      backgroundColor: '#80502B', borderWidth: 2.5,
-      borderColor: highlighted ? '#FFFFFF' : selected ? '#FFFBE0' : '#C18A52',
-      borderWidth: highlighted ? 4 : 2.5,
-      shadowColor: '#2B1A0D', shadowOpacity: highlighted ? 0.72 : 0.34, shadowRadius: highlighted ? 16 : 5,
-      shadowOffset: { width: 0, height: 4 }, elevation: highlighted ? 18 : 7
-    }}>
-      <View pointerEvents="none" style={{
-        position: 'absolute', width: innerSize, height: innerSize,
-        borderRadius: innerSize / 2, backgroundColor: '#A96A35',
-        borderWidth: 1.5, borderColor: '#D2A06B'
-      }} />
-      <View pointerEvents="none" style={{
-        position: 'absolute', width: innerSize * 0.78, height: innerSize * 0.30,
-        top: size * 0.10, borderRadius: innerSize / 2,
-        backgroundColor: 'rgba(255,226,177,0.13)', transform: [{ rotate: '-18deg' }]
-      }} />
-      <View pointerEvents="none" style={{ position: 'absolute', top: size * 0.13, left: size * 0.12, width: innerSize * 0.48, height: innerSize * 0.22, borderRadius: innerSize, backgroundColor: 'rgba(255,226,177,0.16)', transform: [{ rotate: '-32deg' }] }} />
-      <View pointerEvents="none" style={{ width: innerSize * 0.78, height: innerSize * 0.78, alignItems: 'center', justifyContent: 'center' }}>
-        <AnimalArtwork animalName={animal.name} size={innerSize * 0.78} />
-      </View>
-      <Text style={{ color: '#FFFFFF', fontSize: Math.max(10, size * 0.14), fontWeight: '900', marginTop: 1 }}>×{animal.multiplier}</Text>
-      {amount > 0 && <View pointerEvents="none" style={{ position: 'absolute', top: 3, right: 4, minWidth: 42, maxWidth: '88%', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 9, backgroundColor: '#187A25', borderWidth: 1, borderColor: '#FFE9A5', zIndex: 8, elevation: 12 }}>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#F2FFE8', fontSize: 9, lineHeight: 12, fontWeight: '900', textAlign: 'center' }}>🪙 {amount.toLocaleString('en-IN')}</Text>
-      </View>}
-    </TouchableOpacity>
+    <Animated.View style={{ position: 'absolute', width: size, height: size, overflow: 'visible', opacity, zIndex: 3 }}>
+      <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={{
+        width: size, height: size, borderRadius: size / 2, aspectRatio: 1,
+        alignItems: 'center', justifyContent: 'center', overflow: 'visible'
+      }}>
+        <View pointerEvents="none" style={{
+          position: 'absolute', left: 0, right: 0, top: 0, bottom: 0,
+          borderRadius: size / 2, overflow: 'hidden',
+          backgroundColor: '#80502B', borderWidth: highlighted ? 4 : 2.5,
+          borderColor: highlighted ? '#FFFFFF' : selected ? '#FFFBE0' : '#C18A52',
+          shadowColor: '#2B1A0D', shadowOpacity: highlighted ? 0.72 : 0.34,
+          shadowRadius: highlighted ? 16 : 5, shadowOffset: { width: 0, height: 4 },
+          elevation: highlighted ? 18 : 7
+        }}>
+          <View style={{
+            position: 'absolute', width: innerSize, height: innerSize,
+            left: (size - innerSize) / 2, top: (size - innerSize) / 2,
+            borderRadius: innerSize / 2, backgroundColor: '#A96A35',
+            borderWidth: 1.5, borderColor: '#D2A06B'
+          }} />
+          <View style={{
+            position: 'absolute', width: innerSize * 0.78, height: innerSize * 0.30,
+            top: size * 0.10, left: size * 0.11, borderRadius: innerSize / 2,
+            backgroundColor: 'rgba(255,226,177,0.13)', transform: [{ rotate: '-18deg' }]
+          }} />
+          <View style={{ position: 'absolute', top: size * 0.13, left: size * 0.12, width: innerSize * 0.48, height: innerSize * 0.22, borderRadius: innerSize, backgroundColor: 'rgba(255,226,177,0.16)', transform: [{ rotate: '-32deg' }] }} />
+        </View>
+        <View pointerEvents="none" style={{
+          position: 'absolute', top: -size * 0.22, left: size * 0.04,
+          width: size * 0.92, height: size * 1.08,
+          alignItems: 'center', justifyContent: 'center', overflow: 'visible',
+          zIndex: 4, elevation: 10
+        }}>
+          <AnimalArtwork animalName={animal.name} size={size * 1.12} />
+        </View>
+        <Text pointerEvents="none" style={{
+          position: 'absolute', bottom: size * 0.035, zIndex: 6, elevation: 12,
+          color: '#FFFFFF', fontSize: Math.max(10, size * 0.14), fontWeight: '900',
+          textShadowColor: 'rgba(0,0,0,0.85)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3
+        }}>×{animal.multiplier}</Text>
+        {amount > 0 && <View pointerEvents="none" style={{
+          position: 'absolute', top: 3, right: 4, minWidth: 42, maxWidth: '88%',
+          paddingHorizontal: 5, paddingVertical: 2, borderRadius: 9,
+          backgroundColor: '#187A25', borderWidth: 1, borderColor: '#FFE9A5',
+          zIndex: 8, elevation: 12
+        }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#F2FFE8', fontSize: 9, lineHeight: 12, fontWeight: '900', textAlign: 'center' }}>🪙 {amount.toLocaleString('en-IN')}</Text>
+        </View>}
+      </TouchableOpacity>
     </Animated.View>
   );
 }
