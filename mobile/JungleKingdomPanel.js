@@ -95,12 +95,12 @@ function AnimalCabin({ animal, size, selected, highlighted, dimmed, amount, onPr
           <View style={{ position: 'absolute', top: size * 0.13, left: size * 0.12, width: innerSize * 0.48, height: innerSize * 0.22, borderRadius: innerSize, backgroundColor: 'rgba(255,226,177,0.16)', transform: [{ rotate: '-32deg' }] }} />
         </View>
         <View pointerEvents="none" style={{
-          position: 'absolute', top: -size * 0.22, left: size * 0.04,
-          width: size * 0.92, height: size * 1.08,
+          position: 'absolute', top: -size * 0.14, left: size * 0.01,
+          width: size * 0.98, height: size * 1.03,
           alignItems: 'center', justifyContent: 'center', overflow: 'visible',
           zIndex: 4, elevation: 10
         }}>
-          <AnimalArtwork animalName={animal.name} size={size * 1.12} />
+          <AnimalArtwork animalName={animal.name} size={size * 1.0} />
         </View>
         <Text pointerEvents="none" style={{
           position: 'absolute', bottom: size * 0.035, zIndex: 6, elevation: 12,
