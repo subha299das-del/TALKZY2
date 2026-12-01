@@ -7,14 +7,14 @@ import {
 
 const GOLD = '#7CFC00';
 const ANIMALS = [
-  { name: 'Lion', type: 'lion', emoji: '🦁', multiplier: 45 },
-  { name: 'Rabbit', type: 'rabbit', emoji: '🐰', multiplier: 5 },
-  { name: 'Monkey', type: 'monkey', emoji: '🐵', multiplier: 5 },
-  { name: 'Tiger', type: 'tiger', emoji: '🐯', multiplier: 25 },
-  { name: 'Sheep', type: 'sheep', emoji: '🐑', multiplier: 5 },
-  { name: 'Bear', type: 'bear', emoji: '🐻', multiplier: 15 },
-  { name: 'Wolf', type: 'wolf', emoji: '🐺', multiplier: 10 },
-  { name: 'Horse', type: 'horse', emoji: '🐴', multiplier: 5 }
+  { name: 'Lion', type: 'lion', emoji: '🦁', multiplier: 45, side: 'left' },
+  { name: 'Rabbit', type: 'rabbit', emoji: '🐰', multiplier: 5, side: 'right' },
+  { name: 'Monkey', type: 'monkey', emoji: '🐵', multiplier: 5, side: 'left' },
+  { name: 'Tiger', type: 'tiger', emoji: '🐯', multiplier: 25, side: 'left' },
+  { name: 'Sheep', type: 'sheep', emoji: '🐑', multiplier: 5, side: 'right' },
+  { name: 'Bear', type: 'bear', emoji: '🐻', multiplier: 15, side: 'left' },
+  { name: 'Wolf', type: 'wolf', emoji: '🐺', multiplier: 10, side: 'left' },
+  { name: 'Horse', type: 'horse', emoji: '🐴', multiplier: 5, side: 'right' }
 ];
 const COIN_AMOUNTS = [100, 500, 1000, 5000];
 
@@ -78,7 +78,7 @@ function AnimalCabin({ animal, size, selected, highlighted, dimmed, amount, onPr
       </View>
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.22, left: '31%', width: 9, height: 22, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.98)', opacity: glintOpacity, transform: [{ rotate: '27deg' }, { scale: glowScale }], shadowColor: '#FFFFFF', shadowOpacity: 1, shadowRadius: 11, elevation: 9 }} />
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: size * 0.40, left: '29%', width: 6, height: 9, borderRadius: 8, backgroundColor: '#FFFFFF', opacity: glintOpacity }} />
-      <Text style={{ color: '#713A35', fontSize: Math.max(10, size * 0.14), fontWeight: '900', marginTop: 1 }}>×{animal.multiplier}</Text>
+      <Text style={{ color: '#FFFFFF', fontSize: Math.max(10, size * 0.14), fontWeight: '900', marginTop: 1 }}>×{animal.multiplier}</Text>
       {amount > 0 && <View pointerEvents="none" style={{ position: 'absolute', top: 3, right: 4, minWidth: 42, maxWidth: '88%', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 9, backgroundColor: '#187A25', borderWidth: 1, borderColor: '#FFE9A5', zIndex: 8, elevation: 12 }}>
         <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#F2FFE8', fontSize: 9, lineHeight: 12, fontWeight: '900', textAlign: 'center' }}>🪙 {amount.toLocaleString('en-IN')}</Text>
       </View>}
@@ -298,8 +298,12 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
   const orbit = wheelSize * 0.375;
   const total = Object.values(bets).reduce((sum, value) => sum + value, 0);
   const selectedCount = Object.values(bets).filter(value => value > 0).length;
-  const positions = useMemo(() => ANIMALS.map((animal, index) => {
-    const angle = (Math.PI * 2 * index / ANIMALS.length) - Math.PI / 2;
+  const positions = useMemo(() => ANIMALS.map(animal => {
+    const sameSide = ANIMALS.filter(item => item.side === animal.side);
+    const sideIndex = sameSide.findIndex(item => item.name === animal.name);
+    const angle = animal.side === 'left'
+      ? Math.PI / 2 + (Math.PI * (sideIndex + 0.5) / sameSide.length)
+      : -Math.PI / 2 + (Math.PI * (sideIndex + 0.5) / sameSide.length);
     return { left: wheelCenter + Math.cos(angle) * orbit - cabinSize / 2, top: wheelCenter + Math.sin(angle) * orbit - cabinSize / 2 };
   }), [wheelCenter, orbit, cabinSize]);
 
