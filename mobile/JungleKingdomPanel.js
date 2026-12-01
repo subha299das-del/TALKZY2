@@ -494,7 +494,7 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
               {recentWinningSymbols.slice(0, 8).map((animal, index) => (
                 <View key={animal.name + '-' + index} style={{ flex: 1, minWidth: 0, height: 40, alignItems: 'center', justifyContent: 'center' }}>
                   {animal.special === 'salad' ? (
-                    <Image source={require('./assets/salad-removebg-preview.png')} resizeMode="contain" style={{ width: 36, height: 36 }} />
+                    <Text style={{ fontSize: 29 }}>🥗</Text>
                   ) : animal.special === 'meat' ? (
                     <Text style={{ fontSize: 29 }}>🍖</Text>
                   ) : (
@@ -616,7 +616,7 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
               <View style={{ alignItems: 'center', justifyContent: 'center', marginBottom: 7 }}>
                 <View style={{ width: 100, height: 88, alignItems: 'center', justifyContent: 'center' }}>
                   {winningFood.special === 'salad' ? (
-                    <Image source={require('./assets/salad-removebg-preview.png')} resizeMode="contain" style={{ width: 96, height: 80 }} />
+                    <Image source={'🥗'} resizeMode="contain" style={{ width: 96, height: 80 }} />
                   ) : winningFood.special === 'meat' ? (
                     <Text style={{ fontSize: 68 }}>🍖</Text>
                   ) : (
