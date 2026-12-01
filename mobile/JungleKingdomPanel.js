@@ -472,7 +472,7 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
               </View>)}
               <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#145322', borderWidth: 7, borderColor: '#7CFC00', alignItems: 'center', justifyContent: 'center', shadowColor: '#A96A35', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
                 <View style={{ position: 'absolute', left: 3, right: 3, top: 3, bottom: 3, borderRadius: (centerSize - 6) / 2, overflow: 'hidden', backgroundColor: '#145322' }}>
-                  <Image source={require("./assets/jungle kingdom.png")} resizeMode="cover" style={{ width: '100%', height: '100%', transform: [{ scale: 1.16 }] }} />
+                  <Image source={require("./assets/jungle kingdom.png")} resizeMode="cover" style={{ width: '100%', height: '100%', transform: [{ scale: 1.30 }] }} />
                 </View>
                 <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#8BEA43' }} />
                 <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: centerSize * 0.075, alignItems: 'center', justifyContent: 'center' }}>
