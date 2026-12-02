@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, SafeAreaView, ScrollView, View, Text, TouchableOpacity, Pressable, StatusBar, Alert, useWindowDimensions, Animated, Easing, Image, Platform } from 'react-native';
 
-const C = { bg: '#100B1B', panel: '#21152F', panel2: '#181123', gold: '#E9BD62', gold2: '#FFF0C2', pink: '#9B5A88', white: '#FFF8EC', green: '#27C978' };
+const C = { bg: '#F7E8CC', panel: '#8A5A43', panel2: '#A66E50', gold: '#E9BD62', gold2: '#FFF0C2', pink: '#9B5A88', white: '#FFF8EC', green: '#27C978' };
 const REEL_SYMBOLS = ['777', '77', '7', 'BAR3', 'BAR2', 'BAR1', 'CHERRY'];
 const PAYOUT = { '777': 50, '77': 25, '7': 15, BAR3: 8, BAR2: 6, BAR1: 4, CHERRY: 2 };
 const MULTIPLIERS = [2, 3, 5, 10];
@@ -246,10 +246,10 @@ export default function Royal77Panel({ visible, onClose, api }) {
   };
 
   return <Modal visible={!!visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-    <StatusBar barStyle="light-content" backgroundColor={C.bg} />
+    <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: compact ? 10 : 10, paddingTop: 2, paddingBottom: Platform.OS === 'android' ? 34 : 18, backgroundColor: C.bg }}>
-        <View style={{ minHeight: 72, borderRadius: 17, borderWidth: 2, borderTopColor: '#FFF0B0', borderLeftColor: '#D6A04B', borderRightColor: '#A56C35', borderBottomColor: '#684020', backgroundColor: '#5A354B', alignItems: 'center', justifyContent: 'center', marginBottom: 10, paddingHorizontal: 48, paddingVertical: 7, shadowColor: '#FFD36B', shadowOpacity: 0.62, shadowRadius: 13, elevation: 10 }}>
+        <View style={{ minHeight: 72, borderRadius: 17, borderWidth: 2, borderTopColor: '#FFF0B0', borderLeftColor: '#D6A04B', borderRightColor: '#A56C35', borderBottomColor: '#684020', backgroundColor: '#8A5A43', alignItems: 'center', justifyContent: 'center', marginBottom: 10, paddingHorizontal: 48, paddingVertical: 7, shadowColor: '#FFD36B', shadowOpacity: 0.62, shadowRadius: 13, elevation: 10 }}>
           <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 12, right: 12, height: 19, borderRadius: 14, backgroundColor: 'rgba(255,242,190,0.17)' }} />
 
           <View style={{ alignItems: 'center', justifyContent: 'center' }}>
@@ -266,7 +266,7 @@ export default function Royal77Panel({ visible, onClose, api }) {
             <Text style={{ color: '#FFF0C2', fontSize: 13, fontWeight: '900' }}>☷  SHORTCUTS</Text>
           </TouchableOpacity>
         </View>
-        {shortcutOpen && <View style={{ borderRadius: 14, borderWidth: 1.5, borderColor: '#D6A04B', backgroundColor: '#3E2938', padding: 10, marginBottom: 10, shadowColor: '#FFD36B', shadowOpacity: 0.45, shadowRadius: 8, elevation: 8 }}>
+        {shortcutOpen && <View style={{ borderRadius: 14, borderWidth: 1.5, borderColor: '#D6A04B', backgroundColor: '#A87550', padding: 10, marginBottom: 10, shadowColor: '#FFD36B', shadowOpacity: 0.45, shadowRadius: 8, elevation: 8 }}>
           {shortcutPage === 'menu' ? <>
             <Text style={{ color: '#FFE49B', fontSize: 14, fontWeight: '900', textAlign: 'center', marginBottom: 9 }}>ROYAL 77 SHORTCUTS</Text>
             <View style={{ flexDirection: 'row', gap: 7 }}>
@@ -300,7 +300,7 @@ export default function Royal77Panel({ visible, onClose, api }) {
                 <View style={{ width: 29, height: 29, borderRadius: 15, borderWidth: 1, borderColor: index < 3 ? '#FFE49B' : '#A77A50', backgroundColor: index === 0 ? '#A87925' : '#503847', alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
                   <Text style={{ color: '#FFF0C2', fontSize: 11, fontWeight: '900' }}>{index + 1}</Text>
                 </View>
-                <View style={{ width: 36, height: 36, borderRadius: 18, overflow: 'hidden', borderWidth: 1.5, borderColor: '#D6A04B', backgroundColor: '#503847', alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
+                <View style={{ width: 36, height: 36, borderRadius: 18, overflow: 'hidden', borderWidth: 1.5, borderColor: '#D6A04B', backgroundColor: '#A87550', alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
                   {entry.dpUri ? <Image source={{ uri: entry.dpUri }} resizeMode="cover" style={{ width: 36, height: 36 }} /> : <Text style={{ color: '#FFF0C2', fontSize: 13, fontWeight: '900' }}>{(entry.name || '?').slice(0, 1).toUpperCase()}</Text>}
                 </View>
                 <View style={{ flex: 1 }}>
@@ -329,7 +329,7 @@ export default function Royal77Panel({ visible, onClose, api }) {
           </View>
         </View>
 
-        <View style={{ borderRadius: 13, borderWidth: 1, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', padding: 4, backgroundColor: '#56364A', marginBottom: 7, shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 9, elevation: 7 }}>
+        <View style={{ borderRadius: 13, borderWidth: 1, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', padding: 4, backgroundColor: '#8A5A43', marginBottom: 7, shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 9, elevation: 7 }}>
           <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 17, borderRadius: 10, backgroundColor: 'rgba(255,239,180,0.12)' }} />
           <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 13 : 15, fontWeight: '900', letterSpacing: 0.7, marginBottom: 4 }}>✦ ROYAL PAYTABLE ✦</Text>
           <View style={{ flexDirection: 'row', gap: 4, marginBottom: 4 }}>
@@ -343,7 +343,7 @@ export default function Royal77Panel({ visible, onClose, api }) {
           </View>
         </View>
 
-        <View style={{ borderRadius: 13, borderWidth: 1, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', padding: 5, backgroundColor: '#56364A', marginBottom: 7, shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 9, elevation: 7 }}>
+        <View style={{ borderRadius: 13, borderWidth: 1, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', padding: 5, backgroundColor: '#8A5A43', marginBottom: 7, shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 9, elevation: 7 }}>
           <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 15, borderRadius: 10, backgroundColor: 'rgba(255,239,180,0.12)' }} />
           <Text style={{ color: '#F0D28B', fontSize: compact ? 12 : 14, fontWeight: '900', letterSpacing: 0.5, textAlign: 'center', marginBottom: 4 }}>✦ MULTIPLIER ✦</Text>
           <View style={{ flexDirection: 'row', gap: 4 }}>
@@ -354,12 +354,12 @@ export default function Royal77Panel({ visible, onClose, api }) {
           </View>
         </View>
 
-        <View style={{ borderRadius: 25, borderWidth: 3, borderTopColor: '#FFF1B5', borderLeftColor: '#D99B43', borderRightColor: '#B77A35', borderBottomColor: '#70401F', padding: 7, backgroundColor: '#251329', marginBottom: 12, shadowColor: '#FFD66B', shadowOpacity: spinning ? 0.18 : 0.9, shadowRadius: spinning ? 4 : 18, elevation: spinning ? 5 : 14 }}>
-          <View style={{ borderRadius: 19, borderWidth: 2, borderTopColor: '#FFE6A0', borderLeftColor: '#D69B55', borderRightColor: '#9D6537', borderBottomColor: '#63391F', padding: 7, backgroundColor: '#583447', shadowColor: '#FFCF70', shadowOpacity: 0.35, shadowRadius: 8, elevation: 7 }}>
+        <View style={{ borderRadius: 25, borderWidth: 3, borderTopColor: '#FFF1B5', borderLeftColor: '#D99B43', borderRightColor: '#B77A35', borderBottomColor: '#70401F', padding: 7, backgroundColor: '#A87550', marginBottom: 12, shadowColor: '#FFD66B', shadowOpacity: spinning ? 0.18 : 0.9, shadowRadius: spinning ? 4 : 18, elevation: spinning ? 5 : 14 }}>
+          <View style={{ borderRadius: 19, borderWidth: 2, borderTopColor: '#FFE6A0', borderLeftColor: '#D69B55', borderRightColor: '#9D6537', borderBottomColor: '#63391F', padding: 7, backgroundColor: '#8A5A43', shadowColor: '#FFCF70', shadowOpacity: 0.35, shadowRadius: 8, elevation: 7 }}>
             <View style={{ height: 17, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginBottom: 7 }}>
               {Array.from({ length: 9 }, (_, i) => <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: i % 2 ? '#FFE6A0' : '#F5B83D', borderWidth: 1, borderColor: '#FFF8D8', opacity: spinning ? 0.22 : 1, shadowColor: '#FFD45C', shadowOpacity: spinning ? 0.08 : 1, shadowRadius: spinning ? 1 : 7, elevation: spinning ? 1 : 6 }} />)}
             </View>
-            <View style={{ borderRadius: 15, borderWidth: 4, borderTopColor: '#FFE49A', borderLeftColor: '#B77A35', borderRightColor: '#B77A35', borderBottomColor: '#6E431F', padding: 5, backgroundColor: '#090710' }}>
+            <View style={{ borderRadius: 15, borderWidth: 4, borderTopColor: '#FFE49A', borderLeftColor: '#B77A35', borderRightColor: '#B77A35', borderBottomColor: '#6E431F', padding: 5, backgroundColor: '#6B493A' }}>
               <View style={{ flexDirection: 'row', gap: 3, alignItems: 'stretch' }}>
                 {reels.map((value, i) => <ReelCylinder key={i} value={value} items={REEL_SYMBOLS} spinning={spinning} stopDelay={(turboEnabled ? [1050, 1450, 1800] : [2200, 3000, 3700])[i]} width={width} />)}
                 <ReelCylinder value={String(multiplier)} items={MULTIPLIERS.map(String)} spinning={spinning} stopDelay={turboEnabled ? 1800 : 3700} width={width} multiplier />
@@ -374,14 +374,14 @@ export default function Royal77Panel({ visible, onClose, api }) {
         <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 13 : 15, fontWeight: '900', marginTop: 1, marginBottom: 3 }}>WIN {lastWin.toLocaleString('en-IN')}</Text>
         <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5, marginBottom: 8 }}>
           <GoldButton onPress={() => setBet(v => Math.max(10, v - 10))} style={{ width: compact ? 29 : 32, height: 32 }}>−</GoldButton>
-          <View style={{ minWidth: compact ? 72 : 84, height: 32, borderRadius: 14, borderWidth: 1.5, borderTopColor: '#FFF0B0', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68404E', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.55, shadowRadius: 7, elevation: 6 }}><Text style={{ color: '#FFF0C8', fontSize: compact ? 12 : 14, fontWeight: '900' }}>BET {bet}</Text></View>
+          <View style={{ minWidth: compact ? 72 : 84, height: 32, borderRadius: 14, borderWidth: 1.5, borderTopColor: '#FFF0B0', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#805344', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.55, shadowRadius: 7, elevation: 6 }}><Text style={{ color: '#FFF0C8', fontSize: compact ? 12 : 14, fontWeight: '900' }}>BET {bet}</Text></View>
           <GoldButton onPress={() => setBet(v => Math.min(50000, v + 10))} style={{ width: compact ? 38 : 44, height: 44 }}>+</GoldButton>
           <GoldButton onPress={() => setBet(Math.max(10, Math.min(50000, balance)))} style={{ minWidth: compact ? 43 : 50, height: 32, fontSize: 15 }}><Text style={{ color: C.gold2, fontSize: compact ? 13 : 15, fontWeight: '900' }}>MAX</Text></GoldButton>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <TouchableOpacity onPress={() => setTurboEnabled(value => !value)} disabled={spinning} style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: turboEnabled ? 2 : 1, borderTopColor: '#FFF3B5', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: turboEnabled ? '#C17A22' : '#68404E', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.58, shadowRadius: 8, elevation: 7, opacity: spinning ? 0.6 : 1 }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 10 : 12, fontWeight: '900' }}>⚡ TURBO {turboEnabled ? 'ON' : 'OFF'}</Text></TouchableOpacity>
           <TouchableOpacity onPress={spinRoyal77} disabled={spinning} style={{ flex: 1.25, height: compact ? 52 : 58, borderRadius: 17, borderWidth: 3, borderTopColor: '#E8FFC8', borderLeftColor: '#A7D987', borderRightColor: '#176D4A', borderBottomColor: '#0B4A34', backgroundColor: '#1CA96E', alignItems: 'center', justifyContent: 'center', shadowColor: '#75F2B3', shadowOpacity: 0.72, shadowRadius: 12, elevation: 10, opacity: spinning ? 0.65 : 1 }}><Text style={{ color: 'white', fontSize: compact ? 18 : 23, fontWeight: '900' }}>{spinning ? 'SPINNING…' : 'SPIN ↻'}</Text></TouchableOpacity>
-          <View style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: 1, borderTopColor: '#FFF3B5', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68404E', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.55, shadowRadius: 7, elevation: 6 }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 10 : 12, fontWeight: '900' }}>⟳ AUTO</Text></View>
+          <View style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: 1, borderTopColor: '#FFF3B5', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#805344', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.55, shadowRadius: 7, elevation: 6 }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 10 : 12, fontWeight: '900' }}>⟳ AUTO</Text></View>
         </View>
       </ScrollView>
       {biggestWinAmount !== null && <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.58)', zIndex: 50 }}>
