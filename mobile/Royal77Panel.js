@@ -15,12 +15,12 @@ const REEL_ASSETS = {
 };
 
 function GoldButton({ children, onPress, style, textStyle }) {
-  return <TouchableOpacity activeOpacity={0.82} onPress={onPress} style={[{ minWidth: 34, minHeight: 34, borderRadius: 10, borderWidth: 1.5, borderColor: '#8E704A', backgroundColor: '#24182F', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7 }, style]}>
+  return <TouchableOpacity activeOpacity={0.82} onPress={onPress} style={[{ minWidth: 34, minHeight: 34, borderRadius: 10, borderWidth: 1.5, borderTopColor: '#FFF0B0', borderLeftColor: '#D7A34E', borderRightColor: '#98612E', borderBottomColor: '#68401F', backgroundColor: '#76502D', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, shadowColor: '#FFD978', shadowOpacity: 0.65, shadowRadius: 7, elevation: 7 }, style]}>
     <Text style={[{ color: C.gold2, fontWeight: '900', fontSize: 18 }, textStyle]}>{children}</Text>
   </TouchableOpacity>;
 }
 function PayCell({ title, payout, emoji, height = 38 }) {
-  return <View style={{ height, flex: 1, flexDirection: 'row', borderRadius: 7, borderWidth: 1, borderColor: '#9D7848', backgroundColor: '#2B2035', alignItems: 'center', justifyContent: 'space-evenly', paddingHorizontal: 3, paddingVertical: 1, gap: 2 }}>
+  return <View style={{ height, flex: 1, flexDirection: 'row', borderRadius: 7, borderWidth: 1, borderTopColor: '#FFE6A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#684B3E', alignItems: 'center', justifyContent: 'space-evenly', paddingHorizontal: 3, paddingVertical: 1, gap: 2, shadowColor: '#FFD36B', shadowOpacity: 0.42, shadowRadius: 5, elevation: 5 }}>
     <Text numberOfLines={3} style={{ color: '#F3D58C', flexShrink: 1, fontSize: 10, lineHeight: 11, fontWeight: '900', textAlign: 'center' }}>{emoji ? emoji + ' ' : ''}{title}</Text>
     <Text numberOfLines={1} style={{ color: '#FFF8EC', flexShrink: 0, fontSize: 10, fontWeight: '900' }}>{payout}</Text>
   </View>;
@@ -178,7 +178,8 @@ export default function Royal77Panel({ visible, onClose }) {
     <StatusBar barStyle="light-content" backgroundColor={C.bg} />
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: compact ? 10 : 10, paddingTop: 2, paddingBottom: 18, backgroundColor: C.bg }}>
-        <View style={{ minHeight: 72, borderRadius: 17, borderWidth: 2, borderColor: '#D5A84F', backgroundColor: '#24152F', alignItems: 'center', justifyContent: 'center', marginBottom: 10, paddingHorizontal: 48, paddingVertical: 7, shadowColor: '#D5A84F', shadowOpacity: 0.28, shadowRadius: 9, elevation: 7 }}>
+        <View style={{ minHeight: 72, borderRadius: 17, borderWidth: 2, borderTopColor: '#FFF0B0', borderLeftColor: '#D6A04B', borderRightColor: '#A56C35', borderBottomColor: '#684020', backgroundColor: '#5A354B', alignItems: 'center', justifyContent: 'center', marginBottom: 10, paddingHorizontal: 48, paddingVertical: 7, shadowColor: '#FFD36B', shadowOpacity: 0.62, shadowRadius: 13, elevation: 10 }}>
+          <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 12, right: 12, height: 19, borderRadius: 14, backgroundColor: 'rgba(255,242,190,0.17)' }} />
           <GoldButton onPress={onClose} style={{ position: 'absolute', left: 5, width: 34, height: 34, borderRadius: 20, backgroundColor: '#260A32' }}>Ⅱ</GoldButton>
           <View style={{ alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: '#FFE6A0', fontSize: compact ? 10 : 11, fontWeight: '900', letterSpacing: 4, marginBottom: 1 }}>♛  ROYAL JACKPOT  ♛</Text>
@@ -189,12 +190,14 @@ export default function Royal77Panel({ visible, onClose }) {
           <View style={{ position: 'absolute', right: 5, width: 34, height: 34, borderRadius: 20, backgroundColor: '#260A32', borderWidth: 1.5, borderColor: '#8E704A', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.gold2, fontWeight: '900', fontSize: 15 }}>◖))</Text></View>
         </View>
 
-        <View style={{ height: 44, marginBottom: 10, paddingHorizontal: 15, borderRadius: 15, borderWidth: 1.5, borderColor: '#8E704A', backgroundColor: '#21172C', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ height: 44, marginBottom: 10, paddingHorizontal: 15, borderRadius: 15, borderWidth: 1.5, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68453F', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 8, elevation: 7 }}>
+          <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 13, borderRadius: 12, backgroundColor: 'rgba(255,239,180,0.16)' }} />
           <Text style={{ color: '#FFE49B', fontSize: compact ? 16 : 19, fontWeight: '900' }}>🪙 COIN BALANCE</Text>
           <Text style={{ color: '#FFF1D7', fontSize: compact ? 18 : 22, fontWeight: '900' }}>{demoCoins.toLocaleString('en-IN')}</Text>
         </View>
 
-        <View style={{ borderRadius: 13, borderWidth: 1, borderColor: '#8E704A', padding: 4, backgroundColor: '#21172C', marginBottom: 7 }}>
+        <View style={{ borderRadius: 13, borderWidth: 1, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', padding: 4, backgroundColor: '#56364A', marginBottom: 7, shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 9, elevation: 7 }}>
+          <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 17, borderRadius: 10, backgroundColor: 'rgba(255,239,180,0.12)' }} />
           <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 13 : 15, fontWeight: '900', letterSpacing: 0.7, marginBottom: 4 }}>✦ ROYAL PAYTABLE ✦</Text>
           <View style={{ flexDirection: 'row', gap: 4, marginBottom: 4 }}>
             <PayCell title="777" emoji="🔥" payout="3 × 50" height={50} /><PayCell title="77" emoji="🔥" payout="3 × 25" height={50} /><PayCell title="7" emoji="🔥" payout="3 × 15" height={50} />
@@ -207,10 +210,11 @@ export default function Royal77Panel({ visible, onClose }) {
           </View>
         </View>
 
-        <View style={{ borderRadius: 13, borderWidth: 1, borderColor: '#8E704A', padding: 5, backgroundColor: '#21172C', marginBottom: 7 }}>
+        <View style={{ borderRadius: 13, borderWidth: 1, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', padding: 5, backgroundColor: '#56364A', marginBottom: 7, shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 9, elevation: 7 }}>
+          <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 15, borderRadius: 10, backgroundColor: 'rgba(255,239,180,0.12)' }} />
           <Text style={{ color: '#F0D28B', fontSize: compact ? 12 : 14, fontWeight: '900', letterSpacing: 0.5, textAlign: 'center', marginBottom: 4 }}>✦ MULTIPLIER ✦</Text>
           <View style={{ flexDirection: 'row', gap: 4 }}>
-            {MULTIPLIERS.map((m, i) => <View key={m} style={{ flex: 1, minHeight: 36, borderRadius: 8, borderWidth: 1, borderColor: '#8E704A', backgroundColor: '#38243F', alignItems: 'center', justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 2 }}>
+            {MULTIPLIERS.map((m, i) => <View key={m} style={{ flex: 1, minHeight: 36, borderRadius: 8, borderWidth: 1, borderTopColor: '#FFF0B0', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#80543C', alignItems: 'center', justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 2, shadowColor: '#FFD36B', shadowOpacity: 0.55, shadowRadius: 6, elevation: 6 }}>
               <Text style={{ color: '#FFF0A8', fontSize: compact ? 12 : 14, fontWeight: '900' }}>{m}×</Text>
               <Text style={{ color: '#FFF8ED', fontSize: compact ? 6 : 7, fontWeight: '900', marginTop: 1 }}>{['DOUBLE WIN', 'TRIPLE WIN', 'FIVE TIMES', 'TEN TIMES'][i]}</Text>
             </View>)}
@@ -237,14 +241,14 @@ export default function Royal77Panel({ visible, onClose }) {
         <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 13 : 15, fontWeight: '900', marginTop: 1, marginBottom: 3 }}>WIN {lastWin.toLocaleString('en-IN')}</Text>
         <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5, marginBottom: 8 }}>
           <GoldButton onPress={() => setBet(v => Math.max(10, v - 10))} style={{ width: compact ? 29 : 32, height: 32 }}>−</GoldButton>
-          <View style={{ minWidth: compact ? 72 : 84, height: 32, borderRadius: 14, borderWidth: 1.5, borderColor: '#8E704A', backgroundColor: '#260A32', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFF0C8', fontSize: compact ? 12 : 14, fontWeight: '900' }}>BET {bet}</Text></View>
+          <View style={{ minWidth: compact ? 72 : 84, height: 32, borderRadius: 14, borderWidth: 1.5, borderTopColor: '#FFF0B0', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68404E', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.55, shadowRadius: 7, elevation: 6 }}><Text style={{ color: '#FFF0C8', fontSize: compact ? 12 : 14, fontWeight: '900' }}>BET {bet}</Text></View>
           <GoldButton onPress={() => setBet(v => Math.min(50000, v + 10))} style={{ width: compact ? 38 : 44, height: 44 }}>+</GoldButton>
           <GoldButton onPress={() => setBet(Math.min(50000, demoCoins))} style={{ minWidth: compact ? 43 : 50, height: 32, fontSize: 15 }}><Text style={{ color: C.gold2, fontSize: compact ? 13 : 15, fontWeight: '900' }}>MAX</Text></GoldButton>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TouchableOpacity onPress={() => setTurboEnabled(value => !value)} disabled={spinning} style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: turboEnabled ? 2 : 1, borderColor: turboEnabled ? '#FFE16B' : '#8E704A', backgroundColor: turboEnabled ? '#A85B12' : '#48135C', alignItems: 'center', justifyContent: 'center', opacity: spinning ? 0.6 : 1 }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 10 : 12, fontWeight: '900' }}>⚡ TURBO {turboEnabled ? 'ON' : 'OFF'}</Text></TouchableOpacity>
-          <TouchableOpacity onPress={spinDemo} disabled={spinning} style={{ flex: 1.25, height: compact ? 52 : 58, borderRadius: 17, borderWidth: 3, borderColor: '#C6F4A2', backgroundColor: '#159B62', alignItems: 'center', justifyContent: 'center', opacity: spinning ? 0.65 : 1 }}><Text style={{ color: 'white', fontSize: compact ? 18 : 23, fontWeight: '900' }}>{spinning ? 'SPINNING…' : 'SPIN ↻'}</Text></TouchableOpacity>
-          <View style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: 1, borderColor: '#8E704A', backgroundColor: '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 10 : 12, fontWeight: '900' }}>⟳ AUTO</Text></View>
+          <TouchableOpacity onPress={() => setTurboEnabled(value => !value)} disabled={spinning} style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: turboEnabled ? 2 : 1, borderTopColor: '#FFF3B5', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: turboEnabled ? '#C17A22' : '#68404E', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.58, shadowRadius: 8, elevation: 7, opacity: spinning ? 0.6 : 1 }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 10 : 12, fontWeight: '900' }}>⚡ TURBO {turboEnabled ? 'ON' : 'OFF'}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={spinDemo} disabled={spinning} style={{ flex: 1.25, height: compact ? 52 : 58, borderRadius: 17, borderWidth: 3, borderTopColor: '#E8FFC8', borderLeftColor: '#A7D987', borderRightColor: '#176D4A', borderBottomColor: '#0B4A34', backgroundColor: '#1CA96E', alignItems: 'center', justifyContent: 'center', shadowColor: '#75F2B3', shadowOpacity: 0.72, shadowRadius: 12, elevation: 10, opacity: spinning ? 0.65 : 1 }}><Text style={{ color: 'white', fontSize: compact ? 18 : 23, fontWeight: '900' }}>{spinning ? 'SPINNING…' : 'SPIN ↻'}</Text></TouchableOpacity>
+          <View style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: 1, borderTopColor: '#FFF3B5', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68404E', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.55, shadowRadius: 7, elevation: 6 }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 10 : 12, fontWeight: '900' }}>⟳ AUTO</Text></View>
         </View>
       </ScrollView>
     </SafeAreaView>
