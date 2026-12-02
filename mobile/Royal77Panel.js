@@ -20,7 +20,7 @@ function PayCell({ title, payout, emoji, height = 38 }) {
 function ReelCell({ value, width }) {
   const isBar = value.startsWith('BAR');
   const label = value === 'CHERRY' ? '🍒' : value === 'BAR3' ? 'BAR' : value === 'BAR2' ? '🔥 7' : value === 'BAR1' ? '🔥 777' : value === '777' ? '🔥 777' : value === '77' ? '🔥 77' : '🔥 7';
-  return <View style={{ flex: 1, height: width < 380 ? 102 : 106, marginHorizontal: 2, borderRadius: 12, borderWidth: 3, borderColor: '#9A7540', backgroundColor: '#F8E8C2', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+  return <View style={{ flex: 1, aspectRatio: 1, marginHorizontal: 2, borderRadius: 12, borderWidth: 3, borderColor: '#9A7540', backgroundColor: '#F8E8C2', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
     <Text style={{ color: isBar ? '#FFE65A' : '#C52A22', backgroundColor: isBar ? '#0754A0' : 'transparent', borderWidth: isBar ? 2 : 0, borderColor: '#E5B73C', paddingHorizontal: 4, fontSize: isBar ? 24 : width < 380 ? 27 : 34, fontWeight: '900', textAlign: 'center', textShadowColor: '#8A3A18', textShadowRadius: 2 }}>{label}</Text>
   </View>;
 }
@@ -147,7 +147,7 @@ export default function Royal77Panel({ visible, onClose }) {
             <View style={{ borderRadius: 15, borderWidth: 4, borderTopColor: '#FFE49A', borderLeftColor: '#B77A35', borderRightColor: '#B77A35', borderBottomColor: '#6E431F', padding: 5, backgroundColor: '#090710' }}>
               <View style={{ flexDirection: 'row', gap: 3, alignItems: 'stretch' }}>
                 {reels.map((value, i) => <ReelCell key={i} value={value} width={width} />)}
-                <View style={{ flex: 1, height: width < 380 ? 102 : 106, marginHorizontal: 2, borderRadius: 12, borderWidth: 3, borderColor: '#FFE08A', backgroundColor: '#38243F', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2, shadowColor: '#F3C45D', shadowOpacity: 0.35, shadowRadius: 5, elevation: 4 }}>
+                <View style={{ flex: 1, aspectRatio: 1, marginHorizontal: 2, borderRadius: 12, borderWidth: 3, borderColor: '#FFE08A', backgroundColor: '#38243F', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2, shadowColor: '#F3C45D', shadowOpacity: 0.35, shadowRadius: 5, elevation: 4 }}>
                   <Text style={{ color: '#FFE45C', fontSize: compact ? 23 : 29, fontWeight: '900', textAlign: 'center', textShadowColor: '#8A3A18', textShadowRadius: 3 }}>{multiplier}×</Text>
                 </View>
               </View>
