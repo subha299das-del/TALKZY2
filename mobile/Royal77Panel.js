@@ -12,9 +12,9 @@ function GoldButton({ children, onPress, style, textStyle }) {
   </TouchableOpacity>;
 }
 function PayCell({ title, payout, emoji, height = 38 }) {
-  return <View style={{ height, flex: 1, borderRadius: 7, borderWidth: 1, borderColor: '#9D7848', backgroundColor: '#2B2035', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1, paddingVertical: 1 }}>
-    <Text style={{ color: '#F3D58C', fontSize: 10, lineHeight: 12, fontWeight: '900', textAlign: 'center' }}>{emoji ? emoji + ' ' : ''}{title}</Text>
-    <Text style={{ color: '#FFF8EC', fontSize: 10, fontWeight: '900', marginTop: 1 }}>{payout}</Text>
+  return <View style={{ height, flex: 1, flexDirection: 'row', borderRadius: 7, borderWidth: 1, borderColor: '#9D7848', backgroundColor: '#2B2035', alignItems: 'center', justifyContent: 'space-evenly', paddingHorizontal: 3, paddingVertical: 1, gap: 2 }}>
+    <Text numberOfLines={3} style={{ color: '#F3D58C', flexShrink: 1, fontSize: 10, lineHeight: 11, fontWeight: '900', textAlign: 'center' }}>{emoji ? emoji + ' ' : ''}{title}</Text>
+    <Text numberOfLines={1} style={{ color: '#FFF8EC', flexShrink: 0, fontSize: 10, fontWeight: '900' }}>{payout}</Text>
   </View>;
 }
 function ReelCell({ value, width }) {
