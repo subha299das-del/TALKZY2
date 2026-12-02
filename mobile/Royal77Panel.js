@@ -223,17 +223,17 @@ export default function Royal77Panel({ visible, onClose }) {
           </View>
         </View>
 
-        <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 21 : 26, fontWeight: '900', marginTop: 1, marginBottom: 6 }}>WIN {lastWin.toLocaleString('en-IN')}</Text>
-        <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-          <GoldButton onPress={() => setBet(v => Math.max(10, v - 10))} style={{ width: compact ? 38 : 44, height: 44 }}>−</GoldButton>
-          <View style={{ minWidth: compact ? 92 : 112, height: 44, borderRadius: 14, borderWidth: 1.5, borderColor: '#8E704A', backgroundColor: '#260A32', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFF0C8', fontSize: compact ? 17 : 20, fontWeight: '900' }}>BET {bet}</Text></View>
+        <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 13 : 15, fontWeight: '900', marginTop: 1, marginBottom: 3 }}>WIN {lastWin.toLocaleString('en-IN')}</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5, marginBottom: 8 }}>
+          <GoldButton onPress={() => setBet(v => Math.max(10, v - 10))} style={{ width: compact ? 29 : 32, height: 32 }}>−</GoldButton>
+          <View style={{ minWidth: compact ? 72 : 84, height: 32, borderRadius: 14, borderWidth: 1.5, borderColor: '#8E704A', backgroundColor: '#260A32', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFF0C8', fontSize: compact ? 12 : 14, fontWeight: '900' }}>BET {bet}</Text></View>
           <GoldButton onPress={() => setBet(v => Math.min(50000, v + 10))} style={{ width: compact ? 38 : 44, height: 44 }}>+</GoldButton>
-          <GoldButton onPress={() => setBet(Math.min(50000, demoCoins))} style={{ minWidth: compact ? 54 : 64, height: 44, fontSize: 19 }}><Text style={{ color: C.gold2, fontSize: compact ? 17 : 21, fontWeight: '900' }}>MAX</Text></GoldButton>
+          <GoldButton onPress={() => setBet(Math.min(50000, demoCoins))} style={{ minWidth: compact ? 43 : 50, height: 32, fontSize: 15 }}><Text style={{ color: C.gold2, fontSize: compact ? 13 : 15, fontWeight: '900' }}>MAX</Text></GoldButton>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TouchableOpacity onPress={() => setTurboEnabled(value => !value)} disabled={spinning} style={{ flex: 1, height: compact ? 52 : 58, borderRadius: 15, borderWidth: turboEnabled ? 2 : 1, borderColor: turboEnabled ? '#FFE16B' : '#8E704A', backgroundColor: turboEnabled ? '#A85B12' : '#48135C', alignItems: 'center', justifyContent: 'center', opacity: spinning ? 0.6 : 1 }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 13 : 16, fontWeight: '900' }}>⚡ TURBO {turboEnabled ? 'ON' : 'OFF'}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => setTurboEnabled(value => !value)} disabled={spinning} style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: turboEnabled ? 2 : 1, borderColor: turboEnabled ? '#FFE16B' : '#8E704A', backgroundColor: turboEnabled ? '#A85B12' : '#48135C', alignItems: 'center', justifyContent: 'center', opacity: spinning ? 0.6 : 1 }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 10 : 12, fontWeight: '900' }}>⚡ TURBO {turboEnabled ? 'ON' : 'OFF'}</Text></TouchableOpacity>
           <TouchableOpacity onPress={spinDemo} disabled={spinning} style={{ flex: 1.25, height: compact ? 52 : 58, borderRadius: 17, borderWidth: 3, borderColor: '#C6F4A2', backgroundColor: '#159B62', alignItems: 'center', justifyContent: 'center', opacity: spinning ? 0.65 : 1 }}><Text style={{ color: 'white', fontSize: compact ? 18 : 23, fontWeight: '900' }}>{spinning ? 'SPINNING…' : 'SPIN ↻'}</Text></TouchableOpacity>
-          <View style={{ flex: 1, height: compact ? 52 : 58, borderRadius: 15, borderWidth: 1, borderColor: '#8E704A', backgroundColor: '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 13 : 16, fontWeight: '900' }}>⟳ AUTO</Text></View>
+          <View style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: 1, borderColor: '#8E704A', backgroundColor: '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 10 : 12, fontWeight: '900' }}>⟳ AUTO</Text></View>
         </View>
       </ScrollView>
     </SafeAreaView>
