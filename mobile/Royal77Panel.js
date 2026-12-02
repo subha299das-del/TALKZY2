@@ -130,6 +130,7 @@ export default function Royal77Panel({ visible, onClose }) {
   const spinTimeoutsRef = useRef([]);
   const symbols = useMemo(() => REEL_SYMBOLS, []);
   const todayKey = new Date().toLocaleDateString('en-CA');
+  const todayWinningCoins = spinHistory.filter(entry => entry.dateKey === todayKey).reduce((total, entry) => total + (entry.win || 0), 0);
   const dailyLeaderboard = useMemo(() => {
     const totals = new Map();
     spinHistory.filter(entry => entry.dateKey === todayKey && entry.win > 0).forEach(entry => {
@@ -267,10 +268,17 @@ export default function Royal77Panel({ visible, onClose }) {
             </View>}
           </>}
         </View>}
-        <View style={{ height: 44, marginBottom: 10, paddingHorizontal: 15, borderRadius: 15, borderWidth: 1.5, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68453F', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 8, elevation: 7 }}>
-          <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 13, borderRadius: 12, backgroundColor: 'rgba(255,239,180,0.16)' }} />
-          <Text style={{ color: '#FFE49B', fontSize: compact ? 16 : 19, fontWeight: '900' }}>🪙 COIN BALANCE</Text>
-          <Text style={{ color: '#FFF1D7', fontSize: compact ? 18 : 22, fontWeight: '900' }}>{demoCoins.toLocaleString('en-IN')}</Text>
+        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+          <View style={{ flex: 1, minHeight: 58, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 13, borderWidth: 1.5, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68453F', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 8, elevation: 7 }}>
+            <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 13, borderRadius: 12, backgroundColor: 'rgba(255,239,180,0.16)' }} />
+            <Text style={{ color: '#FFE49B', fontSize: compact ? 10 : 12, fontWeight: '900', textAlign: 'center' }}>TOTAL COINS</Text>
+            <Text style={{ color: '#FFF1D7', fontSize: compact ? 17 : 20, fontWeight: '900', marginTop: 2 }}>{demoCoins.toLocaleString('en-IN')}</Text>
+          </View>
+          <View style={{ flex: 1, minHeight: 58, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 13, borderWidth: 1.5, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68453F', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 8, elevation: 7 }}>
+            <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 13, borderRadius: 12, backgroundColor: 'rgba(255,239,180,0.16)' }} />
+            <Text style={{ color: '#FFE49B', fontSize: compact ? 10 : 12, fontWeight: '900', textAlign: 'center' }}>TODAY'S WINNING COINS</Text>
+            <Text style={{ color: '#FFF1D7', fontSize: compact ? 17 : 20, fontWeight: '900', marginTop: 2 }}>{todayWinningCoins.toLocaleString('en-IN')}</Text>
+          </View>
         </View>
 
         <View style={{ borderRadius: 13, borderWidth: 1, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', padding: 4, backgroundColor: '#56364A', marginBottom: 7, shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 9, elevation: 7 }}>
