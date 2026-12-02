@@ -109,7 +109,7 @@ export default function Royal77Panel({ visible, onClose }) {
           <View style={{ marginTop: 10, minHeight: 72, borderRadius: 13, borderWidth: 1.5, borderColor: '#C48AD9', backgroundColor: '#280A37', paddingHorizontal: 12, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ color: '#E9C9F0', fontSize: compact ? 11 : 15, fontWeight: '900', letterSpacing: 0.7, flex: 1 }}>RIGHTMOST SPECIAL{ '\n' }REEL</Text>
             <Text style={{ color: '#FFDC79', fontSize: compact ? 19 : 25, fontWeight: '900', flex: 1, textAlign: 'center' }}>NO EXTRA{ '\n' }BONUS</Text>
-          </View>          </View>
+          </View>
         </View>
 
         <Text style={{ textAlign: 'center', color: '#FFDA78', fontSize: compact ? 29 : 37, fontWeight: '900', marginTop: 2, marginBottom: 10 }}>WIN {lastWin.toLocaleString('en-IN')}</Text>
