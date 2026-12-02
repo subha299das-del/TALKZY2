@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Modal, SafeAreaView, ScrollView, View, Text, TouchableOpacity, StatusBar, Alert, useWindowDimensions } from 'react-native';
+import { Modal, SafeAreaView, ScrollView, View, Text, TouchableOpacity, Pressable, StatusBar, Alert, useWindowDimensions } from 'react-native';
 
 const C = { bg: '#100B1B', panel: '#21152F', panel2: '#181123', gold: '#E9BD62', gold2: '#FFF0C2', pink: '#9B5A88', white: '#FFF8EC', green: '#27C978' };
 const REEL_SYMBOLS = ['777', '77', '7', 'BAR3', 'BAR2', 'BAR1', 'CHERRY'];
@@ -91,10 +91,10 @@ export default function Royal77Panel({ visible, onClose }) {
         <View style={{ borderRadius: 13, borderWidth: 1, borderColor: '#8E704A', padding: 5, backgroundColor: '#21172C', marginBottom: 7 }}>
           <Text style={{ color: '#F0D28B', fontSize: compact ? 12 : 14, fontWeight: '900', letterSpacing: 0.5, textAlign: 'center', marginBottom: 4 }}>✦ MULTIPLIER ✦</Text>
           <View style={{ flexDirection: 'row', gap: 4 }}>
-            {MULTIPLIERS.map((m, i) => <TouchableOpacity key={m} onPress={() => setMultiplier(m)} activeOpacity={0.85} style={{ flex: 1, minHeight: compact ? 28 : 31, borderRadius: 7, borderWidth: multiplier === m ? 2 : 1, borderColor: multiplier === m ? '#FFF0A4' : '#E6B9DA', backgroundColor: multiplier === m ? '#77512F' : '#38243F', alignItems: 'center', justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 3 }}>
-              <Text style={{ color: '#FFF0A8', fontSize: compact ? 13 : 15, fontWeight: '900', textShadowColor: '#793016', textShadowRadius: 3 }}>{m}×</Text>
-              <Text style={{ color: '#FFF8ED', fontSize: compact ? 5 : 6, fontWeight: '900', marginTop: 0 }}>{['DOUBLE WIN', 'TRIPLE WIN', 'FIVE TIMES', 'TEN TIMES'][i]}</Text>
-            </TouchableOpacity>)}
+            {MULTIPLIERS.map((m, i) => <Pressable key={m} onPress={() => setMultiplier(m)} accessibilityRole="button" accessibilityLabel={`Select ${m} times multiplier`} accessibilityState={{ selected: multiplier === m }} hitSlop={6} style={({ pressed }) => [{ flex: 1, minHeight: 46, borderRadius: 8, borderWidth: multiplier === m ? 2.5 : 1.5, borderColor: multiplier === m ? '#FFF0A4' : '#E6B9DA', backgroundColor: multiplier === m ? '#77512F' : '#38243F', alignItems: 'center', justifyContent: 'center', paddingVertical: 5, paddingHorizontal: 2, opacity: pressed ? 0.72 : 1 }]}>
+              <Text style={{ color: '#FFF0A8', fontSize: compact ? 14 : 16, fontWeight: '900', textShadowColor: '#793016', textShadowRadius: 3 }}>{m}×</Text>
+              <Text style={{ color: '#FFF8ED', fontSize: compact ? 6 : 7, fontWeight: '900', marginTop: 1 }}>{['DOUBLE WIN', 'TRIPLE WIN', 'FIVE TIMES', 'TEN TIMES'][i]}</Text>
+            </Pressable>)}
           </View>
           <Text style={{ textAlign: 'center', color: '#EAC9E8', fontSize: compact ? 9 : 10, marginTop: 3 }}>Multiplier is applied to the main reel winning.</Text>
         </View>
