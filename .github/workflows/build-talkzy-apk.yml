@@ -151,6 +151,47 @@ jobs:
           console.log('Verified all AndroidManifest.xml files under node_modules and android.');
           NODE
 
+      - name: Clean generated manifest merger inputs
+        working-directory: mobile
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const file = 'android/app/build.gradle';
+          const hook = String.raw`
+          tasks.configureEach { task ->
+            if (task.name == 'processReleaseMainManifest') {
+              task.doFirst {
+                def manifestRoot = rootProject.projectDir.parentFile
+                def manifests = fileTree(manifestRoot) { include '**/AndroidManifest.xml' }
+                manifests.each { manifest ->
+                  def before = manifest.getText('UTF-8')
+                  def after = before.replaceAll(/\\s+tools:replace="([^"]*)"/) { full, attrs ->
+                    def kept = attrs.split(',').collect { it.trim() }.findAll {
+                      it != 'android:authorities' && it != 'android:exported'
+                    }
+                    kept ? ' tools:replace="' + kept.join(',') + '"' : ''
+                  }
+                  if (after != before) manifest.write(after, 'UTF-8')
+                }
+                def remaining = []
+                manifests.each { manifest ->
+                  def content = manifest.getText('UTF-8')
+                  if (content =~ /tools:replace="[^"]*(android:authorities|android:exported)[^"]*"/) {
+                    remaining << manifest.path
+                  }
+                }
+                if (!remaining.isEmpty()) {
+                  throw new GradleException('Redundant manifest replacement markers remain: ' + remaining.join(', '))
+                }
+                println 'Verified generated manifest merger inputs are clean.'
+              }
+            }
+          }
+          `;
+          fs.appendFileSync(file, '\n' + hook + '\n');
+          console.log('Installed manifest-merger preflight cleanup in', file);
+          NODE
+
       - name: Assemble standalone release APK
         working-directory: mobile/android
         env:
