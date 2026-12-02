@@ -59,20 +59,21 @@ export default function Royal77Panel({ visible, onClose }) {
     <StatusBar barStyle="light-content" backgroundColor={C.bg} />
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: compact ? 10 : 10, paddingTop: 2, paddingBottom: 18, backgroundColor: C.bg }}>
-        <View style={{ height: 46, borderRadius: 48, borderWidth: 1.5, borderColor: '#8E704A', backgroundColor: '#21172C', alignItems: 'center', justifyContent: 'center', marginBottom: 10, paddingHorizontal: 48 }}>
-          <GoldButton onPress={onClose} style={{ position: 'absolute', left: 4, width: 34, height: 34, borderRadius: 20, backgroundColor: '#260A32' }}>Ⅱ</GoldButton>
-          <View style={{ alignItems: 'center' }}>
-            <Text style={{ color: '#FFD36A', fontSize: compact ? 25 : 29, fontWeight: '900', letterSpacing: 2, textShadowColor: '#8C401D', textShadowRadius: 5 }}>TALKZY 777</Text>
-            <Text style={{ color: '#F7DDF2', fontSize: compact ? 8 : 9, fontWeight: '900', letterSpacing: 4 }}>ROYAL SLOT · GOLD EDITION</Text>
+        <View style={{ minHeight: 72, borderRadius: 17, borderWidth: 2, borderColor: '#D5A84F', backgroundColor: '#24152F', alignItems: 'center', justifyContent: 'center', marginBottom: 10, paddingHorizontal: 48, paddingVertical: 7, shadowColor: '#D5A84F', shadowOpacity: 0.28, shadowRadius: 9, elevation: 7 }}>
+          <GoldButton onPress={onClose} style={{ position: 'absolute', left: 5, width: 34, height: 34, borderRadius: 20, backgroundColor: '#260A32' }}>Ⅱ</GoldButton>
+          <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: '#FFE6A0', fontSize: compact ? 10 : 11, fontWeight: '900', letterSpacing: 4, marginBottom: 1 }}>♛  ROYAL JACKPOT  ♛</Text>
+            <Text style={{ color: '#FFD36A', fontSize: compact ? 27 : 32, fontWeight: '900', letterSpacing: 2.5, textShadowColor: '#A34E18', textShadowRadius: 7, textShadowOffset: { width: 0, height: 2 } }}>TALKZY 777</Text>
+            <View style={{ height: 1, width: compact ? 150 : 180, backgroundColor: '#B98A43', marginTop: 2 }} />
+            <Text style={{ color: '#F7DDF2', fontSize: compact ? 7 : 8, fontWeight: '900', letterSpacing: 3, marginTop: 3 }}>GOLD EDITION</Text>
           </View>
-          <View style={{ position: 'absolute', right: 4, width: 34, height: 34, borderRadius: 20, backgroundColor: '#260A32', borderWidth: 1.5, borderColor: '#8E704A', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.gold2, fontWeight: '900', fontSize: 15 }}>◖))</Text></View>
+          <View style={{ position: 'absolute', right: 5, width: 34, height: 34, borderRadius: 20, backgroundColor: '#260A32', borderWidth: 1.5, borderColor: '#8E704A', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.gold2, fontWeight: '900', fontSize: 15 }}>◖))</Text></View>
         </View>
 
         <View style={{ height: 44, marginBottom: 10, paddingHorizontal: 15, borderRadius: 15, borderWidth: 1.5, borderColor: '#8E704A', backgroundColor: '#21172C', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ color: '#FFE49B', fontSize: compact ? 16 : 19, fontWeight: '900' }}>🪙 COIN BALANCE</Text>
           <Text style={{ color: '#FFF1D7', fontSize: compact ? 18 : 22, fontWeight: '900' }}>{demoCoins.toLocaleString('en-IN')}</Text>
         </View>
-        <Text style={{ textAlign: 'center', color: '#E8C9EB', fontSize: compact ? 11 : 14, letterSpacing: 1.5, lineHeight: 21, marginBottom: 12 }}>✦ 3 SYMBOL REELS · 1 MULTIPLIER REEL ✦</Text>
 
         <View style={{ borderRadius: 13, borderWidth: 1, borderColor: '#8E704A', padding: 4, backgroundColor: '#21172C', marginBottom: 7 }}>
           <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 13 : 15, fontWeight: '900', letterSpacing: 0.7, marginBottom: 4 }}>✦ ROYAL PAYTABLE ✦</Text>
@@ -106,10 +107,6 @@ export default function Royal77Panel({ visible, onClose }) {
               <Text style={{ color: '#FFE45C', fontSize: compact ? 23 : 29, fontWeight: '900', textAlign: 'center', textShadowColor: '#8A3A18', textShadowRadius: 3 }}>{multiplier}×</Text>
             </View>
           </View>
-          <View style={{ marginTop: 8, minHeight: 64, borderRadius: 13, borderWidth: 1.5, borderColor: '#765C83', backgroundColor: '#171020', paddingHorizontal: 12, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={{ color: '#E9C9F0', fontSize: compact ? 11 : 15, fontWeight: '900', letterSpacing: 0.7, flex: 1 }}>3 MAIN REELS</Text>
-            <Text style={{ color: '#FFDC79', fontSize: compact ? 16 : 20, fontWeight: '900', flex: 1, textAlign: 'center' }}>+ MULTIPLIER REEL</Text>
-          </View>
         </View>
 
         <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 29 : 37, fontWeight: '900', marginTop: 2, marginBottom: 10 }}>WIN {lastWin.toLocaleString('en-IN')}</Text>
@@ -125,7 +122,7 @@ export default function Royal77Panel({ visible, onClose }) {
           <TouchableOpacity onPress={spinDemo} disabled={spinning} style={{ flex: 1.25, height: compact ? 52 : 58, borderRadius: 17, borderWidth: 3, borderColor: '#C6F4A2', backgroundColor: '#159B62', alignItems: 'center', justifyContent: 'center', opacity: spinning ? 0.65 : 1 }}><Text style={{ color: 'white', fontSize: compact ? 18 : 23, fontWeight: '900' }}>{spinning ? '...' : 'SPIN ↻'}</Text></TouchableOpacity>
         </View>
         <Text style={{ textAlign: 'center', color: '#FFE29A', fontWeight: '900', fontSize: 13, paddingVertical: 9 }}>📖 RULES</Text>
-        <View style={{ borderWidth: 1, borderColor: '#765C83', borderRadius: 12, padding: 12, backgroundColor: '#171020' }}><Text style={{ color: C.white, lineHeight: 21, fontWeight: '600' }}>Match three identical symbols on the fixed payline to win according to the Royal Paytable. A random multiplier is awarded with every spin and applied to the main-reel payout. Demo coins only; this panel is not connected to the production wallet.</Text></View>
+        <View style={{ borderWidth: 1, borderColor: '#765C83', borderRadius: 12, padding: 12, backgroundColor: '#171020' }}><Text style={{ color: C.white, lineHeight: 21, fontWeight: '600' }}>Match three identical symbols to win according to the Royal Paytable. A random multiplier is awarded with every spin and applied to the win. Demo coins only; this panel is not connected to the production wallet.</Text></View>
         <Text style={{ textAlign: 'center', color: '#D8B5DC', fontSize: 10, marginTop: 8 }}>DEMO COINS ONLY · NOT CONNECTED TO THE REAL TALKZY WALLET</Text>
       </ScrollView>
     </SafeAreaView>
