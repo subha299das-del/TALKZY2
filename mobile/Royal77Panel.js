@@ -33,6 +33,7 @@ export default function Royal77Panel({ visible, onClose }) {
   const [multiplier, setMultiplier] = useState(2);
   const [lastWin, setLastWin] = useState(0);
   const [spinning, setSpinning] = useState(false);
+  const [turboEnabled, setTurboEnabled] = useState(false);
   const spinIntervalRef = useRef(null);
   const spinTimeoutsRef = useRef([]);
   const symbols = useMemo(() => REEL_SYMBOLS, []);
@@ -56,7 +57,8 @@ export default function Royal77Panel({ visible, onClose }) {
     const next = Array.from({ length: 3 }, () => symbols[Math.floor(Math.random() * symbols.length)]);
     const nextMultiplier = MULTIPLIERS[Math.floor(Math.random() * MULTIPLIERS.length)];
     const finalReels = [...next];
-    const reelStopTimes = [850, 1120, 1390];
+    const reelStopTimes = turboEnabled ? [1050, 1450, 1800] : [2200, 3000, 3700];
+    const spinDuration = turboEnabled ? 2000 : 4000;
 
     // Rapidly cycle symbols like a real slot machine, then stop each reel in sequence.
     let ticks = 0;
@@ -90,7 +92,7 @@ export default function Royal77Panel({ visible, onClose }) {
       if (win > 0) setDemoCoins(current => current + win);
       setSpinning(false);
       spinTimeoutsRef.current = [];
-    }, 1510));
+    }, spinDuration));
   };
   const resetDemo = () => { setDemoCoins(42146); setLastWin(0); setReels(['BAR3', '7', '777']); setMultiplier(2); };
 
@@ -165,7 +167,7 @@ export default function Royal77Panel({ visible, onClose }) {
           <GoldButton onPress={() => setBet(Math.min(50000, demoCoins))} style={{ minWidth: compact ? 54 : 64, height: 44, fontSize: 19 }}><Text style={{ color: C.gold2, fontSize: compact ? 17 : 21, fontWeight: '900' }}>MAX</Text></GoldButton>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1, height: compact ? 52 : 58, borderRadius: 15, borderWidth: 1, borderColor: '#8E704A', backgroundColor: '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 13 : 16, fontWeight: '900' }}>⚡ TURBO</Text></View>
+          <TouchableOpacity onPress={() => setTurboEnabled(value => !value)} disabled={spinning} style={{ flex: 1, height: compact ? 52 : 58, borderRadius: 15, borderWidth: turboEnabled ? 2 : 1, borderColor: turboEnabled ? '#FFE16B' : '#8E704A', backgroundColor: turboEnabled ? '#A85B12' : '#48135C', alignItems: 'center', justifyContent: 'center', opacity: spinning ? 0.6 : 1 }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 13 : 16, fontWeight: '900' }}>⚡ TURBO {turboEnabled ? 'ON' : 'OFF'}</Text></TouchableOpacity>
           <TouchableOpacity onPress={spinDemo} disabled={spinning} style={{ flex: 1.25, height: compact ? 52 : 58, borderRadius: 17, borderWidth: 3, borderColor: '#C6F4A2', backgroundColor: '#159B62', alignItems: 'center', justifyContent: 'center', opacity: spinning ? 0.65 : 1 }}><Text style={{ color: 'white', fontSize: compact ? 18 : 23, fontWeight: '900' }}>{spinning ? 'SPINNING…' : 'SPIN ↻'}</Text></TouchableOpacity>
           <View style={{ flex: 1, height: compact ? 52 : 58, borderRadius: 15, borderWidth: 1, borderColor: '#8E704A', backgroundColor: '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 13 : 16, fontWeight: '900' }}>⟳ AUTO</Text></View>
         </View>
