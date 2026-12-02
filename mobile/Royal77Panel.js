@@ -19,9 +19,9 @@ function GoldButton({ children, onPress, style, textStyle }) {
     <Text style={[{ color: C.gold2, fontWeight: '900', fontSize: 18 }, textStyle]}>{children}</Text>
   </TouchableOpacity>;
 }
-function PayCell({ title, payout, emoji, height = 38 }) {
-  return <View style={{ height, flex: 1, flexDirection: 'row', borderRadius: 7, borderWidth: 1, borderTopColor: '#FFE6A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#684B3E', alignItems: 'center', justifyContent: 'space-evenly', paddingHorizontal: 3, paddingVertical: 1, gap: 2, shadowColor: '#FFD36B', shadowOpacity: 0.42, shadowRadius: 5, elevation: 5 }}>
-    <Text numberOfLines={3} style={{ color: '#F3D58C', flexShrink: 1, fontSize: 10, lineHeight: 11, fontWeight: '900', textAlign: 'center' }}>{emoji ? emoji + ' ' : ''}{title}</Text>
+function PayCell({ title, payout, emoji, symbol, height = 38 }) {
+  return <View style={{ height, flex: 1, flexDirection: 'row', borderRadius: 7, borderWidth: 1, borderTopColor: '#FFE6A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#684B3E', alignItems: 'center', justifyContent: 'space-evenly', paddingHorizontal: 3, paddingVertical: 1, gap: 2, shadowColor: '#FFD36B', shadowOpacity: 0.42, shadowRadius: 5, elevation: 5, overflow: 'hidden' }}>
+    {symbol && REEL_ASSETS[symbol] ? <Image source={REEL_ASSETS[symbol]} resizeMode="contain" style={{ width: 44, height: 42, flexShrink: 1 }} /> : <Text numberOfLines={3} style={{ color: '#F3D58C', flexShrink: 1, fontSize: 10, lineHeight: 11, fontWeight: '900', textAlign: 'center' }}>{emoji ? emoji + ' ' : ''}{title}</Text>}
     <Text numberOfLines={1} style={{ color: '#FFF8EC', flexShrink: 0, fontSize: 10, fontWeight: '900' }}>{payout}</Text>
   </View>;
 }
@@ -200,10 +200,10 @@ export default function Royal77Panel({ visible, onClose }) {
           <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 17, borderRadius: 10, backgroundColor: 'rgba(255,239,180,0.12)' }} />
           <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 13 : 15, fontWeight: '900', letterSpacing: 0.7, marginBottom: 4 }}>✦ ROYAL PAYTABLE ✦</Text>
           <View style={{ flexDirection: 'row', gap: 4, marginBottom: 4 }}>
-            <PayCell title="777" emoji="🔥" payout="3 × 50" height={50} /><PayCell title="77" emoji="🔥" payout="3 × 25" height={50} /><PayCell title="7" emoji="🔥" payout="3 × 15" height={50} />
+            <PayCell title="777" symbol="777" payout="3 × 50" height={50} /><PayCell title="77" symbol="77" payout="3 × 25" height={50} /><PayCell title="7" symbol="7" payout="3 × 15" height={50} />
           </View>
           <View style={{ flexDirection: 'row', gap: 4, marginBottom: 4 }}>
-            <PayCell title={'BAR\nBAR\nBAR'} payout="3 × 8" height={50} /><PayCell title={'BAR\nBAR'} payout="3 × 6" height={50} /><PayCell title="BAR" payout="3 × 4" height={50} />
+            <PayCell title="BAR BAR BAR" symbol="BAR3" payout="3 × 8" height={50} /><PayCell title="BAR BAR" symbol="BAR2" payout="3 × 6" height={50} /><PayCell title="BAR" symbol="BAR1" payout="3 × 4" height={50} />
           </View>
           <View style={{ flexDirection: 'row', gap: 4 }}>
             <PayCell title="CHERRY" emoji="🍒" payout="3 × 2" height={50} /><PayCell title="ANY 777" payout="3 × 5" height={50} /><PayCell title="ANY BAR" payout="3 × 1" height={50} />
