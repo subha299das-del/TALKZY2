@@ -85,13 +85,28 @@ jobs:
           let source = fs.readFileSync(file, 'utf8');
           const fn = source.indexOf('async function extractNpmTarballAsync(');
           if (fn < 0) throw new Error('Expo CLI tar extraction function was not found');
-          const start = source.indexOf('await pipeline(', fn);
-          if (start < 0) throw new Error('Expected Expo CLI streaming tar pipeline was not found');
-          const endMarker = '\n  );';
-          const end = source.indexOf(endMarker, start);
-          if (end < 0) throw new Error('Could not locate the end of Expo CLI tar pipeline');
-          const replacement = `stream.pipe(transformStream);\n  await require('tar').extract(\n    {\n      input: transformStream,\n      cwd,\n      filter,\n      onEntry: require('./createFileTransform').createEntryResolver(name),\n      strip: strip ?? 1,\n    },\n    fileList\n  );`;
-          source = source.slice(0, start) + replacement + source.slice(end + endMarker.length);
+          const close = source.indexOf(String.fromCharCode(10) + '}', fn);
+          if (close < 0) throw new Error('Could not locate Expo CLI tar extraction function end');
+          const replacement = `async function extractNpmTarballAsync(stream, props) {
+            const { cwd, strip, name, fileList = [], filter } = props;
+            await require('./dir').ensureDirectoryAsync(cwd);
+            const hash = require('crypto').createHash(props.checksumAlgorithm ?? 'md5');
+            const transformStream = new (require('stream').PassThrough)();
+            transformStream.on('data', (chunk) => hash.update(chunk));
+            stream.pipe(transformStream);
+            await require('tar').extract(
+              {
+                input: transformStream,
+                cwd,
+                filter,
+                onEntry: require('./createFileTransform').createEntryResolver(name),
+                strip: strip ?? 1,
+              },
+              fileList
+            );
+            return hash.digest('hex');
+          }`;
+          source = source.slice(0, fn) + replacement + source.slice(close + 2);
           fs.writeFileSync(file, source);
           if (!source.includes('input: transformStream') || !source.includes('onEntry: require(\'./createFileTransform\')')) {
             throw new Error('Expo CLI tar 8 compatibility patch verification failed');
