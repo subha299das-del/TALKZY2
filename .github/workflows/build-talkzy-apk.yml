@@ -103,7 +103,7 @@ jobs:
           let app = fs.readFileSync(appManifest, 'utf8');
           // Remove only redundant authorities/exported tokens, including when
           // Expo combines multiple tools:replace values in one XML attribute.
-          app = app.replace(/\\s+tools:replace="([^"]*)"/g, (whole, value) => {
+          app = app.replace(/\s+tools:replace="([^"]*)"/g, (whole, value) => {
             const kept = value.split(',').map(x => x.trim()).filter(x =>
               x !== 'android:authorities' && x !== 'android:exported'
             );
