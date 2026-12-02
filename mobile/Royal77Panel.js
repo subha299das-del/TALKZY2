@@ -315,11 +315,17 @@ export default function Royal77Panel({ visible, onClose, api }) {
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
           <View style={{ flex: 1, minHeight: 58, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 13, borderWidth: 1.5, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68453F', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 8, elevation: 7 }}>
             <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 13, borderRadius: 12, backgroundColor: 'rgba(255,239,180,0.16)' }} />
-            <Text style={{ color: '#FFF1D7', fontSize: compact ? 17 : 20, fontWeight: '900', marginTop: 2 }}>🪙 {balance.toLocaleString('en-IN')}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minWidth: 0 }}>
+              <Text style={{ fontSize: compact ? 19 : 22 }}>🪙</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#FFF1D7', fontSize: compact ? 17 : 20, fontWeight: '900', flexShrink: 1 }}>{balance.toLocaleString('en-IN')}</Text>
+            </View>
           </View>
           <View style={{ flex: 1, minHeight: 58, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 13, borderWidth: 1.5, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68453F', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 8, elevation: 7 }}>
             <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 13, borderRadius: 12, backgroundColor: 'rgba(255,239,180,0.16)' }} />
-            <Text style={{ color: '#FFF1D7', fontSize: compact ? 17 : 20, fontWeight: '900', marginTop: 2 }}>🪙 {todayWinningCoins.toLocaleString('en-IN')}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minWidth: 0 }}>
+              <Text style={{ fontSize: compact ? 19 : 22 }}>🪙</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#FFF1D7', fontSize: compact ? 17 : 20, fontWeight: '900', flexShrink: 1 }}>{todayWinningCoins.toLocaleString('en-IN')}</Text>
+            </View>
           </View>
         </View>
 
