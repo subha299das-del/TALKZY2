@@ -97,11 +97,8 @@ jobs:
         run: |
           node <<'NODE'
           const fs = require('fs');
-          const coreManifest = 'node_modules/expo-modules-core/android/src/main/AndroidManifest.xml';
-          let core = fs.readFileSync(coreManifest, 'utf8');
-          core = core.replace(/\s+tools:replace="android:value"/g, '');
-          fs.writeFileSync(coreManifest, core);
-
+          // Keep Expo's tools:replace marker for SoLoader: it resolves a real
+          // conflict with soloader:0.12.1 (true vs false) during manifest merge.
           const appManifest = 'android/app/src/main/AndroidManifest.xml';
           let app = fs.readFileSync(appManifest, 'utf8');
           app = app.replace(/\s+tools:replace="android:authorities"/g, '');
