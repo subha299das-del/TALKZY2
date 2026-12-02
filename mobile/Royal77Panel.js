@@ -30,7 +30,7 @@ export default function Royal77Panel({ visible, onClose }) {
   const [bet, setBet] = useState(100);
   const [demoCoins, setDemoCoins] = useState(42146);
   const [reels, setReels] = useState(['BAR3', '7', '777']);
-  const [multiplier, setMultiplier] = useState(1);
+  const [multiplier, setMultiplier] = useState(2);
   const [lastWin, setLastWin] = useState(0);
   const [auto, setAuto] = useState(false);
   const [turbo, setTurbo] = useState(false);
@@ -54,7 +54,7 @@ export default function Royal77Panel({ visible, onClose }) {
     setDemoCoins(current => current - bet + win);
     setSpinning(false);
   };
-  const resetDemo = () => { setDemoCoins(42146); setLastWin(0); setReels(['BAR3', '7', '777']); setMultiplier(1); };
+  const resetDemo = () => { setDemoCoins(42146); setLastWin(0); setReels(['BAR3', '7', '777']); setMultiplier(2); };
 
   return <Modal visible={!!visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
     <StatusBar barStyle="light-content" backgroundColor={C.bg} />
@@ -91,7 +91,7 @@ export default function Royal77Panel({ visible, onClose }) {
         <View style={{ borderRadius: 13, borderWidth: 1, borderColor: '#8E704A', padding: 5, backgroundColor: '#21172C', marginBottom: 7 }}>
           <Text style={{ color: '#F0D28B', fontSize: compact ? 12 : 14, fontWeight: '900', letterSpacing: 0.5, textAlign: 'center', marginBottom: 4 }}>✦ MULTIPLIER ✦</Text>
           <View style={{ flexDirection: 'row', gap: 4 }}>
-            {MULTIPLIERS.map((m, i) => <TouchableOpacity key={m} onPress={() => setMultiplier(m)} activeOpacity={0.85} style={{ flex: 1, minHeight: compact ? 28 : 31, borderRadius: 7, borderWidth: multiplier === m ? 2 : 1, borderColor: multiplier === m ? '#FFF0A4' : '#E6B9DA', backgroundColor: multiplier === m ? '#77512F' : '#38243F', alignItems: 'center', justifyContent: 'center', paddingVertical: 1 }}>
+            {MULTIPLIERS.map((m, i) => <TouchableOpacity key={m} onPress={() => setMultiplier(m)} activeOpacity={0.85} style={{ flex: 1, minHeight: compact ? 28 : 31, borderRadius: 7, borderWidth: multiplier === m ? 2 : 1, borderColor: multiplier === m ? '#FFF0A4' : '#E6B9DA', backgroundColor: multiplier === m ? '#77512F' : '#38243F', alignItems: 'center', justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 3 }}>
               <Text style={{ color: '#FFF0A8', fontSize: compact ? 13 : 15, fontWeight: '900', textShadowColor: '#793016', textShadowRadius: 3 }}>{m}×</Text>
               <Text style={{ color: '#FFF8ED', fontSize: compact ? 5 : 6, fontWeight: '900', marginTop: 0 }}>{['DOUBLE WIN', 'TRIPLE WIN', 'FIVE TIMES', 'TEN TIMES'][i]}</Text>
             </TouchableOpacity>)}
@@ -100,12 +100,16 @@ export default function Royal77Panel({ visible, onClose }) {
         </View>
 
         <View style={{ borderRadius: 22, borderWidth: 2, borderColor: '#8E704A', padding: 9, backgroundColor: '#21172C', marginBottom: 12 }}>
-          <View style={{ flexDirection: 'row', gap: 6 }}>
+          <View style={{ flexDirection: 'row', gap: 4, alignItems: 'stretch' }}>
             {reels.map((value, i) => <ReelCell key={i} value={value} width={width} />)}
+            <View style={{ flex: 1, height: width < 380 ? 102 : 106, marginHorizontal: 2, borderRadius: 12, borderWidth: 3, borderColor: '#E9BD62', backgroundColor: '#38243F', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 }}>
+              <Text style={{ color: '#FFF0C2', fontSize: compact ? 8 : 10, fontWeight: '900', textAlign: 'center' }}>MULTI</Text>
+              <Text style={{ color: '#FFE45C', fontSize: compact ? 23 : 29, fontWeight: '900', textAlign: 'center', textShadowColor: '#8A3A18', textShadowRadius: 3 }}>{multiplier}×</Text>
+            </View>
           </View>
           <View style={{ marginTop: 8, minHeight: 64, borderRadius: 13, borderWidth: 1.5, borderColor: '#765C83', backgroundColor: '#171020', paddingHorizontal: 12, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={{ color: '#E9C9F0', fontSize: compact ? 11 : 15, fontWeight: '900', letterSpacing: 0.7, flex: 1 }}>RIGHTMOST SPECIAL{ '\n' }REEL</Text>
-            <Text style={{ color: '#FFDC79', fontSize: compact ? 19 : 25, fontWeight: '900', flex: 1, textAlign: 'center' }}>NO EXTRA{ '\n' }BONUS</Text>
+            <Text style={{ color: '#E9C9F0', fontSize: compact ? 11 : 15, fontWeight: '900', letterSpacing: 0.7, flex: 1 }}>3 MAIN REELS</Text>
+            <Text style={{ color: '#FFDC79', fontSize: compact ? 16 : 20, fontWeight: '900', flex: 1, textAlign: 'center' }}>+ MULTIPLIER REEL
           </View>
         </View>
 
