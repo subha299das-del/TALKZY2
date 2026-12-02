@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: main
 
@@ -37,7 +37,7 @@ jobs:
           fi
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
 
@@ -48,7 +48,7 @@ jobs:
           java-version: 17
 
       - name: Set up Android SDK command-line tools
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
 
@@ -92,6 +92,23 @@ jobs:
           EXPO_PUBLIC_API_BASE_URL: https://talkzy2.onrender.com
         run: npx expo prebuild --platform android --clean --no-install
 
+      - name: Remove redundant Android manifest replacement markers
+        working-directory: mobile
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const coreManifest = 'node_modules/expo-modules-core/android/src/main/AndroidManifest.xml';
+          let core = fs.readFileSync(coreManifest, 'utf8');
+          core = core.replace(/(<meta-data\\b[^>]*android:name="com\\.facebook\\.soloader\\.enabled"[^>]*?)\\s+tools:replace="android:value"/g, '$1');
+          fs.writeFileSync(coreManifest, core);
+
+          const appManifest = 'android/app/src/main/AndroidManifest.xml';
+          let app = fs.readFileSync(appManifest, 'utf8');
+          app = app.replace(/(<provider\\b[^>]*android:name="expo\\.modules\\.filesystem\\.FileSystemFileProvider"[^>]*?)\\s+tools:replace="android:authorities"/g, '$1');
+          app = app.replace(/(<activity\\b[^>]*android:name="expo\\.modules\\.imagepicker\\.ExpoCropImageActivity"[^>]*?)\\s+tools:replace="android:exported"/g, '$1');
+          fs.writeFileSync(appManifest, app);
+          NODE
+
       - name: Assemble standalone release APK
         working-directory: mobile/android
         env:
@@ -101,7 +118,7 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: TALKZY-Android-Release-APK
           path: mobile/android/app/build/outputs/apk/release/app-release.apk
