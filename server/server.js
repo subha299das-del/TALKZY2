@@ -925,7 +925,8 @@ app.post('/api/admin/security/blocks', ownerAuth, async (req, res) => {
   if (!permanent && (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 525600)) {
     return res.status(400).json({ error: 'Choose a temporary duration from 1 to 525600 minutes, or explicitly set permanent=true.' });
   }
-  const principalHash = securityHash(principalType + ':' + (principalType === 'owner' ? identifier.toLowerCase() : identifier));
+  const normalizedIdentifier = principalType === 'user' || principalType === 'owner' ? identifier.toLowerCase() : identifier;
+  const principalHash = securityHash(principalType + ':' + normalizedIdentifier);
   try {
     const { data, error } = await supabase.from('talkzy_security_blocks').insert({
       principal_type: principalType, principal_hash: principalHash, reason,
