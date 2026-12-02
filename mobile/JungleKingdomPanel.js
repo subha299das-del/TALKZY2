@@ -12,7 +12,7 @@ const JUNGLE_ANIMAL_IMAGES = {
 import { useFonts } from 'expo-font';
 import {
   Alert, Animated, Easing, Image, ImageBackground, Modal, SafeAreaView, ScrollView, StatusBar, Text,
-  TouchableOpacity, View, useWindowDimensions
+  TouchableOpacity, View, useWindowDimensions, Platform
 } from 'react-native';
 
 const GOLD = '#7CFC00';
@@ -411,10 +411,10 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
       <StatusBar barStyle="light-content" backgroundColor="#12351A" />
       <ImageBackground source={require("./assets/lush-jungle-scene-full-green-plants-trees-with-sunlight_43633-13079.jpg")} resizeMode="cover" style={{ flex: 1 }} imageStyle={{ opacity: 0.92 }}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent', paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '58%', backgroundColor: 'rgba(57,211,83,0.14)', borderBottomLeftRadius: 90, borderBottomRightRadius: 90 }} />
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 12, right: 12, height: 3, borderRadius: 3, backgroundColor: 'rgba(184,255,112,0.30)' }} />
-        <ScrollView scrollEnabled={activeSection !== 'game'} showsVerticalScrollIndicator={false} bounces={activeSection !== 'game'} contentContainerStyle={{ paddingBottom: 0, backgroundColor: 'transparent', flexGrow: activeSection === 'game' ? 1 : 0 }}>
+        <ScrollView scrollEnabled showsVerticalScrollIndicator={false} bounces contentContainerStyle={{ paddingBottom: Platform.OS === 'android' ? 30 : 12, backgroundColor: 'transparent', flexGrow: 1 }}>
           <View style={{ minHeight: 132, paddingHorizontal: 18, paddingTop: 7, alignItems: 'center', backgroundColor: 'rgba(22, 77, 31, 0.88)' }}>
             <View style={{ position: 'absolute', top: 18, right: 14, zIndex: 20, alignItems: 'flex-end' }}>
               <View style={{ flexDirection: 'row', gap: 7 }}>
