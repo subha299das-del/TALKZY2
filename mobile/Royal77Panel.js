@@ -65,7 +65,7 @@ export default function Royal77Panel({ visible, onClose }) {
             <Text style={{ color: '#FFD36A', fontSize: compact ? 25 : 29, fontWeight: '900', letterSpacing: 2, textShadowColor: '#8C401D', textShadowRadius: 5 }}>TALKZY 777</Text>
             <Text style={{ color: '#F7DDF2', fontSize: compact ? 8 : 9, fontWeight: '900', letterSpacing: 4 }}>ROYAL SLOT · GOLD EDITION</Text>
           </View>
-          <GoldButton onPress={() => Alert.alert('Sound', 'Sound controls will be connected when game audio is added.')} style={{ position: 'absolute', right: 4, width: 34, height: 34, borderRadius: 20, backgroundColor: '#260A32' }}>◖))</GoldButton>
+          <View style={{ position: 'absolute', right: 4, width: 34, height: 34, borderRadius: 20, backgroundColor: '#260A32', borderWidth: 1.5, borderColor: '#8E704A', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.gold2, fontWeight: '900', fontSize: 15 }}>◖))</Text></View>
         </View>
 
         <View style={{ height: 44, marginBottom: 10, paddingHorizontal: 15, borderRadius: 15, borderWidth: 1.5, borderColor: '#8E704A', backgroundColor: '#21172C', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
