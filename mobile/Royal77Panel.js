@@ -37,8 +37,19 @@ function ReelCylinder({ value, items, spinning, stopDelay, width, multiplier = f
       animationRef.current.start();
       stopTimer = setTimeout(() => {
         animationRef.current?.stop();
-        offset.stopAnimation(() => offset.setValue(0));
-        setRolling(false);
+        // Ease the moving cylinder into its final front-facing position instead of
+        // abruptly resetting the reel to the top of its strip.
+        offset.stopAnimation(() => {
+          Animated.timing(offset, {
+            toValue: -REEL_ITEM_HEIGHT * 0.22,
+            duration: 160,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+          }).start(() => {
+            offset.setValue(0);
+            setRolling(false);
+          });
+        });
       }, stopDelay);
     } else {
       animationRef.current?.stop();
@@ -62,7 +73,7 @@ function ReelCylinder({ value, items, spinning, stopDelay, width, multiplier = f
         alignItems: 'center', justifyContent: 'center',
         shadowColor: '#F3C45D', shadowOpacity: 0.5, shadowRadius: 5, elevation: 4,
       }}>
-        <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: multiplier ? '#B98A43' : '#E8C77D', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: multiplier ? '#B98A43' : '#E8C77D', backgroundColor: multiplier ? '#24152F' : '#FFF3D5', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFFFFF', shadowOpacity: 0.45, shadowRadius: 3, elevation: 2 }}>
           <Text numberOfLines={1} adjustsFontSizeToFit style={{
             color: multiplier ? '#FFE45C' : isBar ? '#FFE65A' : '#C52A22',
             fontSize: multiplier ? 19 : isBar ? 13 : 15,
