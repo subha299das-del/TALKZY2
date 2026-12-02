@@ -99,13 +99,13 @@ jobs:
           const fs = require('fs');
           const coreManifest = 'node_modules/expo-modules-core/android/src/main/AndroidManifest.xml';
           let core = fs.readFileSync(coreManifest, 'utf8');
-          core = core.replace(/\\s+tools:replace="android:value"/g, '');
+          core = core.replace(/\s+tools:replace="android:value"/g, '');
           fs.writeFileSync(coreManifest, core);
 
           const appManifest = 'android/app/src/main/AndroidManifest.xml';
           let app = fs.readFileSync(appManifest, 'utf8');
-          app = app.replace(/\\s+tools:replace="android:authorities"/g, '');
-          app = app.replace(/\\s+tools:replace="android:exported"/g, '');
+          app = app.replace(/\s+tools:replace="android:authorities"/g, '');
+          app = app.replace(/\s+tools:replace="android:exported"/g, '');
           fs.writeFileSync(appManifest, app);
           NODE
 
