@@ -80,10 +80,10 @@ export default function Royal77Panel({ visible, onClose }) {
           <View style={{ flexDirection: 'row', gap: 4, marginBottom: 4 }}>
             <PayCell title="777" emoji="🔥" payout="3 × 50" height={36} /><PayCell title="77" emoji="🔥" payout="3 × 25" height={36} /><PayCell title="7" emoji="🔥" payout="3 × 15" height={36} />
           </View>
-          <View style={{ flexDirection: 'row', gap: 6, marginBottom: 6 }}>
+          <View style={{ flexDirection: 'row', gap: 4, marginBottom: 4 }}>
             <PayCell title={'BAR\nBAR\nBAR'} payout="3 × 8" height={50} /><PayCell title={'BAR\nBAR'} payout="3 × 6" height={50} /><PayCell title="BAR" payout="3 × 4" height={50} />
           </View>
-          <View style={{ flexDirection: 'row', gap: 6 }}>
+          <View style={{ flexDirection: 'row', gap: 4 }}>
             <PayCell title="CHERRY" emoji="🍒" payout="3 × 2" height={36} /><PayCell title="ANY 777" payout="3 × 5" height={36} /><PayCell title="ANY BAR" payout="3 × 1" height={36} />
           </View>
         </View>
