@@ -212,7 +212,7 @@ export default function Royal77Panel({ visible, onClose }) {
           </View>
         </View>
 
-        <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 29 : 37, fontWeight: '900', marginTop: 2, marginBottom: 10 }}>WIN {lastWin.toLocaleString('en-IN')}</Text>
+        <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 21 : 26, fontWeight: '900', marginTop: 1, marginBottom: 6 }}>WIN {lastWin.toLocaleString('en-IN')}</Text>
         <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginBottom: 14 }}>
           <GoldButton onPress={() => setBet(v => Math.max(10, v - 10))} style={{ width: compact ? 38 : 44, height: 44 }}>−</GoldButton>
           <View style={{ minWidth: compact ? 92 : 112, height: 44, borderRadius: 14, borderWidth: 1.5, borderColor: '#8E704A', backgroundColor: '#260A32', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFF0C8', fontSize: compact ? 17 : 20, fontWeight: '900' }}>BET {bet}</Text></View>
