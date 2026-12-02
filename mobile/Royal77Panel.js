@@ -32,10 +32,7 @@ export default function Royal77Panel({ visible, onClose }) {
   const [reels, setReels] = useState(['BAR3', '7', '777']);
   const [multiplier, setMultiplier] = useState(2);
   const [lastWin, setLastWin] = useState(0);
-  const [auto, setAuto] = useState(false);
-  const [turbo, setTurbo] = useState(false);
   const [spinning, setSpinning] = useState(false);
-  const [rulesOpen, setRulesOpen] = useState(false);
   const symbols = useMemo(() => REEL_SYMBOLS, []);
 
   const spinDemo = () => {
@@ -46,10 +43,12 @@ export default function Royal77Panel({ visible, onClose }) {
     }
     setSpinning(true);
     const next = Array.from({ length: 3 }, () => symbols[Math.floor(Math.random() * symbols.length)]);
+    const nextMultiplier = MULTIPLIERS[Math.floor(Math.random() * MULTIPLIERS.length)];
     const won = next.every(symbol => symbol === next[0]);
     const baseWin = won ? bet * PAYOUT[next[0]] : 0;
-    const win = baseWin * multiplier;
+    const win = baseWin * nextMultiplier;
     setReels(next);
+    setMultiplier(nextMultiplier);
     setLastWin(win);
     setDemoCoins(current => current - bet + win);
     setSpinning(false);
@@ -91,12 +90,12 @@ export default function Royal77Panel({ visible, onClose }) {
         <View style={{ borderRadius: 13, borderWidth: 1, borderColor: '#8E704A', padding: 5, backgroundColor: '#21172C', marginBottom: 7 }}>
           <Text style={{ color: '#F0D28B', fontSize: compact ? 12 : 14, fontWeight: '900', letterSpacing: 0.5, textAlign: 'center', marginBottom: 4 }}>✦ MULTIPLIER ✦</Text>
           <View style={{ flexDirection: 'row', gap: 4 }}>
-            {MULTIPLIERS.map((m, i) => <Pressable key={m} onPress={() => setMultiplier(m)} accessibilityRole="button" accessibilityLabel={`Select ${m} times multiplier`} accessibilityState={{ selected: multiplier === m }} hitSlop={6} style={({ pressed }) => [{ flex: 1, minHeight: 46, borderRadius: 8, borderWidth: multiplier === m ? 2.5 : 1.5, borderColor: multiplier === m ? '#FFF0A4' : '#E6B9DA', backgroundColor: multiplier === m ? '#77512F' : '#38243F', alignItems: 'center', justifyContent: 'center', paddingVertical: 5, paddingHorizontal: 2, opacity: pressed ? 0.72 : 1 }]}>
-              <Text style={{ color: '#FFF0A8', fontSize: compact ? 14 : 16, fontWeight: '900', textShadowColor: '#793016', textShadowRadius: 3 }}>{m}×</Text>
+            {MULTIPLIERS.map((m, i) => <View key={m} style={{ flex: 1, minHeight: 36, borderRadius: 8, borderWidth: 1, borderColor: '#8E704A', backgroundColor: '#38243F', alignItems: 'center', justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 2 }}>
+              <Text style={{ color: '#FFF0A8', fontSize: compact ? 12 : 14, fontWeight: '900' }}>{m}×</Text>
               <Text style={{ color: '#FFF8ED', fontSize: compact ? 6 : 7, fontWeight: '900', marginTop: 1 }}>{['DOUBLE WIN', 'TRIPLE WIN', 'FIVE TIMES', 'TEN TIMES'][i]}</Text>
-            </Pressable>)}
+            </View>)}
           </View>
-          <Text style={{ textAlign: 'center', color: '#EAC9E8', fontSize: compact ? 9 : 10, marginTop: 3 }}>Multiplier is applied to the main reel winning.</Text>
+          <Text style={{ textAlign: 'center', color: '#EAC9E8', fontSize: compact ? 9 : 10, marginTop: 3 }}>Multiplier is randomly awarded with each spin.</Text>
         </View>
 
         <View style={{ borderRadius: 22, borderWidth: 2, borderColor: '#8E704A', padding: 9, backgroundColor: '#21172C', marginBottom: 12 }}>
@@ -121,12 +120,12 @@ export default function Royal77Panel({ visible, onClose }) {
           <GoldButton onPress={() => setBet(Math.min(50000, demoCoins))} style={{ minWidth: compact ? 54 : 64, height: 44, fontSize: 19 }}><Text style={{ color: C.gold2, fontSize: compact ? 17 : 21, fontWeight: '900' }}>MAX</Text></GoldButton>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TouchableOpacity onPress={() => setTurbo(v => !v)} style={{ flex: 1, height: compact ? 52 : 58, borderRadius: 15, borderWidth: 2, borderColor: '#8E704A', backgroundColor: turbo ? '#74318A' : '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 13 : 16, fontWeight: '900' }}>⚡ TURBO</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => setAuto(v => !v)} style={{ flex: 1, height: compact ? 52 : 58, borderRadius: 15, borderWidth: 2, borderColor: '#8E704A', backgroundColor: auto ? '#74318A' : '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 13 : 16, fontWeight: '900' }}>{auto ? 'Ⅱ STOP' : '⟳ AUTO'}</Text></TouchableOpacity>
+          <View style={{ flex: 1, height: compact ? 52 : 58, borderRadius: 15, borderWidth: 1, borderColor: '#8E704A', backgroundColor: '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 13 : 16, fontWeight: '900' }}>⚡ TURBO</Text></View>
+          <View style={{ flex: 1, height: compact ? 52 : 58, borderRadius: 15, borderWidth: 1, borderColor: '#8E704A', backgroundColor: '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 13 : 16, fontWeight: '900' }}>⟳ AUTO</Text></View>
           <TouchableOpacity onPress={spinDemo} disabled={spinning} style={{ flex: 1.25, height: compact ? 52 : 58, borderRadius: 17, borderWidth: 3, borderColor: '#C6F4A2', backgroundColor: '#159B62', alignItems: 'center', justifyContent: 'center', opacity: spinning ? 0.65 : 1 }}><Text style={{ color: 'white', fontSize: compact ? 18 : 23, fontWeight: '900' }}>{spinning ? '...' : 'SPIN ↻'}</Text></TouchableOpacity>
         </View>
-        <TouchableOpacity onPress={() => setRulesOpen(v => !v)} style={{ alignItems: 'center', paddingVertical: 9 }}><Text style={{ color: '#FFE29A', fontWeight: '900', fontSize: 13 }}>📖 RULES {rulesOpen ? '−' : '+'}</Text></TouchableOpacity>
-        {rulesOpen ? <View style={{ borderWidth: 1, borderColor: '#765C83', borderRadius: 12, padding: 12, backgroundColor: '#171020' }}><Text style={{ color: C.white, lineHeight: 21, fontWeight: '600' }}>Match three identical symbols on the fixed payline to win according to the Royal Paytable. The selected multiplier applies to the main-reel payout. The special reel currently awards no extra bonus. Demo coins only; this panel is not connected to the production wallet.</Text><TouchableOpacity onPress={resetDemo} style={{ marginTop: 10, alignSelf: 'flex-start' }}><Text style={{ color: C.gold, fontWeight: '900' }}>RESET DEMO BALANCE</Text></TouchableOpacity></View> : null}
+        <Text style={{ textAlign: 'center', color: '#FFE29A', fontWeight: '900', fontSize: 13, paddingVertical: 9 }}>📖 RULES</Text>
+        <View style={{ borderWidth: 1, borderColor: '#765C83', borderRadius: 12, padding: 12, backgroundColor: '#171020' }}><Text style={{ color: C.white, lineHeight: 21, fontWeight: '600' }}>Match three identical symbols on the fixed payline to win according to the Royal Paytable. A random multiplier is awarded with every spin and applied to the main-reel payout. Demo coins only; this panel is not connected to the production wallet.</Text></View>
         <Text style={{ textAlign: 'center', color: '#D8B5DC', fontSize: 10, marginTop: 8 }}>DEMO COINS ONLY · NOT CONNECTED TO THE REAL TALKZY WALLET</Text>
       </ScrollView>
     </SafeAreaView>
