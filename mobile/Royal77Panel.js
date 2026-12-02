@@ -11,10 +11,10 @@ function GoldButton({ children, onPress, style, textStyle }) {
     <Text style={[{ color: C.gold2, fontWeight: '900', fontSize: 18 }, textStyle]}>{children}</Text>
   </TouchableOpacity>;
 }
-function PayCell({ title, payout, emoji, height = 46 }) {
-  return <View style={{ height, flex: 1, borderRadius: 9, borderWidth: 1.1, borderColor: '#9D7848', backgroundColor: '#2B2035', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2, paddingVertical: 2 }}>
-    <Text style={{ color: '#F3D58C', fontSize: 13, fontWeight: '900', textAlign: 'center' }}>{emoji ? emoji + ' ' : ''}{title}</Text>
-    <Text style={{ color: '#FFF8EC', fontSize: 12, fontWeight: '900', marginTop: 2 }}>{payout}</Text>
+function PayCell({ title, payout, emoji, height = 38 }) {
+  return <View style={{ height, flex: 1, borderRadius: 7, borderWidth: 1, borderColor: '#9D7848', backgroundColor: '#2B2035', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1, paddingVertical: 1 }}>
+    <Text style={{ color: '#F3D58C', fontSize: 10, lineHeight: 12, fontWeight: '900', textAlign: 'center' }}>{emoji ? emoji + ' ' : ''}{title}</Text>
+    <Text style={{ color: '#FFF8EC', fontSize: 10, fontWeight: '900', marginTop: 1 }}>{payout}</Text>
   </View>;
 }
 function ReelCell({ value, width }) {
@@ -75,31 +75,31 @@ export default function Royal77Panel({ visible, onClose }) {
         </View>
         <Text style={{ textAlign: 'center', color: '#E8C9EB', fontSize: compact ? 11 : 14, letterSpacing: 1.5, lineHeight: 21, marginBottom: 12 }}>✦ 3 MAIN REELS · 1 FIXED PAYLINE · SPECIAL REEL ✦</Text>
 
-        <View style={{ borderRadius: 16, borderWidth: 1, borderColor: '#8E704A', padding: 6, backgroundColor: '#21172C', marginBottom: 9 }}>
-          <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 16 : 18, fontWeight: '900', letterSpacing: 1, marginBottom: 6 }}>✦ ROYAL PAYTABLE ✦</Text>
-          <View style={{ flexDirection: 'row', gap: 6, marginBottom: 6 }}>
-            <PayCell title="777" emoji="🔥" payout="3 × 50" height={44} /><PayCell title="77" emoji="🔥" payout="3 × 25" height={44} /><PayCell title="7" emoji="🔥" payout="3 × 15" height={44} />
+        <View style={{ borderRadius: 13, borderWidth: 1, borderColor: '#8E704A', padding: 4, backgroundColor: '#21172C', marginBottom: 7 }}>
+          <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 13 : 15, fontWeight: '900', letterSpacing: 0.7, marginBottom: 4 }}>✦ ROYAL PAYTABLE ✦</Text>
+          <View style={{ flexDirection: 'row', gap: 4, marginBottom: 4 }}>
+            <PayCell title="777" emoji="🔥" payout="3 × 50" height={36} /><PayCell title="77" emoji="🔥" payout="3 × 25" height={36} /><PayCell title="7" emoji="🔥" payout="3 × 15" height={36} />
           </View>
           <View style={{ flexDirection: 'row', gap: 6, marginBottom: 6 }}>
-            <PayCell title={'BAR / BAR /\nBAR'} payout="3 × 8" height={56} /><PayCell title="BAR / BAR" payout="3 × 6" height={56} /><PayCell title="BAR" payout="3 × 4" height={56} />
+            <PayCell title={'BAR\nBAR\nBAR'} payout="3 × 8" height={50} /><PayCell title={'BAR\nBAR'} payout="3 × 6" height={50} /><PayCell title="BAR" payout="3 × 4" height={50} />
           </View>
           <View style={{ flexDirection: 'row', gap: 6 }}>
-            <PayCell title="CHERRY" emoji="🍒" payout="3 × 2" height={44} /><PayCell title="ANY 777" payout="3 × 5" height={44} /><PayCell title="ANY BAR" payout="3 × 1" height={44} />
+            <PayCell title="CHERRY" emoji="🍒" payout="3 × 2" height={36} /><PayCell title="ANY 777" payout="3 × 5" height={36} /><PayCell title="ANY BAR" payout="3 × 1" height={36} />
           </View>
         </View>
 
-        <View style={{ borderRadius: 16, borderWidth: 1, borderColor: '#8E704A', padding: 7, backgroundColor: '#21172C', marginBottom: 9 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 2, marginBottom: 6 }}>
-            <Text style={{ color: '#F0D28B', fontSize: compact ? 14 : 17, fontWeight: '900', letterSpacing: 0.7 }}>✦ MULTIPLIER ✦</Text>
-            <Text style={{ color: '#F0D28B', fontSize: compact ? 13 : 16, fontWeight: '900' }}>CURRENT: {multiplier}×</Text>
+        <View style={{ borderRadius: 13, borderWidth: 1, borderColor: '#8E704A', padding: 5, backgroundColor: '#21172C', marginBottom: 7 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 1, marginBottom: 4 }}>
+            <Text style={{ color: '#F0D28B', fontSize: compact ? 12 : 14, fontWeight: '900', letterSpacing: 0.5 }}>✦ MULTIPLIER ✦</Text>
+            <Text style={{ color: '#F0D28B', fontSize: compact ? 11 : 13, fontWeight: '900' }}>CURRENT: {multiplier}×</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 5 }}>
-            {MULTIPLIERS.map((m, i) => <TouchableOpacity key={m} onPress={() => setMultiplier(m)} activeOpacity={0.85} style={{ flex: 1, minHeight: compact ? 40 : 44, borderRadius: 10, borderWidth: multiplier === m ? 3 : 1.2, borderColor: multiplier === m ? '#FFF0A4' : '#E6B9DA', backgroundColor: multiplier === m ? '#77512F' : '#38243F', alignItems: 'center', justifyContent: 'center', paddingVertical: 3 }}>
-              <Text style={{ color: '#FFF0A8', fontSize: compact ? 18 : 20, fontWeight: '900', textShadowColor: '#793016', textShadowRadius: 3 }}>{m}×</Text>
-              <Text style={{ color: '#FFF8ED', fontSize: compact ? 7 : 8, fontWeight: '900', marginTop: 2 }}>{['DOUBLE WIN', 'TRIPLE WIN', 'FIVE TIMES', 'TEN TIMES'][i]}</Text>
+            {MULTIPLIERS.map((m, i) => <TouchableOpacity key={m} onPress={() => setMultiplier(m)} activeOpacity={0.85} style={{ flex: 1, minHeight: compact ? 34 : 37, borderRadius: 8, borderWidth: multiplier === m ? 3 : 1.2, borderColor: multiplier === m ? '#FFF0A4' : '#E6B9DA', backgroundColor: multiplier === m ? '#77512F' : '#38243F', alignItems: 'center', justifyContent: 'center', paddingVertical: 3 }}>
+              <Text style={{ color: '#FFF0A8', fontSize: compact ? 15 : 17, fontWeight: '900', textShadowColor: '#793016', textShadowRadius: 3 }}>{m}×</Text>
+              <Text style={{ color: '#FFF8ED', fontSize: compact ? 6 : 7, fontWeight: '900', marginTop: 1 }}>{['DOUBLE WIN', 'TRIPLE WIN', 'FIVE TIMES', 'TEN TIMES'][i]}</Text>
             </TouchableOpacity>)}
           </View>
-          <Text style={{ textAlign: 'center', color: '#EAC9E8', fontSize: compact ? 10 : 12, marginTop: 5 }}>Multiplier is applied to the main reel winning.</Text>
+          <Text style={{ textAlign: 'center', color: '#EAC9E8', fontSize: compact ? 9 : 10, marginTop: 3 }}>Multiplier is applied to the main reel winning.</Text>
         </View>
 
         <View style={{ borderRadius: 22, borderWidth: 2, borderColor: '#8E704A', padding: 9, backgroundColor: '#21172C', marginBottom: 12 }}>
