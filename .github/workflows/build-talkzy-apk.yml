@@ -9,7 +9,7 @@ on:
       - '.github/workflows/build-talkzy-apk.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: talkzy-main-apk
@@ -75,18 +75,6 @@ jobs:
           npm audit fix --no-fund
           npm ls tar glob minimatch --all
 
-      - name: Commit refreshed dependency lockfile
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add mobile/package-lock.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Update secure mobile dependency lockfile"
-            git push origin HEAD:main
-          else
-            echo "Dependency lockfile already matches package.json overrides."
-          fi
-
       - name: Report remaining production dependency advisories
         working-directory: mobile
         run: npm audit --audit-level=moderate
@@ -105,161 +93,6 @@ jobs:
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
           EXPO_PUBLIC_API_BASE_URL: https://talkzy2.onrender.com
         run: npx expo prebuild --platform android --clean --no-install
-
-      - name: Remove redundant Expo manifest replacement markers
-        working-directory: mobile
-        run: |
-          node <<'NODE'
-          const fs = require('fs');
-          const path = require('path');
-          const roots = ['node_modules', 'android'];
-          const targets = new Set(['android:authorities', 'android:exported']);
-          const found = [];
-          function walk(dir) {
-            if (!fs.existsSync(dir)) return;
-            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-              const full = path.join(dir, entry.name);
-              if (entry.isDirectory()) {
-                if (entry.name !== '.gradle' && entry.name !== 'build') walk(full);
-              } else if (entry.isFile() && entry.name === 'AndroidManifest.xml') {
-                found.push(full);
-              }
-            }
-          }
-          roots.forEach(walk);
-          const totals = { 'android:authorities': 0, 'android:exported': 0 };
-          for (const file of found) {
-            const before = fs.readFileSync(file, 'utf8');
-            const after = before.replace(/\s+tools:replace="([^"]*)"/g, (whole, value) => {
-              const kept = value.split(',').map(x => x.trim()).filter(attribute => {
-                if (targets.has(attribute)) {
-                  totals[attribute]++;
-                  return false;
-                }
-                return true;
-              });
-              return kept.length ? ' tools:replace="' + kept.join(',') + '"' : '';
-            });
-            if (after !== before) fs.writeFileSync(file, after);
-          }
-          for (const attribute of targets) {
-            if (totals[attribute] < 1) {
-              console.error('Expected redundant marker not found:', attribute, totals[attribute]);
-              process.exit(1);
-            }
-            console.log('Removed', totals[attribute], 'occurrence(s) of', attribute);
-          }
-          const remaining = [];
-          for (const file of found) {
-            const content = fs.readFileSync(file, 'utf8');
-            for (const attribute of targets) {
-              if (new RegExp('tools:replace="[^"]*\\b' + attribute.replace(':', '\\\\:') + '\\b[^"]*"').test(content)) {
-                remaining.push(file + ': ' + attribute);
-              }
-            }
-          }
-          if (remaining.length) {
-            console.error('Redundant manifest markers remain:', remaining.join('; '));
-            process.exit(1);
-          }
-          console.log('Verified all AndroidManifest.xml files under node_modules and android.');
-          NODE
-
-      - name: Clean generated manifest merger inputs
-        working-directory: mobile
-        run: |
-          node <<'NODE'
-          const fs = require('fs');
-          const file = 'android/app/build.gradle';
-          const hook = String.raw`
-          tasks.configureEach { task ->
-            if (task.name == 'processReleaseMainManifest') {
-              task.doFirst {
-                def manifestRoot = rootProject.projectDir.parentFile
-                def manifests = fileTree(manifestRoot) { include '**/AndroidManifest.xml' }
-                manifests.each { manifest ->
-                  def before = manifest.getText('UTF-8')
-              def after = before.replaceAll(/\s+tools:replace="([^"]*)"/) { full, attrs ->
-                    def kept = attrs.split(',').collect { it.trim() }.findAll {
-                      it != 'android:authorities' && it != 'android:exported'
-                    }
-                    kept ? ' tools:replace="' + kept.join(',') + '"' : ''
-                  }
-                  if (after != before) manifest.write(after, 'UTF-8')
-                }
-                def remaining = []
-                manifests.each { manifest ->
-                  def content = manifest.getText('UTF-8')
-                  if (content =~ /tools:replace="[^"]*(android:authorities|android:exported)[^"]*"/) {
-                    remaining << manifest.path
-                  }
-                }
-                if (!remaining.isEmpty()) {
-                  throw new GradleException('Redundant manifest replacement markers remain: ' + remaining.join(', '))
-                }
-                println 'Verified generated manifest merger inputs are clean.'
-              }
-            }
-          }
-          `;
-          fs.appendFileSync(file, '\n' + hook + '\n');
-          console.log('Installed manifest-merger preflight cleanup in', file);
-          NODE
-
-      - name: Patch final generated app manifest
-        working-directory: mobile
-        run: |
-          node <<'NODE'
-          const fs = require('fs');
-          const file = 'android/app/src/main/AndroidManifest.xml';
-          if (!fs.existsSync(file)) throw new Error('Generated app manifest is missing: ' + file);
-          let xml = fs.readFileSync(file, 'utf8');
-          const before = xml;
-          xml = xml.replace(/\\s+tools:replace\\s*=\\s*([\"'])(.*?)\\1/g, (whole, quote, attrs) => {
-            const kept = attrs.split(',').map(x => x.trim()).filter(x => !['android:authorities', 'android:exported'].includes(x));
-            return kept.length ? ' tools:replace=' + quote + kept.join(',') + quote : '';
-          });
-          fs.writeFileSync(file, xml);
-          for (const attr of ['android:authorities', 'android:exported']) {
-            const pattern = new RegExp('tools:replace\\s*=\\s*[\\\"\\\'][^\\\"\\\']*' + attr.replace(':', ':') + '[^\\\"\\\']*[\\\"\\\']');
-            if (pattern.test(xml)) throw new Error('Redundant marker remains in final app manifest: ' + attr);
-          }
-          console.log('Final app manifest patched:', before !== xml);
-          console.log('Verified app manifest contains no redundant authorities/exported replacement markers.');
-          NODE
-
-      - name: Inspect manifest merger inputs
-        working-directory: mobile
-        run: |
-          node <<'NODE'
-          const fs = require('fs');
-          const path = require('path');
-          const roots = ['android', 'node_modules'];
-          const targets = ['expo.modules.filesystem.FileSystemFileProvider', 'expo.modules.imagepicker.ExpoCropImageActivity'];
-          let count = 0;
-          function walk(dir) {
-            if (!fs.existsSync(dir)) return;
-            for (const ent of fs.readdirSync(dir, {withFileTypes:true})) {
-              const p = path.join(dir, ent.name);
-              if (ent.isDirectory()) {
-                if (!['.gradle','.git'].includes(ent.name)) walk(p);
-              } else if (ent.isFile() && ent.name === 'AndroidManifest.xml') {
-                const s = fs.readFileSync(p,'utf8');
-                if (targets.some(t => s.includes(t)) || /tools:replace/.test(s)) {
-                  const lines = s.split(/\\r?\\n/);
-                  const hits = lines.map((v,i)=>({v,i})).filter(x=>targets.some(t=>x.v.includes(t)) || /tools:replace/.test(x.v));
-                  if (hits.length) {
-                    console.log('MANIFEST_SOURCE', p);
-                    for (const h of hits) console.log('LINE', h.i+1, h.v.trim());
-                    count++;
-                  }
-                }
-              }
-            }
-          }
-          roots.forEach(walk);
-          console.log('MANIFESTS_WITH_TARGETS_OR_REPLACE', count);
-          NODE
 
       - name: Assemble standalone release APK
         working-directory: mobile/android
