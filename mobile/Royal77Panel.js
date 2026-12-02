@@ -102,6 +102,9 @@ export default function Royal77Panel({ visible, onClose }) {
         <View style={{ borderRadius: 22, borderWidth: 2, borderColor: '#8E704A', padding: 9, backgroundColor: '#21172C', marginBottom: 12 }}>
           <View style={{ flexDirection: 'row', gap: 4, alignItems: 'stretch' }}>
             {reels.map((value, i) => <ReelCell key={i} value={value} width={width} />)}
+            <View style={{ flex: 1, height: width < 380 ? 102 : 106, marginHorizontal: 2, borderRadius: 12, borderWidth: 3, borderColor: '#E9BD62', backgroundColor: '#38243F', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 }}>
+              <Text style={{ color: '#FFE45C', fontSize: compact ? 23 : 29, fontWeight: '900', textAlign: 'center', textShadowColor: '#8A3A18', textShadowRadius: 3 }}>{multiplier}×</Text>
+            </View>
           </View>
         </View>
 
