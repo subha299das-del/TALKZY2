@@ -92,38 +92,63 @@ jobs:
           EXPO_PUBLIC_API_BASE_URL: https://talkzy2.onrender.com
         run: npx expo prebuild --platform android --clean --no-install
 
-      - name: Remove redundant Expo dependency manifest markers
+      - name: Remove redundant Expo manifest replacement markers
         working-directory: mobile
         run: |
           node <<'NODE'
           const fs = require('fs');
-          // These two dependency markers are redundant when no conflicting
-          // declaration exists. Preserve Expo's SoLoader override.
-          const targets = [
-            ['node_modules/expo-file-system/android/src/main/AndroidManifest.xml', 'android:authorities'],
-            ['node_modules/expo-image-picker/android/src/main/AndroidManifest.xml', 'android:exported'],
-          ];
-          for (const [file, attribute] of targets) {
-            if (!fs.existsSync(file)) {
-              console.error('Expected Expo manifest not found:', file);
-              process.exit(1);
+          const path = require('path');
+          const roots = ['node_modules', 'android'];
+          const targets = new Set(['android:authorities', 'android:exported']);
+          const found = [];
+          function walk(dir) {
+            if (!fs.existsSync(dir)) return;
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                if (entry.name !== '.gradle' && entry.name !== 'build') walk(full);
+              } else if (entry.isFile() && entry.name === 'AndroidManifest.xml') {
+                found.push(full);
+              }
             }
+          }
+          roots.forEach(walk);
+          const totals = { 'android:authorities': 0, 'android:exported': 0 };
+          for (const file of found) {
             const before = fs.readFileSync(file, 'utf8');
-            let removed = 0;
             const after = before.replace(/\s+tools:replace="([^"]*)"/g, (whole, value) => {
-              const kept = value.split(',').map(x => x.trim()).filter(x => {
-                if (x === attribute) { removed++; return false; }
+              const kept = value.split(',').map(x => x.trim()).filter(attribute => {
+                if (targets.has(attribute)) {
+                  totals[attribute]++;
+                  return false;
+                }
                 return true;
               });
               return kept.length ? ' tools:replace="' + kept.join(',') + '"' : '';
             });
-            if (removed !== 1 || after.includes('tools:replace="' + attribute + '"')) {
-              console.error('Manifest marker cleanup failed:', file, attribute, 'removed=', removed);
+            if (after !== before) fs.writeFileSync(file, after);
+          }
+          for (const attribute of targets) {
+            if (totals[attribute] < 1) {
+              console.error('Expected redundant marker not found:', attribute, totals[attribute]);
               process.exit(1);
             }
-            fs.writeFileSync(file, after);
-            console.log('Removed and verified ' + attribute + ' in ' + file);
+            console.log('Removed', totals[attribute], 'occurrence(s) of', attribute);
           }
+          const remaining = [];
+          for (const file of found) {
+            const content = fs.readFileSync(file, 'utf8');
+            for (const attribute of targets) {
+              if (new RegExp('tools:replace="[^"]*\\b' + attribute.replace(':', '\\\\:') + '\\b[^"]*"').test(content)) {
+                remaining.push(file + ': ' + attribute);
+              }
+            }
+          }
+          if (remaining.length) {
+            console.error('Redundant manifest markers remain:', remaining.join('; '));
+            process.exit(1);
+          }
+          console.log('Verified all AndroidManifest.xml files under node_modules and android.');
           NODE
 
       - name: Assemble standalone release APK
