@@ -180,14 +180,14 @@ export default function Royal77Panel({ visible, onClose }) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: compact ? 10 : 10, paddingTop: 2, paddingBottom: 18, backgroundColor: C.bg }}>
         <View style={{ minHeight: 72, borderRadius: 17, borderWidth: 2, borderTopColor: '#FFF0B0', borderLeftColor: '#D6A04B', borderRightColor: '#A56C35', borderBottomColor: '#684020', backgroundColor: '#5A354B', alignItems: 'center', justifyContent: 'center', marginBottom: 10, paddingHorizontal: 48, paddingVertical: 7, shadowColor: '#FFD36B', shadowOpacity: 0.62, shadowRadius: 13, elevation: 10 }}>
           <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 12, right: 12, height: 19, borderRadius: 14, backgroundColor: 'rgba(255,242,190,0.17)' }} />
-          <GoldButton onPress={onClose} style={{ position: 'absolute', left: 5, width: 34, height: 34, borderRadius: 20, backgroundColor: '#260A32' }}>Ⅱ</GoldButton>
+
           <View style={{ alignItems: 'center', justifyContent: 'center' }}>
             
             <Text style={{ color: '#FFD36A', fontSize: compact ? 27 : 32, fontWeight: '900', letterSpacing: 2.5, textShadowColor: '#A34E18', textShadowRadius: 7, textShadowOffset: { width: 0, height: 2 } }}>Talkzy lucky 77</Text>
             <View style={{ height: 1, width: compact ? 150 : 180, backgroundColor: '#B98A43', marginTop: 2 }} />
             
           </View>
-          <View style={{ position: 'absolute', right: 5, width: 34, height: 34, borderRadius: 20, backgroundColor: '#260A32', borderWidth: 1.5, borderColor: '#8E704A', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.gold2, fontWeight: '900', fontSize: 15 }}>◖))</Text></View>
+
         </View>
 
         <View style={{ height: 44, marginBottom: 10, paddingHorizontal: 15, borderRadius: 15, borderWidth: 1.5, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68453F', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 8, elevation: 7 }}>
