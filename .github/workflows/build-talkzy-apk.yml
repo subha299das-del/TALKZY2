@@ -165,7 +165,7 @@ jobs:
                 def manifests = fileTree(manifestRoot) { include '**/AndroidManifest.xml' }
                 manifests.each { manifest ->
                   def before = manifest.getText('UTF-8')
-                  def after = before.replaceAll(/\\s+tools:replace="([^"]*)"/) { full, attrs ->
+              def after = before.replaceAll(/\s+tools:replace="([^"]*)"/) { full, attrs ->
                     def kept = attrs.split(',').collect { it.trim() }.findAll {
                       it != 'android:authorities' && it != 'android:exported'
                     }
