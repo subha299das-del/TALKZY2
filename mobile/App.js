@@ -11555,7 +11555,8 @@ if (screen === 'profile' || profileIncomplete) {
       style={{
         flex: 1,
         backgroundColor: C.bg,
-        paddingHorizontal: 18
+        paddingHorizontal: 18,
+        paddingBottom: Platform.OS === 'android' ? 24 : 0
       }}
     >
       <StatusBar barStyle="light-content" />
@@ -11573,7 +11574,7 @@ if (screen === 'profile' || profileIncomplete) {
   // screen is not nested in the room list and taps/navigation work reliably.
   if (screen === 'roomSettings') {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0 }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0, paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
         <StatusBar barStyle="light-content" />
         {renderRoomSettings()}
       </SafeAreaView>
