@@ -87,7 +87,7 @@ jobs:
           if (fn < 0) throw new Error('Expo CLI tar extraction function was not found');
           const start = source.indexOf('await pipeline(', fn);
           if (start < 0) throw new Error('Expected Expo CLI streaming tar pipeline was not found');
-          const endMarker = '\\n  );';
+          const endMarker = '\n  );';
           const end = source.indexOf(endMarker, start);
           if (end < 0) throw new Error('Could not locate the end of Expo CLI tar pipeline');
           const replacement = `stream.pipe(transformStream);\n  await require('tar').extract(\n    {\n      input: transformStream,\n      cwd,\n      filter,\n      onEntry: require('./createFileTransform').createEntryResolver(name),\n      strip: strip ?? 1,\n    },\n    fileList\n  );`;
