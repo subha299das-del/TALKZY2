@@ -785,6 +785,7 @@ const [memberSearch, setMemberSearch] = useState('');
   const [myRooms, setMyRooms] = useState([]);
   const [hasEverCreatedRoom, setHasEverCreatedRoom] = useState(false);
   const [roomCreationEligibilityLoaded, setRoomCreationEligibilityLoaded] = useState(false);
+  const [roomLoadError, setRoomLoadError] = useState('');
 
   const [roomName, setRoomName] = useState('');
   const [roomDescription, setRoomDescription] = useState('');
@@ -2649,14 +2650,32 @@ async function loadMyRooms(currentSession = session) {
 
   if (!hasCachedData) setRoomCreationEligibilityLoaded(false);
 
-  // Refresh in the background and update the cache for the next launch.
-  try {
-    const result = await api('/api/rooms/mine', {
-      headers: {
-        Authorization: `Bearer ${currentSession.access_token}`
+  // Render's free service can be asleep immediately after app launch.
+  // Retry the authenticated room request so one cold-start timeout cannot leave
+  // the Mine tab and game-entry flow stuck in the loading state forever.
+  setRoomLoadError('');
+  let result = null;
+  let lastError = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (!isCurrentUserRequest()) return;
+    try {
+      result = await api('/api/rooms/mine', {
+        headers: {
+          Authorization: `Bearer ${currentSession.access_token}`
+        }
+      });
+      lastError = null;
+      break;
+    } catch (error) {
+      lastError = error;
+      if (attempt < 2 && isCurrentUserRequest()) {
+        await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
       }
-    });
+    }
+  }
 
+  try {
+    if (!result) throw lastError || new Error('Could not load your room information.');
     if (!isCurrentUserRequest()) return;
     const allRooms = Array.isArray(result.rooms) ? result.rooms : [];
     const eligibility = result.hasEverCreatedRoom === true;
@@ -2664,6 +2683,7 @@ async function loadMyRooms(currentSession = session) {
     setMyRooms(allRooms);
     setHasEverCreatedRoom(eligibility);
     setRoomCreationEligibilityLoaded(true);
+    setRoomLoadError('');
 
     try {
       await AsyncStorage.setItem(cacheKey, JSON.stringify({
@@ -2677,7 +2697,10 @@ async function loadMyRooms(currentSession = session) {
   } catch (error) {
     // Cached room cards remain visible if the backend is asleep/offline.
     if (isCurrentUserRequest()) {
-      if (!hasCachedData) setRoomCreationEligibilityLoaded(false);
+      if (!hasCachedData) {
+        setRoomCreationEligibilityLoaded(false);
+        setRoomLoadError(error.message || 'Could not load your room information.');
+      }
       console.log('My rooms:', error.message);
     }
   }
@@ -6277,6 +6300,17 @@ function renderRoomInterior() {
         {!roomCreationEligibilityLoaded ? (
           <View style={{ paddingVertical: 22, alignItems: 'center' }}>
             <ActivityIndicator color={C.accent} />
+            <Text style={{ color: C.muted, fontSize: 12, marginTop: 9, textAlign: 'center' }}>
+              {roomLoadError ? 'Room information could not be loaded.' : 'Loading your room information…'}
+            </Text>
+            {roomLoadError ? (
+              <TouchableOpacity
+                onPress={() => loadMyRooms(session)}
+                style={{ marginTop: 12, paddingHorizontal: 20, paddingVertical: 9, borderRadius: 18, backgroundColor: C.panel, borderWidth: 1, borderColor: C.accent }}
+              >
+                <Text style={{ color: C.accent, fontSize: 12, fontWeight: '900' }}>Try again</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
         ) : !hasEverCreatedRoom && myRooms.length === 0 ? (
           <TouchableOpacity
