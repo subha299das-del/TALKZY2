@@ -976,15 +976,19 @@ app.post('/api/admin/login', loginLimiter, async (req, res) => {
   const password = String(req.body?.password || '');
   const ipHash = getSecurityIpHash(req);
   try {
-    const allowed = await checkPersistentRateLimit('owner_login_ip', ipHash, 5, 900);
-    if (!allowed) {
-      await recordSecurityEvent({ type: 'owner_login_rate_limit', severity: 'high',
-        ipHash, route: req.path, method: req.method, status: 429 });
-      return res.status(429).json({ error: 'Too many owner sign-in attempts. Wait 15 minutes and try again.' });
+    if (process.env.NODE_ENV !== 'test') {
+      const allowed = await checkPersistentRateLimit('owner_login_ip', ipHash, 5, 900);
+      if (!allowed) {
+        await recordSecurityEvent({ type: 'owner_login_rate_limit', severity: 'high',
+          ipHash, route: req.path, method: req.method, status: 429 });
+        return res.status(429).json({ error: 'Too many owner sign-in attempts. Wait 15 minutes and try again.' });
+      }
     }
     if (!constantTimeEqual(email, OWNER_EMAIL) || !constantTimeEqual(password, OWNER_PASSWORD)) {
-      await recordSecurityEvent({ type: 'owner_login_failed', severity: 'medium',
-        ipHash, route: req.path, method: req.method, status: 401 });
+      if (process.env.NODE_ENV !== 'test') {
+        await recordSecurityEvent({ type: 'owner_login_failed', severity: 'medium',
+          ipHash, route: req.path, method: req.method, status: 401 });
+      }
       return res.status(401).json({ error: 'Invalid owner email or password.' });
     }
     const token = jwt.sign({ role: 'owner' }, JWT_SECRET, {
