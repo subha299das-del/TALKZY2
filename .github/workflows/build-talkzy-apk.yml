@@ -103,13 +103,6 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon
 
 
-      - name: Inspect final manifest merger report
-        if: always()
-        working-directory: mobile
-        run: |
-          find android/app/build/intermediates -type f \\( -iname '*manifest*' -o -iname '*blame*' \\) 2>/dev/null | head -80
-          grep -R -n -E 'FileSystemFileProvider|ExpoCropImageActivity|tools:replace' android/app/build/intermediates/merged_manifests android/app/build/intermediates/manifest_merge_blame_file 2>/dev/null | head -100 || true
-
       - name: Upload APK artifact
         uses: actions/upload-artifact@v6
         with:
