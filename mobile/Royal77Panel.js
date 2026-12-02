@@ -174,7 +174,7 @@ export default function Royal77Panel({ visible, onClose, api }) {
     if (biggestWinTimeoutRef.current) clearTimeout(biggestWinTimeoutRef.current);
   }, []);
 
-  const spinDemo = async () => {
+  const spinRoyal77 = async () => {
     if (spinning) return;
     if (typeof api !== 'function') {
       Alert.alert('Royal 77 unavailable', 'Secure account connection is not available. Please reopen the game.');
@@ -377,7 +377,7 @@ export default function Royal77Panel({ visible, onClose, api }) {
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <TouchableOpacity onPress={() => setTurboEnabled(value => !value)} disabled={spinning} style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: turboEnabled ? 2 : 1, borderTopColor: '#FFF3B5', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: turboEnabled ? '#C17A22' : '#68404E', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.58, shadowRadius: 8, elevation: 7, opacity: spinning ? 0.6 : 1 }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 10 : 12, fontWeight: '900' }}>⚡ TURBO {turboEnabled ? 'ON' : 'OFF'}</Text></TouchableOpacity>
-          <TouchableOpacity onPress={spinDemo} disabled={spinning} style={{ flex: 1.25, height: compact ? 52 : 58, borderRadius: 17, borderWidth: 3, borderTopColor: '#E8FFC8', borderLeftColor: '#A7D987', borderRightColor: '#176D4A', borderBottomColor: '#0B4A34', backgroundColor: '#1CA96E', alignItems: 'center', justifyContent: 'center', shadowColor: '#75F2B3', shadowOpacity: 0.72, shadowRadius: 12, elevation: 10, opacity: spinning ? 0.65 : 1 }}><Text style={{ color: 'white', fontSize: compact ? 18 : 23, fontWeight: '900' }}>{spinning ? 'SPINNING…' : 'SPIN ↻'}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={spinRoyal77} disabled={spinning} style={{ flex: 1.25, height: compact ? 52 : 58, borderRadius: 17, borderWidth: 3, borderTopColor: '#E8FFC8', borderLeftColor: '#A7D987', borderRightColor: '#176D4A', borderBottomColor: '#0B4A34', backgroundColor: '#1CA96E', alignItems: 'center', justifyContent: 'center', shadowColor: '#75F2B3', shadowOpacity: 0.72, shadowRadius: 12, elevation: 10, opacity: spinning ? 0.65 : 1 }}><Text style={{ color: 'white', fontSize: compact ? 18 : 23, fontWeight: '900' }}>{spinning ? 'SPINNING…' : 'SPIN ↻'}</Text></TouchableOpacity>
           <View style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: 1, borderTopColor: '#FFF3B5', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68404E', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.55, shadowRadius: 7, elevation: 6 }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 10 : 12, fontWeight: '900' }}>⟳ AUTO</Text></View>
         </View>
       </ScrollView>
