@@ -115,6 +115,56 @@ async function checkPassword(password, storedHash) {
     crypto.timingSafeEqual(actual, expected);
 }
 
+// Security identifiers are HMACed before storage. Raw device IDs and IP addresses
+// are never written to the security tables.
+function securityHash(value) {
+  return crypto.createHmac('sha256', JWT_SECRET).update(String(value)).digest('hex');
+}
+function getSecurityDeviceId(req) {
+  const value = String(req.get('x-talkzy-device-id') || '').trim();
+  return /^[A-Za-z0-9._:-]{20,128}$/.test(value) ? value : '';
+}
+function getSecurityIpHash(req) {
+  return securityHash('ip:' + String(req.ip || req.socket?.remoteAddress || 'unknown'));
+}
+async function recordSecurityEvent(event) {
+  try {
+    const { error } = await supabase.from('talkzy_security_events').insert({
+      user_id: event.userId || null,
+      device_hash: event.deviceHash || null,
+      ip_hash: event.ipHash || null,
+      event_type: event.type,
+      severity: event.severity || 'low',
+      route: String(event.route || '').slice(0, 180) || null,
+      method: String(event.method || '').slice(0, 12) || null,
+      http_status: Number.isInteger(event.status) ? event.status : null,
+      metadata: event.metadata && typeof event.metadata === 'object' ? event.metadata : {}
+    });
+    if (error) console.warn('TALKZY security event write failed:', error.message);
+  } catch (error) {
+    console.warn('TALKZY security event write failed:', error.message);
+  }
+}
+async function findActiveSecurityBlock(principalHashes) {
+  if (!principalHashes.length) return null;
+  const { data, error } = await supabase.from('talkzy_security_blocks')
+    .select('id,principal_type,reason,severity,expires_at')
+    .in('principal_hash', principalHashes).eq('active', true).limit(20);
+  if (error) throw error;
+  const now = Date.now();
+  return (data || []).find(block => !block.expires_at || Date.parse(block.expires_at) > now) || null;
+}
+async function checkPersistentRateLimit(scope, principalHash, limit, windowSeconds = 60) {
+  const { data, error } = await supabase.rpc('talkzy_security_check_rate_limit', {
+    p_scope: scope, p_principal_hash: principalHash,
+    p_window_seconds: windowSeconds, p_limit: limit
+  });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  return Boolean(row?.allowed);
+}
+
+
 app.disable('x-powered-by');
 
 app.use(helmet({
@@ -194,51 +244,97 @@ const divineSpinLimiter = rateLimit({
   message: { error: 'Too many spins. Please wait before spinning again.' }
 });
 
-function ownerAuth(req, res, next) {
+async function ownerAuth(req, res, next) {
   const header = req.get('authorization') || '';
-  const match = /^Bearer\s+(.+)$/i.exec(header);
-
-  if (!match) {
-    return res.status(401).json({ error: 'Owner sign-in required.' });
-  }
-
+  const match = /^Bearer\\s+(.+)$/i.exec(header);
+  if (!match) return res.status(401).json({ error: 'Owner sign-in required.' });
+  let payload;
   try {
-    const payload = jwt.verify(match[1], JWT_SECRET, {
-      algorithms: ['HS256'],
-      issuer: 'talkzy-owner-api',
-      audience: 'talkzy-owner-dashboard'
+    payload = jwt.verify(match[1], JWT_SECRET, {
+      algorithms: ['HS256'], issuer: 'talkzy-owner-api', audience: 'talkzy-owner-dashboard'
     });
-
-    if (payload.role !== 'owner' || payload.sub !== OWNER_EMAIL) {
-      throw new Error('Invalid role');
-    }
-
-    req.owner = payload;
-    next();
+    if (payload.role !== 'owner' || payload.sub !== OWNER_EMAIL) throw new Error('Invalid role');
   } catch {
     return res.status(401).json({ error: 'Your owner session expired. Sign in again.' });
+  }
+  try {
+    const deviceId = getSecurityDeviceId(req);
+    const hashes = [securityHash('owner:' + OWNER_EMAIL)];
+    if (deviceId) hashes.push(securityHash('device:' + deviceId));
+    const block = await findActiveSecurityBlock(hashes);
+    if (block) {
+      await recordSecurityEvent({
+        type: 'blocked_owner_access', severity: 'critical',
+        deviceHash: deviceId ? securityHash('device:' + deviceId) : null,
+        ipHash: getSecurityIpHash(req), route: req.path, method: req.method, status: 403,
+        metadata: { block_id: block.id, principal_type: block.principal_type }
+      });
+      return res.status(403).json({ error: 'This owner session or device is security-restricted.' });
+    }
+    req.owner = payload;
+    next();
+  } catch (error) {
+    console.error('Owner security verification failed:', error.message);
+    return res.status(503).json({ error: 'Security verification is temporarily unavailable.' });
   }
 }
 
 async function userAuth(req, res, next) {
   const header = req.get('authorization') || '';
-  const match = /^Bearer\s+(.+)$/i.exec(header);
-
-  if (!match) {
-    return res.status(401).json({ error: 'Please sign in first.' });
-  }
-
+  const match = /^Bearer\\s+(.+)$/i.exec(header);
+  if (!match) return res.status(401).json({ error: 'Please sign in first.' });
   try {
     const { data, error } = await supabase.auth.getUser(match[1]);
-
     if (error || !data.user) {
+      await recordSecurityEvent({
+        type: 'invalid_user_session', severity: 'low', ipHash: getSecurityIpHash(req),
+        route: req.path, method: req.method, status: 401
+      });
       return res.status(401).json({ error: 'Invalid or expired session.' });
     }
-
+    const deviceId = getSecurityDeviceId(req);
+    const deviceHash = deviceId ? securityHash('device:' + deviceId) : null;
+    const userHash = securityHash('user:' + data.user.id);
+    const hashes = [userHash];
+    if (deviceHash) hashes.push(deviceHash);
+    const block = await findActiveSecurityBlock(hashes);
+    if (block) {
+      await recordSecurityEvent({
+        type: 'blocked_user_access', severity: block.severity || 'high',
+        userId: data.user.id, deviceHash, ipHash: getSecurityIpHash(req),
+        route: req.path, method: req.method, status: 403,
+        metadata: { block_id: block.id, principal_type: block.principal_type }
+      });
+      return res.status(403).json({ error: 'This account or device is security-restricted. Contact TALKZY support.' });
+    }
+    if (deviceHash) {
+      const { error: deviceError } = await supabase.from('talkzy_security_devices').upsert({
+        user_id: data.user.id, device_hash: deviceHash,
+        last_seen_at: new Date().toISOString(), last_ip_hash: getSecurityIpHash(req)
+      }, { onConflict: 'user_id,device_hash' });
+      if (deviceError) throw deviceError;
+    }
+    if (!['GET','HEAD','OPTIONS'].includes(req.method.toUpperCase())) {
+      const userAllowed = await checkPersistentRateLimit('user_write', userHash, 120, 60);
+      const deviceAllowed = deviceHash
+        ? await checkPersistentRateLimit('device_write', deviceHash, 180, 60)
+        : true;
+      if (!userAllowed || !deviceAllowed) {
+        await recordSecurityEvent({
+          type: 'persistent_write_rate_limit', severity: 'medium',
+          userId: data.user.id, deviceHash, ipHash: getSecurityIpHash(req),
+          route: req.path, method: req.method, status: 429,
+          metadata: { user_limit: 120, device_limit: 180, window_seconds: 60 }
+        });
+        return res.status(429).json({ error: 'TALKZY security protection has temporarily limited requests. Please wait one minute and try again.' });
+      }
+    }
     req.talkzyUser = data.user;
+    req.talkzyDeviceHash = deviceHash;
     next();
-  } catch {
-    return res.status(401).json({ error: 'Authentication failed.' });
+  } catch (error) {
+    console.error('User security verification failed:', error.message);
+    return res.status(503).json({ error: 'Security verification is temporarily unavailable. Please try again.' });
   }
 }
 
@@ -781,6 +877,90 @@ app.get('/api/health', (req, res) =>
   })
 );
 
+app.get('/api/admin/security/events', ownerAuth, async (req, res) => {
+  const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 50, 100));
+  try {
+    const { data, error } = await supabase.from('talkzy_security_events')
+      .select('id,user_id,device_hash,ip_hash,event_type,severity,route,method,http_status,metadata,created_at')
+      .order('created_at', { ascending: false }).limit(limit);
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ events: data || [] });
+  } catch (error) {
+    console.error('Security event list failed:', error.message);
+    res.status(503).json({ error: 'Could not load security events.' });
+  }
+});
+
+app.get('/api/admin/security/blocks', ownerAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('talkzy_security_blocks')
+      .select('id,principal_type,principal_hash,reason,severity,active,evidence,created_at,expires_at,revoked_at')
+      .order('created_at', { ascending: false }).limit(100);
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ blocks: data || [] });
+  } catch (error) {
+    console.error('Security block list failed:', error.message);
+    res.status(503).json({ error: 'Could not load security restrictions.' });
+  }
+});
+
+app.post('/api/admin/security/blocks', ownerAuth, async (req, res) => {
+  const principalType = String(req.body?.principalType || '');
+  const identifier = String(req.body?.identifier || '').trim();
+  const reason = String(req.body?.reason || '').trim();
+  const permanent = req.body?.permanent === true;
+  const durationMinutes = Number(req.body?.durationMinutes);
+  if (!['user','device','owner'].includes(principalType) || reason.length < 8 || reason.length > 500) {
+    return res.status(400).json({ error: 'Provide a valid target type and a reason between 8 and 500 characters.' });
+  }
+  if (principalType === 'user' && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(identifier)) {
+    return res.status(400).json({ error: 'Invalid TALKZY user ID.' });
+  }
+  if (principalType === 'device' && !/^[A-Za-z0-9._:-]{20,128}$/.test(identifier)) {
+    return res.status(400).json({ error: 'Invalid device identifier.' });
+  }
+  if (principalType === 'owner' && identifier.toLowerCase() !== OWNER_EMAIL) {
+    return res.status(400).json({ error: 'Owner restriction target must match the configured owner account.' });
+  }
+  if (!permanent && (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 525600)) {
+    return res.status(400).json({ error: 'Choose a temporary duration from 1 to 525600 minutes, or explicitly set permanent=true.' });
+  }
+  const principalHash = securityHash(principalType + ':' + (principalType === 'owner' ? identifier.toLowerCase() : identifier));
+  try {
+    const { data, error } = await supabase.from('talkzy_security_blocks').insert({
+      principal_type: principalType, principal_hash: principalHash, reason,
+      severity: 'critical', active: true,
+      evidence: { created_by: 'founder_api', enforcement: 'manual_reviewed' },
+      expires_at: permanent ? null : new Date(Date.now() + durationMinutes * 60000).toISOString()
+    }).select('id,principal_type,reason,severity,active,created_at,expires_at').single();
+    if (error) throw error;
+    await recordSecurityEvent({ type: 'founder_security_block_created', severity: 'critical',
+      route: req.path, method: req.method, status: 201,
+      metadata: { block_id: data.id, principal_type: principalType, permanent } });
+    res.status(201).set('Cache-Control', 'no-store').json({ success: true, block: data });
+  } catch (error) {
+    console.error('Security block creation failed:', error.message);
+    res.status(503).json({ error: 'Could not create the security restriction.' });
+  }
+});
+
+app.delete('/api/admin/security/blocks/:blockId', ownerAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('talkzy_security_blocks')
+      .update({ active: false, revoked_at: new Date().toISOString(), revoked_by: OWNER_EMAIL })
+      .eq('id', req.params.blockId).eq('active', true).select('id').maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Active security restriction not found.' });
+    await recordSecurityEvent({ type: 'founder_security_block_revoked', severity: 'high',
+      route: req.path, method: req.method, status: 200, metadata: { block_id: data.id } });
+    res.set('Cache-Control', 'no-store').json({ success: true });
+  } catch (error) {
+    console.error('Security block revocation failed:', error.message);
+    res.status(503).json({ error: 'Could not revoke the security restriction.' });
+  }
+});
+
+
 app.get('/api/config', async (req, res) => {
   try {
     const config = await readConfig();
@@ -791,24 +971,31 @@ app.get('/api/config', async (req, res) => {
   }
 });
 
-app.post('/api/admin/login', loginLimiter, (req, res) => {
+app.post('/api/admin/login', loginLimiter, async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
-
-  if (!constantTimeEqual(email, OWNER_EMAIL) ||
-      !constantTimeEqual(password, OWNER_PASSWORD)) {
-    return res.status(401).json({ error: 'Invalid owner email or password.' });
+  const ipHash = getSecurityIpHash(req);
+  try {
+    const allowed = await checkPersistentRateLimit('owner_login_ip', ipHash, 5, 900);
+    if (!allowed) {
+      await recordSecurityEvent({ type: 'owner_login_rate_limit', severity: 'high',
+        ipHash, route: req.path, method: req.method, status: 429 });
+      return res.status(429).json({ error: 'Too many owner sign-in attempts. Wait 15 minutes and try again.' });
+    }
+    if (!constantTimeEqual(email, OWNER_EMAIL) || !constantTimeEqual(password, OWNER_PASSWORD)) {
+      await recordSecurityEvent({ type: 'owner_login_failed', severity: 'medium',
+        ipHash, route: req.path, method: req.method, status: 401 });
+      return res.status(401).json({ error: 'Invalid owner email or password.' });
+    }
+    const token = jwt.sign({ role: 'owner' }, JWT_SECRET, {
+      algorithm: 'HS256', subject: OWNER_EMAIL, issuer: 'talkzy-owner-api',
+      audience: 'talkzy-owner-dashboard', expiresIn: '2h'
+    });
+    res.set('Cache-Control', 'no-store').json({ token, expiresIn: 7200 });
+  } catch (error) {
+    console.error('Owner login security check failed:', error.message);
+    res.status(503).json({ error: 'Security verification is temporarily unavailable.' });
   }
-
-  const token = jwt.sign({ role: 'owner' }, JWT_SECRET, {
-    algorithm: 'HS256',
-    subject: OWNER_EMAIL,
-    issuer: 'talkzy-owner-api',
-    audience: 'talkzy-owner-dashboard',
-    expiresIn: '2h'
-  });
-
-  res.set('Cache-Control', 'no-store').json({ token, expiresIn: 7200 });
 });
 
 app.put('/api/config', ownerAuth, async (req, res) => {
