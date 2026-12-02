@@ -61,6 +61,8 @@ test('private room and chat APIs reject requests without a user session', async 
     '/api/games/jungle-kingdom/history',
     '/api/games/jungle-kingdom/top-winners',
     '/api/games/jungle-kingdom/wallet-summary',
+    '/api/admin/security/events',
+    '/api/admin/security/blocks',
   ];
 
   for (const path of paths) {
@@ -109,4 +111,33 @@ test('malformed JSON is rejected with a client error', async () => {
     body: '{"roomName":'
   });
   assert.equal(response.status, 400);
+});
+
+
+
+test('security enforcement and founder restriction APIs reject unauthenticated access', async () => {
+  const requests = [
+    ['/api/admin/security/blocks', 'POST', {
+      principalType: 'user',
+      identifier: '00000000-0000-4000-8000-000000000001',
+      reason: 'test restriction',
+      durationMinutes: 15
+    }],
+    ['/api/admin/security/blocks/test-block-id', 'DELETE', null]
+  ];
+  for (const [path, method, body] of requests) {
+    const response = await request(path, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+    assert.equal(response.status, 401, `${method} ${path} must require owner authentication`);
+  }
+});
+
+test('device identifier headers do not bypass user authentication', async () => {
+  const response = await request('/api/rooms/mine', {
+    headers: { 'X-TALKZY-DEVICE-ID': 'tz-test-device-id-1234567890' }
+  });
+  assert.equal(response.status, 401);
 });
