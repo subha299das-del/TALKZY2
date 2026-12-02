@@ -117,6 +117,7 @@ async function checkPassword(password, storedHash) {
 
 // Security identifiers are HMACed before storage. Raw device IDs and IP addresses
 // are never written to the security tables.
+const securityDeviceSeenAt = new Map();
 function securityHash(value) {
   return crypto.createHmac('sha256', JWT_SECRET).update(String(value)).digest('hex');
 }
@@ -286,10 +287,6 @@ async function userAuth(req, res, next) {
   try {
     const { data, error } = await supabase.auth.getUser(match[1]);
     if (error || !data.user) {
-      await recordSecurityEvent({
-        type: 'invalid_user_session', severity: 'low', ipHash: getSecurityIpHash(req),
-        route: req.path, method: req.method, status: 401
-      });
       return res.status(401).json({ error: 'Invalid or expired session.' });
     }
     const deviceId = getSecurityDeviceId(req);
@@ -308,11 +305,20 @@ async function userAuth(req, res, next) {
       return res.status(403).json({ error: 'This account or device is security-restricted. Contact TALKZY support.' });
     }
     if (deviceHash) {
-      const { error: deviceError } = await supabase.from('talkzy_security_devices').upsert({
-        user_id: data.user.id, device_hash: deviceHash,
-        last_seen_at: new Date().toISOString(), last_ip_hash: getSecurityIpHash(req)
-      }, { onConflict: 'user_id,device_hash' });
-      if (deviceError) throw deviceError;
+      const deviceCacheKey = data.user.id + ':' + deviceHash;
+      const lastRecordedAt = securityDeviceSeenAt.get(deviceCacheKey) || 0;
+      if (Date.now() - lastRecordedAt >= 5 * 60 * 1000) {
+        const { error: deviceError } = await supabase.from('talkzy_security_devices').upsert({
+          user_id: data.user.id, device_hash: deviceHash,
+          last_seen_at: new Date().toISOString(), last_ip_hash: getSecurityIpHash(req)
+        }, { onConflict: 'user_id,device_hash' });
+        if (deviceError) throw deviceError;
+        securityDeviceSeenAt.set(deviceCacheKey, Date.now());
+        if (securityDeviceSeenAt.size > 10000) {
+          const oldestKey = securityDeviceSeenAt.keys().next().value;
+          if (oldestKey) securityDeviceSeenAt.delete(oldestKey);
+        }
+      }
     }
     if (!['GET','HEAD','OPTIONS'].includes(req.method.toUpperCase())) {
       const userAllowed = await checkPersistentRateLimit('user_write', userHash, 120, 60);
@@ -891,6 +897,19 @@ app.get('/api/admin/security/events', ownerAuth, async (req, res) => {
   }
 });
 
+app.get('/api/admin/security/devices', ownerAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('talkzy_security_devices')
+      .select('user_id,device_hash,first_seen_at,last_seen_at,last_ip_hash')
+      .order('last_seen_at', { ascending: false }).limit(100);
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ devices: data || [] });
+  } catch (error) {
+    console.error('Security device list failed:', error.message);
+    res.status(503).json({ error: 'Could not load registered devices.' });
+  }
+});
+
 app.get('/api/admin/security/blocks', ownerAuth, async (req, res) => {
   try {
     const { data, error } = await supabase.from('talkzy_security_blocks')
@@ -916,8 +935,8 @@ app.post('/api/admin/security/blocks', ownerAuth, async (req, res) => {
   if (principalType === 'user' && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(identifier)) {
     return res.status(400).json({ error: 'Invalid TALKZY user ID.' });
   }
-  if (principalType === 'device' && !/^[A-Za-z0-9._:-]{20,128}$/.test(identifier)) {
-    return res.status(400).json({ error: 'Invalid device identifier.' });
+  if (principalType === 'device' && !/^[a-f0-9]{64}$/i.test(identifier)) {
+    return res.status(400).json({ error: 'For a device restriction, use the 64-character device_hash shown in the security devices or events list.' });
   }
   if (principalType === 'owner' && identifier.toLowerCase() !== OWNER_EMAIL) {
     return res.status(400).json({ error: 'Owner restriction target must match the configured owner account.' });
@@ -926,7 +945,9 @@ app.post('/api/admin/security/blocks', ownerAuth, async (req, res) => {
     return res.status(400).json({ error: 'Choose a temporary duration from 1 to 525600 minutes, or explicitly set permanent=true.' });
   }
   const normalizedIdentifier = principalType === 'user' || principalType === 'owner' ? identifier.toLowerCase() : identifier;
-  const principalHash = securityHash(principalType + ':' + normalizedIdentifier);
+  const principalHash = principalType === 'device'
+    ? normalizedIdentifier.toLowerCase()
+    : securityHash(principalType + ':' + normalizedIdentifier);
   try {
     const { data, error } = await supabase.from('talkzy_security_blocks').insert({
       principal_type: principalType, principal_hash: principalHash, reason,
