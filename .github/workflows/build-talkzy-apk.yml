@@ -214,6 +214,39 @@ jobs:
           console.log('Verified app manifest contains no redundant authorities/exported replacement markers.');
           NODE
 
+      - name: Inspect manifest merger inputs
+        working-directory: mobile
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const roots = ['android', 'node_modules'];
+          const targets = ['expo.modules.filesystem.FileSystemFileProvider', 'expo.modules.imagepicker.ExpoCropImageActivity'];
+          let count = 0;
+          function walk(dir) {
+            if (!fs.existsSync(dir)) return;
+            for (const ent of fs.readdirSync(dir, {withFileTypes:true})) {
+              const p = path.join(dir, ent.name);
+              if (ent.isDirectory()) {
+                if (!['.gradle','.git'].includes(ent.name)) walk(p);
+              } else if (ent.isFile() && ent.name === 'AndroidManifest.xml') {
+                const s = fs.readFileSync(p,'utf8');
+                if (targets.some(t => s.includes(t)) || /tools:replace/.test(s)) {
+                  const lines = s.split(/\\r?\\n/);
+                  const hits = lines.map((v,i)=>({v,i})).filter(x=>targets.some(t=>x.v.includes(t)) || /tools:replace/.test(x.v));
+                  if (hits.length) {
+                    console.log('MANIFEST_SOURCE', p);
+                    for (const h of hits) console.log('LINE', h.i+1, h.v.trim());
+                    count++;
+                  }
+                }
+              }
+            }
+          }
+          roots.forEach(walk);
+          console.log('MANIFESTS_WITH_TARGETS_OR_REPLACE', count);
+          NODE
+
       - name: Assemble standalone release APK
         working-directory: mobile/android
         env:
@@ -221,6 +254,14 @@ jobs:
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
           EXPO_PUBLIC_API_BASE_URL: https://talkzy2.onrender.com
         run: ./gradlew assembleRelease --no-daemon
+
+
+      - name: Inspect final manifest merger report
+        if: always()
+        working-directory: mobile
+        run: |
+          find android/app/build/intermediates -type f \\( -iname '*manifest*' -o -iname '*blame*' \\) 2>/dev/null | head -80
+          grep -R -n -E 'FileSystemFileProvider|ExpoCropImageActivity|tools:replace' android/app/build/intermediates/merged_manifests android/app/build/intermediates/manifest_merge_blame_file 2>/dev/null | head -100 || true
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v6
