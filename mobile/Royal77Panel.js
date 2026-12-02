@@ -112,11 +112,12 @@ function ReelCylinder({ value, items, spinning, stopDelay, width, multiplier = f
     </> : renderToken(value, 'result')}
   </View>;
 }
-export default function Royal77Panel({ visible, onClose }) {
+export default function Royal77Panel({ visible, onClose, api }) {
   const { width, height } = useWindowDimensions();
   const compact = width < 380;
   const [bet, setBet] = useState(100);
-  const [demoCoins, setDemoCoins] = useState(42146);
+  const [balance, setBalance] = useState(0);
+  const [todayWinningCoins, setTodayWinningCoins] = useState(0);
   const [reels, setReels] = useState(['BAR3', '7', '777']);
   const [multiplier, setMultiplier] = useState(2);
   const [lastWin, setLastWin] = useState(0);
@@ -131,24 +132,41 @@ export default function Royal77Panel({ visible, onClose }) {
   const spinIntervalRef = useRef(null);
   const spinTimeoutsRef = useRef([]);
   const symbols = useMemo(() => REEL_SYMBOLS, []);
-  const todayKey = new Date().toLocaleDateString('en-CA');
-  const todayWinningCoins = spinHistory.filter(entry => entry.dateKey === todayKey).reduce((total, entry) => total + (entry.win || 0), 0);
-  const dailyLeaderboard = useMemo(() => {
-    const totals = new Map();
-    spinHistory.filter(entry => entry.dateKey === todayKey && entry.win > 0).forEach(entry => {
-      const name = entry.playerName || 'You';
-      const current = totals.get(name) || { name, talkzyId: entry.talkzyId || '', dpUri: entry.dpUri || entry.avatarUrl || entry.profilePhoto || null, totalWin: 0, bestWin: 0, wins: 0 };
-      current.dpUri = current.dpUri || entry.dpUri || entry.avatarUrl || entry.profilePhoto || null;
-      current.talkzyId = current.talkzyId || entry.talkzyId || '';
-      current.totalWin += entry.win;
-      current.bestWin = Math.max(current.bestWin, entry.win);
-      current.wins += 1;
-      totals.set(name, current);
-    });
-    return Array.from(totals.values())
-      .sort((a, b) => b.totalWin - a.totalWin || b.bestWin - a.bestWin)
-      .slice(0, 30);
-  }, [spinHistory, todayKey]);
+  const [dailyLeaderboard, setDailyLeaderboard] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!visible || typeof api !== 'function') return () => { cancelled = true; };
+    (async () => {
+      try {
+        const [state, historyResult] = await Promise.all([
+          api('/api/games/royal-77/state'),
+          api('/api/games/royal-77/history?limit=50')
+        ]);
+        if (cancelled) return;
+        setBalance(Number(state?.balance || 0));
+        setTodayWinningCoins(Number(state?.today_wins || 0));
+        setDailyLeaderboard((state?.top_winners || []).map(item => ({
+          name: item.display_name || 'Player',
+          talkzyId: item.talkzy_id || '',
+          dpUri: item.avatar_url || null,
+          totalWin: Number(item.coins || 0)
+        })));
+        setSpinHistory((historyResult?.history || []).map(item => ({
+          id: item.id || item.spin_number,
+          dateKey: item.created_at ? new Date(item.created_at).toLocaleDateString('en-CA') : '',
+          time: item.created_at ? new Date(item.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '',
+          bet: Number(item.bet || 0),
+          reels: Array.isArray(item.reels) ? item.reels.join(' · ') : '',
+          multiplier: Number(item.multiplier || 1),
+          win: Number(item.win || 0)
+        })));
+      } catch (error) {
+        if (!cancelled) Alert.alert('Royal 77', error?.message || 'Could not load your real coin balance.');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [visible, api]);
 
   useEffect(() => () => {
     if (spinIntervalRef.current) clearInterval(spinIntervalRef.current);
@@ -156,58 +174,79 @@ export default function Royal77Panel({ visible, onClose }) {
     if (biggestWinTimeoutRef.current) clearTimeout(biggestWinTimeoutRef.current);
   }, []);
 
-  const spinDemo = () => {
+  const spinDemo = async () => {
     if (spinning) return;
-    if (demoCoins < bet) {
-      Alert.alert('Not enough demo coins', 'Choose a smaller bet or reset the demo balance.');
+    if (typeof api !== 'function') {
+      Alert.alert('Royal 77 unavailable', 'Secure account connection is not available. Please reopen the game.');
       return;
     }
-
+    if (balance < bet) {
+      Alert.alert('Not enough coins', 'Your TALKZY wallet balance is too low for this bet.');
+      return;
+    }
     setSpinning(true);
     setLastWin(0);
-    setDemoCoins(current => current - bet);
-
-    const next = Array.from({ length: 3 }, () => symbols[Math.floor(Math.random() * symbols.length)]);
-    const nextMultiplier = MULTIPLIERS[Math.floor(Math.random() * MULTIPLIERS.length)];
-    const finalReels = [...next];
-    const reelStopTimes = turboEnabled ? [1050, 1450, 1800] : [2200, 3000, 3700];
-    const spinDuration = turboEnabled ? 2000 : 4000;
-
-    // Each reel now animates as a rotating cylinder; the parent reveals each result in sequence.
-    reelStopTimes.forEach((stopAt, index) => {
+    try {
+      const result = await api('/api/games/royal-77/spin', {
+        method: 'POST',
+        body: JSON.stringify({
+          amount: bet,
+          requestKey: 'royal77-' + Date.now() + '-' + Math.random().toString(36).slice(2, 14)
+        })
+      });
+      const finalReels = Array.isArray(result?.reels) ? result.reels : null;
+      const nextMultiplier = Number(result?.multiplier || 1);
+      if (!finalReels || finalReels.length !== 3) throw new Error('The server returned an invalid spin result.');
+      setBalance(Number(result.balance || 0));
+      setTodayWinningCoins(Number(result.today_wins || 0));
+      const reelStopTimes = turboEnabled ? [650, 1000, 1350] : [1500, 2300, 3100];
+      const spinDuration = turboEnabled ? 1550 : 3200;
+      finalReels.forEach((symbol, index) => {
+        spinTimeoutsRef.current.push(setTimeout(() => {
+          setReels(current => current.map((value, i) => i === index ? symbol : value));
+          if (index === 2) setMultiplier(nextMultiplier);
+        }, reelStopTimes[index]));
+      });
       spinTimeoutsRef.current.push(setTimeout(() => {
-        setReels(current => current.map((value, i) => i === index ? finalReels[index] : value));
-        if (index === 2) setMultiplier(nextMultiplier);
-      }, stopAt));
-    });
-
-    spinTimeoutsRef.current.push(setTimeout(() => {
-      if (spinIntervalRef.current) {
-        clearInterval(spinIntervalRef.current);
-        spinIntervalRef.current = null;
-      }
-      setReels(finalReels);
-      setMultiplier(nextMultiplier);
-      const won = finalReels.every(symbol => symbol === finalReels[0]);
-      const baseWin = won ? bet * PAYOUT[finalReels[0]] : 0;
-      const win = baseWin * nextMultiplier;
-      setLastWin(win);
-      if (win >= bet * 20) {
-        setBiggestWinAmount(win);
-        if (biggestWinTimeoutRef.current) clearTimeout(biggestWinTimeoutRef.current);
-        biggestWinTimeoutRef.current = setTimeout(() => setBiggestWinAmount(null), 3000);
-      }
-      const historyEntry = { id: Date.now(), dateKey: new Date().toLocaleDateString('en-CA'), playerName: 'You', time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), bet, reels: finalReels.join(' · '), multiplier: nextMultiplier, win };
-      setSpinHistory(current => [historyEntry, ...current].slice(0, 50));
-      if (win > 0) {
-        setDemoCoins(current => current + win);
-        setHighestWinner(current => !current || win > current.win ? { name: 'You', win, time: historyEntry.time } : current);
-      }
+        setReels(finalReels);
+        setMultiplier(nextMultiplier);
+        const win = Number(result.payout || 0);
+        setLastWin(win);
+        if (win >= bet * 20) {
+          setBiggestWinAmount(win);
+          if (biggestWinTimeoutRef.current) clearTimeout(biggestWinTimeoutRef.current);
+          biggestWinTimeoutRef.current = setTimeout(() => setBiggestWinAmount(null), 3000);
+        }
+        const historyEntry = {
+          id: result.spin_id || result.spin_number || Date.now(),
+          dateKey: new Date().toLocaleDateString('en-CA'),
+          time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+          bet, reels: finalReels.join(' · '), multiplier: nextMultiplier, win
+        };
+        setSpinHistory(current => [historyEntry, ...current].slice(0, 50));
+        setSpinning(false);
+        spinTimeoutsRef.current = [];
+        api('/api/games/royal-77/state').then(state => {
+          setBalance(Number(state?.balance || result.balance || 0));
+          setTodayWinningCoins(Number(state?.today_wins || result.today_wins || 0));
+          setDailyLeaderboard((state?.top_winners || []).map(item => ({
+            name: item.display_name || 'Player',
+            talkzyId: item.talkzy_id || '',
+            dpUri: item.avatar_url || null,
+            totalWin: Number(item.coins || 0)
+          })));
+        }).catch(() => {});
+      }, spinDuration));
+    } catch (error) {
       setSpinning(false);
-      spinTimeoutsRef.current = [];
-    }, spinDuration));
+      Alert.alert('Spin failed', error?.message || 'Your spin could not be processed. Your balance has not been assumed.');
+      try {
+        const state = await api('/api/games/royal-77/state');
+        setBalance(Number(state?.balance || 0));
+        setTodayWinningCoins(Number(state?.today_wins || 0));
+      } catch {}
+    }
   };
-  const resetDemo = () => { setDemoCoins(42146); setLastWin(0); setReels(['BAR3', '7', '777']); setMultiplier(2); };
 
   return <Modal visible={!!visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
     <StatusBar barStyle="light-content" backgroundColor={C.bg} />
@@ -257,7 +296,7 @@ export default function Royal77Panel({ visible, onClose }) {
             </View>) : <Text style={{ color: '#FFF4D9', textAlign: 'center', paddingVertical: 12, fontSize: 11 }}>No spins recorded today.</Text>)}
             {shortcutPage === 'rules' && <View style={{ gap: 6 }}>
               {['Choose your bet using −, + or MAX.', 'Tap SPIN to roll the three symbol reels and multiplier reel.', 'A win is paid when all three symbol reels show the same symbol.', 'The matching symbol payout is multiplied by the displayed multiplier.', 'Turbo shortens the spin animation; it does not change the payout rules.'].map((rule, index) => <Text key={index} style={{ color: '#FFF4D9', fontSize: 11, lineHeight: 16 }}>{index + 1}. {rule}</Text>)}
-              <Text style={{ color: '#E8C98E', fontSize: 9, marginTop: 3 }}>This panel currently uses demo coins and local spin records.</Text>
+              <Text style={{ color: '#E8C98E', fontSize: 9, marginTop: 3 }}>Spin results are generated by the TALKZY server and shared with everyone in the same 60-second slot.</Text>
             </View>}
             {shortcutPage === 'winner' && <ScrollView nestedScrollEnabled showsVerticalScrollIndicator persistentScrollbar style={{ maxHeight: Math.min(420, Math.max(180, height * 0.45)) }} contentContainerStyle={{ paddingTop: 2, paddingBottom: 4 }}>
               {dailyLeaderboard.length ? dailyLeaderboard.map((entry, index) => <View key={entry.name} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderColor: '#795A48', paddingVertical: 6, paddingHorizontal: 5 }}>
@@ -279,7 +318,7 @@ export default function Royal77Panel({ visible, onClose }) {
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
           <View style={{ flex: 1, minHeight: 58, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 13, borderWidth: 1.5, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68453F', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 8, elevation: 7 }}>
             <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 13, borderRadius: 12, backgroundColor: 'rgba(255,239,180,0.16)' }} />
-            <Text style={{ color: '#FFF1D7', fontSize: compact ? 17 : 20, fontWeight: '900', marginTop: 2 }}>🪙 {demoCoins.toLocaleString('en-IN')}</Text>
+            <Text style={{ color: '#FFF1D7', fontSize: compact ? 17 : 20, fontWeight: '900', marginTop: 2 }}>🪙 {balance.toLocaleString('en-IN')}</Text>
           </View>
           <View style={{ flex: 1, minHeight: 58, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 13, borderWidth: 1.5, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68453F', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 8, elevation: 7 }}>
             <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 13, borderRadius: 12, backgroundColor: 'rgba(255,239,180,0.16)' }} />
@@ -334,7 +373,7 @@ export default function Royal77Panel({ visible, onClose }) {
           <GoldButton onPress={() => setBet(v => Math.max(10, v - 10))} style={{ width: compact ? 29 : 32, height: 32 }}>−</GoldButton>
           <View style={{ minWidth: compact ? 72 : 84, height: 32, borderRadius: 14, borderWidth: 1.5, borderTopColor: '#FFF0B0', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68404E', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.55, shadowRadius: 7, elevation: 6 }}><Text style={{ color: '#FFF0C8', fontSize: compact ? 12 : 14, fontWeight: '900' }}>BET {bet}</Text></View>
           <GoldButton onPress={() => setBet(v => Math.min(50000, v + 10))} style={{ width: compact ? 38 : 44, height: 44 }}>+</GoldButton>
-          <GoldButton onPress={() => setBet(Math.min(50000, demoCoins))} style={{ minWidth: compact ? 43 : 50, height: 32, fontSize: 15 }}><Text style={{ color: C.gold2, fontSize: compact ? 13 : 15, fontWeight: '900' }}>MAX</Text></GoldButton>
+          <GoldButton onPress={() => setBet(Math.max(10, Math.min(50000, balance)))} style={{ minWidth: compact ? 43 : 50, height: 32, fontSize: 15 }}><Text style={{ color: C.gold2, fontSize: compact ? 13 : 15, fontWeight: '900' }}>MAX</Text></GoldButton>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <TouchableOpacity onPress={() => setTurboEnabled(value => !value)} disabled={spinning} style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: turboEnabled ? 2 : 1, borderTopColor: '#FFF3B5', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: turboEnabled ? '#C17A22' : '#68404E', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.58, shadowRadius: 8, elevation: 7, opacity: spinning ? 0.6 : 1 }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 10 : 12, fontWeight: '900' }}>⚡ TURBO {turboEnabled ? 'ON' : 'OFF'}</Text></TouchableOpacity>
