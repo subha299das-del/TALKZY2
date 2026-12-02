@@ -192,6 +192,28 @@ jobs:
           console.log('Installed manifest-merger preflight cleanup in', file);
           NODE
 
+      - name: Patch final generated app manifest
+        working-directory: mobile
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const file = 'android/app/src/main/AndroidManifest.xml';
+          if (!fs.existsSync(file)) throw new Error('Generated app manifest is missing: ' + file);
+          let xml = fs.readFileSync(file, 'utf8');
+          const before = xml;
+          xml = xml.replace(/\\s+tools:replace\\s*=\\s*([\"'])(.*?)\\1/g, (whole, quote, attrs) => {
+            const kept = attrs.split(',').map(x => x.trim()).filter(x => !['android:authorities', 'android:exported'].includes(x));
+            return kept.length ? ' tools:replace=' + quote + kept.join(',') + quote : '';
+          });
+          fs.writeFileSync(file, xml);
+          for (const attr of ['android:authorities', 'android:exported']) {
+            const pattern = new RegExp('tools:replace\\s*=\\s*[\\\"\\\'][^\\\"\\\']*' + attr.replace(':', ':') + '[^\\\"\\\']*[\\\"\\\']');
+            if (pattern.test(xml)) throw new Error('Redundant marker remains in final app manifest: ' + attr);
+          }
+          console.log('Final app manifest patched:', before !== xml);
+          console.log('Verified app manifest contains no redundant authorities/exported replacement markers.');
+          NODE
+
       - name: Assemble standalone release APK
         working-directory: mobile/android
         env:
