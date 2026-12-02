@@ -29,8 +29,7 @@ export default function Royal77Panel({ visible, onClose }) {
   const compact = width < 380;
   const [bet, setBet] = useState(100);
   const [demoCoins, setDemoCoins] = useState(42146);
-  const [reels, setReels] = useState(['BAR1', '7', '777']);
-  const [specialReel, setSpecialReel] = useState(['BAR', '🔥 7', '🔥 777']);
+  const [reels, setReels] = useState(['BAR3', '7', '777']);
   const [multiplier, setMultiplier] = useState(1);
   const [lastWin, setLastWin] = useState(0);
   const [auto, setAuto] = useState(false);
@@ -50,14 +49,12 @@ export default function Royal77Panel({ visible, onClose }) {
     const won = next.every(symbol => symbol === next[0]);
     const baseWin = won ? bet * PAYOUT[next[0]] : 0;
     const win = baseWin * multiplier;
-    const nextSpecial = ['BAR', '🔥 7', '🔥 777'];
     setReels(next);
-    setSpecialReel(nextSpecial);
     setLastWin(win);
     setDemoCoins(current => current - bet + win);
     setSpinning(false);
   };
-  const resetDemo = () => { setDemoCoins(42146); setLastWin(0); setReels(['BAR1', '7', '777']); setSpecialReel(['BAR', '🔥 7', '🔥 777']); setMultiplier(1); };
+  const resetDemo = () => { setDemoCoins(42146); setLastWin(0); setReels(['BAR3', '7', '777']); setMultiplier(1); };
 
   return <Modal visible={!!visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
     <StatusBar barStyle="light-content" backgroundColor={C.bg} />
@@ -107,14 +104,12 @@ export default function Royal77Panel({ visible, onClose }) {
 
         <View style={{ borderRadius: 24, borderWidth: 5, borderColor: C.gold, padding: 10, backgroundColor: '#32103D', marginBottom: 12 }}>
           <View style={{ flexDirection: 'row', gap: 6 }}>
-            {specialReel.map((value, i) => <View key={i} style={{ flex: 1, height: compact ? 110 : 145, borderRadius: 13, borderWidth: 4, borderColor: '#875024', backgroundColor: '#FFE49A', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: value === 'BAR' ? '#FFD85D' : '#C52A22', backgroundColor: value === 'BAR' ? '#0863B0' : 'transparent', borderWidth: value === 'BAR' ? 3 : 0, borderColor: '#E8BC3E', fontSize: compact ? 25 : 34, fontWeight: '900', paddingHorizontal: 4 }}>{value}</Text>
-            </View>)}
+            {reels.map((value, i) => <ReelCell key={i} value={value} width={width} />)}
           </View>
           <View style={{ marginTop: 10, minHeight: 72, borderRadius: 13, borderWidth: 1.5, borderColor: '#C48AD9', backgroundColor: '#280A37', paddingHorizontal: 12, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ color: '#E9C9F0', fontSize: compact ? 11 : 15, fontWeight: '900', letterSpacing: 0.7, flex: 1 }}>RIGHTMOST SPECIAL{ '\n' }REEL</Text>
             <Text style={{ color: '#FFDC79', fontSize: compact ? 19 : 25, fontWeight: '900', flex: 1, textAlign: 'center' }}>NO EXTRA{ '\n' }BONUS</Text>
-          </View>
+          </View>          </View>
         </View>
 
         <Text style={{ textAlign: 'center', color: '#FFDA78', fontSize: compact ? 29 : 37, fontWeight: '900', marginTop: 2, marginBottom: 10 }}>WIN {lastWin.toLocaleString('en-IN')}</Text>
