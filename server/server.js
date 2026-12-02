@@ -247,7 +247,7 @@ const divineSpinLimiter = rateLimit({
 
 async function ownerAuth(req, res, next) {
   const header = req.get('authorization') || '';
-  const match = /^Bearer\\s+(.+)$/i.exec(header);
+  const match = /^Bearer\s+(.+)$/i.exec(header);
   if (!match) return res.status(401).json({ error: 'Owner sign-in required.' });
   let payload;
   try {
@@ -282,7 +282,7 @@ async function ownerAuth(req, res, next) {
 
 async function userAuth(req, res, next) {
   const header = req.get('authorization') || '';
-  const match = /^Bearer\\s+(.+)$/i.exec(header);
+  const match = /^Bearer\s+(.+)$/i.exec(header);
   if (!match) return res.status(401).json({ error: 'Please sign in first.' });
   try {
     const { data, error } = await supabase.auth.getUser(match[1]);
