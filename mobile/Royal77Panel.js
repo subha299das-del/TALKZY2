@@ -312,10 +312,10 @@ export default function Royal77Panel({ visible, onClose }) {
           </View>
         </View>
 
-        <View style={{ borderRadius: 25, borderWidth: 3, borderTopColor: '#FFF1B5', borderLeftColor: '#D99B43', borderRightColor: '#B77A35', borderBottomColor: '#70401F', padding: 7, backgroundColor: '#251329', marginBottom: 12, shadowColor: '#FFD66B', shadowOpacity: 0.72, shadowRadius: 16, elevation: 14 }}>
+        <View style={{ borderRadius: 25, borderWidth: 3, borderTopColor: '#FFF1B5', borderLeftColor: '#D99B43', borderRightColor: '#B77A35', borderBottomColor: '#70401F', padding: 7, backgroundColor: '#251329', marginBottom: 12, shadowColor: '#FFD66B', shadowOpacity: spinning ? 0.18 : 0.9, shadowRadius: spinning ? 4 : 18, elevation: spinning ? 5 : 14 }}>
           <View style={{ borderRadius: 19, borderWidth: 2, borderTopColor: '#FFE6A0', borderLeftColor: '#D69B55', borderRightColor: '#9D6537', borderBottomColor: '#63391F', padding: 7, backgroundColor: '#583447', shadowColor: '#FFCF70', shadowOpacity: 0.35, shadowRadius: 8, elevation: 7 }}>
             <View style={{ height: 17, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginBottom: 7 }}>
-              {Array.from({ length: 9 }, (_, i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i % 2 ? '#FFE6A0' : '#F5B83D', borderWidth: 1, borderColor: '#FFF0BE', shadowColor: '#FFD45C', shadowOpacity: 0.9, shadowRadius: 4, elevation: 3 }} />)}
+              {Array.from({ length: 9 }, (_, i) => <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: i % 2 ? '#FFE6A0' : '#F5B83D', borderWidth: 1, borderColor: '#FFF8D8', opacity: spinning ? 0.22 : 1, shadowColor: '#FFD45C', shadowOpacity: spinning ? 0.08 : 1, shadowRadius: spinning ? 1 : 7, elevation: spinning ? 1 : 6 }} />)}
             </View>
             <View style={{ borderRadius: 15, borderWidth: 4, borderTopColor: '#FFE49A', borderLeftColor: '#B77A35', borderRightColor: '#B77A35', borderBottomColor: '#6E431F', padding: 5, backgroundColor: '#090710' }}>
               <View style={{ flexDirection: 'row', gap: 3, alignItems: 'stretch' }}>
@@ -324,7 +324,7 @@ export default function Royal77Panel({ visible, onClose }) {
               </View>
             </View>
             <View style={{ height: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginTop: 7 }}>
-              {Array.from({ length: 9 }, (_, i) => <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: i % 2 ? '#F7C85E' : '#FFF0BA', borderWidth: 1, borderColor: '#A76C32' }} />)}
+              {Array.from({ length: 9 }, (_, i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i % 2 ? '#F7C85E' : '#FFF0BA', borderWidth: 1, borderColor: '#FFF0BE', opacity: spinning ? 0.22 : 1, shadowColor: '#FFD45C', shadowOpacity: spinning ? 0.08 : 1, shadowRadius: spinning ? 1 : 7, elevation: spinning ? 1 : 6 }} />)}
             </View>
           </View>
         </View>
