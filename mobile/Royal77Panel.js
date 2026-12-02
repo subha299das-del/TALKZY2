@@ -120,6 +120,8 @@ export default function Royal77Panel({ visible, onClose }) {
   const [reels, setReels] = useState(['BAR3', '7', '777']);
   const [multiplier, setMultiplier] = useState(2);
   const [lastWin, setLastWin] = useState(0);
+  const [biggestWinAmount, setBiggestWinAmount] = useState(null);
+  const biggestWinTimeoutRef = useRef(null);
   const [spinning, setSpinning] = useState(false);
   const [turboEnabled, setTurboEnabled] = useState(false);
   const [shortcutOpen, setShortcutOpen] = useState(false);
@@ -151,6 +153,7 @@ export default function Royal77Panel({ visible, onClose }) {
   useEffect(() => () => {
     if (spinIntervalRef.current) clearInterval(spinIntervalRef.current);
     spinTimeoutsRef.current.forEach(clearTimeout);
+    if (biggestWinTimeoutRef.current) clearTimeout(biggestWinTimeoutRef.current);
   }, []);
 
   const spinDemo = () => {
@@ -189,6 +192,11 @@ export default function Royal77Panel({ visible, onClose }) {
       const baseWin = won ? bet * PAYOUT[finalReels[0]] : 0;
       const win = baseWin * nextMultiplier;
       setLastWin(win);
+      if (win >= bet * 20) {
+        setBiggestWinAmount(win);
+        if (biggestWinTimeoutRef.current) clearTimeout(biggestWinTimeoutRef.current);
+        biggestWinTimeoutRef.current = setTimeout(() => setBiggestWinAmount(null), 3000);
+      }
       const historyEntry = { id: Date.now(), dateKey: new Date().toLocaleDateString('en-CA'), playerName: 'You', time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), bet, reels: finalReels.join(' · '), multiplier: nextMultiplier, win };
       setSpinHistory(current => [historyEntry, ...current].slice(0, 50));
       if (win > 0) {
@@ -334,6 +342,13 @@ export default function Royal77Panel({ visible, onClose }) {
           <View style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: 1, borderTopColor: '#FFF3B5', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68404E', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.55, shadowRadius: 7, elevation: 6 }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 10 : 12, fontWeight: '900' }}>⟳ AUTO</Text></View>
         </View>
       </ScrollView>
+      {biggestWinAmount !== null && <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.58)', zIndex: 50 }}>
+        <View style={{ width: '82%', minHeight: 142, borderRadius: 22, borderWidth: 3, borderTopColor: '#FFF2B8', borderLeftColor: '#E0AD54', borderRightColor: '#A86B32', borderBottomColor: '#684020', backgroundColor: '#68453F', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 20, shadowColor: '#FFD66B', shadowOpacity: 0.9, shadowRadius: 18, elevation: 20 }}>
+          <View pointerEvents="none" style={{ position: 'absolute', top: 5, left: 12, right: 12, height: 24, borderRadius: 16, backgroundColor: 'rgba(255,239,180,0.2)' }} />
+          <Text style={{ color: '#FFE49B', fontSize: 23, fontWeight: '900', letterSpacing: 1, textShadowColor: '#8C4B08', textShadowRadius: 5 }}>Biggest win</Text>
+          <Text style={{ color: '#FFF8EC', fontSize: 30, fontWeight: '900', marginTop: 13 }}>🪙 {biggestWinAmount.toLocaleString('en-IN')}</Text>
+        </View>
+      </View>}
     </SafeAreaView>
   </Modal>;
 }
