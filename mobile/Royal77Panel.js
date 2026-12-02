@@ -113,7 +113,7 @@ function ReelCylinder({ value, items, spinning, stopDelay, width, multiplier = f
   </View>;
 }
 export default function Royal77Panel({ visible, onClose }) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const compact = width < 380;
   const [bet, setBet] = useState(100);
   const [demoCoins, setDemoCoins] = useState(42146);
@@ -259,7 +259,7 @@ export default function Royal77Panel({ visible, onClose }) {
               {['Choose your bet using −, + or MAX.', 'Tap SPIN to roll the three symbol reels and multiplier reel.', 'A win is paid when all three symbol reels show the same symbol.', 'The matching symbol payout is multiplied by the displayed multiplier.', 'Turbo shortens the spin animation; it does not change the payout rules.'].map((rule, index) => <Text key={index} style={{ color: '#FFF4D9', fontSize: 11, lineHeight: 16 }}>{index + 1}. {rule}</Text>)}
               <Text style={{ color: '#E8C98E', fontSize: 9, marginTop: 3 }}>This panel currently uses demo coins and local spin records.</Text>
             </View>}
-            {shortcutPage === 'winner' && <View style={{ paddingTop: 2, paddingBottom: 4 }}>
+            {shortcutPage === 'winner' && <ScrollView nestedScrollEnabled showsVerticalScrollIndicator persistentScrollbar style={{ maxHeight: Math.min(420, Math.max(180, height * 0.45)) }} contentContainerStyle={{ paddingTop: 2, paddingBottom: 4 }}>
               {dailyLeaderboard.length ? dailyLeaderboard.map((entry, index) => <View key={entry.name} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderColor: '#795A48', paddingVertical: 6, paddingHorizontal: 5 }}>
                 <View style={{ width: 29, height: 29, borderRadius: 15, borderWidth: 1, borderColor: index < 3 ? '#FFE49B' : '#A77A50', backgroundColor: index === 0 ? '#A87925' : '#503847', alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
                   <Text style={{ color: '#FFF0C2', fontSize: 11, fontWeight: '900' }}>{index + 1}</Text>
@@ -273,7 +273,7 @@ export default function Royal77Panel({ visible, onClose }) {
                 </View>
                 <Text style={{ color: '#8CFFB5', fontSize: 12, fontWeight: '900' }}>{entry.totalWin.toLocaleString('en-IN')} coins</Text>
               </View>) : <Text style={{ color: '#FFF4D9', textAlign: 'center', paddingVertical: 16, fontSize: 11 }}>No winning users recorded today yet.</Text>}
-            </View>}
+            </ScrollView>}
           </>}
         </View>}
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
