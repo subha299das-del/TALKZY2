@@ -11589,7 +11589,8 @@ if (screen === 'profile' || profileIncomplete) {
       style={{
         flex: 1,
         backgroundColor: screen === 'roomInterior' ? 'transparent' : C.bg,
-        paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0
+        paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0,
+        paddingBottom: Platform.OS === 'android' ? 24 : 0
       }}
     >
       <StatusBar barStyle="light-content" />
@@ -11616,7 +11617,7 @@ if (screen === 'profile' || profileIncomplete) {
         ) : (
           <ScrollView
             style={{ flex: 1, backgroundColor: C.bg }}
-            contentContainerStyle={{ paddingHorizontal: 15, paddingBottom: 25, flexGrow: 1 }}
+            contentContainerStyle={{ paddingHorizontal: 15, paddingBottom: Platform.OS === 'android' ? 36 : 25, flexGrow: 1 }}
             keyboardShouldPersistTaps="handled"
             nestedScrollEnabled
             showsVerticalScrollIndicator={false}
