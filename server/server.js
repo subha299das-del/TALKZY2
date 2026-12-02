@@ -720,6 +720,60 @@ app.post('/api/games/divine-jackpot/spin', userAuth, divineSpinLimiter, async (r
     res.status(503).json({ error: 'Your spin could not be processed. Refresh and check your balance before trying again.' });
   }
 });
+// Royal 77 uses shared one-minute slot results and the authenticated TALKZY main wallet.
+app.get('/api/games/royal-77/state', userAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.rpc('talkzy_royal77_get_state', { p_user_id: req.talkzyUser.id });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json(data || {});
+  } catch (error) {
+    console.error('Royal 77 state error:', error.message);
+    res.status(503).json({ error: 'Royal 77 is temporarily unavailable.' });
+  }
+});
+
+app.get('/api/games/royal-77/history', userAuth, async (req, res) => {
+  const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 50, 100));
+  const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
+  try {
+    const { data, error } = await supabase.rpc('talkzy_royal77_get_history', {
+      p_user_id: req.talkzyUser.id, p_limit: limit, p_offset: offset
+    });
+    if (error) throw error;
+    const history = Array.isArray(data) ? data : [];
+    res.set('Cache-Control', 'no-store').json({ history, hasMore: history.length === limit });
+  } catch (error) {
+    console.error('Royal 77 history error:', error.message);
+    res.status(503).json({ error: 'Could not load your Royal 77 history.' });
+  }
+});
+
+app.post('/api/games/royal-77/spin', userAuth, divineSpinLimiter, async (req, res) => {
+  const amount = Number(req.body?.amount);
+  const requestKey = String(req.body?.requestKey || '');
+  if (!Number.isSafeInteger(amount) || amount < 10 || amount > 50000 || amount % 10 !== 0) {
+    return res.status(400).json({ error: 'Choose a valid bet amount.' });
+  }
+  if (requestKey.length < 12 || requestKey.length > 100) {
+    return res.status(400).json({ error: 'Invalid spin request.' });
+  }
+  try {
+    const { data, error } = await supabase.rpc('talkzy_royal77_spin', {
+      p_user_id: req.talkzyUser.id, p_bet_amount: amount, p_request_key: requestKey
+    });
+    if (error) {
+      const message = String(error.message || '');
+      if (/INSUFFICIENT_COINS/i.test(message)) return res.status(409).json({ error: 'Not enough coins in your main balance.' });
+      if (/INVALID_BET_AMOUNT|INVALID_REQUEST_KEY/i.test(message)) return res.status(400).json({ error: 'Invalid spin request.' });
+      throw error;
+    }
+    res.set('Cache-Control', 'no-store').json(data || {});
+  } catch (error) {
+    console.error('Royal 77 spin error:', error.message);
+    res.status(503).json({ error: 'Your spin could not be processed. Refresh and check your balance before trying again.' });
+  }
+});
+
 app.get('/api/health', (req, res) =>
   res.set('Cache-Control', 'no-store').json({
     ok: true,
