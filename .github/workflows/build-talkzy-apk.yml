@@ -133,6 +133,51 @@ jobs:
           EXPO_PUBLIC_API_BASE_URL: https://talkzy2.onrender.com
         run: npx expo prebuild --platform android --clean --no-install
 
+      - name: Remove redundant Expo component manifest markers
+        working-directory: mobile
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const targets = [
+            { name: 'expo.modules.filesystem.FileSystemFileProvider', attribute: 'android:authorities' },
+            { name: 'expo.modules.imagepicker.ExpoCropImageActivity', attribute: 'android:exported' },
+          ];
+          const roots = ['android', 'node_modules'];
+          const files = [];
+          function walk(dir) {
+            if (!fs.existsSync(dir)) return;
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                if (!['.git', '.gradle'].includes(entry.name)) walk(full);
+              } else if (entry.isFile() && entry.name === 'AndroidManifest.xml') files.push(full);
+            }
+          }
+          roots.forEach(walk);
+          const counts = new Map(targets.map(t => [t.name, 0]));
+          for (const file of files) {
+            let xml = fs.readFileSync(file, 'utf8');
+            const before = xml;
+            for (const target of targets) {
+              const escaped = target.name.replace(/[.*+?^${}()|[\]\\]/g, '\\      - name: Assemble standalone release APK
+');
+              const tag = new RegExp('<(?:provider|activity)\\b(?:(?!>).|\\n)*?android:name=["\\']' + escaped + '["\\'](?:(?!>).|\\n)*?>', 'g');
+              xml = xml.replace(tag, element => element.replace(/\\s+tools:replace\\s*=\\s*(["'])(.*?)\\1/g, (whole, quote, attrs) => {
+                const kept = attrs.split(',').map(x => x.trim()).filter(x => x !== target.attribute);
+                if (kept.length === attrs.split(',').map(x => x.trim()).length) return whole;
+                counts.set(target.name, counts.get(target.name) + 1);
+                return kept.length ? ' tools:replace=' + quote + kept.join(',') + quote : '';
+              }));
+            }
+            if (xml !== before) fs.writeFileSync(file, xml);
+          }
+          for (const target of targets) {
+            console.log('Removed redundant marker count:', target.name, counts.get(target.name));
+          }
+          console.log('Scanned', files.length, 'Android manifests for the two affected components.');
+          NODE
+
       - name: Assemble standalone release APK
         working-directory: mobile/android
         env:
