@@ -9,7 +9,7 @@ on:
       - '.github/workflows/build-talkzy-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: talkzy-main-apk
@@ -57,7 +57,9 @@ jobs:
 
       - name: Install JavaScript dependencies
         working-directory: mobile
-        run: npm ci --no-fund
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --no-fund
 
       - name: Check Expo dependency compatibility
         working-directory: mobile
@@ -70,12 +72,24 @@ jobs:
       - name: Apply available dependency security fixes
         working-directory: mobile
         run: |
-          npm audit fix --no-fund || echo "NOTICE: npm audit fix left transitive advisories; continuing with test APK build."
+          npm audit fix --no-fund
+          npm ls tar glob minimatch --all
+
+      - name: Commit refreshed dependency lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile/package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update secure mobile dependency lockfile"
+            git push origin HEAD:main
+          else
+            echo "Dependency lockfile already matches package.json overrides."
+          fi
 
       - name: Report remaining production dependency advisories
         working-directory: mobile
-        continue-on-error: true
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --audit-level=moderate
 
       - name: Set Android versionCode from workflow run
         working-directory: mobile
