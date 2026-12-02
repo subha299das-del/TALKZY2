@@ -101,9 +101,21 @@ jobs:
           // conflict with soloader:0.12.1 (true vs false) during manifest merge.
           const appManifest = 'android/app/src/main/AndroidManifest.xml';
           let app = fs.readFileSync(appManifest, 'utf8');
-          app = app.replace(/\s+tools:replace="android:authorities"/g, '');
-          app = app.replace(/\s+tools:replace="android:exported"/g, '');
+          // Remove only redundant authorities/exported tokens, including when
+          // Expo combines multiple tools:replace values in one XML attribute.
+          app = app.replace(/\\s+tools:replace="([^"]*)"/g, (whole, value) => {
+            const kept = value.split(',').map(x => x.trim()).filter(x =>
+              x !== 'android:authorities' && x !== 'android:exported'
+            );
+            return kept.length ? ' tools:replace="' + kept.join(',') + '"' : '';
+          });
           fs.writeFileSync(appManifest, app);
+          const remaining = app.match(/tools:replace="[^"]*(?:android:authorities|android:exported)[^"]*"/g) || [];
+          if (remaining.length) {
+            console.error('Redundant manifest replacement markers remain:', remaining);
+            process.exit(1);
+          }
+          console.log('Verified: redundant authorities/exported replacement markers removed.');
           NODE
 
       - name: Assemble standalone release APK
