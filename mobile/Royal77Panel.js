@@ -122,6 +122,10 @@ export default function Royal77Panel({ visible, onClose }) {
   const [lastWin, setLastWin] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [turboEnabled, setTurboEnabled] = useState(false);
+  const [shortcutOpen, setShortcutOpen] = useState(false);
+  const [shortcutPage, setShortcutPage] = useState('menu');
+  const [spinHistory, setSpinHistory] = useState([]);
+  const [highestWinner, setHighestWinner] = useState(null);
   const spinIntervalRef = useRef(null);
   const spinTimeoutsRef = useRef([]);
   const symbols = useMemo(() => REEL_SYMBOLS, []);
@@ -167,7 +171,12 @@ export default function Royal77Panel({ visible, onClose }) {
       const baseWin = won ? bet * PAYOUT[finalReels[0]] : 0;
       const win = baseWin * nextMultiplier;
       setLastWin(win);
-      if (win > 0) setDemoCoins(current => current + win);
+      const historyEntry = { id: Date.now(), time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), bet, reels: finalReels.join(' · '), multiplier: nextMultiplier, win };
+      setSpinHistory(current => [historyEntry, ...current].slice(0, 50));
+      if (win > 0) {
+        setDemoCoins(current => current + win);
+        setHighestWinner(current => !current || win > current.win ? { name: 'You', win, time: historyEntry.time } : current);
+      }
       setSpinning(false);
       spinTimeoutsRef.current = [];
     }, spinDuration));
@@ -190,6 +199,49 @@ export default function Royal77Panel({ visible, onClose }) {
 
         </View>
 
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 8 }}>
+          <TouchableOpacity onPress={() => { setShortcutPage('menu'); setShortcutOpen(value => !value); }} activeOpacity={0.82} style={{ minHeight: 36, paddingHorizontal: 15, borderRadius: 12, borderWidth: 1.5, borderTopColor: '#FFF0B0', borderLeftColor: '#D6A04B', borderRightColor: '#98612E', borderBottomColor: '#68401F', backgroundColor: '#76502D', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.55, shadowRadius: 6, elevation: 6 }}>
+            <Text style={{ color: '#FFF0C2', fontSize: 13, fontWeight: '900' }}>☷  SHORTCUTS</Text>
+          </TouchableOpacity>
+        </View>
+        {shortcutOpen && <View style={{ borderRadius: 14, borderWidth: 1.5, borderColor: '#D6A04B', backgroundColor: '#3E2938', padding: 10, marginBottom: 10, shadowColor: '#FFD36B', shadowOpacity: 0.45, shadowRadius: 8, elevation: 8 }}>
+          {shortcutPage === 'menu' ? <>
+            <Text style={{ color: '#FFE49B', fontSize: 14, fontWeight: '900', textAlign: 'center', marginBottom: 9 }}>ROYAL 77 SHORTCUTS</Text>
+            <View style={{ flexDirection: 'row', gap: 7 }}>
+              {[
+                { key: 'history', label: '📜 HISTORY' },
+                { key: 'rules', label: '📖 RULES' },
+                { key: 'winner', label: '🏆 HIGHEST WINNER' },
+              ].map(item => <TouchableOpacity key={item.key} onPress={() => setShortcutPage(item.key)} style={{ flex: 1, minHeight: 48, borderRadius: 9, borderWidth: 1, borderColor: '#D6A04B', backgroundColor: '#76502D', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, paddingVertical: 5 }}>
+                <Text style={{ color: '#FFF0C2', fontSize: compact ? 9 : 10, fontWeight: '900', textAlign: 'center' }}>{item.label}</Text>
+              </TouchableOpacity>)}
+            </View>
+          </> : <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+              <TouchableOpacity onPress={() => setShortcutPage('menu')}><Text style={{ color: '#FFE49B', fontSize: 12, fontWeight: '900' }}>‹ BACK</Text></TouchableOpacity>
+              <Text style={{ color: '#FFE49B', fontSize: 13, fontWeight: '900' }}>{shortcutPage === 'history' ? 'SPIN HISTORY' : shortcutPage === 'rules' ? 'GAME RULES' : 'HIGHEST WINNER TODAY'}</Text>
+              <TouchableOpacity onPress={() => setShortcutOpen(false)}><Text style={{ color: '#FFE49B', fontSize: 18, fontWeight: '900' }}>×</Text></TouchableOpacity>
+            </View>
+            {shortcutPage === 'history' && (spinHistory.length ? spinHistory.map(entry => <View key={entry.id} style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderColor: '#795A48', paddingVertical: 7 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: '#FFF4D9', fontSize: 11, fontWeight: '800' }}>{entry.reels}  ·  {entry.multiplier}×</Text>
+                <Text style={{ color: '#D9BD91', fontSize: 9 }}>{entry.time}  ·  Bet {entry.bet.toLocaleString('en-IN')}</Text>
+              </View>
+              <Text style={{ color: entry.win > 0 ? '#8CFFB5' : '#FFF0C2', fontSize: 11, fontWeight: '900' }}>Win {entry.win.toLocaleString('en-IN')}</Text>
+            </View>) : <Text style={{ color: '#FFF4D9', textAlign: 'center', paddingVertical: 12, fontSize: 11 }}>No spins recorded today.</Text>)}
+            {shortcutPage === 'rules' && <View style={{ gap: 6 }}>
+              {['Choose your bet using −, + or MAX.', 'Tap SPIN to roll the three symbol reels and multiplier reel.', 'A win is paid when all three symbol reels show the same symbol.', 'The matching symbol payout is multiplied by the displayed multiplier.', 'Turbo shortens the spin animation; it does not change the payout rules.'].map((rule, index) => <Text key={index} style={{ color: '#FFF4D9', fontSize: 11, lineHeight: 16 }}>{index + 1}. {rule}</Text>)}
+              <Text style={{ color: '#E8C98E', fontSize: 9, marginTop: 3 }}>This panel currently uses demo coins and local spin records.</Text>
+            </View>}
+            {shortcutPage === 'winner' && <View style={{ alignItems: 'center', paddingVertical: 12 }}>
+              <Text style={{ fontSize: 28 }}>🏆</Text>
+              <Text style={{ color: '#FFF0C2', fontSize: 14, fontWeight: '900', marginTop: 5 }}>{highestWinner ? highestWinner.name : 'No winner yet today'}</Text>
+              <Text style={{ color: '#8CFFB5', fontSize: 20, fontWeight: '900', marginTop: 4 }}>{highestWinner ? highestWinner.win.toLocaleString('en-IN') + ' coins' : '—'}</Text>
+              {highestWinner && <Text style={{ color: '#D9BD91', fontSize: 10, marginTop: 3 }}>Highest demo win · {highestWinner.time}</Text>}
+              <Text style={{ color: '#E8C98E', fontSize: 9, textAlign: 'center', marginTop: 7 }}>Today's highest winner from spins on this device.</Text>
+            </View>}
+          </>}
+        </View>}
         <View style={{ height: 44, marginBottom: 10, paddingHorizontal: 15, borderRadius: 15, borderWidth: 1.5, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68453F', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 8, elevation: 7 }}>
           <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 13, borderRadius: 12, backgroundColor: 'rgba(255,239,180,0.16)' }} />
           <Text style={{ color: '#FFE49B', fontSize: compact ? 16 : 19, fontWeight: '900' }}>🪙 COIN BALANCE</Text>
