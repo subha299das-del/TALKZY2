@@ -185,6 +185,42 @@ function seatDisplayName(value, compact = false) {
   return name.split(/\\s+/).filter(Boolean).slice(0, 2).join(' ');
 }
 
+// Keep a room-render failure from terminating the entire Android app.
+// The room content is rendered as a child so React can catch errors from its render tree.
+class RoomRenderBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  componentDidCatch(error, info) {
+    console.error('TALKZY room render failure:', error, info?.componentStack || '');
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <View style={{ flex: 1, backgroundColor: '#061522', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', textAlign: 'center' }}>Room could not be displayed</Text>
+          <Text selectable style={{ color: '#B9D7E8', fontSize: 12, marginTop: 10, textAlign: 'center' }}>{String(this.state.error?.message || this.state.error)}</Text>
+          <TouchableOpacity onPress={() => this.setState({ error: null })} style={{ marginTop: 18, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12, backgroundColor: '#167AA0' }}>
+            <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>Retry room</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={this.props.onBack} style={{ marginTop: 10, paddingHorizontal: 24, paddingVertical: 10 }}>
+            <Text style={{ color: '#B9D7E8', fontWeight: '800' }}>Back to rooms</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function RoomInteriorRender({ render }) {
+  return render();
+}
+
 function WorldLuckyBagTicker({ notification, onPress }) {
   const translateX = useRef(new Animated.Value(Dimensions.get('window').width)).current;
 
@@ -3252,7 +3288,13 @@ function renderRoomCard(room, showJoin = true) {
     const isCurrentUserRequest = () => activeAuthUserIdRef.current === requestUserId;
     // Finish the previous room's server cleanup before entering again.
     const pendingLeave = roomLeaveCleanupRef.current[room.id];
-    if (pendingLeave) await pendingLeave;
+    if (pendingLeave) {
+      // A failed previous-room cleanup must not become an unhandled rejection
+      // that can terminate the Android app while opening this room.
+      try { await pendingLeave; } catch (leaveError) {
+        console.log('Previous room cleanup before entry:', leaveError?.message || leaveError);
+      }
+    }
     if (!isCurrentUserRequest()) return;
     // Never carry a previous microphone seat into a new room entry.
     try { await api(`/api/rooms/${room.id}/mic-seats`, { method: 'DELETE' }); } catch (seatCleanupError) {
@@ -11462,7 +11504,11 @@ function renderMainContent() {
     return renderCountryRooms();
    }
    if (screen === 'roomInterior') {
-    return renderRoomInterior();
+    return (
+      <RoomRenderBoundary key={selectedRoom?.id || 'room'} onBack={() => setScreen('main')}>
+        <RoomInteriorRender render={renderRoomInterior} />
+      </RoomRenderBoundary>
+    );
    }
   if (screen === 'roomSettings') {
     return renderRoomSettings();
