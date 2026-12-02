@@ -129,6 +129,21 @@ export default function Royal77Panel({ visible, onClose }) {
   const spinIntervalRef = useRef(null);
   const spinTimeoutsRef = useRef([]);
   const symbols = useMemo(() => REEL_SYMBOLS, []);
+  const todayKey = new Date().toLocaleDateString('en-CA');
+  const dailyLeaderboard = useMemo(() => {
+    const totals = new Map();
+    spinHistory.filter(entry => entry.dateKey === todayKey && entry.win > 0).forEach(entry => {
+      const name = entry.playerName || 'You';
+      const current = totals.get(name) || { name, totalWin: 0, bestWin: 0, wins: 0 };
+      current.totalWin += entry.win;
+      current.bestWin = Math.max(current.bestWin, entry.win);
+      current.wins += 1;
+      totals.set(name, current);
+    });
+    return Array.from(totals.values())
+      .sort((a, b) => b.totalWin - a.totalWin || b.bestWin - a.bestWin)
+      .slice(0, 30);
+  }, [spinHistory, todayKey]);
 
   useEffect(() => () => {
     if (spinIntervalRef.current) clearInterval(spinIntervalRef.current);
@@ -171,7 +186,7 @@ export default function Royal77Panel({ visible, onClose }) {
       const baseWin = won ? bet * PAYOUT[finalReels[0]] : 0;
       const win = baseWin * nextMultiplier;
       setLastWin(win);
-      const historyEntry = { id: Date.now(), time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), bet, reels: finalReels.join(' · '), multiplier: nextMultiplier, win };
+      const historyEntry = { id: Date.now(), dateKey: new Date().toLocaleDateString('en-CA'), playerName: 'You', time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), bet, reels: finalReels.join(' · '), multiplier: nextMultiplier, win };
       setSpinHistory(current => [historyEntry, ...current].slice(0, 50));
       if (win > 0) {
         setDemoCoins(current => current + win);
@@ -233,12 +248,19 @@ export default function Royal77Panel({ visible, onClose }) {
               {['Choose your bet using −, + or MAX.', 'Tap SPIN to roll the three symbol reels and multiplier reel.', 'A win is paid when all three symbol reels show the same symbol.', 'The matching symbol payout is multiplied by the displayed multiplier.', 'Turbo shortens the spin animation; it does not change the payout rules.'].map((rule, index) => <Text key={index} style={{ color: '#FFF4D9', fontSize: 11, lineHeight: 16 }}>{index + 1}. {rule}</Text>)}
               <Text style={{ color: '#E8C98E', fontSize: 9, marginTop: 3 }}>This panel currently uses demo coins and local spin records.</Text>
             </View>}
-            {shortcutPage === 'winner' && <View style={{ alignItems: 'center', paddingVertical: 12 }}>
-              <Text style={{ fontSize: 28 }}>🏆</Text>
-              <Text style={{ color: '#FFF0C2', fontSize: 14, fontWeight: '900', marginTop: 5 }}>{highestWinner ? highestWinner.name : 'No winner yet today'}</Text>
-              <Text style={{ color: '#8CFFB5', fontSize: 20, fontWeight: '900', marginTop: 4 }}>{highestWinner ? highestWinner.win.toLocaleString('en-IN') + ' coins' : '—'}</Text>
-              {highestWinner && <Text style={{ color: '#D9BD91', fontSize: 10, marginTop: 3 }}>Highest demo win · {highestWinner.time}</Text>}
-              <Text style={{ color: '#E8C98E', fontSize: 9, textAlign: 'center', marginTop: 7 }}>Today's highest winner from spins on this device.</Text>
+            {shortcutPage === 'winner' && <View style={{ paddingTop: 2, paddingBottom: 4 }}>
+              <Text style={{ color: '#FFF0C2', fontSize: 10, fontWeight: '800', textAlign: 'center', marginBottom: 8 }}>TODAY'S TOP 30 WINNING USERS · RANKED BY TOTAL WINNINGS</Text>
+              {dailyLeaderboard.length ? dailyLeaderboard.map((entry, index) => <View key={entry.name} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderColor: '#795A48', paddingVertical: 6, paddingHorizontal: 5 }}>
+                <View style={{ width: 29, height: 29, borderRadius: 15, borderWidth: 1, borderColor: index < 3 ? '#FFE49B' : '#A77A50', backgroundColor: index === 0 ? '#A87925' : '#503847', alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
+                  <Text style={{ color: '#FFF0C2', fontSize: 11, fontWeight: '900' }}>{index + 1}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: '#FFF4D9', fontSize: 12, fontWeight: '900' }}>{entry.name}</Text>
+                  <Text style={{ color: '#D9BD91', fontSize: 9 }}>{entry.wins} winning {entry.wins === 1 ? 'spin' : 'spins'} · Best {entry.bestWin.toLocaleString('en-IN')}</Text>
+                </View>
+                <Text style={{ color: '#8CFFB5', fontSize: 12, fontWeight: '900' }}>{entry.totalWin.toLocaleString('en-IN')} coins</Text>
+              </View>) : <Text style={{ color: '#FFF4D9', textAlign: 'center', paddingVertical: 16, fontSize: 11 }}>No winning users recorded today yet.</Text>}
+              <Text style={{ color: '#E8C98E', fontSize: 9, textAlign: 'center', marginTop: 8 }}>Up to 30 users · Daily leaderboard · Demo results on this device only</Text>
             </View>}
           </>}
         </View>}
