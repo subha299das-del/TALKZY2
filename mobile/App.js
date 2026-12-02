@@ -117,6 +117,26 @@ const supabase = createClient(
 );
 
 
+const SECURITY_DEVICE_STORAGE_KEY = 'talkzy-security-device-id-v1';
+
+// This random install-scoped ID is only a correlation signal, never proof of identity.
+// Server-side authorization always remains tied to the verified Supabase account.
+async function getTalkzySecurityDeviceId() {
+  try {
+    let value = await AsyncStorage.getItem(SECURITY_DEVICE_STORAGE_KEY);
+    if (!value || !/^[A-Za-z0-9._:-]{20,128}$/.test(value)) {
+      const randomPart = Array.from({ length: 6 }, () =>
+        Math.random().toString(36).slice(2, 10)
+      ).join('');
+      value = 'tz-' + Date.now().toString(36) + '-' + randomPart;
+      await AsyncStorage.setItem(SECURITY_DEVICE_STORAGE_KEY, value);
+    }
+    return value;
+  } catch {
+    return 'tz-session-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+  }
+}
+
 async function api(path, options = {}) {
   // Many authenticated actions already pass the current session token.
   // Avoid an additional Supabase session lookup when that header is present.
@@ -139,11 +159,13 @@ async function api(path, options = {}) {
   const timeout = setTimeout(() => controller.abort(), 20000);
 
   try {
+    const securityDeviceId = await getTalkzySecurityDeviceId();
     const response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
+        'X-TALKZY-DEVICE-ID': securityDeviceId,
         ...(accessToken
           ? { Authorization: `Bearer ${accessToken}` }
           : {}),
