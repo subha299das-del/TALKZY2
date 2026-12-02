@@ -134,7 +134,9 @@ export default function Royal77Panel({ visible, onClose }) {
     const totals = new Map();
     spinHistory.filter(entry => entry.dateKey === todayKey && entry.win > 0).forEach(entry => {
       const name = entry.playerName || 'You';
-      const current = totals.get(name) || { name, totalWin: 0, bestWin: 0, wins: 0 };
+      const current = totals.get(name) || { name, talkzyId: entry.talkzyId || '', dpUri: entry.dpUri || entry.avatarUrl || entry.profilePhoto || null, totalWin: 0, bestWin: 0, wins: 0 };
+      current.dpUri = current.dpUri || entry.dpUri || entry.avatarUrl || entry.profilePhoto || null;
+      current.talkzyId = current.talkzyId || entry.talkzyId || '';
       current.totalWin += entry.win;
       current.bestWin = Math.max(current.bestWin, entry.win);
       current.wins += 1;
@@ -252,6 +254,9 @@ export default function Royal77Panel({ visible, onClose }) {
               {dailyLeaderboard.length ? dailyLeaderboard.map((entry, index) => <View key={entry.name} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderColor: '#795A48', paddingVertical: 6, paddingHorizontal: 5 }}>
                 <View style={{ width: 29, height: 29, borderRadius: 15, borderWidth: 1, borderColor: index < 3 ? '#FFE49B' : '#A77A50', backgroundColor: index === 0 ? '#A87925' : '#503847', alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
                   <Text style={{ color: '#FFF0C2', fontSize: 11, fontWeight: '900' }}>{index + 1}</Text>
+                </View>
+                <View style={{ width: 36, height: 36, borderRadius: 18, overflow: 'hidden', borderWidth: 1.5, borderColor: '#D6A04B', backgroundColor: '#503847', alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
+                  {entry.dpUri ? <Image source={{ uri: entry.dpUri }} resizeMode="cover" style={{ width: 36, height: 36 }} /> : <Text style={{ color: '#FFF0C2', fontSize: 13, fontWeight: '900' }}>{(entry.name || '?').slice(0, 1).toUpperCase()}</Text>}
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: '#FFF4D9', fontSize: 12, fontWeight: '900' }}>{entry.name}</Text>
