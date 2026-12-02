@@ -7,6 +7,7 @@ create table if not exists public.talkzy_royal77_slots (
   slot_key bigint not null unique,
   reels text[] not null check (cardinality(reels)=3),
   multiplier integer not null check (multiplier in (2,3,5,10)),
+  result_ready boolean not null default false,
   created_at timestamptz not null default now()
 );
 create index if not exists talkzy_royal77_slots_created_idx
@@ -90,11 +91,11 @@ begin
   -- The placeholder row is replaced once while locked. All concurrent users then
   -- read exactly the same immutable result for this slot.
   if v_slot.created_at >= v_now - interval '2 seconds'
-     and v_slot.reels=array['777','77','7']::text[] and v_slot.multiplier=2 then
+     and not v_slot.result_ready then
     select array_agg(v_symbols[1+floor(random()*array_length(v_symbols,1))::integer] order by n)
       into v_reels from generate_series(1,3) g(n);
     v_multiplier:=(array[2,3,5,10])[1+floor(random()*4)::integer];
-    update public.talkzy_royal77_slots set reels=v_reels,multiplier=v_multiplier where id=v_slot.id
+    update public.talkzy_royal77_slots set reels=v_reels,multiplier=v_multiplier,result_ready=true where id=v_slot.id
       returning * into v_slot;
   else
     v_reels:=v_slot.reels;
