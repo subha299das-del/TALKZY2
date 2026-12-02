@@ -182,10 +182,10 @@ export default function Royal77Panel({ visible, onClose }) {
           <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 12, right: 12, height: 19, borderRadius: 14, backgroundColor: 'rgba(255,242,190,0.17)' }} />
           <GoldButton onPress={onClose} style={{ position: 'absolute', left: 5, width: 34, height: 34, borderRadius: 20, backgroundColor: '#260A32' }}>Ⅱ</GoldButton>
           <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#FFE6A0', fontSize: compact ? 10 : 11, fontWeight: '900', letterSpacing: 4, marginBottom: 1 }}>♛  ROYAL JACKPOT  ♛</Text>
+            
             <Text style={{ color: '#FFD36A', fontSize: compact ? 27 : 32, fontWeight: '900', letterSpacing: 2.5, textShadowColor: '#A34E18', textShadowRadius: 7, textShadowOffset: { width: 0, height: 2 } }}>Talkzy lucky 77</Text>
             <View style={{ height: 1, width: compact ? 150 : 180, backgroundColor: '#B98A43', marginTop: 2 }} />
-            <Text style={{ color: '#F7DDF2', fontSize: compact ? 7 : 8, fontWeight: '900', letterSpacing: 3, marginTop: 3 }}>GOLD EDITION</Text>
+            
           </View>
           <View style={{ position: 'absolute', right: 5, width: 34, height: 34, borderRadius: 20, backgroundColor: '#260A32', borderWidth: 1.5, borderColor: '#8E704A', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.gold2, fontWeight: '900', fontSize: 15 }}>◖))</Text></View>
         </View>
