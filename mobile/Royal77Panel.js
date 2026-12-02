@@ -249,18 +249,16 @@ export default function Royal77Panel({ visible, onClose }) {
               <Text style={{ color: '#E8C98E', fontSize: 9, marginTop: 3 }}>This panel currently uses demo coins and local spin records.</Text>
             </View>}
             {shortcutPage === 'winner' && <View style={{ paddingTop: 2, paddingBottom: 4 }}>
-              <Text style={{ color: '#FFF0C2', fontSize: 10, fontWeight: '800', textAlign: 'center', marginBottom: 8 }}>TODAY'S TOP 30 WINNING USERS · RANKED BY TOTAL WINNINGS</Text>
-              {dailyLeaderboard.length ? dailyLeaderboard.map((entry, index) => <View key={entry.name} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderColor: '#795A48', paddingVertical: 6, paddingHorizontal: 5 }}>
+              {dailyLeaderboard.length ? dailyLeaderboard.map((entry, index) => <View key={entry.name} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderColor: '#795A48', paddingVertical: 6, paddingHorizontal: 5 }}>
                 <View style={{ width: 29, height: 29, borderRadius: 15, borderWidth: 1, borderColor: index < 3 ? '#FFE49B' : '#A77A50', backgroundColor: index === 0 ? '#A87925' : '#503847', alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
                   <Text style={{ color: '#FFF0C2', fontSize: 11, fontWeight: '900' }}>{index + 1}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: '#FFF4D9', fontSize: 12, fontWeight: '900' }}>{entry.name}</Text>
-                  <Text style={{ color: '#D9BD91', fontSize: 9 }}>{entry.wins} winning {entry.wins === 1 ? 'spin' : 'spins'} · Best {entry.bestWin.toLocaleString('en-IN')}</Text>
+                  <Text style={{ color: '#D9BD91', fontSize: 9 }}>Talkzy ID: {entry.talkzyId || '—'}</Text>
                 </View>
                 <Text style={{ color: '#8CFFB5', fontSize: 12, fontWeight: '900' }}>{entry.totalWin.toLocaleString('en-IN')} coins</Text>
               </View>) : <Text style={{ color: '#FFF4D9', textAlign: 'center', paddingVertical: 16, fontSize: 11 }}>No winning users recorded today yet.</Text>}
-              <Text style={{ color: '#E8C98E', fontSize: 9, textAlign: 'center', marginTop: 8 }}>Up to 30 users · Daily leaderboard · Demo results on this device only</Text>
             </View>}
           </>}
         </View>}
