@@ -82,10 +82,12 @@ function ReelCylinder({ value, items, spinning, stopDelay, width, multiplier = f
         alignItems: 'center', justifyContent: 'center',
         shadowColor: '#F3C45D', shadowOpacity: 0.5, shadowRadius: 5, elevation: 4,
       }}>
-        <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: multiplier ? '#B98A43' : '#E8C77D', backgroundColor: multiplier ? '#D99A22' : '#E9B943', shadowColor: '#FFF1A8', shadowOpacity: 0.95, shadowRadius: 5, elevation: 5, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: multiplier ? '#FFF0A8' : '#FFE7A0', backgroundColor: multiplier ? '#E9A92E' : '#F4C64F', shadowColor: '#FFF4B8', shadowOpacity: 1, shadowRadius: 9, elevation: 8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 4, right: 4, height: 12, borderRadius: 12, backgroundColor: 'rgba(255,255,230,0.62)' }} />
           {imageSource ? <Image source={imageSource} resizeMode="contain" style={{ width: 39, height: 39 }} /> : <Text numberOfLines={1} adjustsFontSizeToFit style={{
-            color: '#FFE45C', fontSize: 19, fontWeight: '900', textAlign: 'center',
+            color: '#FFE45C', fontSize: 19, fontWeight: '900', textAlign: 'center', textShadowColor: '#8C4B08', textShadowRadius: 3, textShadowOffset: { width: 0, height: 2 },
           }}>{label}</Text>}
+          <View pointerEvents="none" style={{ position: 'absolute', bottom: 0, left: 2, right: 2, height: 7, borderBottomLeftRadius: 20, borderBottomRightRadius: 20, backgroundColor: 'rgba(120,65,8,0.18)' }} />
         </View>
       </View>
     </View>;
@@ -93,17 +95,20 @@ function ReelCylinder({ value, items, spinning, stopDelay, width, multiplier = f
 
   return <View style={{
     flex: 1, aspectRatio: 1, marginHorizontal: 2, borderRadius: 12,
-    borderWidth: 3, borderColor: multiplier ? '#FFE08A' : '#9A7540',
-    backgroundColor: multiplier ? '#24172F' : '#24172F',
+    borderWidth: 3, borderColor: multiplier ? '#FFF0A8' : '#E5B85D',
+    backgroundColor: multiplier ? '#4B2A3E' : '#4A2B32',
     alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
-    shadowColor: '#F3C45D', shadowOpacity: 0.3, shadowRadius: 5, elevation: 4,
+    shadowColor: '#FFD66B', shadowOpacity: 0.72, shadowRadius: 10, elevation: 9,
   }}>
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '48%', backgroundColor: 'rgba(255,236,175,0.13)', borderBottomLeftRadius: 18, borderBottomRightRadius: 18 }} />
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 5, backgroundColor: 'rgba(255,239,184,0.22)' }} />
     {rolling ? <>
       <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: 0, transform: [{ translateY: offset }] }}>
         {[...items, ...items, ...items].map((token, index) => renderToken(token, index))}
       </Animated.View>
-      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 10, backgroundColor: 'rgba(0,0,0,0.28)' }} />
-      <View pointerEvents="none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 10, backgroundColor: 'rgba(0,0,0,0.28)' }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 16, backgroundColor: 'rgba(20,8,12,0.42)', borderBottomWidth: 1, borderBottomColor: 'rgba(255,226,150,0.45)' }} />
+      <View pointerEvents="none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 16, backgroundColor: 'rgba(20,8,12,0.48)', borderTopWidth: 1, borderTopColor: 'rgba(255,226,150,0.4)' }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: '38%', left: 0, right: 0, height: 16, backgroundColor: 'rgba(255,238,180,0.09)', borderTopWidth: 1, borderBottomWidth: 1, borderColor: 'rgba(255,238,180,0.12)' }} />
     </> : renderToken(value, 'result')}
   </View>;
 }
@@ -212,8 +217,8 @@ export default function Royal77Panel({ visible, onClose }) {
           </View>
         </View>
 
-        <View style={{ borderRadius: 25, borderWidth: 3, borderColor: '#F0C96A', padding: 7, backgroundColor: '#160D22', marginBottom: 12, shadowColor: '#E9BD62', shadowOpacity: 0.42, shadowRadius: 12, elevation: 10 }}>
-          <View style={{ borderRadius: 19, borderWidth: 2, borderColor: '#8D5B2E', padding: 7, backgroundColor: '#38213E' }}>
+        <View style={{ borderRadius: 25, borderWidth: 3, borderTopColor: '#FFF1B5', borderLeftColor: '#D99B43', borderRightColor: '#B77A35', borderBottomColor: '#70401F', padding: 7, backgroundColor: '#251329', marginBottom: 12, shadowColor: '#FFD66B', shadowOpacity: 0.72, shadowRadius: 16, elevation: 14 }}>
+          <View style={{ borderRadius: 19, borderWidth: 2, borderTopColor: '#FFE6A0', borderLeftColor: '#D69B55', borderRightColor: '#9D6537', borderBottomColor: '#63391F', padding: 7, backgroundColor: '#583447', shadowColor: '#FFCF70', shadowOpacity: 0.35, shadowRadius: 8, elevation: 7 }}>
             <View style={{ height: 17, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginBottom: 7 }}>
               {Array.from({ length: 9 }, (_, i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i % 2 ? '#FFE6A0' : '#F5B83D', borderWidth: 1, borderColor: '#FFF0BE', shadowColor: '#FFD45C', shadowOpacity: 0.9, shadowRadius: 4, elevation: 3 }} />)}
             </View>
