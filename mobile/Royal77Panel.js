@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, SafeAreaView, ScrollView, View, Text, TouchableOpacity, Pressable, StatusBar, Alert, useWindowDimensions } from 'react-native';
+import { Modal, SafeAreaView, ScrollView, View, Text, TouchableOpacity, Pressable, StatusBar, Alert, useWindowDimensions, Animated, Easing } from 'react-native';
 
 const C = { bg: '#100B1B', panel: '#21152F', panel2: '#181123', gold: '#E9BD62', gold2: '#FFF0C2', pink: '#9B5A88', white: '#FFF8EC', green: '#27C978' };
 const REEL_SYMBOLS = ['777', '77', '7', 'BAR3', 'BAR2', 'BAR1', 'CHERRY'];
@@ -17,11 +17,77 @@ function PayCell({ title, payout, emoji, height = 38 }) {
     <Text numberOfLines={1} style={{ color: '#FFF8EC', flexShrink: 0, fontSize: 10, fontWeight: '900' }}>{payout}</Text>
   </View>;
 }
-function ReelCell({ value, width }) {
-  const isBar = value.startsWith('BAR');
-  const label = value === 'CHERRY' ? '🍒' : value === 'BAR3' ? 'BAR' : value === 'BAR2' ? '🔥 7' : value === 'BAR1' ? '🔥 777' : value === '777' ? '🔥 777' : value === '77' ? '🔥 77' : '🔥 7';
-  return <View style={{ flex: 1, aspectRatio: 1, marginHorizontal: 2, borderRadius: 12, borderWidth: 3, borderColor: '#9A7540', backgroundColor: '#F8E8C2', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-    <Text style={{ color: isBar ? '#FFE65A' : '#C52A22', backgroundColor: isBar ? '#0754A0' : 'transparent', borderWidth: isBar ? 2 : 0, borderColor: '#E5B73C', paddingHorizontal: 4, fontSize: isBar ? 24 : width < 380 ? 27 : 34, fontWeight: '900', textAlign: 'center', textShadowColor: '#8A3A18', textShadowRadius: 2 }}>{label}</Text>
+const REEL_ITEM_HEIGHT = 68;
+function ReelCylinder({ value, items, spinning, stopDelay, width, multiplier = false }) {
+  const offset = useRef(new Animated.Value(0)).current;
+  const animationRef = useRef(null);
+  const [rolling, setRolling] = useState(false);
+
+  useEffect(() => {
+    let stopTimer;
+    if (spinning) {
+      setRolling(true);
+      offset.setValue(0);
+      animationRef.current = Animated.loop(Animated.timing(offset, {
+        toValue: -REEL_ITEM_HEIGHT * items.length,
+        duration: 520,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }));
+      animationRef.current.start();
+      stopTimer = setTimeout(() => {
+        animationRef.current?.stop();
+        offset.stopAnimation(() => offset.setValue(0));
+        setRolling(false);
+      }, stopDelay);
+    } else {
+      animationRef.current?.stop();
+      offset.setValue(0);
+      setRolling(false);
+    }
+    return () => {
+      if (stopTimer) clearTimeout(stopTimer);
+      animationRef.current?.stop();
+    };
+  }, [spinning, stopDelay, items.length, offset]);
+
+  const renderToken = (token, index) => {
+    const isBar = !multiplier && token.startsWith('BAR');
+    const label = multiplier ? token + '×' : token === 'CHERRY' ? '🍒' : token === 'BAR3' ? 'BAR' : token === 'BAR2' ? '🔥 7' : token === 'BAR1' ? '🔥 777' : token === '777' ? '🔥 777' : token === '77' ? '🔥 77' : '🔥 7';
+    return <View key={index} style={{ height: REEL_ITEM_HEIGHT, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{
+        width: 54, height: 54, borderRadius: 27, borderWidth: 3,
+        borderColor: multiplier ? '#FFE08A' : '#B77A35',
+        backgroundColor: multiplier ? '#38243F' : (isBar ? '#0754A0' : '#F8E8C2'),
+        alignItems: 'center', justifyContent: 'center',
+        shadowColor: '#F3C45D', shadowOpacity: 0.5, shadowRadius: 5, elevation: 4,
+      }}>
+        <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: multiplier ? '#B98A43' : '#E8C77D', alignItems: 'center', justifyContent: 'center' }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{
+            color: multiplier ? '#FFE45C' : isBar ? '#FFE65A' : '#C52A22',
+            fontSize: multiplier ? 19 : isBar ? 13 : 15,
+            fontWeight: '900', textAlign: 'center',
+            textShadowColor: isBar ? '#8A3A18' : 'transparent', textShadowRadius: 2,
+          }}>{label}</Text>
+        </View>
+      </View>
+    </View>;
+  };
+
+  return <View style={{
+    flex: 1, aspectRatio: 1, marginHorizontal: 2, borderRadius: 12,
+    borderWidth: 3, borderColor: multiplier ? '#FFE08A' : '#9A7540',
+    backgroundColor: multiplier ? '#24172F' : '#24172F',
+    alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+    shadowColor: '#F3C45D', shadowOpacity: 0.3, shadowRadius: 5, elevation: 4,
+  }}>
+    {rolling ? <>
+      <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: 0, transform: [{ translateY: offset }] }}>
+        {[...items, ...items, ...items].map((token, index) => renderToken(token, index))}
+      </Animated.View>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 10, backgroundColor: 'rgba(0,0,0,0.28)' }} />
+      <View pointerEvents="none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 10, backgroundColor: 'rgba(0,0,0,0.28)' }} />
+    </> : renderToken(value, 'result')}
   </View>;
 }
 export default function Royal77Panel({ visible, onClose }) {
@@ -60,21 +126,11 @@ export default function Royal77Panel({ visible, onClose }) {
     const reelStopTimes = turboEnabled ? [1050, 1450, 1800] : [2200, 3000, 3700];
     const spinDuration = turboEnabled ? 2000 : 4000;
 
-    // Rapidly cycle symbols like a real slot machine, then stop each reel in sequence.
-    let ticks = 0;
-    spinIntervalRef.current = setInterval(() => {
-      ticks += 1;
-      setReels(current => current.map((value, index) => (
-        ticks * 80 < reelStopTimes[index]
-          ? symbols[Math.floor(Math.random() * symbols.length)]
-          : finalReels[index]
-      )));
-      setMultiplier(MULTIPLIERS[Math.floor(Math.random() * MULTIPLIERS.length)]);
-    }, 80);
-
+    // Each reel now animates as a rotating cylinder; the parent reveals each result in sequence.
     reelStopTimes.forEach((stopAt, index) => {
       spinTimeoutsRef.current.push(setTimeout(() => {
         setReels(current => current.map((value, i) => i === index ? finalReels[index] : value));
+        if (index === 2) setMultiplier(nextMultiplier);
       }, stopAt));
     });
 
@@ -146,10 +202,8 @@ export default function Royal77Panel({ visible, onClose }) {
             </View>
             <View style={{ borderRadius: 15, borderWidth: 4, borderTopColor: '#FFE49A', borderLeftColor: '#B77A35', borderRightColor: '#B77A35', borderBottomColor: '#6E431F', padding: 5, backgroundColor: '#090710' }}>
               <View style={{ flexDirection: 'row', gap: 3, alignItems: 'stretch' }}>
-                {reels.map((value, i) => <ReelCell key={i} value={value} width={width} />)}
-                <View style={{ flex: 1, aspectRatio: 1, marginHorizontal: 2, borderRadius: 12, borderWidth: 3, borderColor: '#FFE08A', backgroundColor: '#38243F', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2, shadowColor: '#F3C45D', shadowOpacity: 0.35, shadowRadius: 5, elevation: 4 }}>
-                  <Text style={{ color: '#FFE45C', fontSize: compact ? 23 : 29, fontWeight: '900', textAlign: 'center', textShadowColor: '#8A3A18', textShadowRadius: 3 }}>{multiplier}×</Text>
-                </View>
+                {reels.map((value, i) => <ReelCylinder key={i} value={value} items={symbols} spinning={spinning} stopDelay={(turboEnabled ? [1050, 1450, 1800] : [2200, 3000, 3700])[i]} width={width} />)}
+                <ReelCylinder value={String(multiplier)} items={MULTIPLIERS.map(String)} spinning={spinning} stopDelay={turboEnabled ? 1800 : 3700} width={width} multiplier />
               </View>
             </View>
             <View style={{ height: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginTop: 7 }}>
