@@ -89,14 +89,11 @@ export default function Royal77Panel({ visible, onClose }) {
         </View>
 
         <View style={{ borderRadius: 13, borderWidth: 1, borderColor: '#8E704A', padding: 5, backgroundColor: '#21172C', marginBottom: 7 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 1, marginBottom: 4 }}>
-            <Text style={{ color: '#F0D28B', fontSize: compact ? 12 : 14, fontWeight: '900', letterSpacing: 0.5 }}>✦ MULTIPLIER ✦</Text>
-            <Text style={{ color: '#F0D28B', fontSize: compact ? 11 : 13, fontWeight: '900' }}>CURRENT: {multiplier}×</Text>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 5 }}>
-            {MULTIPLIERS.map((m, i) => <TouchableOpacity key={m} onPress={() => setMultiplier(m)} activeOpacity={0.85} style={{ flex: 1, minHeight: compact ? 34 : 37, borderRadius: 8, borderWidth: multiplier === m ? 3 : 1.2, borderColor: multiplier === m ? '#FFF0A4' : '#E6B9DA', backgroundColor: multiplier === m ? '#77512F' : '#38243F', alignItems: 'center', justifyContent: 'center', paddingVertical: 3 }}>
-              <Text style={{ color: '#FFF0A8', fontSize: compact ? 15 : 17, fontWeight: '900', textShadowColor: '#793016', textShadowRadius: 3 }}>{m}×</Text>
-              <Text style={{ color: '#FFF8ED', fontSize: compact ? 6 : 7, fontWeight: '900', marginTop: 1 }}>{['DOUBLE WIN', 'TRIPLE WIN', 'FIVE TIMES', 'TEN TIMES'][i]}</Text>
+          <Text style={{ color: '#F0D28B', fontSize: compact ? 12 : 14, fontWeight: '900', letterSpacing: 0.5, textAlign: 'center', marginBottom: 4 }}>✦ MULTIPLIER ✦</Text>
+          <View style={{ flexDirection: 'row', gap: 4 }}>
+            {MULTIPLIERS.map((m, i) => <TouchableOpacity key={m} onPress={() => setMultiplier(m)} activeOpacity={0.85} style={{ flex: 1, minHeight: compact ? 28 : 31, borderRadius: 7, borderWidth: multiplier === m ? 2 : 1, borderColor: multiplier === m ? '#FFF0A4' : '#E6B9DA', backgroundColor: multiplier === m ? '#77512F' : '#38243F', alignItems: 'center', justifyContent: 'center', paddingVertical: 1 }}>
+              <Text style={{ color: '#FFF0A8', fontSize: compact ? 13 : 15, fontWeight: '900', textShadowColor: '#793016', textShadowRadius: 3 }}>{m}×</Text>
+              <Text style={{ color: '#FFF8ED', fontSize: compact ? 5 : 6, fontWeight: '900', marginTop: 0 }}>{['DOUBLE WIN', 'TRIPLE WIN', 'FIVE TIMES', 'TEN TIMES'][i]}</Text>
             </TouchableOpacity>)}
           </View>
           <Text style={{ textAlign: 'center', color: '#EAC9E8', fontSize: compact ? 9 : 10, marginTop: 3 }}>Multiplier is applied to the main reel winning.</Text>
