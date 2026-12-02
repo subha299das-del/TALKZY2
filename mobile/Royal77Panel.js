@@ -81,7 +81,7 @@ export default function Royal77Panel({ visible, onClose }) {
             <PayCell title="777" emoji="🔥" payout="3 × 50" height={58} /><PayCell title="77" emoji="🔥" payout="3 × 25" height={58} /><PayCell title="7" emoji="🔥" payout="3 × 15" height={58} />
           </View>
           <View style={{ flexDirection: 'row', gap: 6, marginBottom: 6 }}>
-            <PayCell title={'BAR / BAR /\nBAR'} payout="3 × 8" /><PayCell title="BAR / BAR" payout="3 × 6" /><PayCell title="BAR" payout="3 × 4" />
+            <PayCell title={'BAR / BAR /\nBAR'} payout="3 × 8" height={78} /><PayCell title="BAR / BAR" payout="3 × 6" height={78} /><PayCell title="BAR" payout="3 × 4" height={78} />
           </View>
           <View style={{ flexDirection: 'row', gap: 6 }}>
             <PayCell title="CHERRY" emoji="🍒" payout="3 × 2" height={58} /><PayCell title="ANY 777" payout="3 × 5" height={58} /><PayCell title="ANY BAR" payout="3 × 1" height={58} />
