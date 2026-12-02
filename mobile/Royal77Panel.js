@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, SafeAreaView, ScrollView, View, Text, TouchableOpacity, Pressable, StatusBar, Alert, useWindowDimensions } from 'react-native';
 
 const C = { bg: '#100B1B', panel: '#21152F', panel2: '#181123', gold: '#E9BD62', gold2: '#FFF0C2', pink: '#9B5A88', white: '#FFF8EC', green: '#27C978' };
@@ -33,7 +33,14 @@ export default function Royal77Panel({ visible, onClose }) {
   const [multiplier, setMultiplier] = useState(2);
   const [lastWin, setLastWin] = useState(0);
   const [spinning, setSpinning] = useState(false);
+  const spinIntervalRef = useRef(null);
+  const spinTimeoutsRef = useRef([]);
   const symbols = useMemo(() => REEL_SYMBOLS, []);
+
+  useEffect(() => () => {
+    if (spinIntervalRef.current) clearInterval(spinIntervalRef.current);
+    spinTimeoutsRef.current.forEach(clearTimeout);
+  }, []);
 
   const spinDemo = () => {
     if (spinning) return;
@@ -41,17 +48,49 @@ export default function Royal77Panel({ visible, onClose }) {
       Alert.alert('Not enough demo coins', 'Choose a smaller bet or reset the demo balance.');
       return;
     }
+
     setSpinning(true);
+    setLastWin(0);
+    setDemoCoins(current => current - bet);
+
     const next = Array.from({ length: 3 }, () => symbols[Math.floor(Math.random() * symbols.length)]);
     const nextMultiplier = MULTIPLIERS[Math.floor(Math.random() * MULTIPLIERS.length)];
-    const won = next.every(symbol => symbol === next[0]);
-    const baseWin = won ? bet * PAYOUT[next[0]] : 0;
-    const win = baseWin * nextMultiplier;
-    setReels(next);
-    setMultiplier(nextMultiplier);
-    setLastWin(win);
-    setDemoCoins(current => current - bet + win);
-    setSpinning(false);
+    const finalReels = [...next];
+    const reelStopTimes = [850, 1120, 1390];
+
+    // Rapidly cycle symbols like a real slot machine, then stop each reel in sequence.
+    let ticks = 0;
+    spinIntervalRef.current = setInterval(() => {
+      ticks += 1;
+      setReels(current => current.map((value, index) => (
+        ticks * 80 < reelStopTimes[index]
+          ? symbols[Math.floor(Math.random() * symbols.length)]
+          : finalReels[index]
+      )));
+      setMultiplier(MULTIPLIERS[Math.floor(Math.random() * MULTIPLIERS.length)]);
+    }, 80);
+
+    reelStopTimes.forEach((stopAt, index) => {
+      spinTimeoutsRef.current.push(setTimeout(() => {
+        setReels(current => current.map((value, i) => i === index ? finalReels[index] : value));
+      }, stopAt));
+    });
+
+    spinTimeoutsRef.current.push(setTimeout(() => {
+      if (spinIntervalRef.current) {
+        clearInterval(spinIntervalRef.current);
+        spinIntervalRef.current = null;
+      }
+      setReels(finalReels);
+      setMultiplier(nextMultiplier);
+      const won = finalReels.every(symbol => symbol === finalReels[0]);
+      const baseWin = won ? bet * PAYOUT[finalReels[0]] : 0;
+      const win = baseWin * nextMultiplier;
+      setLastWin(win);
+      if (win > 0) setDemoCoins(current => current + win);
+      setSpinning(false);
+      spinTimeoutsRef.current = [];
+    }, 1510));
   };
   const resetDemo = () => { setDemoCoins(42146); setLastWin(0); setReels(['BAR3', '7', '777']); setMultiplier(2); };
 
@@ -127,7 +166,7 @@ export default function Royal77Panel({ visible, onClose }) {
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1, height: compact ? 52 : 58, borderRadius: 15, borderWidth: 1, borderColor: '#8E704A', backgroundColor: '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 13 : 16, fontWeight: '900' }}>⚡ TURBO</Text></View>
-          <TouchableOpacity onPress={spinDemo} disabled={spinning} style={{ flex: 1.25, height: compact ? 52 : 58, borderRadius: 17, borderWidth: 3, borderColor: '#C6F4A2', backgroundColor: '#159B62', alignItems: 'center', justifyContent: 'center', opacity: spinning ? 0.65 : 1 }}><Text style={{ color: 'white', fontSize: compact ? 18 : 23, fontWeight: '900' }}>{spinning ? '...' : 'SPIN ↻'}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={spinDemo} disabled={spinning} style={{ flex: 1.25, height: compact ? 52 : 58, borderRadius: 17, borderWidth: 3, borderColor: '#C6F4A2', backgroundColor: '#159B62', alignItems: 'center', justifyContent: 'center', opacity: spinning ? 0.65 : 1 }}><Text style={{ color: 'white', fontSize: compact ? 18 : 23, fontWeight: '900' }}>{spinning ? 'SPINNING…' : 'SPIN ↻'}</Text></TouchableOpacity>
           <View style={{ flex: 1, height: compact ? 52 : 58, borderRadius: 15, borderWidth: 1, borderColor: '#8E704A', backgroundColor: '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 13 : 16, fontWeight: '900' }}>⟳ AUTO</Text></View>
         </View>
       </ScrollView>
