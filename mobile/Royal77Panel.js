@@ -7,8 +7,8 @@ const PAYOUT = { '777': 50, '77': 25, '7': 15, BAR3: 8, BAR2: 6, BAR1: 4, CHERRY
 const MULTIPLIERS = [2, 3, 5, 10];
 
 function GoldButton({ children, onPress, style, textStyle }) {
-  return <TouchableOpacity activeOpacity={0.82} onPress={onPress} style={[{ minWidth: 42, minHeight: 42, borderRadius: 12, borderWidth: 1.5, borderColor: '#8E704A', backgroundColor: '#24182F', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 }, style]}>
-    <Text style={[{ color: C.gold2, fontWeight: '900', fontSize: 22 }, textStyle]}>{children}</Text>
+  return <TouchableOpacity activeOpacity={0.82} onPress={onPress} style={[{ minWidth: 34, minHeight: 34, borderRadius: 10, borderWidth: 1.5, borderColor: '#8E704A', backgroundColor: '#24182F', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7 }, style]}>
+    <Text style={[{ color: C.gold2, fontWeight: '900', fontSize: 18 }, textStyle]}>{children}</Text>
   </TouchableOpacity>;
 }
 function PayCell({ title, payout, emoji, height = 46 }) {
@@ -61,12 +61,12 @@ export default function Royal77Panel({ visible, onClose }) {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: compact ? 10 : 10, paddingTop: 2, paddingBottom: 18, backgroundColor: C.bg }}>
         <View style={{ height: 46, borderRadius: 48, borderWidth: 1.5, borderColor: '#8E704A', backgroundColor: '#21172C', alignItems: 'center', justifyContent: 'center', marginBottom: 10, paddingHorizontal: 48 }}>
-          <GoldButton onPress={onClose} style={{ position: 'absolute', left: 4, width: 44, height: 44, borderRadius: 25, backgroundColor: '#260A32' }}>Ⅱ</GoldButton>
+          <GoldButton onPress={onClose} style={{ position: 'absolute', left: 4, width: 34, height: 34, borderRadius: 20, backgroundColor: '#260A32' }}>Ⅱ</GoldButton>
           <View style={{ alignItems: 'center' }}>
             <Text style={{ color: '#FFD36A', fontSize: compact ? 25 : 29, fontWeight: '900', letterSpacing: 2, textShadowColor: '#8C401D', textShadowRadius: 5 }}>TALKZY 777</Text>
             <Text style={{ color: '#F7DDF2', fontSize: compact ? 8 : 9, fontWeight: '900', letterSpacing: 4 }}>ROYAL SLOT · GOLD EDITION</Text>
           </View>
-          <GoldButton onPress={() => Alert.alert('Sound', 'Sound controls will be connected when game audio is added.')} style={{ position: 'absolute', right: 4, width: 44, height: 44, borderRadius: 25, backgroundColor: '#260A32' }}>◖))</GoldButton>
+          <GoldButton onPress={() => Alert.alert('Sound', 'Sound controls will be connected when game audio is added.')} style={{ position: 'absolute', right: 4, width: 34, height: 34, borderRadius: 20, backgroundColor: '#260A32' }}>◖))</GoldButton>
         </View>
 
         <View style={{ height: 44, marginBottom: 10, paddingHorizontal: 15, borderRadius: 15, borderWidth: 1.5, borderColor: '#8E704A', backgroundColor: '#21172C', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -94,8 +94,8 @@ export default function Royal77Panel({ visible, onClose }) {
             <Text style={{ color: '#F0D28B', fontSize: compact ? 13 : 16, fontWeight: '900' }}>CURRENT: {multiplier}×</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 5 }}>
-            {MULTIPLIERS.map((m, i) => <TouchableOpacity key={m} onPress={() => setMultiplier(m)} activeOpacity={0.85} style={{ flex: 1, minHeight: compact ? 52 : 58, borderRadius: 10, borderWidth: multiplier === m ? 3 : 1.2, borderColor: multiplier === m ? '#FFF0A4' : '#E6B9DA', backgroundColor: multiplier === m ? '#77512F' : '#38243F', alignItems: 'center', justifyContent: 'center', paddingVertical: 3 }}>
-              <Text style={{ color: '#FFF0A8', fontSize: compact ? 22 : 26, fontWeight: '900', textShadowColor: '#793016', textShadowRadius: 3 }}>{m}×</Text>
+            {MULTIPLIERS.map((m, i) => <TouchableOpacity key={m} onPress={() => setMultiplier(m)} activeOpacity={0.85} style={{ flex: 1, minHeight: compact ? 40 : 44, borderRadius: 10, borderWidth: multiplier === m ? 3 : 1.2, borderColor: multiplier === m ? '#FFF0A4' : '#E6B9DA', backgroundColor: multiplier === m ? '#77512F' : '#38243F', alignItems: 'center', justifyContent: 'center', paddingVertical: 3 }}>
+              <Text style={{ color: '#FFF0A8', fontSize: compact ? 18 : 20, fontWeight: '900', textShadowColor: '#793016', textShadowRadius: 3 }}>{m}×</Text>
               <Text style={{ color: '#FFF8ED', fontSize: compact ? 7 : 8, fontWeight: '900', marginTop: 2 }}>{['DOUBLE WIN', 'TRIPLE WIN', 'FIVE TIMES', 'TEN TIMES'][i]}</Text>
             </TouchableOpacity>)}
           </View>
@@ -114,17 +114,17 @@ export default function Royal77Panel({ visible, onClose }) {
 
         <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 29 : 37, fontWeight: '900', marginTop: 2, marginBottom: 10 }}>WIN {lastWin.toLocaleString('en-IN')}</Text>
         <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-          <GoldButton onPress={() => setBet(v => Math.max(10, v - 10))} style={{ width: compact ? 50 : 62, height: 60 }}>−</GoldButton>
-          <View style={{ minWidth: compact ? 116 : 150, height: 60, borderRadius: 14, borderWidth: 1.5, borderColor: '#8E704A', backgroundColor: '#260A32', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFF0C8', fontSize: compact ? 21 : 27, fontWeight: '900' }}>BET {bet}</Text></View>
-          <GoldButton onPress={() => setBet(v => Math.min(50000, v + 10))} style={{ width: compact ? 50 : 62, height: 60 }}>+</GoldButton>
-          <GoldButton onPress={() => setBet(Math.min(50000, demoCoins))} style={{ minWidth: compact ? 70 : 88, height: 60, fontSize: 19 }}><Text style={{ color: C.gold2, fontSize: compact ? 17 : 21, fontWeight: '900' }}>MAX</Text></GoldButton>
+          <GoldButton onPress={() => setBet(v => Math.max(10, v - 10))} style={{ width: compact ? 38 : 44, height: 44 }}>−</GoldButton>
+          <View style={{ minWidth: compact ? 92 : 112, height: 44, borderRadius: 14, borderWidth: 1.5, borderColor: '#8E704A', backgroundColor: '#260A32', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFF0C8', fontSize: compact ? 17 : 20, fontWeight: '900' }}>BET {bet}</Text></View>
+          <GoldButton onPress={() => setBet(v => Math.min(50000, v + 10))} style={{ width: compact ? 38 : 44, height: 44 }}>+</GoldButton>
+          <GoldButton onPress={() => setBet(Math.min(50000, demoCoins))} style={{ minWidth: compact ? 54 : 64, height: 44, fontSize: 19 }}><Text style={{ color: C.gold2, fontSize: compact ? 17 : 21, fontWeight: '900' }}>MAX</Text></GoldButton>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TouchableOpacity onPress={() => setTurbo(v => !v)} style={{ flex: 1, height: compact ? 70 : 82, borderRadius: 15, borderWidth: 2, borderColor: '#8E704A', backgroundColor: turbo ? '#74318A' : '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 16 : 22, fontWeight: '900' }}>⚡ TURBO</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => setAuto(v => !v)} style={{ flex: 1, height: compact ? 70 : 82, borderRadius: 15, borderWidth: 2, borderColor: '#8E704A', backgroundColor: auto ? '#74318A' : '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 16 : 22, fontWeight: '900' }}>{auto ? 'Ⅱ STOP' : '⟳ AUTO'}</Text></TouchableOpacity>
-          <TouchableOpacity onPress={spinDemo} disabled={spinning} style={{ flex: 1.25, height: compact ? 70 : 82, borderRadius: 17, borderWidth: 3, borderColor: '#C6F4A2', backgroundColor: '#159B62', alignItems: 'center', justifyContent: 'center', opacity: spinning ? 0.65 : 1 }}><Text style={{ color: 'white', fontSize: compact ? 23 : 32, fontWeight: '900' }}>{spinning ? '...' : 'SPIN ↻'}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => setTurbo(v => !v)} style={{ flex: 1, height: compact ? 52 : 58, borderRadius: 15, borderWidth: 2, borderColor: '#8E704A', backgroundColor: turbo ? '#74318A' : '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 13 : 16, fontWeight: '900' }}>⚡ TURBO</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => setAuto(v => !v)} style={{ flex: 1, height: compact ? 52 : 58, borderRadius: 15, borderWidth: 2, borderColor: '#8E704A', backgroundColor: auto ? '#74318A' : '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 13 : 16, fontWeight: '900' }}>{auto ? 'Ⅱ STOP' : '⟳ AUTO'}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={spinDemo} disabled={spinning} style={{ flex: 1.25, height: compact ? 52 : 58, borderRadius: 17, borderWidth: 3, borderColor: '#C6F4A2', backgroundColor: '#159B62', alignItems: 'center', justifyContent: 'center', opacity: spinning ? 0.65 : 1 }}><Text style={{ color: 'white', fontSize: compact ? 18 : 23, fontWeight: '900' }}>{spinning ? '...' : 'SPIN ↻'}</Text></TouchableOpacity>
         </View>
-        <TouchableOpacity onPress={() => setRulesOpen(v => !v)} style={{ alignItems: 'center', paddingVertical: 14 }}><Text style={{ color: '#FFE29A', fontWeight: '900', fontSize: 15 }}>📖 RULES {rulesOpen ? '−' : '+'}</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => setRulesOpen(v => !v)} style={{ alignItems: 'center', paddingVertical: 9 }}><Text style={{ color: '#FFE29A', fontWeight: '900', fontSize: 13 }}>📖 RULES {rulesOpen ? '−' : '+'}</Text></TouchableOpacity>
         {rulesOpen ? <View style={{ borderWidth: 1, borderColor: '#765C83', borderRadius: 12, padding: 12, backgroundColor: '#171020' }}><Text style={{ color: C.white, lineHeight: 21, fontWeight: '600' }}>Match three identical symbols on the fixed payline to win according to the Royal Paytable. The selected multiplier applies to the main-reel payout. The special reel currently awards no extra bonus. Demo coins only; this panel is not connected to the production wallet.</Text><TouchableOpacity onPress={resetDemo} style={{ marginTop: 10, alignSelf: 'flex-start' }}><Text style={{ color: C.gold, fontWeight: '900' }}>RESET DEMO BALANCE</Text></TouchableOpacity></View> : null}
         <Text style={{ textAlign: 'center', color: '#D8B5DC', fontSize: 10, marginTop: 8 }}>DEMO COINS ONLY · NOT CONNECTED TO THE REAL TALKZY WALLET</Text>
       </ScrollView>
