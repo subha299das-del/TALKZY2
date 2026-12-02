@@ -117,12 +117,9 @@ export default function Royal77Panel({ visible, onClose }) {
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1, height: compact ? 52 : 58, borderRadius: 15, borderWidth: 1, borderColor: '#8E704A', backgroundColor: '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 13 : 16, fontWeight: '900' }}>⚡ TURBO</Text></View>
-          <View style={{ flex: 1, height: compact ? 52 : 58, borderRadius: 15, borderWidth: 1, borderColor: '#8E704A', backgroundColor: '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 13 : 16, fontWeight: '900' }}>⟳ AUTO</Text></View>
           <TouchableOpacity onPress={spinDemo} disabled={spinning} style={{ flex: 1.25, height: compact ? 52 : 58, borderRadius: 17, borderWidth: 3, borderColor: '#C6F4A2', backgroundColor: '#159B62', alignItems: 'center', justifyContent: 'center', opacity: spinning ? 0.65 : 1 }}><Text style={{ color: 'white', fontSize: compact ? 18 : 23, fontWeight: '900' }}>{spinning ? '...' : 'SPIN ↻'}</Text></TouchableOpacity>
+          <View style={{ flex: 1, height: compact ? 52 : 58, borderRadius: 15, borderWidth: 1, borderColor: '#8E704A', backgroundColor: '#48135C', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 13 : 16, fontWeight: '900' }}>⟳ AUTO</Text></View>
         </View>
-        <Text style={{ textAlign: 'center', color: '#FFE29A', fontWeight: '900', fontSize: 13, paddingVertical: 9 }}>📖 RULES</Text>
-        <View style={{ borderWidth: 1, borderColor: '#765C83', borderRadius: 12, padding: 12, backgroundColor: '#171020' }}><Text style={{ color: C.white, lineHeight: 21, fontWeight: '600' }}>Match three identical symbols to win according to the Royal Paytable. A random multiplier is awarded with every spin and applied to the win. Demo coins only; this panel is not connected to the production wallet.</Text></View>
-        <Text style={{ textAlign: 'center', color: '#D8B5DC', fontSize: 10, marginTop: 8 }}>DEMO COINS ONLY · NOT CONNECTED TO THE REAL TALKZY WALLET</Text>
       </ScrollView>
     </SafeAreaView>
   </Modal>;
