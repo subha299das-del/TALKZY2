@@ -1,10 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, SafeAreaView, ScrollView, View, Text, TouchableOpacity, Pressable, StatusBar, Alert, useWindowDimensions, Animated, Easing } from 'react-native';
+import { Modal, SafeAreaView, ScrollView, View, Text, TouchableOpacity, Pressable, StatusBar, Alert, useWindowDimensions, Animated, Easing, Image } from 'react-native';
 
 const C = { bg: '#100B1B', panel: '#21152F', panel2: '#181123', gold: '#E9BD62', gold2: '#FFF0C2', pink: '#9B5A88', white: '#FFF8EC', green: '#27C978' };
 const REEL_SYMBOLS = ['777', '77', '7', 'BAR3', 'BAR2', 'BAR1', 'CHERRY'];
 const PAYOUT = { '777': 50, '77': 25, '7': 15, BAR3: 8, BAR2: 6, BAR1: 4, CHERRY: 2 };
 const MULTIPLIERS = [2, 3, 5, 10];
+const REEL_ASSETS = {
+  '777': require('./assets/777.png'),
+  '77': require('./assets/77.png'),
+  '7': require('./assets/7.png'),
+  BAR3: require('./assets/bar 3.png'),
+  BAR2: require('./assets/bar 2.png'),
+  BAR1: require('./assets/bar 1.png'),
+};
 
 function GoldButton({ children, onPress, style, textStyle }) {
   return <TouchableOpacity activeOpacity={0.82} onPress={onPress} style={[{ minWidth: 34, minHeight: 34, borderRadius: 10, borderWidth: 1.5, borderColor: '#8E704A', backgroundColor: '#24182F', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7 }, style]}>
@@ -64,7 +72,8 @@ function ReelCylinder({ value, items, spinning, stopDelay, width, multiplier = f
 
   const renderToken = (token, index) => {
     const isBar = !multiplier && token.startsWith('BAR');
-    const label = multiplier ? token + '×' : token === 'CHERRY' ? '🍒' : token === 'BAR3' ? 'BAR' : token === 'BAR2' ? '🔥 7' : token === 'BAR1' ? '🔥 777' : token === '777' ? '🔥 777' : token === '77' ? '🔥 77' : '🔥 7';
+    const imageSource = !multiplier ? REEL_ASSETS[token] : null;
+    const label = multiplier ? token + '×' : token === 'CHERRY' ? '🍒' : '';
     return <View key={index} style={{ height: REEL_ITEM_HEIGHT, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{
         width: 54, height: 54, borderRadius: 27, borderWidth: 3,
@@ -73,13 +82,10 @@ function ReelCylinder({ value, items, spinning, stopDelay, width, multiplier = f
         alignItems: 'center', justifyContent: 'center',
         shadowColor: '#F3C45D', shadowOpacity: 0.5, shadowRadius: 5, elevation: 4,
       }}>
-        <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: multiplier ? '#B98A43' : '#E8C77D', backgroundColor: multiplier ? '#D99A22' : '#E9B943', shadowColor: '#FFF1A8', shadowOpacity: 0.95, shadowRadius: 5, elevation: 5, alignItems: 'center', justifyContent: 'center', shadowColor: '#FFFFFF', shadowOpacity: 0.45, shadowRadius: 3, elevation: 2 }}>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={{
-            color: multiplier ? '#FFE45C' : isBar ? '#FFE65A' : '#C52A22',
-            fontSize: multiplier ? 19 : isBar ? 13 : 15,
-            fontWeight: '900', textAlign: 'center',
-            textShadowColor: isBar ? '#8A3A18' : 'transparent', textShadowRadius: 2,
-          }}>{label}</Text>
+        <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: multiplier ? '#B98A43' : '#E8C77D', backgroundColor: multiplier ? '#D99A22' : '#E9B943', shadowColor: '#FFF1A8', shadowOpacity: 0.95, shadowRadius: 5, elevation: 5, alignItems: 'center', justifyContent: 'center' }}>
+          {imageSource ? <Image source={imageSource} resizeMode="contain" style={{ width: 39, height: 39 }} /> : <Text numberOfLines={1} adjustsFontSizeToFit style={{
+            color: '#FFE45C', fontSize: 19, fontWeight: '900', textAlign: 'center',
+          }}>{label}</Text>}
         </View>
       </View>
     </View>;
