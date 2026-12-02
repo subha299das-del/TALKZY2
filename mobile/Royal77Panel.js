@@ -137,7 +137,6 @@ export default function Royal77Panel({ visible, onClose }) {
               <Text style={{ color: '#FFF8ED', fontSize: compact ? 6 : 7, fontWeight: '900', marginTop: 1 }}>{['DOUBLE WIN', 'TRIPLE WIN', 'FIVE TIMES', 'TEN TIMES'][i]}</Text>
             </View>)}
           </View>
-          <Text style={{ textAlign: 'center', color: '#EAC9E8', fontSize: compact ? 9 : 10, marginTop: 3 }}>Multiplier is randomly awarded with each spin.</Text>
         </View>
 
         <View style={{ borderRadius: 25, borderWidth: 3, borderColor: '#F0C96A', padding: 7, backgroundColor: '#160D22', marginBottom: 12, shadowColor: '#E9BD62', shadowOpacity: 0.42, shadowRadius: 12, elevation: 10 }}>
