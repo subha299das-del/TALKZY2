@@ -102,10 +102,6 @@ jobs:
           const targets = [
             ['node_modules/expo-file-system/android/src/main/AndroidManifest.xml', 'android:authorities'],
             ['node_modules/expo-image-picker/android/src/main/AndroidManifest.xml', 'android:exported'],
-            // Expo prebuild copies the redundant replacement markers into the
-            // app manifest. Remove them there too, where the merger reports them.
-            ['android/app/src/main/AndroidManifest.xml', 'android:authorities'],
-            ['android/app/src/main/AndroidManifest.xml', 'android:exported']
           ];
           for (const [file, attribute] of targets) {
             if (!fs.existsSync(file)) {
