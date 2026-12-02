@@ -73,7 +73,7 @@ export default function Royal77Panel({ visible, onClose }) {
           <Text style={{ color: '#FFE49B', fontSize: compact ? 16 : 19, fontWeight: '900' }}>🪙 COIN BALANCE</Text>
           <Text style={{ color: '#FFF1D7', fontSize: compact ? 18 : 22, fontWeight: '900' }}>{demoCoins.toLocaleString('en-IN')}</Text>
         </View>
-        <Text style={{ textAlign: 'center', color: '#E8C9EB', fontSize: compact ? 11 : 14, letterSpacing: 1.5, lineHeight: 21, marginBottom: 12 }}>✦ 3 MAIN REELS · 1 FIXED PAYLINE · SPECIAL REEL ✦</Text>
+        <Text style={{ textAlign: 'center', color: '#E8C9EB', fontSize: compact ? 11 : 14, letterSpacing: 1.5, lineHeight: 21, marginBottom: 12 }}>✦ 3 SYMBOL REELS · 1 MULTIPLIER REEL ✦</Text>
 
         <View style={{ borderRadius: 13, borderWidth: 1, borderColor: '#8E704A', padding: 4, backgroundColor: '#21172C', marginBottom: 7 }}>
           <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 13 : 15, fontWeight: '900', letterSpacing: 0.7, marginBottom: 4 }}>✦ ROYAL PAYTABLE ✦</Text>
@@ -109,7 +109,7 @@ export default function Royal77Panel({ visible, onClose }) {
           </View>
           <View style={{ marginTop: 8, minHeight: 64, borderRadius: 13, borderWidth: 1.5, borderColor: '#765C83', backgroundColor: '#171020', paddingHorizontal: 12, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ color: '#E9C9F0', fontSize: compact ? 11 : 15, fontWeight: '900', letterSpacing: 0.7, flex: 1 }}>3 MAIN REELS</Text>
-            <Text style={{ color: '#FFDC79', fontSize: compact ? 16 : 20, fontWeight: '900', flex: 1, textAlign: 'center' }}>+ MULTIPLIER REEL
+            <Text style={{ color: '#FFDC79', fontSize: compact ? 16 : 20, fontWeight: '900', flex: 1, textAlign: 'center' }}>+ MULTIPLIER REEL</Text>
           </View>
         </View>
 
