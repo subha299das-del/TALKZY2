@@ -34,6 +34,9 @@
   },
   "overrides": {
     "image-size": "npm:image-size-next@1.2.2",
-    "postcss": "^8.5.23"
+    "postcss": "^8.5.23",
+    "tar": "^8.0.4",
+    "glob": "^14.0.7",
+    "minimatch": "^11.0.10"
   }
 }
