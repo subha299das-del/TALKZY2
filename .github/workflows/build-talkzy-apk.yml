@@ -186,24 +186,6 @@ jobs:
           NODE
 
       - name: Assemble standalone release APK
-');
-              const tag = new RegExp('<(?:provider|activity)\\b(?:(?!>).|\\n)*?android:name=["\\']' + escaped + '["\\'](?:(?!>).|\\n)*?>', 'g');
-              xml = xml.replace(tag, element => element.replace(/\\s+tools:replace\\s*=\\s*(["'])(.*?)\\1/g, (whole, quote, attrs) => {
-                const kept = attrs.split(',').map(x => x.trim()).filter(x => x !== target.attribute);
-                if (kept.length === attrs.split(',').map(x => x.trim()).length) return whole;
-                counts.set(target.name, counts.get(target.name) + 1);
-                return kept.length ? ' tools:replace=' + quote + kept.join(',') + quote : '';
-              }));
-            }
-            if (xml !== before) fs.writeFileSync(file, xml);
-          }
-          for (const target of targets) {
-            console.log('Removed redundant marker count:', target.name, counts.get(target.name));
-          }
-          console.log('Scanned', files.length, 'Android manifests for the two affected components.');
-          NODE
-
-      - name: Assemble standalone release APK
         working-directory: mobile/android
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
