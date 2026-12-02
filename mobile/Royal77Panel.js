@@ -69,11 +69,11 @@ function ReelCylinder({ value, items, spinning, stopDelay, width, multiplier = f
       <View style={{
         width: 54, height: 54, borderRadius: 27, borderWidth: 3,
         borderColor: multiplier ? '#FFE08A' : '#B77A35',
-        backgroundColor: multiplier ? '#38243F' : (isBar ? '#0754A0' : '#F8E8C2'),
+        backgroundColor: multiplier ? '#A96A12' : (isBar ? '#B77A16' : '#D99A22'),
         alignItems: 'center', justifyContent: 'center',
         shadowColor: '#F3C45D', shadowOpacity: 0.5, shadowRadius: 5, elevation: 4,
       }}>
-        <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: multiplier ? '#B98A43' : '#E8C77D', backgroundColor: multiplier ? '#24152F' : '#FFF3D5', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFFFFF', shadowOpacity: 0.45, shadowRadius: 3, elevation: 2 }}>
+        <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: multiplier ? '#B98A43' : '#E8C77D', backgroundColor: multiplier ? '#D99A22' : '#E9B943', shadowColor: '#FFF1A8', shadowOpacity: 0.95, shadowRadius: 5, elevation: 5, alignItems: 'center', justifyContent: 'center', shadowColor: '#FFFFFF', shadowOpacity: 0.45, shadowRadius: 3, elevation: 2 }}>
           <Text numberOfLines={1} adjustsFontSizeToFit style={{
             color: multiplier ? '#FFE45C' : isBar ? '#FFE65A' : '#C52A22',
             fontSize: multiplier ? 19 : isBar ? 13 : 15,
