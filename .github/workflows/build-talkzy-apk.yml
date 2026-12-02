@@ -140,8 +140,8 @@ jobs:
           const fs = require('fs');
           const path = require('path');
           const targets = [
-            { name: 'expo.modules.filesystem.FileSystemFileProvider', attribute: 'android:authorities' },
-            { name: 'expo.modules.imagepicker.ExpoCropImageActivity', attribute: 'android:exported' },
+            { name: 'expo.modules.filesystem.FileSystemFileProvider', attribute: 'android:authorities', tag: '<provider' },
+            { name: 'expo.modules.imagepicker.ExpoCropImageActivity', attribute: 'android:exported', tag: '<activity' },
           ];
           const roots = ['android', 'node_modules'];
           const files = [];
@@ -160,7 +160,32 @@ jobs:
             let xml = fs.readFileSync(file, 'utf8');
             const before = xml;
             for (const target of targets) {
-              const escaped = target.name.replace(/[.*+?^${}()|[\]\\]/g, '\\      - name: Assemble standalone release APK
+              let at = 0;
+              while ((at = xml.indexOf(target.name, at)) !== -1) {
+                const tagStart = xml.lastIndexOf(target.tag, at);
+                const tagEnd = xml.indexOf('>', at);
+                if (tagStart < 0 || tagEnd < 0) break;
+                const element = xml.slice(tagStart, tagEnd + 1);
+                const patched = element.replace(/\s+tools:replace\s*=\s*(["'])(.*?)\1/g, (whole, quote, attrs) => {
+                  const values = attrs.split(',').map(x => x.trim());
+                  const kept = values.filter(x => x !== target.attribute);
+                  if (kept.length === values.length) return whole;
+                  counts.set(target.name, counts.get(target.name) + 1);
+                  return kept.length ? ' tools:replace=' + quote + kept.join(',') + quote : '';
+                });
+                xml = xml.slice(0, tagStart) + patched + xml.slice(tagEnd + 1);
+                at = tagStart + patched.length;
+              }
+            }
+            if (xml !== before) fs.writeFileSync(file, xml);
+          }
+          for (const target of targets) {
+            console.log('Removed redundant marker count:', target.name, counts.get(target.name));
+          }
+          console.log('Scanned', files.length, 'Android manifests.');
+          NODE
+
+      - name: Assemble standalone release APK
 ');
               const tag = new RegExp('<(?:provider|activity)\\b(?:(?!>).|\\n)*?android:name=["\\']' + escaped + '["\\'](?:(?!>).|\\n)*?>', 'g');
               xml = xml.replace(tag, element => element.replace(/\\s+tools:replace\\s*=\\s*(["'])(.*?)\\1/g, (whole, quote, attrs) => {
