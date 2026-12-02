@@ -36,6 +36,12 @@ jobs:
         working-directory: mobile
         run: npx expo install expo-system-ui
 
+      - name: Apply non-breaking mobile dependency security fixes
+        working-directory: mobile
+        run: |
+          npm audit fix --no-fund
+          npm ls cross-spawn tar glob minimatch --all
+
       - name: Require no high-severity production vulnerabilities
         working-directory: mobile
         run: npm audit --omit=dev --audit-level=high
