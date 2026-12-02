@@ -355,7 +355,7 @@ export default function Royal77Panel({ visible, onClose, api }) {
             </View>
             <View style={{ borderRadius: 15, borderWidth: 4, borderTopColor: '#FFE49A', borderLeftColor: '#B77A35', borderRightColor: '#B77A35', borderBottomColor: '#6E431F', padding: 5, backgroundColor: '#090710' }}>
               <View style={{ flexDirection: 'row', gap: 3, alignItems: 'stretch' }}>
-                {reels.map((value, i) => <ReelCylinder key={i} value={value} items={symbols} spinning={spinning} stopDelay={(turboEnabled ? [1050, 1450, 1800] : [2200, 3000, 3700])[i]} width={width} />)}
+                {reels.map((value, i) => <ReelCylinder key={i} value={value} items={REEL_SYMBOLS} spinning={spinning} stopDelay={(turboEnabled ? [1050, 1450, 1800] : [2200, 3000, 3700])[i]} width={width} />)}
                 <ReelCylinder value={String(multiplier)} items={MULTIPLIERS.map(String)} spinning={spinning} stopDelay={turboEnabled ? 1800 : 3700} width={width} multiplier />
               </View>
             </View>
