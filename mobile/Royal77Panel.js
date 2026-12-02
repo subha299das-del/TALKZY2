@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Modal, SafeAreaView, ScrollView, View, Text, TouchableOpacity, Pressable, StatusBar, Alert, useWindowDimensions, Animated, Easing, Image, Platform } from 'react-native';
 
 const C = { bg: '#100B1B', panel: '#21152F', panel2: '#181123', gold: '#E9BD62', gold2: '#FFF0C2', pink: '#9B5A88', white: '#FFF8EC', green: '#27C978' };
@@ -129,9 +129,7 @@ export default function Royal77Panel({ visible, onClose, api }) {
   const [shortcutPage, setShortcutPage] = useState('menu');
   const [spinHistory, setSpinHistory] = useState([]);
   const [highestWinner, setHighestWinner] = useState(null);
-  const spinIntervalRef = useRef(null);
   const spinTimeoutsRef = useRef([]);
-  const symbols = useMemo(() => REEL_SYMBOLS, []);
   const [dailyLeaderboard, setDailyLeaderboard] = useState([]);
 
   useEffect(() => {
@@ -169,7 +167,6 @@ export default function Royal77Panel({ visible, onClose, api }) {
   }, [visible, api]);
 
   useEffect(() => () => {
-    if (spinIntervalRef.current) clearInterval(spinIntervalRef.current);
     spinTimeoutsRef.current.forEach(clearTimeout);
     if (biggestWinTimeoutRef.current) clearTimeout(biggestWinTimeoutRef.current);
   }, []);
