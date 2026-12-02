@@ -68,7 +68,7 @@ test('private room and chat APIs reject requests without a user session', async 
   for (const path of paths) {
     const response = await request(path);
     assert.equal(response.status, 401, `${path} must require authentication`);
-    assert.match((await response.json()).error, /sign in/i);
+    assert.match((await response.json()).error, /sign[- ]in/i);
   }
 });
 
