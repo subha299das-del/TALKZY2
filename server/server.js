@@ -706,6 +706,17 @@ app.get('/api/games/ruby-jackpot/state', userAuth, async (req, res) => {
   }
 });
 
+app.get('/api/games/ruby-jackpot/top-winners', userAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.rpc('talkzy_ruby_jackpot_get_daily_top_winners', { p_limit: 30 });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ winners: Array.isArray(data) ? data : [] });
+  } catch (error) {
+    console.error('Ruby Jackpot daily leaderboard error:', error.message);
+    res.status(503).json({ error: 'Could not load today’s Ruby Jackpot winners.' });
+  }
+});
+
 app.get('/api/games/ruby-jackpot/history', userAuth, async (req, res) => {
   const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 30, 100));
   const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
