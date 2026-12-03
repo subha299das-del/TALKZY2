@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions, Animated, Easing, StatusBar, Alert } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions, Animated, Easing, StatusBar } from 'react-native';
 
 const GOLD = '#F4D88E';
 const BETS = [1000, 5000, 10000, 50000, 100000, 250000];
@@ -29,6 +29,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const { width, height } = useWindowDimensions();
   const wheelSize = Math.min(width - 42, height * 0.43, 360);
   const spinValue = useRef(new Animated.Value(0)).current;
+  const lightValue = useRef(new Animated.Value(0)).current;
   const [selectedBet, setSelectedBet] = useState(1000);
   const [selectedTile, setSelectedTile] = useState(-1);
   const [tileBets, setTileBets] = useState([0,0,0]);
@@ -38,24 +39,44 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const [balance, setBalance] = useState(null);
   const [todayWins, setTodayWins] = useState(null);
   const [spinning, setSpinning] = useState(false);
+  const [phase, setPhase] = useState('bet');
   const [countdown, setCountdown] = useState(11);
+  const [winningResult, setWinningResult] = useState(null);
+  const [showWinner, setShowWinner] = useState(false);
   const spinAnimRef = useRef(null);
+  const lightAnimRef = useRef(null);
+  const roundTimerRef = useRef(null);
 
   useEffect(() => {
     if (!visible) {
       setPage('game');
+      setPhase('bet');
+      setCountdown(11);
+      setSpinning(false);
+      setShowWinner(false);
+      spinAnimRef.current?.stop();
+      lightAnimRef.current?.stop();
+      if (roundTimerRef.current) clearTimeout(roundTimerRef.current);
       return;
     }
-    // Do not display a fabricated wallet balance. The Ruby Jackpot settlement
-    // endpoint must be connected before real bets or payouts can be enabled.
+    // No local demo balance is shown as a real TALKZY wallet balance.
     setBalance(null);
     setTodayWins(null);
+    setPhase('bet');
+    setCountdown(11);
+    setTileBets([0, 0, 0]);
+    setWinningResult(null);
+    setShowWinner(false);
   }, [visible]);
 
-  useEffect(() => () => spinAnimRef.current?.stop(), []);
+  useEffect(() => () => {
+    spinAnimRef.current?.stop();
+    lightAnimRef.current?.stop();
+    if (roundTimerRef.current) clearTimeout(roundTimerRef.current);
+  }, []);
 
   const addBet = index => {
-    if (spinning) return;
+    if (phase !== 'bet') return;
     setSelectedTile(index);
     setTileBets(current => current.map((amount, i) => i === index ? amount + selectedBet : amount));
   };
@@ -63,27 +84,60 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const openHistory = () => setPage('history');
   const openRules = () => setPage('rules');
 
-  const startPreviewSpin = () => {
-    Alert.alert(
-      'Ruby Jackpot',
-      'The panel is now in TALKZY. Real betting, wallet deduction and server-confirmed results will be enabled after the secure Ruby Jackpot game API is connected.'
-    );
-  };
-
-  const spinWheelPreview = () => {
-    if (spinning) return;
+  const runSpin = () => {
+    if (phase !== 'bet') return;
+    setPhase('spin');
+    setCountdown(0);
     setSpinning(true);
     spinValue.setValue(0);
+    lightValue.setValue(0);
+    lightAnimRef.current = Animated.loop(Animated.sequence([
+      Animated.timing(lightValue, { toValue: 1, duration: 220, easing: Easing.linear, useNativeDriver: true }),
+      Animated.timing(lightValue, { toValue: 0, duration: 220, easing: Easing.linear, useNativeDriver: true })
+    ]));
+    lightAnimRef.current.start();
     spinAnimRef.current = Animated.timing(spinValue, {
       toValue: 1,
-      duration: 5800,
+      duration: 6000,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true
     });
-    spinAnimRef.current.start(() => setSpinning(false));
+    spinAnimRef.current.start(({ finished }) => {
+      if (!finished) return;
+      lightAnimRef.current?.stop();
+      lightValue.setValue(0);
+      const result = ['🍉', '🍋', '🍎', '🍊', '77'][Math.floor(Math.random() * 5)];
+      setWinningResult(result);
+      setRecent(current => [result, ...current].slice(0, 8));
+      setHistory(current => [{ round: current.length + 1, result, win: 0 }, ...current].slice(0, 50));
+      setSpinning(false);
+      setPhase('result');
+      setShowWinner(true);
+      roundTimerRef.current = setTimeout(() => {
+        setShowWinner(false);
+        setWinningResult(null);
+        setTileBets([0, 0, 0]);
+        setSelectedTile(-1);
+        spinValue.setValue(0);
+        setPhase('bet');
+        setCountdown(14);
+      }, 4000);
+    });
   };
 
-  const rotate = spinValue.interpolate({ inputRange: [0,1], outputRange: ['0deg','1440deg'] });
+  useEffect(() => {
+    if (!visible || page !== 'game' || phase !== 'bet') return undefined;
+    roundTimerRef.current = setTimeout(() => {
+      if (countdown <= 1) runSpin();
+      else setCountdown(value => value - 1);
+    }, 1000);
+    return () => {
+      if (roundTimerRef.current) clearTimeout(roundTimerRef.current);
+    };
+  }, [visible, page, phase, countdown]);
+
+  const rotate = spinValue.interpolate({ inputRange: [0,1], outputRange: ['0deg', '1620deg'] });
+  const lightOpacity = lightValue.interpolate({ inputRange: [0,1], outputRange: [0.35, 1] });
   const compact = height < 700;
 
   return (
@@ -107,15 +161,15 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
             {page === 'game' ? (
               <View style={styles.gameBody}>
                 <View style={[styles.wheelZone, compact && styles.wheelZoneCompact]}>
-                  <View style={[styles.pointer, { width: Math.max(48, wheelSize * 0.15), height: Math.max(60, wheelSize * 0.19) }]}>
+                  <Animated.View style={[styles.pointer, { width: Math.max(48, wheelSize * 0.15), height: Math.max(60, wheelSize * 0.19), opacity: spinning ? lightOpacity : 1 }]}>
                     <View style={styles.pointerGem} />
-                  </View>
+                  </Animated.View>
                   <View style={[styles.wheelFrame, { width: wheelSize, height: wheelSize, padding: wheelSize * 0.035 }]}>
                     <Animated.View style={[styles.wheel, { transform: [{ rotate }] }]}>
                       {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelSize - 20} />)}
                       <View style={styles.wheelInnerRing} />
                     </Animated.View>
-                    <View style={styles.hub}><Text style={styles.timer}>{countdown}</Text></View>
+                    <View style={styles.hub}><Text style={styles.timer}>{phase === 'bet' ? countdown : phase === 'spin' ? 'SPIN' : 'WIN'}</Text></View>
                   </View>
                 </View>
 
@@ -126,7 +180,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
 
                 <View style={styles.tiles}>
                   {TILE_INFO.map((tile, index) => (
-                    <TouchableOpacity key={tile.label} activeOpacity={0.85} onPress={() => addBet(index)} style={[styles.tile, index === 1 && styles.tileRuby, selectedTile === index && styles.tileSelected]}>
+                    <TouchableOpacity key={tile.label} activeOpacity={0.85} onPress={() => addBet(index)} disabled={phase !== 'bet'} style={[styles.tile, index === 1 && styles.tileRuby, selectedTile === index && styles.tileSelected]}>
                       <Text style={[styles.tileSymbol, tile.icon === '77' && styles.tile77]}>{tile.icon}</Text>
                       <Text numberOfLines={1} style={styles.tileLabel}>{tile.label}</Text>
                       <Text style={styles.tileMultiplier}>{tile.multiplier}{tileBets[index] > 0 ? '  ·  ' + money(tileBets[index]) : ''}</Text>
@@ -136,7 +190,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
 
                 <View style={styles.betRow}>
                   {BETS.map(amount => (
-                    <TouchableOpacity key={amount} onPress={() => setSelectedBet(amount)} style={[styles.betButton, selectedBet === amount && styles.betSelected]}>
+                    <TouchableOpacity key={amount} onPress={() => setSelectedBet(amount)} disabled={phase !== 'bet'} style={[styles.betButton, selectedBet === amount && styles.betSelected]}>
                       <Text style={styles.betText}>{amount >= 1000 ? (amount / 1000) + 'K' : amount}</Text>
                     </TouchableOpacity>
                   ))}
@@ -147,8 +201,18 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                   {['1M','5M','10M','50M','100M','250M'].map((item, i) => <View key={item} style={styles.chest}><Text style={styles.chestIcon}>🎁</Text><Text style={styles.chestText}>{item}</Text></View>)}
                 </View>
                 <View style={styles.footerNote}>
-                  <Text style={styles.noteText}>SECURE GAME SERVICE NOT CONNECTED</Text>
+                  <Text style={styles.noteText}>BETTING PREVIEW · SECURE WALLET NOT CONNECTED</Text>
                 </View>
+                {showWinner && (
+                  <View style={styles.winnerOverlay}>
+                    <View style={styles.winnerCard}>
+                      <Text style={styles.winnerTitle}>ROUND RESULT</Text>
+                      <Text style={styles.winnerSymbol}>{winningResult}</Text>
+                      <Text style={styles.winnerCaption}>Winning symbol</Text>
+                      <Text style={styles.winnerSub}>Next round starting soon</Text>
+                    </View>
+                  </View>
+                )}
               </View>
             ) : (
               <View style={styles.infoPage}>
@@ -227,6 +291,12 @@ const styles = StyleSheet.create({
   chestText:{fontSize:8,fontWeight:'900',color:'#FFE4A0'},
   footerNote:{height:12,alignItems:'center',justifyContent:'center'},
   noteText:{fontSize:7,fontWeight:'900',color:'#D4B6F4',letterSpacing:0.6},
+  winnerOverlay:{position:'absolute',left:0,right:0,top:0,bottom:0,zIndex:30,backgroundColor:'rgba(7,3,29,0.82)',alignItems:'center',justifyContent:'center',padding:18},
+  winnerCard:{width:'88%',maxWidth:320,borderRadius:16,borderWidth:2,borderColor:'#EED28B',backgroundColor:'#35166F',padding:20,alignItems:'center',shadowColor:'#FFD66B',shadowOpacity:0.85,shadowRadius:18,elevation:18},
+  winnerTitle:{fontSize:21,fontWeight:'900',color:'#FFE45F',letterSpacing:1},
+  winnerSymbol:{fontSize:64,fontWeight:'900',color:'#FFF1C5',marginVertical:10,textShadowColor:'#FFB53D',textShadowRadius:14},
+  winnerCaption:{fontSize:12,fontWeight:'800',color:'#FFF0D0'},
+  winnerSub:{fontSize:10,color:'#D7BDF6',marginTop:12},
   infoPage:{flex:1,padding:14},
   infoHeader:{height:34,flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:8},
   infoTitle:{fontSize:14,fontWeight:'900',color:'#FFE45F'},
