@@ -64,8 +64,9 @@ begin
     insert into public.talkzy_ruby_jackpot_rounds
       (round_number,daily_round_number,started_at,bet_closes_at,animation_ends_at,result_ends_at,phase,winning_symbol)
     select g.n,
-      (select count(*)::integer+1 from public.talkzy_ruby_jackpot_rounds x
-       where (x.started_at at time zone 'Asia/Kolkata')::date=(g.start_at at time zone 'Asia/Kolkata')::date),
+      ((select count(*)::integer from public.talkzy_ruby_jackpot_rounds x
+       where (x.started_at at time zone 'Asia/Kolkata')::date=(g.start_at at time zone 'Asia/Kolkata')::date)
+       + row_number() over (partition by (g.start_at at time zone 'Asia/Kolkata')::date order by g.n)::integer),
       g.start_at,g.start_at+interval '14 seconds',g.start_at+interval '20 seconds',
       g.start_at+interval '24 seconds',
       case when g.elapsed>=24 then 'completed' when g.elapsed>=20 then 'result'
@@ -124,7 +125,7 @@ grant execute on function public.talkzy_ruby_jackpot_advance_round() to service_
 create or replace function public.talkzy_ruby_jackpot_place_bet(
   p_user_id uuid,p_symbol text,p_amount bigint,p_request_key text
 ) returns jsonb language plpgsql set search_path='' as $$
-declare r public.talkzy_ruby_jackpot_rounds; v_balance bigint; prior public.talkzy_ruby_jackpot_bets; v_id uuid;
+declare r public.talkzy_ruby_jackpot_rounds; v_balance bigint; prior public.talkzy_ruby_jackpot_bets; v_id uuid; v_refund bigint:=0;
 begin
   if coalesce(auth.jwt()->>'role','') <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED' using errcode='42501'; end if;
   if p_user_id is null or p_symbol not in ('🍉','🥭','77')
@@ -144,6 +145,19 @@ begin
   if not found then raise exception 'BETTING_CLOSED'; end if;
   insert into public.talkzy_wallets(user_id,balance) values(p_user_id,0) on conflict(user_id) do nothing;
   select balance into v_balance from public.talkzy_wallets where user_id=p_user_id for update;
+  -- A fruit choice replaces the other fruit's stake; Lucky 77 remains independently selectable.
+  if p_symbol in ('🍉','🥭') then
+    select coalesce(sum(amount),0)::bigint into v_refund from public.talkzy_ruby_jackpot_bets
+      where round_id=r.id and user_id=p_user_id and symbol in ('🍉','🥭') and symbol<>p_symbol;
+    if v_refund>0 then
+      delete from public.talkzy_ruby_jackpot_bets
+        where round_id=r.id and user_id=p_user_id and symbol in ('🍉','🥭') and symbol<>p_symbol;
+      update public.talkzy_wallets set balance=balance+v_refund,updated_at=clock_timestamp()
+        where user_id=p_user_id returning balance into v_balance;
+      insert into public.talkzy_coin_ledger(user_id,amount,balance_after,event_type,reference_id,note)
+        values(p_user_id,v_refund,v_balance,'ruby_jackpot_bet_refund',r.id,'Ruby Jackpot fruit selection replaced');
+    end if;
+  end if;
   if v_balance<p_amount then raise exception 'INSUFFICIENT_COINS'; end if;
   update public.talkzy_wallets set balance=balance-p_amount,updated_at=clock_timestamp()
     where user_id=p_user_id returning balance into v_balance;
