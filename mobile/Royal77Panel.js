@@ -183,6 +183,9 @@ export default function Royal77Panel({ visible, onClose, api }) {
     }
     setSpinning(true);
     setLastWin(0);
+    // Optimistically debit the visible main TALKZY wallet immediately on Spin.
+    // The server remains authoritative and the catch path reloads its balance.
+    setBalance(current => Math.max(0, current - bet));
     try {
       const result = await api('/api/games/royal-77/spin', {
         method: 'POST',
@@ -194,7 +197,8 @@ export default function Royal77Panel({ visible, onClose, api }) {
       const finalReels = Array.isArray(result?.reels) ? result.reels : null;
       const nextMultiplier = Number(result?.multiplier || 1);
       if (!finalReels || finalReels.length !== 3) throw new Error('The server returned an invalid spin result.');
-      setBalance(Number(result.balance || 0));
+      // Keep the immediate stake deduction visible throughout the reel animation.
+      // The confirmed server balance (including any payout) is applied when the spin ends.
       setTodayWinningCoins(Number(result.today_wins || 0));
       const reelStopTimes = turboEnabled ? [650, 1000, 1350] : [1500, 2300, 3100];
       const spinDuration = turboEnabled ? 1550 : 3200;
@@ -209,6 +213,7 @@ export default function Royal77Panel({ visible, onClose, api }) {
         setMultiplier(nextMultiplier);
         const win = Number(result.payout || 0);
         setLastWin(win);
+        setBalance(Number(result.balance || 0));
         if (win >= bet * 20) {
           setBiggestWinAmount(win);
           if (biggestWinTimeoutRef.current) clearTimeout(biggestWinTimeoutRef.current);
