@@ -12,7 +12,7 @@ const TILE_INFO = [
 ];
 const money = value => Number(value || 0).toLocaleString('en-IN');
 
-function WheelFruit({ symbol, index, size }) {
+function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
   // Place each symbol at the centre of its 30-degree wheel sector.
   // The wheel content size is measured from the frame's inner face, so no
   // medallion is pushed beyond the clipped wheel edge on narrow phones.
@@ -26,6 +26,7 @@ function WheelFruit({ symbol, index, size }) {
   const is77 = symbol === '77';
   return (
     <View style={[styles.fruitMedallion, { left, top, width: diameter, height: diameter }, is77 && styles.seventySeven]}>
+      {highlight && <Animated.View pointerEvents="none" style={[styles.winningBlink, { opacity: blinkOpacity }]} />}
       <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.fruitText, { fontSize: is77 ? size * 0.052 : size * 0.072 }]}>{symbol}</Text>
     </View>
   );
@@ -36,6 +37,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const wheelSize = Math.max(220, Math.min(width - 34, height * 0.64, 920));
   const spinValue = useRef(new Animated.Value(0)).current;
   const lightValue = useRef(new Animated.Value(0)).current;
+  const winnerBlinkValue = useRef(new Animated.Value(0)).current;
   const [selectedBet, setSelectedBet] = useState(1000);
   const [selectedTile, setSelectedTile] = useState(-1);
   const [tileBets, setTileBets] = useState([0,0,0]);
@@ -48,6 +50,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const [phase, setPhase] = useState('bet');
   const [countdown, setCountdown] = useState(14);
   const [winningResult, setWinningResult] = useState(null);
+  const [winningIndex, setWinningIndex] = useState(-1);
   const [showWinner, setShowWinner] = useState(false);
   const spinAnimRef = useRef(null);
   const lightAnimRef = useRef(null);
@@ -182,7 +185,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                         <View style={styles.wheelDarkLip}>
                           <Animated.View style={[styles.wheel, { transform: [{ rotate }] }]}>
                             {Array.from({ length: 6 }, (_, index) => <View key={'divider-'+index} pointerEvents="none" style={[styles.wheelDivider, { transform: [{ rotate: `${15 + index * 30}deg` }] }]} />)}
-                            {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelSize - 20 - (wheelSize * 0.035 * 2) - 14} />)}
+                            {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelSize - 20 - (wheelSize * 0.035 * 2) - 14} highlight={phase === 'reveal' && index === winningIndex} blinkOpacity={winnerBlinkValue} />)}
                           </Animated.View>
                         </View>
                       </View>
@@ -294,6 +297,7 @@ const styles = StyleSheet.create({
   wheelDivider:{position:'absolute',width:2,height:'100%',top:0,left:'50%',marginLeft:-1,backgroundColor:'#F5DDA0',opacity:0.98,zIndex:1},
   fruitMedallion:{position:'absolute',borderRadius:999,backgroundColor:'#D7B36C',borderWidth:2.5,borderColor:'#FFF0BD',alignItems:'center',justifyContent:'center',shadowColor:'#2A0B10',shadowOpacity:0.48,shadowRadius:7,shadowOffset:{width:0,height:3},elevation:10},
   fruitText:{fontWeight:'900',color:'#FFF5D6',textShadowColor:'#4B0B20',textShadowRadius:3,textAlign:'center'},
+  winningBlink:{position:'absolute',left:-5,right:-5,top:-5,bottom:-5,borderRadius:999,borderWidth:4,borderColor:'#FF263F',backgroundColor:'rgba(255,20,45,0.38)',shadowColor:'#FF001E',shadowOpacity:1,shadowRadius:15,elevation:18},
   seventySeven:{backgroundColor:'#9E1534',borderWidth:2,borderColor:'#FFF1C2',shadowColor:'#FFD98A',shadowOpacity:0.9,shadowRadius:8,elevation:8},
 
   pointer:{position:'absolute',top:'50%',left:'50%',marginLeft:-31,zIndex:20,width:0,height:0,borderLeftWidth:31,borderRightWidth:31,borderTopWidth:78,borderLeftColor:'transparent',borderRightColor:'transparent',borderTopColor:'#A80F35',alignItems:'center',elevation:20,shadowColor:'#FFD36F',shadowOpacity:1,shadowRadius:12},
