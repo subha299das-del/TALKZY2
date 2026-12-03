@@ -193,6 +193,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
 
             {page === 'game' ? (
               <View style={styles.gameBody}>
+                <Text style={styles.gameHeading}>Lucky 77</Text>
                 <View style={[styles.wheelZone, compact && styles.wheelZoneCompact]}>
                   <Animated.View style={[styles.pointer, { marginTop: -wheelSize / 2 - 74, opacity: spinning ? lightOpacity : 1 }]}>
                     <View style={styles.pointerGem} />
@@ -305,6 +306,7 @@ const styles = StyleSheet.create({
   topIcon:{fontSize:23,color:'#FFFFFF',fontWeight:'900'},
   close:{fontSize:42,color:'#FFFFFF',lineHeight:40,fontWeight:'300'},
   gameBody:{flex:1,paddingHorizontal:7,paddingTop:0,paddingBottom:2,justifyContent:'space-between'},
+  gameHeading:{height:30,textAlign:'center',textAlignVertical:'center',fontSize:22,fontWeight:'900',letterSpacing:2,color:'#FFE7A0',textShadowColor:'#A80F35',textShadowRadius:8,textShadowOffset:{width:0,height:2}},
   wheelZone:{flex:1,minHeight:240,maxHeight:960,alignItems:'center',justifyContent:'center',position:'relative',marginTop:-5,marginBottom:4},
   wheelZoneCompact:{minHeight:210,marginTop:-2},
   wheelFrame:{borderRadius:999,backgroundColor:'#6B351E',borderWidth:3,borderColor:'#4A2418',alignItems:'center',justifyContent:'center',shadowColor:'#F9D98D',shadowOpacity:0.52,shadowRadius:22,shadowOffset:{width:0,height:5},elevation:20},
