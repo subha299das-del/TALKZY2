@@ -301,7 +301,6 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                       ) : (
                         <Text style={styles.tileSymbol}>{tile.icon}</Text>
                       )}
-                      <Text numberOfLines={1} style={styles.tileLabel}>{tile.label}</Text>
                       <Text style={styles.tileMultiplier}>{tile.multiplier}{tileBets[index] > 0 ? '  ·  ' + money(tileBets[index]) : ''}</Text>
                     </TouchableOpacity>
                   ))}
