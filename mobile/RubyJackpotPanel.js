@@ -215,10 +215,14 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                   </View>
                 </View>
 
-                <View style={styles.results}>
-                  <Text style={styles.resultsLabel}>Results:</Text>
-                  <Text numberOfLines={1} style={styles.resultsIcons}>{recent.join('  ')}</Text>
+                <View style={styles.betRow}>
+                  {BETS.map(amount => (
+                    <TouchableOpacity key={amount} onPress={() => setSelectedBet(amount)} disabled={phase !== 'bet'} style={[styles.betButton, styles['betColor' + BETS.indexOf(amount)], selectedBet === amount && styles.betSelected]}>
+                      <Text style={styles.betText}>{amount >= 1000 ? (amount / 1000) + 'K' : amount}</Text>
+                    </TouchableOpacity>
+                  ))}
                 </View>
+
 
                 <View style={styles.tiles}>
                   {TILE_INFO.map((tile, index) => (
@@ -239,12 +243,10 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                   ))}
                 </View>
 
-                <View style={styles.betRow}>
-                  {BETS.map(amount => (
-                    <TouchableOpacity key={amount} onPress={() => setSelectedBet(amount)} disabled={phase !== 'bet'} style={[styles.betButton, styles['betColor' + BETS.indexOf(amount)], selectedBet === amount && styles.betSelected]}>
-                      <Text style={styles.betText}>{amount >= 1000 ? (amount / 1000) + 'K' : amount}</Text>
-                    </TouchableOpacity>
-                  ))}
+
+                <View style={styles.results}>
+                  <Text style={styles.resultsLabel}>Results:</Text>
+                  <Text numberOfLines={1} style={styles.resultsIcons}>{recent.join('  ')}</Text>
                 </View>
 
                 <View style={styles.today}><Text style={styles.todayText}>TODAY'S WIN  {todayWins === null ? '—' : money(todayWins)}</Text></View>
