@@ -27,7 +27,7 @@ function WheelFruit({ symbol, index, size }) {
 
 export default function RubyJackpotPanel({ visible, onClose, api }) {
   const { width, height } = useWindowDimensions();
-  const wheelSize = Math.max(220, Math.min(width - 30, height * 0.58, 920));
+  const wheelSize = Math.max(220, Math.min(width - 34, height * 0.64, 920));
   const spinValue = useRef(new Animated.Value(0)).current;
   const lightValue = useRef(new Animated.Value(0)).current;
   const [selectedBet, setSelectedBet] = useState(1000);
@@ -143,7 +143,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const [paused, setPaused] = useState(false);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <StatusBar hidden />
       <View style={styles.backdrop}>
         <SafeAreaView style={styles.safe}>
@@ -172,9 +172,8 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                   </Animated.View>
                   <View style={[styles.wheelFrame, { width: wheelSize, height: wheelSize, padding: wheelSize * 0.035 }]}>
                     <Animated.View style={[styles.wheel, { transform: [{ rotate }] }]}>
-                      {FRUITS.map((fruit, index) => <View key={'divider-'+index} pointerEvents="none" style={[styles.wheelDivider, { transform: [{ rotate: `${index * 30}deg` }] }]} />)}
+                      {Array.from({ length: 6 }, (_, index) => <View key={'divider-'+index} pointerEvents="none" style={[styles.wheelDivider, { transform: [{ rotate: `${index * 30}deg` }] }]} />)}
                       {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelSize - 20} />)}
-                      <View style={styles.wheelInnerRing} />
                     </Animated.View>
                     <View style={styles.hub}><Text style={styles.timer}>{phase === 'bet' ? countdown : phase === 'spin' ? 'SPIN' : 'WIN'}</Text></View>
                   </View>
@@ -193,6 +192,8 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                           <View style={styles.sevenTile}><Text style={styles.sevenDigit}>7</Text></View>
                           <View style={styles.sevenTile}><Text style={styles.sevenDigit}>7</Text></View>
                         </View>
+                      ) : index === 2 ? (
+                        <View style={styles.fruitMixArtwork}><Text style={styles.mixFruit}>🍊</Text><Text style={styles.mixFruit}>🍋</Text></View>
                       ) : (
                         <Text style={styles.tileSymbol}>{tile.icon}</Text>
                       )}
@@ -251,10 +252,10 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
 }
 
 const styles = StyleSheet.create({
-  backdrop:{flex:1,backgroundColor:'#1C0D50',justifyContent:'center',paddingHorizontal:7,paddingVertical:2},
+  backdrop:{flex:1,backgroundColor:'#1C0D50',justifyContent:'center',paddingHorizontal:7,paddingTop:0,paddingBottom:18},
   safe:{flex:1,justifyContent:'center'},
   shell:{flex:1,maxHeight:'100%',overflow:'hidden',borderWidth:0,borderColor:'transparent',backgroundColor:'#1D0D50'},
-  top:{height:88,flexDirection:'row',alignItems:'flex-start',justifyContent:'space-between',paddingHorizontal:10,paddingTop:0,backgroundColor:'transparent',zIndex:10},
+  top:{height:34,flexDirection:'row',alignItems:'flex-start',justifyContent:'space-between',paddingHorizontal:10,paddingTop:0,backgroundColor:'transparent',zIndex:10},
   topLeft:{alignItems:'flex-start',gap:3},
   roundControl:{width:58,height:58,borderRadius:29,backgroundColor:'#160B38',alignItems:'center',justifyContent:'center',marginTop:0},
   pauseIcon:{fontSize:27,color:'#FFFFFF',fontWeight:'500'},
@@ -269,27 +270,29 @@ const styles = StyleSheet.create({
   topIcon:{fontSize:23,color:'#FFFFFF',fontWeight:'900'},
   close:{fontSize:42,color:'#FFFFFF',lineHeight:40,fontWeight:'300'},
   gameBody:{flex:1,paddingHorizontal:7,paddingTop:0,paddingBottom:2,justifyContent:'space-between'},
-  wheelZone:{flex:1,minHeight:240,maxHeight:960,alignItems:'center',justifyContent:'center',position:'relative',marginTop:-45,marginBottom:8},
-  wheelZoneCompact:{minHeight:210,marginTop:-32},
-  wheelFrame:{borderRadius:999,backgroundColor:'#9A5B24',borderWidth:9,borderColor:'#F8E6A8',alignItems:'center',justifyContent:'center',shadowColor:'#FFCA64',shadowOpacity:0.85,shadowRadius:18,elevation:16},
+  wheelZone:{flex:1,minHeight:240,maxHeight:960,alignItems:'center',justifyContent:'center',position:'relative',marginTop:-5,marginBottom:4},
+  wheelZoneCompact:{minHeight:210,marginTop:-2},
+  wheelFrame:{borderRadius:999,backgroundColor:'#A66A2C',borderWidth:10,borderColor:'#F8E6A8',alignItems:'center',justifyContent:'center',shadowColor:'#FFCA64',shadowOpacity:0.9,shadowRadius:20,elevation:18},
   wheel:{width:'100%',height:'100%',borderRadius:999,borderWidth:7,borderColor:'#F5D88A',backgroundColor:'#8E1639',overflow:'hidden',alignItems:'center',justifyContent:'center',shadowColor:'#18040B',shadowOpacity:0.8,shadowRadius:10,elevation:8},
-  wheelDivider:{position:'absolute',width:2,height:'47%',top:'3%',left:'50%',marginLeft:-1,backgroundColor:'#EBC77A',opacity:0.95,zIndex:1},
+  wheelDivider:{position:'absolute',width:2,height:'100%',top:0,left:'50%',marginLeft:-1,backgroundColor:'#F0D18A',opacity:0.96,zIndex:1},
   fruitMedallion:{position:'absolute',borderRadius:999,backgroundColor:'#D4A65C',borderWidth:2,borderColor:'#FFF1BF',alignItems:'center',justifyContent:'center',shadowColor:'#16040A',shadowOpacity:0.85,shadowRadius:7,elevation:8},
   fruitText:{fontWeight:'900',color:'#FFF5D6',textShadowColor:'#4B0B20',textShadowRadius:3,textAlign:'center'},
   seventySeven:{backgroundColor:'#9E1534',borderWidth:2,borderColor:'#FFF1C2',shadowColor:'#FFD98A',shadowOpacity:0.9,shadowRadius:8,elevation:8},
-  wheelInnerRing:{position:'absolute',width:'58%',height:'58%',borderRadius:999,borderWidth:3,borderColor:'#EBC77A',backgroundColor:'rgba(45,5,19,0.18)'},
-  pointer:{position:'absolute',top:-3,zIndex:8,width:0,height:0,borderLeftWidth:27,borderRightWidth:27,borderTopWidth:66,borderLeftColor:'transparent',borderRightColor:'transparent',borderTopColor:'#A80F35',alignItems:'center',elevation:18,shadowColor:'#FFD36F',shadowOpacity:1,shadowRadius:10},
-  pointerGem:{position:'absolute',top:-59,width:18,height:18,transform:[{rotate:'45deg'}],borderRadius:4,backgroundColor:'#F05B78',borderWidth:2,borderColor:'#FFF4D1',shadowColor:'#FFE5A0',shadowOpacity:1,shadowRadius:7},
-  hub:{position:'absolute',width:'28%',height:'28%',borderRadius:999,backgroundColor:'#85112F',borderWidth:7,borderColor:'#F4D99B',alignItems:'center',justifyContent:'center',shadowColor:'#FFD36F',shadowOpacity:0.95,shadowRadius:15,elevation:16},
+
+  pointer:{position:'absolute',top:2,zIndex:8,width:0,height:0,borderLeftWidth:31,borderRightWidth:31,borderTopWidth:78,borderLeftColor:'transparent',borderRightColor:'transparent',borderTopColor:'#A80F35',alignItems:'center',elevation:20,shadowColor:'#FFD36F',shadowOpacity:1,shadowRadius:12},
+  pointerGem:{position:'absolute',top:-69,width:23,height:23,transform:[{rotate:'45deg'}],borderRadius:5,backgroundColor:'#F05B78',borderWidth:3,borderColor:'#FFF4D1',shadowColor:'#FFE5A0',shadowOpacity:1,shadowRadius:9},
+  hub:{position:'absolute',width:'30%',height:'30%',borderRadius:999,backgroundColor:'#85112F',borderWidth:7,borderColor:'#F4D99B',alignItems:'center',justifyContent:'center',shadowColor:'#FFD36F',shadowOpacity:0.95,shadowRadius:15,elevation:18},
   timer:{fontSize:30,fontWeight:'900',color:'#FFF0BD',textShadowColor:'#4A061A',textShadowRadius:4},
   results:{height:34,borderRadius:18,backgroundColor:'#32166E',borderWidth:1.5,borderColor:'#A56CFF',flexDirection:'row',alignItems:'center',gap:7,paddingHorizontal:10,overflow:'hidden'},
   resultsLabel:{fontSize:13,fontWeight:'900',color:'#FFDF62'},
-  resultsIcons:{flex:1,fontSize:21,color:'#FFF2D2',letterSpacing:1},
+  resultsIcons:{flex:1,fontSize:19,color:'#FFF2D2',letterSpacing:0.5},
   tiles:{height:94,flexDirection:'row',gap:7,marginTop:7},
   tile:{flex:1,borderRadius:14,borderWidth:2.5,borderColor:'#FFE45C',backgroundColor:'#0870CF',alignItems:'center',justifyContent:'center',paddingHorizontal:3,shadowColor:'#8AD8FF',shadowOpacity:0.55,shadowRadius:8,elevation:7},
   tileRuby:{backgroundColor:'#97132F'},
   tileSelected:{borderColor:'#FFFFFF',borderWidth:3,shadowColor:'#FFF1A8',shadowOpacity:1,shadowRadius:9},
   tileSymbol:{fontSize:36,color:'#FFFFFF',fontWeight:'900',textShadowColor:'#401000',textShadowRadius:5},
+  fruitMixArtwork:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:0},
+  mixFruit:{fontSize:38,includeFontPadding:false},
   doubleSeven:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6},
   sevenTile:{width:39,height:43,borderRadius:5,backgroundColor:'#5B94A5',borderWidth:2,borderColor:'#A9D9E2',alignItems:'center',justifyContent:'center',shadowColor:'#001B2B',shadowOpacity:0.6,shadowRadius:4,elevation:5},
   sevenDigit:{fontSize:34,fontWeight:'900',color:'#EAFBFF',textShadowColor:'#24505D',textShadowRadius:3},
