@@ -175,6 +175,14 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       <View style={styles.backdrop}>
         <SafeAreaView style={styles.safe}>
           <View style={styles.shell}>
+            <View pointerEvents="none" style={styles.casinoBackdropLayer}>
+              <View style={styles.casinoTopSheen} />
+              <View style={styles.casinoGlowLeft} />
+              <View style={styles.casinoGlowRight} />
+              <View style={styles.casinoRailLeft} />
+              <View style={styles.casinoRailRight} />
+              <View style={styles.casinoBottomSheen} />
+            </View>
             {page === 'game' ? (
               <View style={styles.gameBody}>
                 <Text style={styles.gameHeading}>Lucky 77</Text>
@@ -281,9 +289,16 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
 }
 
 const styles = StyleSheet.create({
-  backdrop:{flex:1,backgroundColor:'#1C0D50',justifyContent:'center',paddingHorizontal:7,paddingTop:0,paddingBottom:18},
+  backdrop:{flex:1,backgroundColor:'#090407',justifyContent:'center',paddingHorizontal:7,paddingTop:0,paddingBottom:18},
   safe:{flex:1,justifyContent:'center'},
-  shell:{flex:1,maxHeight:'100%',overflow:'hidden',borderWidth:0,borderColor:'transparent',backgroundColor:'#1D0D50'},
+  shell:{flex:1,maxHeight:'100%',overflow:'hidden',borderWidth:2,borderColor:'#B9853D',backgroundColor:'#18080E',shadowColor:'#F6D58C',shadowOpacity:0.38,shadowRadius:18,elevation:18},
+  casinoBackdropLayer:{position:'absolute',top:0,left:0,right:0,bottom:0,overflow:'hidden',backgroundColor:'#18080E'},
+  casinoTopSheen:{position:'absolute',top:0,left:0,right:0,height:'24%',backgroundColor:'rgba(255,226,165,0.075)',borderBottomWidth:1,borderBottomColor:'rgba(226,177,91,0.28)'},
+  casinoGlowLeft:{position:'absolute',top:'18%',left:-115,width:240,height:420,borderRadius:160,backgroundColor:'rgba(143,26,52,0.24)',borderWidth:2,borderColor:'rgba(205,151,78,0.13)'},
+  casinoGlowRight:{position:'absolute',top:'34%',right:-130,width:260,height:390,borderRadius:180,backgroundColor:'rgba(117,48,22,0.2)',borderWidth:2,borderColor:'rgba(205,151,78,0.12)'},
+  casinoRailLeft:{position:'absolute',top:0,bottom:0,left:4,width:2,backgroundColor:'rgba(255,220,143,0.32)'},
+  casinoRailRight:{position:'absolute',top:0,bottom:0,right:4,width:2,backgroundColor:'rgba(255,220,143,0.32)'},
+  casinoBottomSheen:{position:'absolute',left:0,right:0,bottom:0,height:'18%',backgroundColor:'rgba(0,0,0,0.28)',borderTopWidth:1,borderTopColor:'rgba(255,220,143,0.18)'},
   top:{height:34,flexDirection:'row',alignItems:'flex-start',justifyContent:'space-between',paddingHorizontal:10,paddingTop:0,backgroundColor:'transparent',zIndex:10},
   topLeft:{alignItems:'flex-start',gap:3},
   roundControl:{width:58,height:58,borderRadius:29,backgroundColor:'#160B38',alignItems:'center',justifyContent:'center',marginTop:0},
@@ -319,11 +334,11 @@ const styles = StyleSheet.create({
   hubOuter:{position:'absolute',width:'32%',height:'32%',borderRadius:999,backgroundColor:'#6C321F',borderWidth:3,borderColor:'#E8C77A',padding:3,alignItems:'center',justifyContent:'center',shadowColor:'#F8D98F',shadowOpacity:0.5,shadowRadius:12,shadowOffset:{width:0,height:2},elevation:19},
   hub:{width:'100%',height:'100%',borderRadius:999,backgroundColor:'#79132F',borderWidth:4,borderColor:'#F9E1A0',alignItems:'center',justifyContent:'center',shadowColor:'#FFD36F',shadowOpacity:0.95,shadowRadius:15,elevation:18},
   timer:{fontSize:30,fontWeight:'900',color:'#FFF0BD',textShadowColor:'#4A061A',textShadowRadius:4},
-  results:{height:34,borderRadius:18,backgroundColor:'#32166E',borderWidth:1.5,borderColor:'#A56CFF',flexDirection:'row',alignItems:'center',gap:7,paddingHorizontal:10,overflow:'hidden'},
+  results:{height:34,borderRadius:18,backgroundColor:'#35101D',borderWidth:1.5,borderColor:'#C69A52',flexDirection:'row',alignItems:'center',gap:7,paddingHorizontal:10,overflow:'hidden'},
   resultsLabel:{fontSize:13,fontWeight:'900',color:'#FFDF62'},
   resultsIcons:{flex:1,fontSize:19,color:'#FFF2D2',letterSpacing:0.5},
   tiles:{height:94,flexDirection:'row',gap:7,marginTop:7},
-  tile:{flex:1,borderRadius:14,borderWidth:2.5,borderColor:'#FFE45C',backgroundColor:'#0870CF',alignItems:'center',justifyContent:'center',paddingHorizontal:3,shadowColor:'#8AD8FF',shadowOpacity:0.55,shadowRadius:8,elevation:7},
+  tile:{flex:1,borderRadius:14,borderWidth:2.5,borderColor:'#FFE2A0',backgroundColor:'#7A2030',alignItems:'center',justifyContent:'center',paddingHorizontal:3,shadowColor:'#8AD8FF',shadowOpacity:0.55,shadowRadius:8,elevation:7},
   tileRuby:{backgroundColor:'#97132F'},
   tileSelected:{borderColor:'#FFFFFF',borderWidth:3,shadowColor:'#FFF1A8',shadowOpacity:1,shadowRadius:9},
   tileSymbol:{fontSize:36,color:'#FFFFFF',fontWeight:'900',textShadowColor:'#401000',textShadowRadius:5},
@@ -335,7 +350,7 @@ const styles = StyleSheet.create({
   tileLabel:{fontSize:12,fontWeight:'900',color:'#FFFFFF',marginTop:1},
   tileMultiplier:{fontSize:11,fontWeight:'900',color:'#FFF0A0',marginTop:2},
   coinSummaryRow:{height:42,flexDirection:'row',gap:7,marginTop:3,marginBottom:2},
-  coinSummaryCard:{flex:1,minWidth:0,borderRadius:11,borderWidth:1.5,borderColor:'#D6B36B',backgroundColor:'#32166E',alignItems:'center',justifyContent:'center',paddingHorizontal:6,paddingVertical:3,shadowColor:'#EACB83',shadowOpacity:0.18,shadowRadius:5,elevation:3},
+  coinSummaryCard:{flex:1,minWidth:0,borderRadius:11,borderWidth:1.5,borderColor:'#D6B36B',backgroundColor:'#35101D',alignItems:'center',justifyContent:'center',paddingHorizontal:6,paddingVertical:3,shadowColor:'#EACB83',shadowOpacity:0.18,shadowRadius:5,elevation:3},
   coinSummaryValue:{fontSize:17,fontWeight:'900',fontVariant:['tabular-nums'],color:'#FFF0C8',textAlign:'center'},
   betRow:{height:42,flexDirection:'row',alignItems:'center',gap:5,marginTop:8},
   betButton:{flex:1,height:39,borderRadius:22,borderWidth:2,borderColor:'#F4DC72',backgroundColor:'#0750BB',alignItems:'center',justifyContent:'center'},
@@ -351,7 +366,7 @@ const styles = StyleSheet.create({
   todayText:{fontSize:14,fontWeight:'900',color:'#FFE76D'},
 
   winnerOverlay:{position:'absolute',left:0,right:0,top:0,bottom:0,zIndex:30,backgroundColor:'rgba(7,3,29,0.82)',alignItems:'center',justifyContent:'center',padding:18},
-  winnerCard:{width:'88%',maxWidth:320,borderRadius:16,borderWidth:2,borderColor:'#EED28B',backgroundColor:'#35166F',padding:20,alignItems:'center',shadowColor:'#FFD66B',shadowOpacity:0.85,shadowRadius:18,elevation:18},
+  winnerCard:{width:'88%',maxWidth:320,borderRadius:16,borderWidth:2,borderColor:'#EED28B',backgroundColor:'#35101D',padding:20,alignItems:'center',shadowColor:'#FFD66B',shadowOpacity:0.85,shadowRadius:18,elevation:18},
   winnerTitle:{fontSize:21,fontWeight:'900',color:'#FFE45F',letterSpacing:1},
   winnerSymbol:{fontSize:64,fontWeight:'900',color:'#FFF1C5',marginVertical:10,textShadowColor:'#FFB53D',textShadowRadius:14},
   winnerCaption:{fontSize:12,fontWeight:'800',color:'#FFF0D0'},
