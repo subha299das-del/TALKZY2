@@ -79,6 +79,8 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     setPhase('bet');
     setCountdown(14);
     setTileBets([0, 0, 0]);
+    setSelectedFruit(-1);
+    setSelected77(false);
     setWinningResult(null);
     setShowWinner(false);
   }, [visible]);
