@@ -51,6 +51,8 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const [infoError, setInfoError] = useState('');
   const [balance, setBalance] = useState(null);
   const [todayWins, setTodayWins] = useState(null);
+  const [dailyRound, setDailyRound] = useState(1);
+  const dailyRoundDayRef = useRef('');
   const [spinning, setSpinning] = useState(false);
   const [phase, setPhase] = useState('bet');
   const [countdown, setCountdown] = useState(14);
@@ -76,6 +78,18 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     // No local demo balance is shown as a real TALKZY wallet balance.
     setBalance(null);
     setTodayWins(null);
+    const istNow = new Date(Date.now() + 330 * 60 * 1000);
+    const istDay = `${istNow.getUTCFullYear()}-${String(istNow.getUTCMonth() + 1).padStart(2, '0')}-${String(istNow.getUTCDate()).padStart(2, '0')}`;
+    if (dailyRoundDayRef.current !== istDay) {
+      dailyRoundDayRef.current = istDay;
+      setDailyRound(1);
+    }
+    if (typeof api === 'function') {
+      api('/api/games/royal-77/state').then(state => {
+        const serverRound = Number(state?.daily_round_number ?? state?.round_number ?? state?.round?.number);
+        if (Number.isFinite(serverRound) && serverRound > 0) setDailyRound(serverRound);
+      }).catch(() => {});
+    }
     setPhase('bet');
     setCountdown(14);
     setTileBets([0, 0, 0]);
@@ -165,6 +179,14 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       setWinningIndex(targetIndex);
       setWinningResult(result);
       setRecent(current => [result, ...current].slice(0, 8));
+      const completedDay = new Date(Date.now() + 330 * 60 * 1000);
+      const completedDayKey = `${completedDay.getUTCFullYear()}-${String(completedDay.getUTCMonth() + 1).padStart(2, '0')}-${String(completedDay.getUTCDate()).padStart(2, '0')}`;
+      if (dailyRoundDayRef.current !== completedDayKey) {
+        dailyRoundDayRef.current = completedDayKey;
+        setDailyRound(1);
+      } else {
+        setDailyRound(value => value + 1);
+      }
       setHistory(current => [{ round: current.length + 1, result, win: 0 }, ...current].slice(0, 50));
       setSpinning(false);
       // Keep the exact animated end position; do not apply a post-spin snap.
@@ -266,6 +288,10 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                       <View style={styles.hub}><Text style={styles.timer}>{phase === 'bet' ? countdown : phase === 'spin' ? 'SPIN' : 'WIN'}</Text></View>
                     </View>
                   </View>
+                </View>
+
+                <View style={styles.roundOfDayWrap}>
+                  <Text style={styles.roundOfDayText}>ROUND {dailyRound}</Text>
                 </View>
 
                 <View style={styles.coinSummaryRow}>
@@ -450,6 +476,8 @@ const styles = StyleSheet.create({
   tileMultiplier:{fontSize:15,fontWeight:'900',color:'#FFF0A0',marginTop:2},
   tileBetAmountBox:{minWidth:48,maxWidth:'90%',height:22,marginTop:3,paddingHorizontal:5,borderRadius:4,borderWidth:1.5,borderColor:'#FFF0A0',backgroundColor:'#D99A24',alignItems:'center',justifyContent:'center',shadowColor:'#FFD76B',shadowOpacity:0.8,shadowRadius:4,elevation:5},
   tileBetAmount:{fontSize:11,fontWeight:'900',color:'#4B1708',textAlign:'center',fontVariant:['tabular-nums']},
+  roundOfDayWrap:{height:25,minHeight:25,alignItems:'center',justifyContent:'center',marginTop:0,marginBottom:1},
+  roundOfDayText:{fontSize:14,fontWeight:'900',letterSpacing:1.1,color:'#FFE7A0',textShadowColor:'#A80F35',textShadowRadius:5,textShadowOffset:{width:0,height:1}},
   coinSummaryRow:{height:42,flexDirection:'row',gap:7,marginTop:3,marginBottom:2},
   coinSummaryCard:{flex:1,minWidth:0,borderRadius:11,borderWidth:1.5,borderColor:'#D6B36B',backgroundColor:'#35101D',alignItems:'center',justifyContent:'center',paddingHorizontal:6,paddingVertical:3,shadowColor:'#EACB83',shadowOpacity:0.18,shadowRadius:5,elevation:3},
   coinSummaryValue:{fontSize:17,fontWeight:'900',fontVariant:['tabular-nums'],color:'#FFF0C8',textAlign:'center'},
