@@ -692,6 +692,61 @@ app.post('/api/games/jungle-kingdom/bet', userAuth, fruitBetLimiter, async (req,
   }
 });
 
+// Ruby Jackpot uses global server-clock rounds and the authenticated TALKZY main wallet.
+app.get('/api/games/ruby-jackpot/state', userAuth, async (req, res) => {
+  try {
+    const { error: advanceError } = await supabase.rpc('talkzy_ruby_jackpot_advance_round');
+    if (advanceError) throw advanceError;
+    const { data, error } = await supabase.rpc('talkzy_ruby_jackpot_get_state', { p_user_id: req.talkzyUser.id });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json(data || {});
+  } catch (error) {
+    console.error('Ruby Jackpot state error:', error.message);
+    res.status(503).json({ error: 'Ruby Jackpot is temporarily unavailable.' });
+  }
+});
+
+app.get('/api/games/ruby-jackpot/history', userAuth, async (req, res) => {
+  const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 30, 100));
+  const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
+  try {
+    const { data, error } = await supabase.rpc('talkzy_ruby_jackpot_get_history', {
+      p_user_id: req.talkzyUser.id, p_limit: limit, p_offset: offset
+    });
+    if (error) throw error;
+    const history = Array.isArray(data) ? data : [];
+    res.set('Cache-Control', 'no-store').json({ history, hasMore: history.length === limit });
+  } catch (error) {
+    console.error('Ruby Jackpot history error:', error.message);
+    res.status(503).json({ error: 'Could not load Ruby Jackpot history.' });
+  }
+});
+
+app.post('/api/games/ruby-jackpot/bet', userAuth, fruitBetLimiter, async (req, res) => {
+  const symbol = String(req.body?.symbol || '').trim();
+  const amount = Number(req.body?.amount);
+  const requestKey = String(req.body?.requestKey || '');
+  if (!['🍉','🥭','77'].includes(symbol)) return res.status(400).json({ error: 'Invalid Ruby Jackpot symbol.' });
+  if (![1000,5000,10000,50000,100000,250000].includes(amount)) return res.status(400).json({ error: 'Invalid bet amount.' });
+  if (requestKey.length < 12 || requestKey.length > 100) return res.status(400).json({ error: 'Invalid bet request.' });
+  try {
+    const { data, error } = await supabase.rpc('talkzy_ruby_jackpot_place_bet', {
+      p_user_id: req.talkzyUser.id, p_symbol: symbol, p_amount: amount, p_request_key: requestKey
+    });
+    if (error) {
+      const message = String(error.message || '');
+      if (/INSUFFICIENT_COINS/i.test(message)) return res.status(409).json({ error: 'Not enough coins in your main balance.' });
+      if (/BETTING_CLOSED/i.test(message)) return res.status(409).json({ error: 'Betting has closed for this round.' });
+      if (/INVALID_BET/i.test(message)) return res.status(400).json({ error: 'Invalid bet.' });
+      throw error;
+    }
+    res.set('Cache-Control', 'no-store').json(data || {});
+  } catch (error) {
+    console.error('Ruby Jackpot bet error:', error.message);
+    res.status(503).json({ error: 'Your Ruby Jackpot bet could not be processed. Refresh and try again.' });
+  }
+});
+
 // Royal Fruit Crown uses the authenticated TALKZY account and shared wallet.
 app.get('/api/games/royal-fruit/state', userAuth, async (req, res) => {
   try {
