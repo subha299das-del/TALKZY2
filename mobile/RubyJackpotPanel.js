@@ -188,7 +188,14 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                 <View style={styles.tiles}>
                   {TILE_INFO.map((tile, index) => (
                     <TouchableOpacity key={tile.label} activeOpacity={0.85} onPress={() => addBet(index)} disabled={phase !== 'bet'} style={[styles.tile, index === 1 && styles.tileRuby, selectedTile === index && styles.tileSelected]}>
-                      <Text style={[styles.tileSymbol, tile.icon === '77' && styles.tile77]}>{tile.icon}</Text>
+                      {index === 1 ? (
+                        <View style={styles.doubleSeven}>
+                          <View style={styles.sevenTile}><Text style={styles.sevenDigit}>7</Text></View>
+                          <View style={styles.sevenTile}><Text style={styles.sevenDigit}>7</Text></View>
+                        </View>
+                      ) : (
+                        <Text style={styles.tileSymbol}>{tile.icon}</Text>
+                      )}
                       <Text numberOfLines={1} style={styles.tileLabel}>{tile.label}</Text>
                       <Text style={styles.tileMultiplier}>{tile.multiplier}{tileBets[index] > 0 ? '  ·  ' + money(tileBets[index]) : ''}</Text>
                     </TouchableOpacity>
@@ -283,7 +290,9 @@ const styles = StyleSheet.create({
   tileRuby:{backgroundColor:'#97132F'},
   tileSelected:{borderColor:'#FFFFFF',borderWidth:3,shadowColor:'#FFF1A8',shadowOpacity:1,shadowRadius:9},
   tileSymbol:{fontSize:36,color:'#FFFFFF',fontWeight:'900',textShadowColor:'#401000',textShadowRadius:5},
-  tile77:{fontSize:31,color:'#D9F5FF',backgroundColor:'#4B879B',borderRadius:5,overflow:'hidden',paddingHorizontal:4},
+  doubleSeven:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6},
+  sevenTile:{width:39,height:43,borderRadius:5,backgroundColor:'#5B94A5',borderWidth:2,borderColor:'#A9D9E2',alignItems:'center',justifyContent:'center',shadowColor:'#001B2B',shadowOpacity:0.6,shadowRadius:4,elevation:5},
+  sevenDigit:{fontSize:34,fontWeight:'900',color:'#EAFBFF',textShadowColor:'#24505D',textShadowRadius:3},
   tileLabel:{fontSize:12,fontWeight:'900',color:'#FFFFFF',marginTop:1},
   tileMultiplier:{fontSize:11,fontWeight:'900',color:'#FFF0A0',marginTop:2},
   betRow:{height:42,flexDirection:'row',alignItems:'center',gap:5,marginTop:8},
