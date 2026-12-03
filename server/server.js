@@ -43,27 +43,6 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
   }
 });
 
-// Royal 77's global result clock: persist one immutable result for each UTC second.
-// The spin RPC reads the slot matching the second in which the server accepts the request.
-let royal77GeneratorBusy = false;
-async function generateRoyal77CurrentSecond() {
-  if (royal77GeneratorBusy) return;
-  royal77GeneratorBusy = true;
-  try {
-    const slotKey = Math.floor(Date.now() / 1000);
-    const { error } = await supabase.rpc('talkzy_royal77_generate_second', { p_slot_key: slotKey });
-    if (error) console.warn('Royal 77 second generator failed:', error.message);
-  } catch (error) {
-    console.warn('Royal 77 second generator failed:', error.message);
-  } finally {
-    royal77GeneratorBusy = false;
-  }
-}
-// Generate immediately, then maintain the shared one-result-per-second stream.
-void generateRoyal77CurrentSecond();
-setInterval(generateRoyal77CurrentSecond, 1000);
-
-
 
 // Royal Fruit Crown's global clock and round transitions are database-driven.
 // The API reconciles the fixed PostgreSQL epoch on state reads and bet requests;
