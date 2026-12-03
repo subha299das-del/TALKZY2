@@ -141,13 +141,19 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     setSpinning(true);
     spinValue.setValue(0);
     lightValue.setValue(0);
+    // Choose the result before the animation so the wheel can decelerate
+    // directly onto the winning symbol without a second corrective movement.
+    const result = ['🍉', '🥭', '77'][Math.floor(Math.random() * 3)];
+    const matchingIndexes = FRUITS.map((fruit, index) => fruit === result ? index : -1).filter(index => index >= 0);
+    const targetIndex = matchingIndexes[Math.floor(Math.random() * matchingIndexes.length)];
+    const targetDegrees = 1800 + ((360 - ((targetIndex * 40 + 10) % 360)) % 360);
     lightAnimRef.current = Animated.loop(Animated.sequence([
       Animated.timing(lightValue, { toValue: 1, duration: 220, easing: Easing.linear, useNativeDriver: true }),
       Animated.timing(lightValue, { toValue: 0, duration: 220, easing: Easing.linear, useNativeDriver: true })
     ]));
     lightAnimRef.current.start();
     spinAnimRef.current = Animated.timing(spinValue, {
-      toValue: 1,
+      toValue: targetDegrees / 2160,
       duration: 6000,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true
@@ -156,16 +162,12 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       if (!finished) return;
       lightAnimRef.current?.stop();
       lightValue.setValue(0);
-      const result = ['🍉', '🥭', '77'][Math.floor(Math.random() * 3)];
-      const matchingIndexes = FRUITS.map((fruit, index) => fruit === result ? index : -1).filter(index => index >= 0);
-      const targetIndex = matchingIndexes[Math.floor(Math.random() * matchingIndexes.length)];
       setWinningIndex(targetIndex);
       setWinningResult(result);
       setRecent(current => [result, ...current].slice(0, 8));
       setHistory(current => [{ round: current.length + 1, result, win: 0 }, ...current].slice(0, 50));
       setSpinning(false);
-      // Move the selected winning fruit to the fixed pointer before the reveal.
-      spinValue.setValue((1780 - targetIndex * 40) / 1800);
+      // Keep the exact animated end position; do not apply a post-spin snap.
       setPhase('reveal');
       winnerBlinkValue.setValue(0);
       Animated.sequence([
@@ -193,7 +195,6 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       });
     });
   };
-
   useEffect(() => {
     if (!visible || page !== 'game' || phase !== 'bet') return undefined;
     roundTimerRef.current = setTimeout(() => {
@@ -205,7 +206,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     };
   }, [visible, page, phase, countdown]);
 
-  const rotate = spinValue.interpolate({ inputRange: [0,1], outputRange: ['0deg', '1800deg'] });
+  const rotate = spinValue.interpolate({ inputRange: [0,1], outputRange: ['0deg', '2160deg'] });
   const lightOpacity = lightValue.interpolate({ inputRange: [0,1], outputRange: [0.35, 1] });
   const compact = height < 700;
   const [soundOn, setSoundOn] = useState(true);
