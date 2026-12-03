@@ -1,175 +1,235 @@
-import React, { useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Modal, StyleSheet, Dimensions, Alert } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions, Animated, Easing, StatusBar, Alert } from 'react-native';
 
-const GOLD = '#F6D36F';
-const RED = '#D71936';
-const PURPLE = '#310B42';
-const BETS = [500, 1000, 2500, 5000, 10000];
-const REELS = ['7️⃣', '🍒', '🟥', '🟩', '🟦', 'BAR'];
-const PAYTABLE = [
-  ['Triple red 7', '3 × 50'],
-  ['Double red 7 + 7', '3 × 25'],
-  ['Single red 7', '3 × 15'],
-  ['Triple red BAR', '3 × 8'],
-  ['Double green BAR', '3 × 6'],
-  ['Single blue BAR', '3 × 4'],
-  ['Cherries', '3 × 2'],
-  ['Any 7 combination', '3 × 5'],
-  ['Any BAR combination', '3 × 1']
+const GOLD = '#F4D88E';
+const BETS = [1000, 5000, 10000, 50000, 100000, 250000];
+const FRUITS = ['🍉','🍋','🍎','77','🍉','🍋','🍎','🍊','🍉','🍋','🍎','🍊'];
+const RECENT = ['🍎','🍊','🍉','🍋','🍎','🍉','🍊','🍋'];
+const TILE_INFO = [
+  { label: 'WATERMELON', icon: '🍉', multiplier: '×2' },
+  { label: 'LUCKY 77', icon: '77', multiplier: '×7' },
+  { label: 'FRUIT MIX', icon: '🍊🍋', multiplier: '×2' }
 ];
+const money = value => Number(value || 0).toLocaleString('en-IN');
 
-function JackpotMark({ size = 54 }) {
+function WheelFruit({ symbol, index, size }) {
+  const angle = (Math.PI * 2 * index) / 12 - Math.PI / 2;
+  const radius = size * 0.365;
+  const left = size / 2 + Math.cos(angle) * radius - size * 0.07;
+  const top = size / 2 + Math.sin(angle) * radius - size * 0.07;
+  const is77 = symbol === '77';
   return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.22, backgroundColor: '#3A0718', borderWidth: 2, borderColor: GOLD, alignItems: 'center', justifyContent: 'center', shadowColor: '#FF263E', shadowOpacity: 0.8, shadowRadius: 10, elevation: 8 }}>
-      <Text style={{ position: 'absolute', top: -size * 0.22, color: GOLD, fontSize: size * 0.38 }}>♛</Text>
-      <Text style={{ color: '#FF334B', fontSize: size * 0.48, fontWeight: '900', textShadowColor: '#FFD56B', textShadowRadius: 5 }}>777</Text>
-      <Text style={{ position: 'absolute', bottom: -size * 0.17, fontSize: size * 0.24 }}>💰</Text>
+    <View style={[styles.fruitMedallion, { left, top, width: size * 0.14, height: size * 0.14 }, is77 && styles.seventySeven]}>
+      <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.fruitText, { fontSize: is77 ? size * 0.055 : size * 0.075 }]}>{symbol}</Text>
     </View>
   );
 }
 
-export default function RubyJackpotPanel({ visible, onClose }) {
-  const [bet, setBet] = useState(2500);
-  const [reels, setReels] = useState(['🍒', '7️⃣', 'BAR']);
-  const [bonus, setBonus] = useState('RESPIN');
-  const [multiplier, setMultiplier] = useState(null);
-  const [win, setWin] = useState(0);
+export default function RubyJackpotPanel({ visible, onClose, api }) {
+  const { width, height } = useWindowDimensions();
+  const wheelSize = Math.min(width - 42, height * 0.43, 360);
+  const spinValue = useRef(new Animated.Value(0)).current;
+  const [selectedBet, setSelectedBet] = useState(1000);
+  const [selectedTile, setSelectedTile] = useState(-1);
+  const [tileBets, setTileBets] = useState([0,0,0]);
+  const [recent, setRecent] = useState(RECENT);
   const [page, setPage] = useState('game');
-  const [rulesPage, setRulesPage] = useState(0);
-  const [turbo, setTurbo] = useState(false);
-  const [auto, setAuto] = useState(false);
+  const [history, setHistory] = useState([]);
+  const [balance, setBalance] = useState(null);
+  const [todayWins, setTodayWins] = useState(null);
   const [spinning, setSpinning] = useState(false);
-  const [soundOn, setSoundOn] = useState(true);
-  const { width } = Dimensions.get('window');
-  const reelWidth = Math.max(66, Math.min(92, (width - 94) / 4));
-  const sample = useMemo(() => ['🍒', 'BAR', '7️⃣', '🍒', 'BAR', '7️⃣'], []);
+  const [countdown, setCountdown] = useState(11);
+  const spinAnimRef = useRef(null);
 
-  const spinPreview = () => {
-    Alert.alert('Ruby Jackpot', 'The panel design is being prepared. Spin will be enabled after the official game rules and secure wallet settlement are connected.');
+  useEffect(() => {
+    if (!visible) {
+      setPage('game');
+      return;
+    }
+    // Do not display a fabricated wallet balance. The Ruby Jackpot settlement
+    // endpoint must be connected before real bets or payouts can be enabled.
+    setBalance(null);
+    setTodayWins(null);
+  }, [visible]);
+
+  useEffect(() => () => spinAnimRef.current?.stop(), []);
+
+  const addBet = index => {
+    if (spinning) return;
+    setSelectedTile(index);
+    setTileBets(current => current.map((amount, i) => i === index ? amount + selectedBet : amount));
   };
 
-  const openRules = () => { setPage('rules'); setRulesPage(0); };
-  const payoutFor = (symbol) => PAYTABLE.find(row => row[0] === symbol)?.[1] || '';
+  const openHistory = () => setPage('history');
+  const openRules = () => setPage('rules');
+
+  const startPreviewSpin = () => {
+    Alert.alert(
+      'Ruby Jackpot',
+      'The panel is now in TALKZY. Real betting, wallet deduction and server-confirmed results will be enabled after the secure Ruby Jackpot game API is connected.'
+    );
+  };
+
+  const spinWheelPreview = () => {
+    if (spinning) return;
+    setSpinning(true);
+    spinValue.setValue(0);
+    spinAnimRef.current = Animated.timing(spinValue, {
+      toValue: 1,
+      duration: 5800,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true
+    });
+    spinAnimRef.current.start(() => setSpinning(false));
+  };
+
+  const rotate = spinValue.interpolate({ inputRange: [0,1], outputRange: ['0deg','1440deg'] });
+  const compact = height < 700;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <StatusBar hidden />
       <View style={styles.backdrop}>
-        <View style={styles.shell}>
-          <View style={styles.topBar}>
-            <View style={styles.wallet}><Text style={styles.coin}>🪙</Text><Text style={styles.walletValue}>Player balance —</Text></View>
-            <View style={styles.actions}>
-              <TouchableOpacity onPress={() => setPage('records')}><Text style={styles.topIcon}>▤</Text></TouchableOpacity>
-              <TouchableOpacity onPress={() => setPage('ranking')}><Text style={styles.topIcon}>♛</Text></TouchableOpacity>
-              <TouchableOpacity onPress={openRules}><Text style={styles.topIcon}>?</Text></TouchableOpacity>
-              <TouchableOpacity onPress={onClose}><Text style={styles.close}>×</Text></TouchableOpacity>
+        <SafeAreaView style={styles.safe}>
+          <View style={styles.shell}>
+            <View style={styles.top}>
+              <View style={styles.wallet}>
+                <View style={styles.coin}><Text style={styles.coinText}>T</Text></View>
+                <Text style={styles.walletText}>{balance === null ? '—' : money(balance)}</Text>
+              </View>
+              <View style={styles.topActions}>
+                <TouchableOpacity onPress={openHistory} style={styles.topAction}><Text style={styles.topIcon}>▤</Text></TouchableOpacity>
+                <TouchableOpacity onPress={openRules} style={styles.topAction}><Text style={styles.topIcon}>?</Text></TouchableOpacity>
+                <TouchableOpacity onPress={onClose} style={styles.topAction}><Text style={styles.close}>×</Text></TouchableOpacity>
+              </View>
             </View>
-          </View>
-          {page === 'game' ? (
-            <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-              <View style={styles.banner}>
-                <JackpotMark size={58}/>
-                <View style={{ flex: 1, marginLeft: 12 }}>
-                  <Text style={styles.title}>RUBY JACKPOT</Text>
-                  <Text style={styles.tag}>SPIN • MATCH • WIN</Text>
-                </View>
-                <Text style={{ fontSize: 30 }}>💎</Text>
-              </View>
-              <View style={styles.paytable}>
-                <Text style={styles.sectionTitle}>WINNING COMBINATIONS</Text>
-                <View style={styles.payGrid}>
-                  {PAYTABLE.slice(0, 6).map((item, i) => (
-                    <View key={item[0]} style={styles.payItem}>
-                      <Text style={styles.paySymbol}>{['🔥7️⃣','🔥7️⃣7️⃣','7️⃣','🟥BAR','🟩BAR','🟦BAR'][i]}</Text>
-                      <Text style={styles.payValue}>{item[1]}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-              <View style={styles.machine}>
-                <View style={styles.machineHead}><Text style={styles.machineCaption}>MAIN REELS</Text><Text style={styles.machineCaption}>BONUS REEL</Text></View>
-                <View style={styles.reelRow}>
-                  {reels.map((symbol, i) => (
-                    <View key={i} style={[styles.reel, { width: reelWidth, height: 90 }]}>
-                      <Text style={[styles.reelSymbol, symbol === 'BAR' && { fontSize: 21 }]}>{spinning ? '✨' : symbol}</Text>
-                    </View>
-                  ))}
-                  <View style={[styles.bonusReel, { width: reelWidth * 0.82, height: 90 }]}>
-                    <Text style={styles.bonusText}>{spinning ? '…' : bonus}</Text>
+
+            {page === 'game' ? (
+              <View style={styles.gameBody}>
+                <View style={[styles.wheelZone, compact && styles.wheelZoneCompact]}>
+                  <View style={[styles.pointer, { width: Math.max(48, wheelSize * 0.15), height: Math.max(60, wheelSize * 0.19) }]}>
+                    <View style={styles.pointerGem} />
+                  </View>
+                  <View style={[styles.wheelFrame, { width: wheelSize, height: wheelSize, padding: wheelSize * 0.035 }]}>
+                    <Animated.View style={[styles.wheel, { transform: [{ rotate }] }]}>
+                      {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelSize - 20} />)}
+                      <View style={styles.wheelInnerRing} />
+                    </Animated.View>
+                    <View style={styles.hub}><Text style={styles.timer}>{countdown}</Text></View>
                   </View>
                 </View>
-                <View style={styles.winBar}><Text style={styles.winText}>WIN {win.toLocaleString('en-IN')}</Text></View>
-              </View>
-              <View style={styles.multiplierRow}>
-                {['2×','3×','5×','10×'].map(x => <View key={x} style={[styles.multiplierChip, multiplier === x && styles.multiplierActive]}><Text style={styles.multiplierText}>{x}</Text></View>)}
-              </View>
-              <View style={styles.betControls}>
-                <Text style={styles.sectionTitle}>BET AMOUNT</Text>
+
+                <View style={styles.results}>
+                  <Text style={styles.resultsLabel}>Results:</Text>
+                  <Text numberOfLines={1} style={styles.resultsIcons}>{recent.join('  ')}</Text>
+                </View>
+
+                <View style={styles.tiles}>
+                  {TILE_INFO.map((tile, index) => (
+                    <TouchableOpacity key={tile.label} activeOpacity={0.85} onPress={() => addBet(index)} style={[styles.tile, index === 1 && styles.tileRuby, selectedTile === index && styles.tileSelected]}>
+                      <Text style={[styles.tileSymbol, tile.icon === '77' && styles.tile77]}>{tile.icon}</Text>
+                      <Text numberOfLines={1} style={styles.tileLabel}>{tile.label}</Text>
+                      <Text style={styles.tileMultiplier}>{tile.multiplier}{tileBets[index] > 0 ? '  ·  ' + money(tileBets[index]) : ''}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
                 <View style={styles.betRow}>
-                  <TouchableOpacity onPress={() => setBet(v => BETS[Math.max(0, BETS.indexOf(v)-1)])} style={styles.adjust}><Text style={styles.adjustText}>−</Text></TouchableOpacity>
-                  <Text style={styles.betValue}>{bet.toLocaleString('en-IN')}</Text>
-                  <TouchableOpacity onPress={() => setBet(v => BETS[Math.min(BETS.length-1, BETS.indexOf(v)+1)])} style={styles.adjust}><Text style={styles.adjustText}>＋</Text></TouchableOpacity>
+                  {BETS.map(amount => (
+                    <TouchableOpacity key={amount} onPress={() => setSelectedBet(amount)} style={[styles.betButton, selectedBet === amount && styles.betSelected]}>
+                      <Text style={styles.betText}>{amount >= 1000 ? (amount / 1000) + 'K' : amount}</Text>
+                    </TouchableOpacity>
+                  ))}
                 </View>
-                <View style={styles.betPresets}>{BETS.map(v => <TouchableOpacity key={v} onPress={() => setBet(v)} style={[styles.preset, bet === v && styles.presetActive]}><Text style={styles.presetText}>{v >= 1000 ? (v/1000)+'K' : v}</Text></TouchableOpacity>)}</View>
-                <View style={styles.utilityRow}>
-                  <TouchableOpacity onPress={() => setTurbo(v => !v)} style={[styles.utility, turbo && styles.utilityActive]}><Text style={styles.utilityText}>⚡ TURBO {turbo ? 'ON' : 'OFF'}</Text></TouchableOpacity>
-                  <TouchableOpacity onPress={() => setAuto(v => !v)} style={[styles.utility, auto && styles.utilityActive]}><Text style={styles.utilityText}>⟳ AUTO {auto ? 'ON' : 'OFF'}</Text></TouchableOpacity>
+
+                <View style={styles.today}><Text style={styles.todayText}>TODAY'S WIN  {todayWins === null ? '—' : money(todayWins)}</Text></View>
+                <View style={styles.chestRow}>
+                  {['1M','5M','10M','50M','100M','250M'].map((item, i) => <View key={item} style={styles.chest}><Text style={styles.chestIcon}>🎁</Text><Text style={styles.chestText}>{item}</Text></View>)}
                 </View>
-                <TouchableOpacity onPress={spinPreview} disabled={spinning} style={[styles.spinButton, spinning && { opacity: 0.55 }]}><Text style={styles.spinText}>{spinning ? 'SPINNING…' : 'SPIN'}</Text></TouchableOpacity>
-                <Text style={styles.previewNote}>PANEL PREVIEW • OFFICIAL SPIN SERVICE NOT CONNECTED</Text>
+                <View style={styles.footerNote}>
+                  <Text style={styles.noteText}>SECURE GAME SERVICE NOT CONNECTED</Text>
+                </View>
               </View>
-            </ScrollView>
-          ) : (
-            <View style={styles.info}>
-              <View style={styles.infoHeader}><Text style={styles.sectionTitle}>{page === 'rules' ? 'GAME RULES & PAYTABLE' : page === 'ranking' ? 'RANKING' : 'RECORDS'}</Text><TouchableOpacity onPress={() => setPage('game')}><Text style={styles.back}>BACK</Text></TouchableOpacity></View>
-              <ScrollView>
-                {page === 'rules' ? (
-                  <View>
-                    {rulesPage === 0 ? (
-                      <>
-                        {PAYTABLE.map((item, i) => <View key={item[0]} style={styles.ruleRow}><Text style={styles.ruleText}>{item[0]}</Text><Text style={styles.ruleValue}>{item[1]}</Text></View>)}
-                        <Text style={styles.ruleText}>The game uses 3 main reels and one separate special reel. One fixed payline is shown in the source game.</Text>
-                        <TouchableOpacity onPress={() => setRulesPage(1)} style={styles.next}><Text style={styles.nextText}>NEXT: SPECIAL REEL ›</Text></TouchableOpacity>
-                      </>
-                    ) : (
-                      <>
-                        <Text style={styles.ruleText}>The rightmost reel is the special reel. If there is a winning combination on the main reels, the special reel may award additional bonuses.</Text>
-                        <Text style={styles.ruleText}>The source demonstrates RESPIN and 2×, 3×, 5× and 10× special-reel outcomes. The exact trigger and bonus calculation are not fully specified in the reference.</Text>
-                        <TouchableOpacity onPress={() => setRulesPage(0)} style={styles.next}><Text style={styles.nextText}>‹ BACK TO PAYTABLE</Text></TouchableOpacity>
-                      </>
-                    )}
-                  </View>
-                ) : <Text style={styles.ruleText}>{page === 'ranking' ? 'Ranking data will appear after the secure game service is connected.' : 'Completed rounds will appear after the secure game service is connected.'}</Text>}
-              </ScrollView>
-            </View>
-          )}
-        </View>
+            ) : (
+              <View style={styles.infoPage}>
+                <View style={styles.infoHeader}>
+                  <Text style={styles.infoTitle}>{page === 'rules' ? 'RUBY JACKPOT RULES' : 'GAME RECORDS'}</Text>
+                  <TouchableOpacity onPress={() => setPage('game')}><Text style={styles.backText}>BACK</Text></TouchableOpacity>
+                </View>
+                <ScrollView showsVerticalScrollIndicator={false}>
+                  {page === 'rules' ? (
+                    <>
+                      <Text style={styles.infoText}>• Select a coin amount before placing a bet.</Text>
+                      <Text style={styles.infoText}>• Tap Watermelon, Lucky 77 or Fruit Mix to place a selection.</Text>
+                      <Text style={styles.infoText}>• Watermelon and Fruit Mix show ×2; Lucky 77 shows ×7 in this panel reference.</Text>
+                      <Text style={styles.infoText}>• Bets close when the round timer ends. The wheel then spins and displays the result.</Text>
+                      <Text style={styles.infoText}>• Actual odds, wallet settlement and result verification must be enforced by TALKZY's secure game server.</Text>
+                    </>
+                  ) : history.length ? history.map((item, index) => (
+                    <Text key={index} style={styles.infoText}>Round {item.round} · {item.result} · Win {money(item.win)}</Text>
+                  )) : <Text style={styles.infoText}>No confirmed Ruby Jackpot records yet.</Text>}
+                </ScrollView>
+              </View>
+            )}
+          </View>
+        </SafeAreaView>
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop:{flex:1,backgroundColor:'rgba(12,2,16,0.88)',justifyContent:'center',paddingHorizontal:5,paddingVertical:12},
-  shell:{maxHeight:'98%',borderRadius:16,overflow:'hidden',borderWidth:1.5,borderColor:'#E9B94D',backgroundColor:PURPLE,elevation:32},
-  topBar:{minHeight:42,paddingHorizontal:10,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#260A32',borderBottomWidth:1,borderBottomColor:'#8B5A35'},
-  wallet:{flexDirection:'row',alignItems:'center',gap:6},coin:{fontSize:17},walletValue:{color:'#FFE7A0',fontSize:11,fontWeight:'900'},
-  actions:{flexDirection:'row',alignItems:'center',gap:13},topIcon:{color:GOLD,fontSize:19,fontWeight:'900'},close:{color:'#FFE8AA',fontSize:28,lineHeight:30},
-  content:{padding:8,paddingBottom:16},banner:{minHeight:76,padding:10,flexDirection:'row',alignItems:'center',borderRadius:12,borderWidth:1.5,borderColor:GOLD,backgroundColor:'#4A0C24'},
-  title:{color:'#FFE29A',fontSize:19,fontWeight:'900',letterSpacing:1.2},tag:{color:'#FF9DAE',fontSize:9,fontWeight:'900',letterSpacing:1.5,marginTop:4},
-  paytable:{marginTop:9,padding:9,borderRadius:11,backgroundColor:'#4A0B3D',borderWidth:1,borderColor:'#B45B9B'},
-  sectionTitle:{color:GOLD,fontSize:11,fontWeight:'900',letterSpacing:1},payGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginTop:6},
-  payItem:{width:'32%',minHeight:52,marginBottom:5,alignItems:'center',justifyContent:'center',backgroundColor:'#310A32',borderRadius:7,borderWidth:1,borderColor:'#7E3D72'},
-  paySymbol:{fontSize:18,color:'#FFF1C7',fontWeight:'900'},payValue:{color:'#FFE5A0',fontSize:13,fontWeight:'900',marginTop:2},
-  machine:{marginTop:9,padding:9,borderRadius:13,backgroundColor:'#7A152A',borderWidth:2,borderColor:'#F7D56C'},
-  machineHead:{flexDirection:'row',justifyContent:'space-between',marginBottom:6},machineCaption:{color:'#FFE8A0',fontSize:9,fontWeight:'900'},
-  reelRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:4},reel:{backgroundColor:'#FFF3D4',borderRadius:8,borderWidth:2,borderColor:'#D8A84B',alignItems:'center',justifyContent:'center'},reelSymbol:{fontSize:35,color:'#B40E25',fontWeight:'900'},
-  bonusReel:{backgroundColor:'#390B54',borderRadius:8,borderWidth:2,borderColor:'#D7B35E',alignItems:'center',justifyContent:'center'},bonusText:{color:'#FFE178',fontSize:16,fontWeight:'900',textAlign:'center'},
-  winBar:{marginTop:7,backgroundColor:'#25051D',borderRadius:6,borderWidth:1,borderColor:GOLD,paddingVertical:5,alignItems:'center'},winText:{color:'#FFE9A2',fontSize:16,fontWeight:'900'},
-  multiplierRow:{flexDirection:'row',justifyContent:'space-around',marginTop:8},multiplierChip:{paddingHorizontal:12,paddingVertical:6,borderRadius:18,backgroundColor:'#35134C',borderWidth:1,borderColor:'#A77AC4'},multiplierActive:{backgroundColor:'#8B1E42',borderColor:GOLD},multiplierText:{color:'#FFE6A0',fontWeight:'900'},
-  betControls:{marginTop:9,padding:10,borderRadius:11,backgroundColor:'#2B0A36',borderWidth:1,borderColor:'#81516E'},betRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:22,marginTop:7},adjust:{width:34,height:32,borderRadius:7,backgroundColor:'#681B3A',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:GOLD},adjustText:{color:GOLD,fontSize:22,fontWeight:'900'},betValue:{minWidth:110,textAlign:'center',color:'#FFF0B5',fontSize:20,fontWeight:'900'},
-  betPresets:{flexDirection:'row',justifyContent:'space-between',marginTop:9},preset:{paddingHorizontal:8,paddingVertical:6,borderRadius:7,backgroundColor:'#42134A',borderWidth:1,borderColor:'#8E5D8C'},presetActive:{backgroundColor:'#6E183A',borderColor:GOLD},presetText:{color:'#FFE6A0',fontSize:11,fontWeight:'900'},
-  utilityRow:{flexDirection:'row',gap:8,marginTop:10},utility:{flex:1,padding:9,alignItems:'center',borderRadius:8,backgroundColor:'#34103D',borderWidth:1,borderColor:'#875B8B'},utilityActive:{borderColor:GOLD,backgroundColor:'#5B1642'},utilityText:{color:'#FFE6A0',fontSize:11,fontWeight:'900'},
-  spinButton:{marginTop:10,alignSelf:'center',width:106,height:106,borderRadius:53,backgroundColor:'#159B45',borderWidth:5,borderColor:'#F9D56B',alignItems:'center',justifyContent:'center',elevation:10},spinText:{color:'#FFF8D6',fontSize:18,fontWeight:'900'},
-  previewNote:{color:'#E3A7C4',fontSize:9,textAlign:'center',fontWeight:'900',marginTop:9},
-  info:{padding:13,minHeight:330,maxHeight:600},infoHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12},back:{color:GOLD,fontWeight:'900'},ruleRow:{flexDirection:'row',justifyContent:'space-between',paddingVertical:8,borderBottomWidth:1,borderBottomColor:'#69365E'},ruleText:{color:'#FFE8C1',fontSize:13,lineHeight:20,flex:1,marginVertical:7},ruleValue:{color:GOLD,fontWeight:'900',fontSize:14},next:{marginTop:14,alignSelf:'flex-end',padding:10,backgroundColor:'#6D1944',borderRadius:8,borderWidth:1,borderColor:GOLD},nextText:{color:'#FFE8A0',fontWeight:'900'}
+  backdrop:{flex:1,backgroundColor:'#100719',justifyContent:'center',paddingHorizontal:5,paddingVertical:4},
+  safe:{flex:1,justifyContent:'center'},
+  shell:{flex:1,maxHeight:'100%',borderRadius:15,overflow:'hidden',borderWidth:2,borderColor:'#D8AD64',backgroundColor:'#1B0C42'},
+  top:{height:34,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:10,backgroundColor:'#18092F',borderBottomWidth:1,borderBottomColor:'#81542F'},
+  wallet:{flexDirection:'row',alignItems:'center',gap:6},
+  coin:{width:18,height:18,borderRadius:9,backgroundColor:'#F2C65D',borderWidth:1,borderColor:'#FFF0A8',alignItems:'center',justifyContent:'center'},
+  coinText:{fontSize:10,fontWeight:'900',color:'#7A330B'},
+  walletText:{fontSize:12,fontWeight:'900',color:'#FFE99C'},
+  topActions:{flexDirection:'row',alignItems:'center',gap:12},
+  topAction:{minWidth:22,alignItems:'center',justifyContent:'center'},
+  topIcon:{fontSize:18,color:'#F6D36F',fontWeight:'900'},
+  close:{fontSize:27,color:'#FFE7A0',lineHeight:30},
+  gameBody:{flex:1,paddingHorizontal:7,paddingTop:3,paddingBottom:2,justifyContent:'space-between'},
+  wheelZone:{flex:1,minHeight:190,maxHeight:440,alignItems:'center',justifyContent:'center',position:'relative'},
+  wheelZoneCompact:{minHeight:165},
+  wheelFrame:{borderRadius:999,backgroundColor:'#A56B2D',borderWidth:5,borderColor:'#EFD28B',alignItems:'center',justifyContent:'center',shadowColor:'#FFCA64',shadowOpacity:0.7,shadowRadius:14,elevation:12},
+  wheel:{width:'100%',height:'100%',borderRadius:999,borderWidth:7,borderColor:'#F5D88A',backgroundColor:'#811B35',overflow:'hidden',alignItems:'center',justifyContent:'center',shadowColor:'#18040B',shadowOpacity:0.8,shadowRadius:10,elevation:8},
+  fruitMedallion:{position:'absolute',borderRadius:999,backgroundColor:'#B9823E',borderWidth:1.5,borderColor:'#FFF0BE',alignItems:'center',justifyContent:'center',shadowColor:'#16040A',shadowOpacity:0.7,shadowRadius:5,elevation:5},
+  fruitText:{fontWeight:'900',color:'#FFF5D6',textShadowColor:'#4B0B20',textShadowRadius:3,textAlign:'center'},
+  seventySeven:{backgroundColor:'#9E1534',borderWidth:2,borderColor:'#FFF1C2',shadowColor:'#FFD98A',shadowOpacity:0.9,shadowRadius:8,elevation:8},
+  wheelInnerRing:{position:'absolute',width:'58%',height:'58%',borderRadius:999,borderWidth:2,borderColor:'rgba(255,225,160,0.7)',backgroundColor:'rgba(45,5,19,0.22)'},
+  pointer:{position:'absolute',top:-1,zIndex:8,alignItems:'center',backgroundColor:'#B0183B',borderColor:'#F8E2A5',borderWidth:3,borderBottomWidth:0,borderTopLeftRadius:9,borderTopRightRadius:9,transform:[{translateY:0}],elevation:16,shadowColor:'#FFD36F',shadowOpacity:0.9,shadowRadius:8},
+  pointerGem:{position:'absolute',top:8,width:17,height:17,transform:[{rotate:'45deg'}],borderRadius:4,backgroundColor:'#FFB4C1',borderWidth:2,borderColor:'#FFF4D1'},
+  hub:{position:'absolute',width:'28%',height:'28%',borderRadius:999,backgroundColor:'#8F1833',borderWidth:5,borderColor:'#F4D99B',alignItems:'center',justifyContent:'center',shadowColor:'#FFD36F',shadowOpacity:0.85,shadowRadius:12,elevation:14},
+  timer:{fontSize:30,fontWeight:'900',color:'#FFF0BD',textShadowColor:'#4A061A',textShadowRadius:4},
+  results:{height:23,borderRadius:14,backgroundColor:'#332071',borderWidth:1,borderColor:'#9A69FF',flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:8,overflow:'hidden'},
+  resultsLabel:{fontSize:9,fontWeight:'900',color:'#FFDF62'},
+  resultsIcons:{flex:1,fontSize:13,color:'#FFF2D2',letterSpacing:1},
+  tiles:{height:76,flexDirection:'row',gap:6},
+  tile:{flex:1,borderRadius:9,borderWidth:2,borderColor:'#FFE45C',backgroundColor:'#0755AC',alignItems:'center',justifyContent:'center',paddingHorizontal:3,shadowColor:'#8AD8FF',shadowOpacity:0.4,shadowRadius:7,elevation:5},
+  tileRuby:{backgroundColor:'#97132F'},
+  tileSelected:{borderColor:'#FFFFFF',borderWidth:3,shadowColor:'#FFF1A8',shadowOpacity:1,shadowRadius:9},
+  tileSymbol:{fontSize:28,color:'#FFFFFF',fontWeight:'900',textShadowColor:'#401000',textShadowRadius:4},
+  tile77:{fontSize:27,color:'#FFE8A1'},
+  tileLabel:{fontSize:9,fontWeight:'900',color:'#FFFFFF',marginTop:1},
+  tileMultiplier:{fontSize:9,fontWeight:'900',color:'#FFF0A0',marginTop:2},
+  betRow:{height:34,flexDirection:'row',alignItems:'center',gap:4},
+  betButton:{flex:1,height:31,borderRadius:17,borderWidth:1.5,borderColor:'#F4DC72',backgroundColor:'#0750BB',alignItems:'center',justifyContent:'center'},
+  betSelected:{borderWidth:2.5,borderColor:'#FFFFFF',shadowColor:'#FFFFFF',shadowOpacity:0.8,shadowRadius:7,elevation:6},
+  betText:{fontSize:9,fontWeight:'900',color:'#FFFFFF'},
+  today:{height:18,alignItems:'center',justifyContent:'center'},
+  todayText:{fontSize:10,fontWeight:'900',color:'#FFE76D'},
+  chestRow:{height:39,flexDirection:'row',alignItems:'center',justifyContent:'space-around',borderTopWidth:1,borderTopColor:'#6946B5'},
+  chest:{alignItems:'center',justifyContent:'center',gap:0},
+  chestIcon:{fontSize:17},
+  chestText:{fontSize:8,fontWeight:'900',color:'#FFE4A0'},
+  footerNote:{height:12,alignItems:'center',justifyContent:'center'},
+  noteText:{fontSize:7,fontWeight:'900',color:'#D4B6F4',letterSpacing:0.6},
+  infoPage:{flex:1,padding:14},
+  infoHeader:{height:34,flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:8},
+  infoTitle:{fontSize:14,fontWeight:'900',color:'#FFE45F'},
+  backText:{fontSize:12,fontWeight:'900',color:'#F4D88E'},
+  infoText:{fontSize:13,lineHeight:21,color:'#FFF0D0',marginBottom:10}
 });
