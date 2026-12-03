@@ -196,7 +196,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                         <View style={styles.wheelDarkLip}>
                           <Animated.View style={[styles.wheel, { transform: [{ rotate }] }]}>
                             {Array.from({ length: 9 }, (_, index) => <View key={'spoke-'+index} pointerEvents="none" style={[styles.wheelSpoke, { transform: [{ rotate: `${index * 40}deg` }] }]}><View style={styles.wheelSpokeLine} /></View>)}
-                            {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelSize - 20 - (wheelSize * 0.035 * 2) - 14} highlight={phase === 'reveal' && index === winningIndex} blinkOpacity={winnerBlinkValue} />)}
+                            {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelSize * 0.964 - 48} highlight={phase === 'reveal' && index === winningIndex} blinkOpacity={winnerBlinkValue} />)}
                           </Animated.View>
                         </View>
                       </View>
