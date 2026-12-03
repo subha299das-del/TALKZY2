@@ -7,7 +7,7 @@ const FRUITS = ['🍉','🍋','🍎','77','🍉','🍋','🍎','🍊','🍉','�
 const RECENT = ['🍎','🍊','🍉','🍋','🍎','🍉','🍊','🍋'];
 const TILE_INFO = [
   { label: 'WATERMELON', icon: '🍉', multiplier: '×2' },
-  { label: 'LUCKY 77', icon: '77', multiplier: '×7' },
+  { label: 'LUCKY 77', icon: '7️⃣7️⃣', multiplier: '×7' },
   { label: 'FRUIT MIX', icon: '🍊🍋', multiplier: '×2' }
 ];
 const money = value => Number(value || 0).toLocaleString('en-IN');
@@ -191,7 +191,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
 
                 <View style={styles.betRow}>
                   {BETS.map(amount => (
-                    <TouchableOpacity key={amount} onPress={() => setSelectedBet(amount)} disabled={phase !== 'bet'} style={[styles.betButton, selectedBet === amount && styles.betSelected]}>
+                    <TouchableOpacity key={amount} onPress={() => setSelectedBet(amount)} disabled={phase !== 'bet'} style={[styles.betButton, styles['betColor' + BETS.indexOf(amount)], selectedBet === amount && styles.betSelected]}>
                       <Text style={styles.betText}>{amount >= 1000 ? (amount / 1000) + 'K' : amount}</Text>
                     </TouchableOpacity>
                   ))}
@@ -281,6 +281,12 @@ const styles = StyleSheet.create({
   tileMultiplier:{fontSize:9,fontWeight:'900',color:'#FFF0A0',marginTop:2},
   betRow:{height:34,flexDirection:'row',alignItems:'center',gap:4},
   betButton:{flex:1,height:31,borderRadius:17,borderWidth:1.5,borderColor:'#F4DC72',backgroundColor:'#0750BB',alignItems:'center',justifyContent:'center'},
+  betColor0:{backgroundColor:'#078C43'},
+  betColor1:{backgroundColor:'#0750BB'},
+  betColor2:{backgroundColor:'#D75A00'},
+  betColor3:{backgroundColor:'#BF1F2E'},
+  betColor4:{backgroundColor:'#7425BE'},
+  betColor5:{backgroundColor:'#0750BB'},
   betSelected:{borderWidth:2.5,borderColor:'#FFFFFF',shadowColor:'#FFFFFF',shadowOpacity:0.8,shadowRadius:7,elevation:6},
   betText:{fontSize:9,fontWeight:'900',color:'#FFFFFF'},
   today:{height:18,alignItems:'center',justifyContent:'center'},
