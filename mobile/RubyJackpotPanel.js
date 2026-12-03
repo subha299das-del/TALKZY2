@@ -43,7 +43,11 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const [tileBets, setTileBets] = useState([0,0,0]);
   const [recent, setRecent] = useState(RECENT);
   const [page, setPage] = useState('game');
+  const [shortcutOpen, setShortcutOpen] = useState(false);
   const [history, setHistory] = useState([]);
+  const [topWinners, setTopWinners] = useState([]);
+  const [infoLoading, setInfoLoading] = useState(false);
+  const [infoError, setInfoError] = useState('');
   const [balance, setBalance] = useState(null);
   const [todayWins, setTodayWins] = useState(null);
   const [spinning, setSpinning] = useState(false);
@@ -90,8 +94,30 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     setTileBets(current => current.map((amount, i) => i === index ? amount + selectedBet : amount));
   };
 
-  const openHistory = () => setPage('history');
-  const openRules = () => setPage('rules');
+  const openHistory = () => { setShortcutOpen(false); setInfoError(''); setPage('history'); };
+  const openRules = () => { setShortcutOpen(false); setPage('rules'); };
+  const openTopWinners = () => { setShortcutOpen(false); setInfoError(''); setPage('top'); };
+
+  useEffect(() => {
+    if (!visible || (page !== 'history' && page !== 'top')) return;
+    let active = true;
+    const loadInfo = async () => {
+      if (typeof api !== 'function') { setInfoError('Game data service is not available.'); return; }
+      setInfoLoading(true); setInfoError('');
+      try {
+        if (page === 'top') {
+          const state = await api('/api/games/royal-77/state');
+          if (active) setTopWinners(Array.isArray(state?.top_winners) ? state.top_winners.slice(0, 30) : []);
+        } else {
+          const data = await api('/api/games/royal-77/history?limit=30&offset=0');
+          if (active) setHistory(Array.isArray(data?.history) ? data.history : []);
+        }
+      } catch (error) { if (active) setInfoError(error?.message || 'Could not load game information.'); }
+      finally { if (active) setInfoLoading(false); }
+    };
+    loadInfo();
+    return () => { active = false; };
+  }, [visible, page, api]);
 
   const runSpin = () => {
     if (phase !== 'bet') return;
@@ -185,7 +211,19 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
             </View>
             {page === 'game' ? (
               <View style={styles.gameBody}>
-                <Text style={styles.gameHeading}>Lucky 77</Text>
+                <View style={styles.headingRow}>
+                  <Text style={styles.gameHeading}>Lucky 77</Text>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open game shortcuts" onPress={() => setShortcutOpen(value => !value)} style={styles.shortcutTrigger}>
+                    <View style={styles.shortcutLine} /><View style={styles.shortcutLine} /><View style={styles.shortcutLine} />
+                  </TouchableOpacity>
+                </View>
+                {shortcutOpen && (
+                  <View style={styles.shortcutMenu}>
+                    <TouchableOpacity onPress={openRules} style={styles.shortcutItem}><Text style={styles.shortcutItemText}>RULES</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={openHistory} style={styles.shortcutItem}><Text style={styles.shortcutItemText}>HISTORY</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={openTopWinners} style={styles.shortcutItem}><Text style={styles.shortcutItemText}>TOP WINNERS</Text></TouchableOpacity>
+                  </View>
+                )}
                 <View style={[styles.wheelZone, compact && styles.wheelZoneCompact]}>
                   <Animated.View style={[styles.pointer, { marginTop: -wheelSize / 2 - 25, opacity: spinning ? lightOpacity : 1 }]}>
                     <View style={styles.pointerCrown}>
@@ -269,7 +307,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
             ) : (
               <View style={styles.infoPage}>
                 <View style={styles.infoHeader}>
-                  <Text style={styles.infoTitle}>{page === 'rules' ? 'RUBY JACKPOT RULES' : 'GAME RECORDS'}</Text>
+                  <Text style={styles.infoTitle}>{page === 'rules' ? 'RUBY JACKPOT RULES' : page === 'history' ? 'GAME RECORDS' : 'TODAY’S TOP 30 WINNERS'}</Text>
                   <TouchableOpacity onPress={() => setPage('game')}><Text style={styles.backText}>BACK</Text></TouchableOpacity>
                 </View>
                 <ScrollView showsVerticalScrollIndicator={false}>
@@ -281,9 +319,27 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                       <Text style={styles.infoText}>• Bets close when the round timer ends. The wheel then spins and displays the result.</Text>
                       <Text style={styles.infoText}>• Actual odds, wallet settlement and result verification must be enforced by TALKZY's secure game server.</Text>
                     </>
-                  ) : history.length ? history.map((item, index) => (
-                    <Text key={index} style={styles.infoText}>Round {item.round} · {item.result} · Win {money(item.win)}</Text>
-                  )) : <Text style={styles.infoText}>No confirmed Ruby Jackpot records yet.</Text>}
+                  ) : infoLoading ? <Text style={styles.infoText}>Loading…</Text>
+                  : infoError ? <Text style={styles.infoText}>{infoError}</Text>
+                  : page === 'history' ? (
+                    history.length ? history.map((item, index) => (
+                      <View key={item.id || index} style={styles.infoListCard}>
+                        <Text style={styles.infoText}>Spin {item.spin_number || index + 1} · {Array.isArray(item.reels) ? item.reels.join('  ') : 'Result'}</Text>
+                        <Text style={styles.infoSubText}>Bet {money(item.bet)} · Won {money(item.win)}</Text>
+                      </View>
+                    )) : <Text style={styles.infoText}>No game records yet.</Text>
+                  ) : topWinners.length ? topWinners.slice(0, 30).map((winner, index) => (
+                    <View key={winner.user_id || index} style={styles.infoListCard}>
+                      <View style={styles.winnerRow}>
+                        <Text style={styles.winnerRank}>#{winner.rank || index + 1}</Text>
+                        <View style={styles.winnerIdentity}>
+                          <Text numberOfLines={1} style={styles.winnerName}>{winner.display_name || 'Player'}</Text>
+                          <Text style={styles.infoSubText}>TALKZY ID: {winner.talkzy_id || '—'}</Text>
+                        </View>
+                        <Text style={styles.winnerCoins}>{money(winner.coins)} coins</Text>
+                      </View>
+                    </View>
+                  )) : <Text style={styles.infoText}>No winners yet today.</Text>}
                 </ScrollView>
               </View>
             )}
@@ -320,7 +376,13 @@ const styles = StyleSheet.create({
   topIcon:{fontSize:23,color:'#FFFFFF',fontWeight:'900'},
   close:{fontSize:42,color:'#FFFFFF',lineHeight:40,fontWeight:'300'},
   gameBody:{flex:1,paddingHorizontal:7,paddingTop:0,paddingBottom:2,justifyContent:'space-between'},
+  headingRow:{height:34,position:'relative',alignItems:'center',justifyContent:'center',zIndex:30},
   gameHeading:{height:30,textAlign:'center',textAlignVertical:'center',fontSize:22,fontWeight:'900',letterSpacing:2,color:'#FFE7A0',textShadowColor:'#A80F35',textShadowRadius:8,textShadowOffset:{width:0,height:2}},
+  shortcutTrigger:{position:'absolute',right:3,top:1,width:38,height:32,borderRadius:9,borderWidth:1.5,borderColor:'#D6AD61',backgroundColor:'#3A101D',alignItems:'center',justifyContent:'center',gap:4,elevation:12},
+  shortcutLine:{width:19,height:2.5,borderRadius:2,backgroundColor:'#FFE7A0'},
+  shortcutMenu:{position:'absolute',right:5,top:36,width:150,zIndex:50,borderRadius:11,borderWidth:1.5,borderColor:'#D6AD61',backgroundColor:'#260A14',padding:5,elevation:25,shadowColor:'#000',shadowOpacity:0.5,shadowRadius:10},
+  shortcutItem:{minHeight:37,justifyContent:'center',paddingHorizontal:11,borderBottomWidth:1,borderBottomColor:'rgba(214,173,97,0.25)'},
+  shortcutItemText:{fontSize:12,fontWeight:'900',letterSpacing:0.7,color:'#FFE7A0'},
   wheelZone:{flex:1,minHeight:240,maxHeight:960,alignItems:'center',justifyContent:'center',position:'relative',marginTop:-5,marginBottom:4},
   wheelZoneCompact:{minHeight:210,marginTop:-2},
   wheelFrame:{borderRadius:999,backgroundColor:'#6B351E',borderWidth:3,borderColor:'#4A2418',alignItems:'center',justifyContent:'center',shadowColor:'#F9D98D',shadowOpacity:0.52,shadowRadius:22,shadowOffset:{width:0,height:5},elevation:20},
@@ -385,5 +447,12 @@ const styles = StyleSheet.create({
   infoHeader:{height:34,flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:8},
   infoTitle:{fontSize:14,fontWeight:'900',color:'#FFE45F'},
   backText:{fontSize:12,fontWeight:'900',color:'#F4D88E'},
-  infoText:{fontSize:13,lineHeight:21,color:'#FFF0D0',marginBottom:10}
+  infoText:{fontSize:13,lineHeight:21,color:'#FFF0D0',marginBottom:10},
+  infoListCard:{padding:10,marginBottom:7,borderRadius:10,borderWidth:1,borderColor:'#9A6738',backgroundColor:'rgba(76,18,34,0.72)'},
+  infoSubText:{fontSize:11,color:'#D7B77B',marginTop:3},
+  winnerRow:{flexDirection:'row',alignItems:'center',gap:8},
+  winnerRank:{width:32,fontSize:14,fontWeight:'900',color:'#FFD66E'},
+  winnerIdentity:{flex:1,minWidth:0},
+  winnerName:{fontSize:13,fontWeight:'900',color:'#FFF0D1'},
+  winnerCoins:{fontSize:12,fontWeight:'900',color:'#FFE19A'}
 });
