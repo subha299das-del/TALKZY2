@@ -234,7 +234,8 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       setInfoLoading(true); setInfoError('');
       try {
         if (page === 'top') {
-          if (active) setTopWinners([]);
+          const data = await api('/api/games/ruby-jackpot/top-winners');
+          if (active) setTopWinners(Array.isArray(data?.winners) ? data.winners.slice(0,30) : []);
         } else {
           const data = await api('/api/games/ruby-jackpot/history?limit=30&offset=0');
           if (active) setHistory(Array.isArray(data?.history) ? data.history : []);
