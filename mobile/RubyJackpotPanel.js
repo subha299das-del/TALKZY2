@@ -16,7 +16,7 @@ function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
   // Place each symbol at the centre of its 40-degree wheel sector.
   // The wheel content size is measured from the frame's inner face, so no
   // medallion is pushed beyond the clipped wheel edge on narrow phones.
-  const angle = (Math.PI * 2 * index) / 9 - Math.PI / 2;
+  const angle = (Math.PI * 2 * index) / 9 - Math.PI / 2 + Math.PI / 18;
   const diameter = size * 0.135;
   const radius = size * 0.355;
   const centerX = size / 2 + Math.cos(angle) * radius;
@@ -124,7 +124,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       setHistory(current => [{ round: current.length + 1, result, win: 0 }, ...current].slice(0, 50));
       setSpinning(false);
       // Move the selected winning fruit to the fixed pointer before the reveal.
-      spinValue.setValue((1800 - targetIndex * 40) / 1800);
+      spinValue.setValue((1780 - targetIndex * 40) / 1800);
       setPhase('reveal');
       winnerBlinkValue.setValue(0);
       Animated.sequence([
