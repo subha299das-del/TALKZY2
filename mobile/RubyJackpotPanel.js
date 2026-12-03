@@ -317,7 +317,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                   <Text numberOfLines={1} style={styles.resultsIcons}>{recent.join('  ')}</Text>
                 </View>
 
-                <View style={styles.today}><Text style={styles.todayText}>TODAY'S WIN  {todayWins === null ? '—' : money(todayWins)}</Text></View>
+
                 {showWinner && (
                   <View style={styles.winnerOverlay}>
                     <View style={styles.winnerCard}>
