@@ -175,22 +175,6 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       <View style={styles.backdrop}>
         <SafeAreaView style={styles.safe}>
           <View style={styles.shell}>
-            <View style={styles.top}>
-              <View style={styles.topLeft}>
-                <View style={styles.wallet}>
-                  <View style={styles.coin}><Text style={styles.coinText}>T</Text></View>
-                  <Text style={styles.walletText}>{balance === null ? '—' : money(balance)}</Text>
-                </View>
-                <TouchableOpacity onPress={() => setPaused(v => !v)} style={styles.roundControl}><Text style={styles.pauseIcon}>{paused ? '▶' : 'Ⅱ'}</Text></TouchableOpacity>
-              </View>
-              <View style={styles.topActions}>
-                <TouchableOpacity onPress={openHistory} style={styles.topAction}><Text style={styles.topIcon}>◉</Text></TouchableOpacity>
-                <TouchableOpacity onPress={openRules} style={styles.topAction}><Text style={styles.infoIcon}>ⓘ</Text></TouchableOpacity>
-                <TouchableOpacity onPress={onClose} style={styles.topAction}><Text style={styles.close}>×</Text></TouchableOpacity>
-                <TouchableOpacity onPress={() => setSoundOn(v => !v)} style={styles.roundControl}><Text style={styles.soundIcon}>{soundOn ? '◖))' : '◖×'}</Text></TouchableOpacity>
-              </View>
-            </View>
-
             {page === 'game' ? (
               <View style={styles.gameBody}>
                 <Text style={styles.gameHeading}>Lucky 77</Text>
