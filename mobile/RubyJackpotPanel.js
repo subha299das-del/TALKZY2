@@ -116,21 +116,39 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       lightAnimRef.current?.stop();
       lightValue.setValue(0);
       const result = ['🍉', '🍋', '🍎', '🍊', '77'][Math.floor(Math.random() * 5)];
+      const matchingIndexes = FRUITS.map((fruit, index) => fruit === result ? index : -1).filter(index => index >= 0);
+      const targetIndex = matchingIndexes[Math.floor(Math.random() * matchingIndexes.length)];
+      setWinningIndex(targetIndex);
       setWinningResult(result);
       setRecent(current => [result, ...current].slice(0, 8));
       setHistory(current => [{ round: current.length + 1, result, win: 0 }, ...current].slice(0, 50));
       setSpinning(false);
-      setPhase('result');
-      setShowWinner(true);
-      roundTimerRef.current = setTimeout(() => {
-        setShowWinner(false);
-        setWinningResult(null);
-        setTileBets([0, 0, 0]);
-        setSelectedTile(-1);
-        spinValue.setValue(0);
-        setPhase('bet');
-        setCountdown(14);
-      }, 4000);
+      // Move the selected winning fruit to the fixed pointer before the reveal.
+      spinValue.setValue((1800 - targetIndex * 30) / 1800);
+      setPhase('reveal');
+      winnerBlinkValue.setValue(0);
+      Animated.sequence([
+        Animated.timing(winnerBlinkValue, { toValue: 1, duration: 140, useNativeDriver: true }),
+        Animated.timing(winnerBlinkValue, { toValue: 0, duration: 140, useNativeDriver: true }),
+        Animated.timing(winnerBlinkValue, { toValue: 1, duration: 140, useNativeDriver: true }),
+        Animated.timing(winnerBlinkValue, { toValue: 0, duration: 140, useNativeDriver: true }),
+        Animated.timing(winnerBlinkValue, { toValue: 1, duration: 140, useNativeDriver: true }),
+        Animated.timing(winnerBlinkValue, { toValue: 0, duration: 140, useNativeDriver: true }),
+        Animated.delay(160)
+      ]).start(() => {
+        setPhase('result');
+        setShowWinner(true);
+        roundTimerRef.current = setTimeout(() => {
+          setShowWinner(false);
+          setWinningResult(null);
+          setWinningIndex(-1);
+          setTileBets([0, 0, 0]);
+          setSelectedTile(-1);
+          spinValue.setValue(0);
+          setPhase('bet');
+          setCountdown(14);
+        }, 4000);
+      });
     });
   };
 
@@ -145,7 +163,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     };
   }, [visible, page, phase, countdown]);
 
-  const rotate = spinValue.interpolate({ inputRange: [0,1], outputRange: ['0deg', '1620deg'] });
+  const rotate = spinValue.interpolate({ inputRange: [0,1], outputRange: ['0deg', '1800deg'] });
   const lightOpacity = lightValue.interpolate({ inputRange: [0,1], outputRange: [0.35, 1] });
   const compact = height < 700;
   const [soundOn, setSoundOn] = useState(true);
