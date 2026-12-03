@@ -301,7 +301,12 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                       ) : (
                         <Text style={styles.tileSymbol}>{tile.icon}</Text>
                       )}
-                      <Text style={styles.tileMultiplier}>{tile.multiplier}{tileBets[index] > 0 ? '  ·  ' + money(tileBets[index]) : ''}</Text>
+                      <Text style={styles.tileMultiplier}>{tile.multiplier}</Text>
+                      {tileBets[index] > 0 && (
+                        <View style={styles.tileBetAmountBox}>
+                          <Text numberOfLines={1} adjustsFontSizeToFit style={styles.tileBetAmount}>{money(tileBets[index])}</Text>
+                        </View>
+                      )}
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -442,6 +447,8 @@ const styles = StyleSheet.create({
   sevenDigit:{fontSize:35,fontFamily:'serif',fontStyle:'italic',fontWeight:'900',color:'#FFE7A0',textShadowColor:'#8B4B12',textShadowRadius:5,textShadowOffset:{width:1,height:2}},
   tileLabel:{fontSize:12,fontWeight:'900',color:'#FFFFFF',marginTop:1},
   tileMultiplier:{fontSize:15,fontWeight:'900',color:'#FFF0A0',marginTop:2},
+  tileBetAmountBox:{minWidth:48,maxWidth:'90%',height:22,marginTop:3,paddingHorizontal:5,borderRadius:4,borderWidth:1.5,borderColor:'#FFF0A0',backgroundColor:'#D99A24',alignItems:'center',justifyContent:'center',shadowColor:'#FFD76B',shadowOpacity:0.8,shadowRadius:4,elevation:5},
+  tileBetAmount:{fontSize:11,fontWeight:'900',color:'#4B1708',textAlign:'center',fontVariant:['tabular-nums']},
   coinSummaryRow:{height:42,flexDirection:'row',gap:7,marginTop:3,marginBottom:2},
   coinSummaryCard:{flex:1,minWidth:0,borderRadius:11,borderWidth:1.5,borderColor:'#D6B36B',backgroundColor:'#35101D',alignItems:'center',justifyContent:'center',paddingHorizontal:6,paddingVertical:3,shadowColor:'#EACB83',shadowOpacity:0.18,shadowRadius:5,elevation:3},
   coinSummaryValue:{fontSize:17,fontWeight:'900',fontVariant:['tabular-nums'],color:'#FFF0C8',textAlign:'center'},
