@@ -116,7 +116,7 @@ export default function Royal77Panel({ visible, onClose, api }) {
   const { width, height } = useWindowDimensions();
   const compact = width < 380;
   const [contentHeight, setContentHeight] = useState(0);
-  const availableHeight = Math.max(320, height - (Platform.OS === 'android' ? 64 : 40));
+  const availableHeight = Math.max(320, height - (Platform.OS === 'android' ? 40 : 28));
   const fitScale = contentHeight > 0 ? Math.min(1, availableHeight / contentHeight) : 1;
   const [bet, setBet] = useState(100);
   const [balance, setBalance] = useState(0);
