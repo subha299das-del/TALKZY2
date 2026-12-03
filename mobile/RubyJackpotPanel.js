@@ -441,7 +441,7 @@ const styles = StyleSheet.create({
   sevenTile:{width:39,height:43,borderRadius:7,backgroundColor:'#5A0B20',borderWidth:2.5,borderColor:'#F6D88D',alignItems:'center',justifyContent:'center',shadowColor:'#FFD56E',shadowOpacity:0.85,shadowRadius:7,shadowOffset:{width:0,height:2},elevation:9},
   sevenDigit:{fontSize:35,fontFamily:'serif',fontStyle:'italic',fontWeight:'900',color:'#FFE7A0',textShadowColor:'#8B4B12',textShadowRadius:5,textShadowOffset:{width:1,height:2}},
   tileLabel:{fontSize:12,fontWeight:'900',color:'#FFFFFF',marginTop:1},
-  tileMultiplier:{fontSize:11,fontWeight:'900',color:'#FFF0A0',marginTop:2},
+  tileMultiplier:{fontSize:15,fontWeight:'900',color:'#FFF0A0',marginTop:2},
   coinSummaryRow:{height:42,flexDirection:'row',gap:7,marginTop:3,marginBottom:2},
   coinSummaryCard:{flex:1,minWidth:0,borderRadius:11,borderWidth:1.5,borderColor:'#D6B36B',backgroundColor:'#35101D',alignItems:'center',justifyContent:'center',paddingHorizontal:6,paddingVertical:3,shadowColor:'#EACB83',shadowOpacity:0.18,shadowRadius:5,elevation:3},
   coinSummaryValue:{fontSize:17,fontWeight:'900',fontVariant:['tabular-nums'],color:'#FFF0C8',textAlign:'center'},
