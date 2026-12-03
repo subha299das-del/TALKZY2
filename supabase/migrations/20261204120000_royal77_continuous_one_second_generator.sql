@@ -6,7 +6,6 @@
 create or replace function public.talkzy_royal77_generate_second(p_slot_key bigint)
 returns void
 language plpgsql
-security definer
 set search_path=''
 as $$
 declare
