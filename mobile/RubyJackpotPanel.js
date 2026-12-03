@@ -201,11 +201,9 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
 
                 <View style={styles.coinSummaryRow}>
                   <View style={styles.coinSummaryCard}>
-                    <Text style={styles.coinSummaryLabel}>TOTAL COINS</Text>
                     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={styles.coinSummaryValue}>{balance === null ? '—' : money(balance)}</Text>
                   </View>
                   <View style={styles.coinSummaryCard}>
-                    <Text style={styles.coinSummaryLabel}>TODAY'S WINNING</Text>
                     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={styles.coinSummaryValue}>{todayWins === null ? '—' : money(todayWins)}</Text>
                   </View>
                 </View>
@@ -336,9 +334,8 @@ const styles = StyleSheet.create({
   sevenDigit:{fontSize:34,fontWeight:'900',color:'#EAFBFF',textShadowColor:'#24505D',textShadowRadius:3},
   tileLabel:{fontSize:12,fontWeight:'900',color:'#FFFFFF',marginTop:1},
   tileMultiplier:{fontSize:11,fontWeight:'900',color:'#FFF0A0',marginTop:2},
-  coinSummaryRow:{height:52,flexDirection:'row',gap:7,marginTop:3,marginBottom:2},
+  coinSummaryRow:{height:42,flexDirection:'row',gap:7,marginTop:3,marginBottom:2},
   coinSummaryCard:{flex:1,minWidth:0,borderRadius:11,borderWidth:1.5,borderColor:'#D6B36B',backgroundColor:'#32166E',alignItems:'center',justifyContent:'center',paddingHorizontal:6,paddingVertical:3,shadowColor:'#EACB83',shadowOpacity:0.18,shadowRadius:5,elevation:3},
-  coinSummaryLabel:{fontSize:10,fontWeight:'900',letterSpacing:0.6,color:'#FFE1A0',marginBottom:2},
   coinSummaryValue:{fontSize:17,fontWeight:'900',fontVariant:['tabular-nums'],color:'#FFF0C8',textAlign:'center'},
   betRow:{height:42,flexDirection:'row',alignItems:'center',gap:5,marginTop:8},
   betButton:{flex:1,height:39,borderRadius:22,borderWidth:2,borderColor:'#F4DC72',backgroundColor:'#0750BB',alignItems:'center',justifyContent:'center'},
