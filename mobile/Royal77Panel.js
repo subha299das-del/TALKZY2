@@ -116,7 +116,7 @@ export default function Royal77Panel({ visible, onClose, api }) {
   const { width, height } = useWindowDimensions();
   const compact = width < 380;
   const [contentHeight, setContentHeight] = useState(0);
-  const availableHeight = Math.max(320, height - (Platform.OS === 'android' ? 52 : 28));
+  const availableHeight = Math.max(320, height - (Platform.OS === 'android' ? 64 : 40));
   const fitScale = contentHeight > 0 ? Math.min(1, availableHeight / contentHeight) : 1;
   const [bet, setBet] = useState(100);
   const [balance, setBalance] = useState(0);
@@ -257,7 +257,7 @@ export default function Royal77Panel({ visible, onClose, api }) {
     <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
       <View style={{ flex: 1, overflow: 'hidden', backgroundColor: C.bg }}>
-        <View onLayout={event => { const next = event.nativeEvent.layout.height; if (Math.abs(next - contentHeight) > 1) setContentHeight(next); }} style={{ width: width / fitScale, paddingHorizontal: 10, paddingTop: 2, paddingBottom: 8, backgroundColor: C.bg, transform: [{ scale: fitScale }], transformOrigin: 'top left' }}>
+        <View onLayout={event => { const next = event.nativeEvent.layout.height; if (Math.abs(next - contentHeight) > 1) setContentHeight(next); }} style={{ width: width / fitScale, top: 12, paddingHorizontal: 10, paddingTop: 2, paddingBottom: 8, backgroundColor: C.bg, transform: [{ scale: fitScale }], transformOrigin: 'top left' }}>
         <View style={{ minHeight: 72, borderRadius: 17, borderWidth: 2, borderTopColor: '#FFF0B0', borderLeftColor: '#D6A04B', borderRightColor: '#A56C35', borderBottomColor: '#684020', backgroundColor: '#8A5A43', alignItems: 'center', justifyContent: 'center', marginBottom: 10, paddingHorizontal: 48, paddingVertical: 7, shadowColor: '#FFD36B', shadowOpacity: 0.62, shadowRadius: 13, elevation: 10 }}>
           <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 12, right: 12, height: 19, borderRadius: 14, backgroundColor: 'rgba(255,242,190,0.17)' }} />
 
