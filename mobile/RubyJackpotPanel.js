@@ -17,7 +17,7 @@ function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
   // The wheel content size is measured from the frame's inner face, so no
   // medallion is pushed beyond the clipped wheel edge on narrow phones.
   const angle = (Math.PI * 2 * index) / 9 - Math.PI / 2 + Math.PI / 18;
-  const diameter = size * 0.135;
+  const diameter = size * 0.16;
   const radius = size * 0.355;
   const centerX = size / 2 + Math.cos(angle) * radius;
   const centerY = size / 2 + Math.sin(angle) * radius;
@@ -27,7 +27,7 @@ function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
   return (
     <View style={[styles.fruitMedallion, { left, top, width: diameter, height: diameter }, is77 && styles.seventySeven]}>
       {highlight && <Animated.View pointerEvents="none" style={[styles.winningBlink, { opacity: blinkOpacity }]} />}
-      <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.fruitText, { fontSize: is77 ? size * 0.052 : size * 0.072 }]}>{symbol}</Text>
+      <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.fruitText, { fontSize: is77 ? size * 0.06 : size * 0.078 }]}>{symbol}</Text>
     </View>
   );
 }
