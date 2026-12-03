@@ -13,14 +13,20 @@ const TILE_INFO = [
 const money = value => Number(value || 0).toLocaleString('en-IN');
 
 function WheelFruit({ symbol, index, size }) {
+  // Place each symbol at the centre of its 30-degree wheel sector.
+  // The wheel content size is measured from the frame's inner face, so no
+  // medallion is pushed beyond the clipped wheel edge on narrow phones.
   const angle = (Math.PI * 2 * index) / 12 - Math.PI / 2;
-  const radius = size * 0.365;
-  const left = size / 2 + Math.cos(angle) * radius - size * 0.07;
-  const top = size / 2 + Math.sin(angle) * radius - size * 0.07;
+  const diameter = size * 0.135;
+  const radius = size * 0.355;
+  const centerX = size / 2 + Math.cos(angle) * radius;
+  const centerY = size / 2 + Math.sin(angle) * radius;
+  const left = centerX - diameter / 2;
+  const top = centerY - diameter / 2;
   const is77 = symbol === '77';
   return (
-    <View style={[styles.fruitMedallion, { left, top, width: size * 0.14, height: size * 0.14 }, is77 && styles.seventySeven]}>
-      <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.fruitText, { fontSize: is77 ? size * 0.055 : size * 0.075 }]}>{symbol}</Text>
+    <View style={[styles.fruitMedallion, { left, top, width: diameter, height: diameter }, is77 && styles.seventySeven]}>
+      <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.fruitText, { fontSize: is77 ? size * 0.052 : size * 0.072 }]}>{symbol}</Text>
     </View>
   );
 }
@@ -172,8 +178,8 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                   </Animated.View>
                   <View style={[styles.wheelFrame, { width: wheelSize, height: wheelSize, padding: wheelSize * 0.035 }]}>
                     <Animated.View style={[styles.wheel, { transform: [{ rotate }] }]}>
-                      {Array.from({ length: 6 }, (_, index) => <View key={'divider-'+index} pointerEvents="none" style={[styles.wheelDivider, { transform: [{ rotate: `${index * 30}deg` }] }]} />)}
-                      {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelSize - 20} />)}
+                      {Array.from({ length: 6 }, (_, index) => <View key={'divider-'+index} pointerEvents="none" style={[styles.wheelDivider, { transform: [{ rotate: `${-15 + index * 30}deg` }] }]} />)}
+                      {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelSize - 20 - (wheelSize * 0.035 * 2) - 14} />)}
                     </Animated.View>
                     <View style={styles.hub}><Text style={styles.timer}>{phase === 'bet' ? countdown : phase === 'spin' ? 'SPIN' : 'WIN'}</Text></View>
                   </View>
