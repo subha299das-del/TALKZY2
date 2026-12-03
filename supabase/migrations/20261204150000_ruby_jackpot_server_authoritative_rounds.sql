@@ -117,7 +117,7 @@ begin
   return jsonb_build_object('id',r.id,'number',r.round_number,'daily_round_number',r.daily_round_number,
     'phase',r.phase,'started_at',r.started_at,'bet_closes_at',r.bet_closes_at,
     'animation_ends_at',r.animation_ends_at,'result_ends_at',r.result_ends_at,
-    'winning_symbol',case when r.phase in ('result','completed') then r.winning_symbol else null end);
+    'winning_symbol',case when r.phase in ('drawing','result','completed') then r.winning_symbol else null end);
 end $$;
 revoke all on function public.talkzy_ruby_jackpot_advance_round() from public,anon,authenticated;
 grant execute on function public.talkzy_ruby_jackpot_advance_round() to service_role;
