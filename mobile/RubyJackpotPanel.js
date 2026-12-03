@@ -3,20 +3,20 @@ import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StyleShe
 
 const GOLD = '#F4D88E';
 const BETS = [1000, 5000, 10000, 50000, 100000, 250000];
-const FRUITS = ['🍉','🍋','🍎','77','🍉','🍋','🍎','🍊','🍉','🍋','🍎','🍊'];
-const RECENT = ['🍎','🍊','🍉','🍋','🍎','🍉','🍊','🍋'];
+const FRUITS = ['🍉','🥭','🍉','🥭','🍉','🥭','🍉','🥭','77'];
+const RECENT = ['🍉','🥭','🍉','🥭','🍉','🥭','🍉','🥭'];
 const TILE_INFO = [
   { label: 'WATERMELON', icon: '🍉', multiplier: '×2' },
   { label: 'LUCKY 77', icon: '7️⃣7️⃣', multiplier: '×7' },
-  { label: 'FRUIT MIX', icon: '🍊🍋', multiplier: '×2' }
+  { label: 'MANGO', icon: '🥭', multiplier: '×2' }
 ];
 const money = value => Number(value || 0).toLocaleString('en-IN');
 
 function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
-  // Place each symbol at the centre of its 30-degree wheel sector.
+  // Place each symbol at the centre of its 40-degree wheel sector.
   // The wheel content size is measured from the frame's inner face, so no
   // medallion is pushed beyond the clipped wheel edge on narrow phones.
-  const angle = (Math.PI * 2 * index) / 12 - Math.PI / 2;
+  const angle = (Math.PI * 2 * index) / 9 - Math.PI / 2;
   const diameter = size * 0.135;
   const radius = size * 0.355;
   const centerX = size / 2 + Math.cos(angle) * radius;
@@ -115,7 +115,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       if (!finished) return;
       lightAnimRef.current?.stop();
       lightValue.setValue(0);
-      const result = ['🍉', '🍋', '🍎', '🍊', '77'][Math.floor(Math.random() * 5)];
+      const result = ['🍉', '🥭', '77'][Math.floor(Math.random() * 3)];
       const matchingIndexes = FRUITS.map((fruit, index) => fruit === result ? index : -1).filter(index => index >= 0);
       const targetIndex = matchingIndexes[Math.floor(Math.random() * matchingIndexes.length)];
       setWinningIndex(targetIndex);
@@ -124,7 +124,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       setHistory(current => [{ round: current.length + 1, result, win: 0 }, ...current].slice(0, 50));
       setSpinning(false);
       // Move the selected winning fruit to the fixed pointer before the reveal.
-      spinValue.setValue((1800 - targetIndex * 30) / 1800);
+      spinValue.setValue((1800 - targetIndex * 40) / 1800);
       setPhase('reveal');
       winnerBlinkValue.setValue(0);
       Animated.sequence([
@@ -203,7 +203,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                       <View style={styles.wheelInnerGold}>
                         <View style={styles.wheelDarkLip}>
                           <Animated.View style={[styles.wheel, { transform: [{ rotate }] }]}>
-                            {Array.from({ length: 6 }, (_, index) => <View key={'divider-'+index} pointerEvents="none" style={[styles.wheelDivider, { transform: [{ rotate: `${15 + index * 30}deg` }] }]} />)}
+                            {Array.from({ length: 9 }, (_, index) => <View key={'spoke-'+index} pointerEvents="none" style={[styles.wheelSpoke, { transform: [{ rotate: `${index * 40}deg` }] }]}><View style={styles.wheelSpokeLine} /></View>)}
                             {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelSize - 20 - (wheelSize * 0.035 * 2) - 14} highlight={phase === 'reveal' && index === winningIndex} blinkOpacity={winnerBlinkValue} />)}
                           </Animated.View>
                         </View>
@@ -232,8 +232,6 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                           <View style={styles.sevenTile}><Text style={styles.sevenDigit}>7</Text></View>
                           <View style={styles.sevenTile}><Text style={styles.sevenDigit}>7</Text></View>
                         </View>
-                      ) : index === 2 ? (
-                        <View style={styles.fruitMixArtwork}><Text style={styles.mixFruit}>🍊</Text><Text style={styles.mixFruit}>🍋</Text></View>
                       ) : (
                         <Text style={styles.tileSymbol}>{tile.icon}</Text>
                       )}
@@ -271,8 +269,8 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                   {page === 'rules' ? (
                     <>
                       <Text style={styles.infoText}>• Select a coin amount before placing a bet.</Text>
-                      <Text style={styles.infoText}>• Tap Watermelon, Lucky 77 or Fruit Mix to place a selection.</Text>
-                      <Text style={styles.infoText}>• Watermelon and Fruit Mix show ×2; Lucky 77 shows ×7 in this panel reference.</Text>
+                      <Text style={styles.infoText}>• Tap Watermelon, Mango or Lucky 77 to place a selection.</Text>
+                      <Text style={styles.infoText}>• Watermelon and Mango show ×2; Lucky 77 shows ×7 in this panel reference.</Text>
                       <Text style={styles.infoText}>• Bets close when the round timer ends. The wheel then spins and displays the result.</Text>
                       <Text style={styles.infoText}>• Actual odds, wallet settlement and result verification must be enforced by TALKZY's secure game server.</Text>
                     </>
@@ -316,7 +314,8 @@ const styles = StyleSheet.create({
   wheelInnerGold:{flex:1,width:'100%',height:'100%',borderRadius:999,backgroundColor:'#E8C777',borderWidth:3,borderColor:'#9A5B2B',padding:4,alignItems:'center',justifyContent:'center',shadowColor:'#32100F',shadowOpacity:0.34,shadowRadius:7,shadowOffset:{width:0,height:2},elevation:9},
   wheelDarkLip:{flex:1,width:'100%',height:'100%',borderRadius:999,backgroundColor:'#541B25',borderWidth:3,borderColor:'#F6D98B',padding:2,alignItems:'center',justifyContent:'center',shadowColor:'#F8D88D',shadowOpacity:0.3,shadowRadius:5,shadowOffset:{width:0,height:1},elevation:7},
   wheel:{width:'100%',height:'100%',borderRadius:999,borderWidth:2,borderColor:'#F7D98D',backgroundColor:'#8D173B',overflow:'hidden',alignItems:'center',justifyContent:'center'},
-  wheelDivider:{position:'absolute',width:2,height:'100%',top:0,left:'50%',marginLeft:-1,backgroundColor:'#F5DDA0',opacity:0.98,zIndex:1},
+  wheelSpoke:{position:'absolute',width:'100%',height:'100%',top:0,left:0,zIndex:1},
+  wheelSpokeLine:{position:'absolute',width:2,height:'50%',top:0,left:'50%',marginLeft:-1,backgroundColor:'#F5DDA0',opacity:0.98},
   fruitMedallion:{position:'absolute',borderRadius:999,backgroundColor:'#D7B36C',borderWidth:2.5,borderColor:'#FFF0BD',alignItems:'center',justifyContent:'center',shadowColor:'#2A0B10',shadowOpacity:0.48,shadowRadius:7,shadowOffset:{width:0,height:3},elevation:10},
   fruitText:{fontWeight:'900',color:'#FFF5D6',textShadowColor:'#4B0B20',textShadowRadius:3,textAlign:'center'},
   winningBlink:{position:'absolute',left:-5,right:-5,top:-5,bottom:-5,borderRadius:999,borderWidth:4,borderColor:'#FF263F',backgroundColor:'rgba(255,20,45,0.38)',shadowColor:'#FF001E',shadowOpacity:1,shadowRadius:15,elevation:18},
