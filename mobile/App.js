@@ -38,6 +38,7 @@ import DivineJackpotPanel from './DivineJackpotPanel';
 import LuckyElephantPanel from './LuckyElephantPanel';
 import JungleKingdomPanel from './JungleKingdomPanel';
 import Royal77Panel from './Royal77Panel';
+import RubyJackpotPanel from './RubyJackpotPanel';
 
 WebBrowser.maybeCompleteAuthSession();
 const MIC_ON_ICON = require('./assets/mic_on.png');
@@ -1044,6 +1045,7 @@ useEffect(() => {
     if (showGreedyMenu) { setShowGreedyMenu(false); return true; }
     if (showDivineJackpot) { setShowDivineJackpot(false); return true; }
     if (showRoyal77) { setShowRoyal77(false); return true; }
+    if (showRubyJackpot) { setShowRubyJackpot(false); return true; }
     if (showLuckyElephant) { setShowLuckyElephant(false); return true; }
     if (showRoyalFruitCrown) { setShowRoyalFruitCrown(false); return true; }
     if (showMicEmojiPicker) { setShowMicEmojiPicker(false); return true; }
@@ -1641,6 +1643,7 @@ const [showGreedyMenu, setShowGreedyMenu] = useState(false);
 const [showRoyalFruitCrown, setShowRoyalFruitCrown] = useState(false);
 const [showDivineJackpot, setShowDivineJackpot] = useState(false);
 const [showRoyal77, setShowRoyal77] = useState(false);
+const [showRubyJackpot, setShowRubyJackpot] = useState(false);
 const [showLuckyElephant, setShowLuckyElephant] = useState(false);
 const [showJungleKingdom, setShowJungleKingdom] = useState(false);
 
@@ -5081,6 +5084,7 @@ function renderRoomInterior() {
       <RoyalFruitCrownPanel visible={showRoyalFruitCrown && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowRoyalFruitCrown(false)} api={api} />
       <DivineJackpotPanel visible={showDivineJackpot && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowDivineJackpot(false)} api={api} />
       <Royal77Panel visible={showRoyal77 && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowRoyal77(false)} api={api} />
+      <RubyJackpotPanel visible={showRubyJackpot && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowRubyJackpot(false)} />
       <LuckyElephantPanel visible={showLuckyElephant && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowLuckyElephant(false)} api={api} />
       <JungleKingdomPanel visible={showJungleKingdom && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowJungleKingdom(false)} api={api} />
       <RoomGames visible={showRoomGamePanel && screen === 'roomInterior' && !!selectedRoom} initialGameName={gameToOpenInRoom} onInitialGameOpened={() => setGameToOpenInRoom(null)} onClose={() => setShowRoomGamePanel(false)} onGameAvailable={() => setShowRoomGamePanel(true)} roomId={selectedRoom?.id} creatorName={profile?.display_name || displayName || session?.user?.user_metadata?.full_name || 'Player'} userId={session?.user?.id} supabase={supabase} isAuthorisedStarter={selectedRoom?.owner_id===session?.user?.id || roomPresence.some(person=>person.user_id===session?.user?.id && person.presence_role==='admin')} hasRoomSeat={micSeats.some(seat=>seat.user_id===session?.user?.id)} roomMembers={roomPresence} selfProfile={profile} />
@@ -5101,13 +5105,13 @@ function renderRoomInterior() {
                 { name: 'Lucky Elephant', mark: '🐘', key: 'elephant', available: true },
                 { name: 'Jungle Kingdom', mark: '🦁', key: 'jungle', available: true },
                 { name: 'Royal 77', mark: '77', key: 'royal77', available: true },
-                { name: 'Ruby Jackpot', mark: '💎', key: 'ruby', available: false },
+                { name: 'Ruby Jackpot', mark: '💎', key: 'ruby', available: true },
                 { name: 'Coming Soon', mark: '07', key: 'soon7', available: false },
                 { name: 'Coming Soon', mark: '08', key: 'soon8', available: false },
                 { name: 'Coming Soon', mark: '09', key: 'soon9', available: false },
                 { name: 'Coming Soon', mark: '10', key: 'soon10', available: false }
               ].map(game => (
-                <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => { if (game.available && game.key === 'fruitcrown') { setShowGreedyMenu(false); setShowRoyalFruitCrown(true); } else if (game.available && game.key === 'divinejackpot') { setShowGreedyMenu(false); setShowDivineJackpot(true); } else if (game.available && game.key === 'elephant') { setShowGreedyMenu(false); setShowLuckyElephant(true); } else if (game.available && game.key === 'jungle') { setShowGreedyMenu(false); setShowJungleKingdom(true); } else if (game.available && game.key === 'royal77') { setShowGreedyMenu(false); setShowRoyal77(true); } }} style={{ width: '31.5%', minHeight: 100, marginBottom: 10, padding: 8, borderRadius: 14, borderWidth: 1.2, borderColor: game.available ? '#CBA85D' : '#574C43', backgroundColor: game.available ? '#21172A' : '#17131A', alignItems: 'center', justifyContent: 'center', opacity: game.available ? 1 : 0.58 }}>
+                <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => { if (game.available && game.key === 'fruitcrown') { setShowGreedyMenu(false); setShowRoyalFruitCrown(true); } else if (game.available && game.key === 'divinejackpot') { setShowGreedyMenu(false); setShowDivineJackpot(true); } else if (game.available && game.key === 'elephant') { setShowGreedyMenu(false); setShowLuckyElephant(true); } else if (game.available && game.key === 'jungle') { setShowGreedyMenu(false); setShowJungleKingdom(true); } else if (game.available && game.key === 'royal77') { setShowGreedyMenu(false); setShowRoyal77(true); } else if (game.available && game.key === 'ruby') { setShowGreedyMenu(false); setShowRubyJackpot(true); } }} style={{ width: '31.5%', minHeight: 100, marginBottom: 10, padding: 8, borderRadius: 14, borderWidth: 1.2, borderColor: game.available ? '#CBA85D' : '#574C43', backgroundColor: game.available ? '#21172A' : '#17131A', alignItems: 'center', justifyContent: 'center', opacity: game.available ? 1 : 0.58 }}>
                   <View style={{ width: 48, height: 48, borderRadius: 14, borderWidth: 1.2, borderColor: game.available ? '#E5C577' : '#75685A', backgroundColor: '#100D16', alignItems: 'center', justifyContent: 'center', marginBottom: 7 }}><Text style={{ color: '#F4D27A', fontSize: game.key === 'royal77' ? 18 : 24, fontWeight: '900' }}>{game.mark}</Text></View>
                   <Text numberOfLines={2} style={{ color: game.available ? '#F7EBD1' : '#A89B89', fontSize: 10, fontWeight: '900', textAlign: 'center' }}>{game.name}</Text>
                   {!game.available && <Text style={{ color: '#A89B89', fontSize: 7, marginTop: 3 }}>COMING SOON</Text>}
