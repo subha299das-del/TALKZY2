@@ -63,6 +63,10 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const lightAnimRef = useRef(null);
   const roundTimerRef = useRef(null);
 
+  const activeRoundIdRef = useRef(null);
+  const lastServerPhaseRef = useRef(null);
+  const pollingRef = useRef(false);
+
   useEffect(() => {
     if (!visible) {
       setPage('game');
@@ -70,33 +74,22 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       setCountdown(14);
       setSpinning(false);
       setShowWinner(false);
+      activeRoundIdRef.current = null;
+      lastServerPhaseRef.current = null;
       spinAnimRef.current?.stop();
       lightAnimRef.current?.stop();
       if (roundTimerRef.current) clearTimeout(roundTimerRef.current);
       return;
     }
-    // No local demo balance is shown as a real TALKZY wallet balance.
     setBalance(null);
     setTodayWins(null);
-    const istNow = new Date(Date.now() + 330 * 60 * 1000);
-    const istDay = `${istNow.getUTCFullYear()}-${String(istNow.getUTCMonth() + 1).padStart(2, '0')}-${String(istNow.getUTCDate()).padStart(2, '0')}`;
-    if (dailyRoundDayRef.current !== istDay) {
-      dailyRoundDayRef.current = istDay;
-      setDailyRound(1);
-    }
-    if (typeof api === 'function') {
-      api('/api/games/royal-77/state').then(state => {
-        const serverRound = Number(state?.daily_round_number ?? state?.round_number ?? state?.round?.number);
-        if (Number.isFinite(serverRound) && serverRound > 0) setDailyRound(serverRound);
-      }).catch(() => {});
-    }
-    setPhase('bet');
-    setCountdown(14);
-    setTileBets([0, 0, 0]);
+    setTileBets([0,0,0]);
     setSelectedFruit(-1);
     setSelected77(false);
     setWinningResult(null);
     setShowWinner(false);
+    setPhase('bet');
+    setCountdown(14);
   }, [visible]);
 
   useEffect(() => () => {
@@ -105,62 +98,21 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     if (roundTimerRef.current) clearTimeout(roundTimerRef.current);
   }, []);
 
-  const addBet = index => {
-    if (phase !== 'bet') return;
-    if (index === 1) {
-      // 77 can be combined with one fruit, or selected on its own.
-      setSelected77(true);
-      setTileBets(current => current.map((amount, i) => i === 1 ? amount + selectedBet : amount));
-      return;
-    }
-    // Only one fruit may be active in a round. Choosing the other fruit
-    // replaces the previous fruit selection; a 77 selection is preserved.
-    setSelectedFruit(index);
-    setTileBets(current => current.map((amount, i) => {
-      if (i === 1) return amount;
-      if (i === index) return amount + selectedBet;
-      return 0;
-    }));
-  };
-
   const openHistory = () => { setShortcutOpen(false); setInfoError(''); setPage('history'); };
   const openRules = () => { setShortcutOpen(false); setPage('rules'); };
   const openTopWinners = () => { setShortcutOpen(false); setInfoError(''); setPage('top'); };
 
-  useEffect(() => {
-    if (!visible || (page !== 'history' && page !== 'top')) return;
-    let active = true;
-    const loadInfo = async () => {
-      if (typeof api !== 'function') { setInfoError('Game data service is not available.'); return; }
-      setInfoLoading(true); setInfoError('');
-      try {
-        if (page === 'top') {
-          const state = await api('/api/games/royal-77/state');
-          if (active) setTopWinners(Array.isArray(state?.top_winners) ? state.top_winners.slice(0, 30) : []);
-        } else {
-          const data = await api('/api/games/royal-77/history?limit=30&offset=0');
-          if (active) setHistory(Array.isArray(data?.history) ? data.history : []);
-        }
-      } catch (error) { if (active) setInfoError(error?.message || 'Could not load game information.'); }
-      finally { if (active) setInfoLoading(false); }
-    };
-    loadInfo();
-    return () => { active = false; };
-  }, [visible, page, api]);
-
-  const runSpin = () => {
-    if (phase !== 'bet') return;
+  const runSpin = (serverResult, durationMs = 6000) => {
+    if (!serverResult || spinning) return;
+    const result = serverResult === '77' ? '77' : serverResult;
+    const matchingIndexes = FRUITS.map((fruit, index) => fruit === result ? index : -1).filter(index => index >= 0);
+    const targetIndex = matchingIndexes[0] ?? 0;
+    const targetDegrees = 1800 + ((360 - ((targetIndex * 40 + 10) % 360)) % 360);
     setPhase('spin');
     setCountdown(0);
     setSpinning(true);
     spinValue.setValue(0);
     lightValue.setValue(0);
-    // Choose the result before the animation so the wheel can decelerate
-    // directly onto the winning symbol without a second corrective movement.
-    const result = ['🍉', '🥭', '77'][Math.floor(Math.random() * 3)];
-    const matchingIndexes = FRUITS.map((fruit, index) => fruit === result ? index : -1).filter(index => index >= 0);
-    const targetIndex = matchingIndexes[Math.floor(Math.random() * matchingIndexes.length)];
-    const targetDegrees = 1800 + ((360 - ((targetIndex * 40 + 10) % 360)) % 360);
     lightAnimRef.current = Animated.loop(Animated.sequence([
       Animated.timing(lightValue, { toValue: 1, duration: 220, easing: Easing.linear, useNativeDriver: true }),
       Animated.timing(lightValue, { toValue: 0, duration: 220, easing: Easing.linear, useNativeDriver: true })
@@ -168,7 +120,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     lightAnimRef.current.start();
     spinAnimRef.current = Animated.timing(spinValue, {
       toValue: targetDegrees / 2160,
-      duration: 6000,
+      duration: Math.max(250, durationMs),
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true
     });
@@ -178,18 +130,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       lightValue.setValue(0);
       setWinningIndex(targetIndex);
       setWinningResult(result);
-      setRecent(current => [result, ...current].slice(0, 8));
-      const completedDay = new Date(Date.now() + 330 * 60 * 1000);
-      const completedDayKey = `${completedDay.getUTCFullYear()}-${String(completedDay.getUTCMonth() + 1).padStart(2, '0')}-${String(completedDay.getUTCDate()).padStart(2, '0')}`;
-      if (dailyRoundDayRef.current !== completedDayKey) {
-        dailyRoundDayRef.current = completedDayKey;
-        setDailyRound(1);
-      } else {
-        setDailyRound(value => value + 1);
-      }
-      setHistory(current => [{ round: current.length + 1, result, win: 0 }, ...current].slice(0, 50));
       setSpinning(false);
-      // Keep the exact animated end position; do not apply a post-spin snap.
       setPhase('reveal');
       winnerBlinkValue.setValue(0);
       Animated.sequence([
@@ -198,35 +139,138 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
         Animated.timing(winnerBlinkValue, { toValue: 1, duration: 140, useNativeDriver: true }),
         Animated.timing(winnerBlinkValue, { toValue: 0, duration: 140, useNativeDriver: true }),
         Animated.timing(winnerBlinkValue, { toValue: 1, duration: 140, useNativeDriver: true }),
-        Animated.timing(winnerBlinkValue, { toValue: 0, duration: 140, useNativeDriver: true }),
-        Animated.delay(160)
-      ]).start(() => {
-        setPhase('result');
-        setShowWinner(true);
-        roundTimerRef.current = setTimeout(() => {
+        Animated.timing(winnerBlinkValue, { toValue: 0, duration: 140, useNativeDriver: true })
+      ]).start();
+    });
+  };
+
+  useEffect(() => {
+    if (!visible || page !== 'game' || typeof api !== 'function') return undefined;
+    let active = true;
+    const poll = async () => {
+      if (pollingRef.current) return;
+      pollingRef.current = true;
+      try {
+        const state = await api('/api/games/ruby-jackpot/state');
+        if (!active) return;
+        const round = state?.round;
+        const now = Date.now();
+        setBalance(Number(state?.balance || 0));
+        setTodayWins(Number(state?.today_wins || 0));
+        if (Array.isArray(state?.recent_results)) setRecent(state.recent_results.slice(0,8));
+        if (!round?.id) return;
+        const sameRound = activeRoundIdRef.current === round.id;
+        if (!sameRound) {
+          activeRoundIdRef.current = round.id;
+          lastServerPhaseRef.current = null;
+          setTileBets([0,0,0]);
+          setSelectedFruit(-1);
+          setSelected77(false);
+          setWinningResult(null);
+          setWinningIndex(-1);
+          setShowWinner(false);
+          setSpinning(false);
+          spinAnimRef.current?.stop();
+          lightAnimRef.current?.stop();
+          spinValue.setValue(0);
+        }
+        const serverRound = Number(round.daily_round_number || 1);
+        if (Number.isFinite(serverRound)) setDailyRound(serverRound);
+        const phaseNow = round.phase;
+        if (phaseNow === 'betting') {
+          const remaining = Math.max(0, Math.ceil((new Date(round.bet_closes_at).getTime() - now) / 1000));
+          setPhase('bet');
+          setCountdown(remaining);
+          setSpinning(false);
           setShowWinner(false);
           setWinningResult(null);
           setWinningIndex(-1);
-          setTileBets([0, 0, 0]);
-          setSelectedFruit(-1);
-          setSelected77(false);
+          const bets = state?.my_bets || {};
+          setTileBets([Number(bets['🍉'] || 0),Number(bets['77'] || 0),Number(bets['🥭'] || 0)]);
+          setSelectedFruit(Number(bets['🍉'] || 0) > 0 ? 0 : Number(bets['🥭'] || 0) > 0 ? 2 : -1);
+          setSelected77(Number(bets['77'] || 0) > 0);
           spinValue.setValue(0);
-          setPhase('bet');
-          setCountdown(14);
-        }, 4000);
-      });
-    });
-  };
-  useEffect(() => {
-    if (!visible || page !== 'game' || phase !== 'bet') return undefined;
-    roundTimerRef.current = setTimeout(() => {
-      if (countdown <= 1) runSpin();
-      else setCountdown(value => value - 1);
-    }, 1000);
-    return () => {
-      if (roundTimerRef.current) clearTimeout(roundTimerRef.current);
+        } else if (phaseNow === 'drawing') {
+          const remainingMs = Math.max(250, new Date(round.animation_ends_at).getTime() - now);
+          setCountdown(0);
+          if (lastServerPhaseRef.current !== 'drawing') {
+            setWinningResult(round.winning_symbol || null);
+            runSpin(round.winning_symbol, remainingMs);
+          }
+        } else if (phaseNow === 'result') {
+          const result = round.winning_symbol;
+          if (result) {
+            const targetIndex = FRUITS.findIndex(item => item === result);
+            setWinningIndex(targetIndex);
+            setWinningResult(result);
+            if (spinning) {
+              spinAnimRef.current?.stop();
+              lightAnimRef.current?.stop();
+              setSpinning(false);
+            }
+            setPhase('result');
+            setShowWinner(true);
+            const remainingMs = Math.max(0, new Date(round.result_ends_at).getTime() - now);
+            if (remainingMs === 0) setShowWinner(false);
+          }
+        }
+        lastServerPhaseRef.current = phaseNow;
+      } catch (error) {
+        // Keep the last confirmed server state visible during brief network interruptions.
+      } finally {
+        pollingRef.current = false;
+      }
     };
-  }, [visible, page, phase, countdown]);
+    poll();
+    const timer = setInterval(poll, 500);
+    return () => { active = false; clearInterval(timer); };
+  }, [visible, page, api]);
+
+  useEffect(() => {
+    if (!visible || (page !== 'history' && page !== 'top')) return;
+    let active = true;
+    const loadInfo = async () => {
+      if (typeof api !== 'function') { setInfoError('Game data service is not available.'); return; }
+      setInfoLoading(true); setInfoError('');
+      try {
+        if (page === 'top') {
+          if (active) setTopWinners([]);
+        } else {
+          const data = await api('/api/games/ruby-jackpot/history?limit=30&offset=0');
+          if (active) setHistory(Array.isArray(data?.history) ? data.history : []);
+        }
+      } catch (error) { if (active) setInfoError(error?.message || 'Could not load game information.'); }
+      finally { if (active) setInfoLoading(false); }
+    };
+    loadInfo();
+    return () => { active = false; };
+  }, [visible, page, api]);
+
+  const addBet = async index => {
+    if (phase !== 'bet' || typeof api !== 'function') return;
+    const symbol = index === 1 ? '77' : index === 0 ? '🍉' : '🥭';
+    try {
+      const result = await api('/api/games/ruby-jackpot/bet', {
+        method: 'POST',
+        body: JSON.stringify({
+          symbol,
+          amount: selectedBet,
+          requestKey: 'ruby-jackpot-' + Date.now() + '-' + Math.random().toString(36).slice(2,12)
+        })
+      });
+      if (!result?.accepted) throw new Error('The server did not confirm this bet.');
+      if (Number.isFinite(Number(result.balance))) setBalance(Number(result.balance));
+      if (index === 1) {
+        setSelected77(true);
+        setTileBets(current => current.map((amount,i) => i === 1 ? amount + selectedBet : amount));
+      } else {
+        setSelectedFruit(index);
+        setTileBets(current => current.map((amount,i) => i === 1 ? amount : i === index ? amount + selectedBet : 0));
+      }
+    } catch (error) {
+      setInfoError(error?.message || 'Your bet could not be placed.');
+    }
+  };
 
   const rotate = spinValue.interpolate({ inputRange: [0,1], outputRange: ['0deg', '2160deg'] });
   const lightOpacity = lightValue.interpolate({ inputRange: [0,1], outputRange: [0.35, 1] });
@@ -369,14 +413,14 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                       <Text style={styles.infoText}>• Select Watermelon or Mango (only one fruit per round). You may combine that one fruit with Lucky 77, or select Lucky 77 alone.</Text>
                       <Text style={styles.infoText}>• Watermelon and Mango show ×2; Lucky 77 shows ×7 in this panel reference.</Text>
                       <Text style={styles.infoText}>• Bets close when the round timer ends. The wheel then spins and displays the result.</Text>
-                      <Text style={styles.infoText}>• Actual odds, wallet settlement and result verification must be enforced by TALKZY's secure game server.</Text>
+                      <Text style={styles.infoText}>• The server selects and records one shared result for every player in the same round. Winning bets are paid automatically: ×2 for either fruit and ×7 for Lucky 77.</Text>
                     </>
                   ) : infoLoading ? <Text style={styles.infoText}>Loading…</Text>
                   : infoError ? <Text style={styles.infoText}>{infoError}</Text>
                   : page === 'history' ? (
                     history.length ? history.map((item, index) => (
                       <View key={item.id || index} style={styles.infoListCard}>
-                        <Text style={styles.infoText}>Spin {item.spin_number || index + 1} · {Array.isArray(item.reels) ? item.reels.join('  ') : 'Result'}</Text>
+                        <Text style={styles.infoText}>Round {item.round || index + 1} · {item.result || 'Result'}</Text>
                         <Text style={styles.infoSubText}>Bet {money(item.bet)} · Won {money(item.win)}</Text>
                       </View>
                     )) : <Text style={styles.infoText}>No game records yet.</Text>
