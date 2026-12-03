@@ -39,7 +39,8 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const lightValue = useRef(new Animated.Value(0)).current;
   const winnerBlinkValue = useRef(new Animated.Value(0)).current;
   const [selectedBet, setSelectedBet] = useState(1000);
-  const [selectedTile, setSelectedTile] = useState(-1);
+  const [selectedFruit, setSelectedFruit] = useState(-1);
+  const [selected77, setSelected77] = useState(false);
   const [tileBets, setTileBets] = useState([0,0,0]);
   const [recent, setRecent] = useState(RECENT);
   const [page, setPage] = useState('game');
@@ -90,8 +91,20 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
 
   const addBet = index => {
     if (phase !== 'bet') return;
-    setSelectedTile(index);
-    setTileBets(current => current.map((amount, i) => i === index ? amount + selectedBet : amount));
+    if (index === 1) {
+      // 77 can be combined with one fruit, or selected on its own.
+      setSelected77(true);
+      setTileBets(current => current.map((amount, i) => i === 1 ? amount + selectedBet : amount));
+      return;
+    }
+    // Only one fruit may be active in a round. Choosing the other fruit
+    // replaces the previous fruit selection; a 77 selection is preserved.
+    setSelectedFruit(index);
+    setTileBets(current => current.map((amount, i) => {
+      if (i === 1) return amount;
+      if (i === index) return amount + selectedBet;
+      return 0;
+    }));
   };
 
   const openHistory = () => { setShortcutOpen(false); setInfoError(''); setPage('history'); };
@@ -169,7 +182,8 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
           setWinningResult(null);
           setWinningIndex(-1);
           setTileBets([0, 0, 0]);
-          setSelectedTile(-1);
+          setSelectedFruit(-1);
+          setSelected77(false);
           spinValue.setValue(0);
           setPhase('bet');
           setCountdown(14);
@@ -271,7 +285,12 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
 
                 <View style={styles.tiles}>
                   {TILE_INFO.map((tile, index) => (
-                    <TouchableOpacity key={tile.label} activeOpacity={0.85} onPress={() => addBet(index)} disabled={phase !== 'bet'} style={[styles.tile, index === 1 && styles.tileRuby, selectedTile === index && styles.tileSelected]}>
+                    <TouchableOpacity key={tile.label} activeOpacity={0.9} onPress={() => addBet(index)} disabled={phase !== 'bet'} style={[
+                      styles.tile,
+                      index === 1 && styles.tileRuby,
+                      ((index === 1 && selected77) || (index !== 1 && selectedFruit === index)) && styles.tileSelected,
+                      (selected77 || selectedFruit !== -1) && !((index === 1 && selected77) || (index !== 1 && selectedFruit === index)) && styles.tileDimmed
+                    ]}>
                       {index === 1 ? (
                         <View style={styles.doubleSeven}>
                           <View style={styles.sevenTile}><Text style={styles.sevenDigit}>7</Text></View>
@@ -314,7 +333,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                   {page === 'rules' ? (
                     <>
                       <Text style={styles.infoText}>• Select a coin amount before placing a bet.</Text>
-                      <Text style={styles.infoText}>• Tap Watermelon, Mango or Lucky 77 to place a selection.</Text>
+                      <Text style={styles.infoText}>• Select Watermelon or Mango (only one fruit per round). You may combine that one fruit with Lucky 77, or select Lucky 77 alone.</Text>
                       <Text style={styles.infoText}>• Watermelon and Mango show ×2; Lucky 77 shows ×7 in this panel reference.</Text>
                       <Text style={styles.infoText}>• Bets close when the round timer ends. The wheel then spins and displays the result.</Text>
                       <Text style={styles.infoText}>• Actual odds, wallet settlement and result verification must be enforced by TALKZY's secure game server.</Text>
@@ -410,9 +429,10 @@ const styles = StyleSheet.create({
   resultsLabel:{fontSize:13,fontWeight:'900',color:'#FFDF62'},
   resultsIcons:{flex:1,fontSize:19,color:'#FFF2D2',letterSpacing:0.5},
   tiles:{height:94,flexDirection:'row',gap:7,marginTop:7},
-  tile:{flex:1,borderRadius:14,borderWidth:2.5,borderColor:'#FFE2A0',backgroundColor:'#7A2030',alignItems:'center',justifyContent:'center',paddingHorizontal:3,shadowColor:'#8AD8FF',shadowOpacity:0.55,shadowRadius:8,elevation:7},
-  tileRuby:{backgroundColor:'#97132F'},
-  tileSelected:{borderColor:'#FFFFFF',borderWidth:3,shadowColor:'#FFF1A8',shadowOpacity:1,shadowRadius:9},
+  tile:{flex:1,borderRadius:14,borderWidth:2.5,borderBottomWidth:6,borderColor:'#D5A75D',borderBottomColor:'#57200F',backgroundColor:'#7A2030',alignItems:'center',justifyContent:'center',paddingHorizontal:3,shadowColor:'#000000',shadowOpacity:0.55,shadowRadius:7,shadowOffset:{width:0,height:4},elevation:9,overflow:'hidden'},
+  tileRuby:{backgroundColor:'#97132F',borderColor:'#F2C979',borderBottomColor:'#4D091B'},
+  tileSelected:{borderColor:'#FFF3C5',borderBottomColor:'#8D4B13',borderWidth:3,borderBottomWidth:7,shadowColor:'#FFD978',shadowOpacity:1,shadowRadius:14,shadowOffset:{width:0,height:2},elevation:16,transform:[{translateY:-3}],backgroundColor:'#A84A27'},
+  tileDimmed:{opacity:0.38,transform:[{scale:0.97}],shadowOpacity:0.12,elevation:1,borderColor:'#76533A',borderBottomColor:'#2A1511'},
   tileSymbol:{fontSize:36,color:'#FFFFFF',fontWeight:'900',textShadowColor:'#401000',textShadowRadius:5},
   fruitMixArtwork:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:0},
   mixFruit:{fontSize:38,includeFontPadding:false},
