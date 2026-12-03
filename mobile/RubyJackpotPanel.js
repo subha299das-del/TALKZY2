@@ -40,7 +40,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const [todayWins, setTodayWins] = useState(null);
   const [spinning, setSpinning] = useState(false);
   const [phase, setPhase] = useState('bet');
-  const [countdown, setCountdown] = useState(11);
+  const [countdown, setCountdown] = useState(14);
   const [winningResult, setWinningResult] = useState(null);
   const [showWinner, setShowWinner] = useState(false);
   const spinAnimRef = useRef(null);
@@ -51,7 +51,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     if (!visible) {
       setPage('game');
       setPhase('bet');
-      setCountdown(11);
+      setCountdown(14);
       setSpinning(false);
       setShowWinner(false);
       spinAnimRef.current?.stop();
@@ -63,7 +63,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     setBalance(null);
     setTodayWins(null);
     setPhase('bet');
-    setCountdown(11);
+    setCountdown(14);
     setTileBets([0, 0, 0]);
     setWinningResult(null);
     setShowWinner(false);
