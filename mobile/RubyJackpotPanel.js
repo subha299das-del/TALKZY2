@@ -173,7 +173,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
             {page === 'game' ? (
               <View style={styles.gameBody}>
                 <View style={[styles.wheelZone, compact && styles.wheelZoneCompact]}>
-                  <Animated.View style={[styles.pointer, { width: Math.max(48, wheelSize * 0.15), height: Math.max(60, wheelSize * 0.19), opacity: spinning ? lightOpacity : 1 }]}>
+                  <Animated.View style={[styles.pointer, { marginTop: -wheelSize / 2 - 74, opacity: spinning ? lightOpacity : 1 }]}>
                     <View style={styles.pointerGem} />
                   </Animated.View>
                   <View style={[styles.wheelFrame, { width: wheelSize, height: wheelSize, padding: wheelSize * 0.018 }]}>
@@ -296,8 +296,8 @@ const styles = StyleSheet.create({
   fruitText:{fontWeight:'900',color:'#FFF5D6',textShadowColor:'#4B0B20',textShadowRadius:3,textAlign:'center'},
   seventySeven:{backgroundColor:'#9E1534',borderWidth:2,borderColor:'#FFF1C2',shadowColor:'#FFD98A',shadowOpacity:0.9,shadowRadius:8,elevation:8},
 
-  pointer:{position:'absolute',top:2,zIndex:8,width:0,height:0,borderLeftWidth:31,borderRightWidth:31,borderTopWidth:78,borderLeftColor:'transparent',borderRightColor:'transparent',borderTopColor:'#A80F35',alignItems:'center',elevation:20,shadowColor:'#FFD36F',shadowOpacity:1,shadowRadius:12},
-  pointerGem:{position:'absolute',top:-69,width:23,height:23,transform:[{rotate:'45deg'}],borderRadius:5,backgroundColor:'#F05B78',borderWidth:3,borderColor:'#FFF4D1',shadowColor:'#FFE5A0',shadowOpacity:1,shadowRadius:9},
+  pointer:{position:'absolute',top:'50%',left:'50%',marginLeft:-31,zIndex:20,width:0,height:0,borderLeftWidth:31,borderRightWidth:31,borderTopWidth:78,borderLeftColor:'transparent',borderRightColor:'transparent',borderTopColor:'#A80F35',alignItems:'center',elevation:20,shadowColor:'#FFD36F',shadowOpacity:1,shadowRadius:12},
+  pointerGem:{position:'absolute',top:8,width:23,height:23,transform:[{rotate:'45deg'}],borderRadius:5,backgroundColor:'#F05B78',borderWidth:3,borderColor:'#FFF4D1',shadowColor:'#FFE5A0',shadowOpacity:1,shadowRadius:9},
   hubOuter:{position:'absolute',width:'32%',height:'32%',borderRadius:999,backgroundColor:'#6C321F',borderWidth:3,borderColor:'#E8C77A',padding:3,alignItems:'center',justifyContent:'center',shadowColor:'#F8D98F',shadowOpacity:0.5,shadowRadius:12,shadowOffset:{width:0,height:2},elevation:19},
   hub:{width:'100%',height:'100%',borderRadius:999,backgroundColor:'#79132F',borderWidth:4,borderColor:'#F9E1A0',alignItems:'center',justifyContent:'center',shadowColor:'#FFD36F',shadowOpacity:0.95,shadowRadius:15,elevation:18},
   timer:{fontSize:30,fontWeight:'900',color:'#FFF0BD',textShadowColor:'#4A061A',textShadowRadius:4},
