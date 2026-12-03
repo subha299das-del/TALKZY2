@@ -203,8 +203,8 @@ export default function Royal77Panel({ visible, onClose, api }) {
       // Keep the immediate stake deduction visible throughout the reel animation.
       // The confirmed server balance (including any payout) is applied when the spin ends.
       setTodayWinningCoins(Number(result.today_wins || 0));
-      const reelStopTimes = turboEnabled ? [650, 1000, 1350] : [1500, 2300, 3100];
-      const spinDuration = turboEnabled ? 1550 : 3200;
+      const reelStopTimes = turboEnabled ? [800, 1250, 1700] : [1600, 2600, 3600];
+      const spinDuration = turboEnabled ? 2000 : 4000;
       finalReels.forEach((symbol, index) => {
         spinTimeoutsRef.current.push(setTimeout(() => {
           setReels(current => current.map((value, i) => i === index ? symbol : value));
