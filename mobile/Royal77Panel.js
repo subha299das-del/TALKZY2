@@ -259,11 +259,8 @@ export default function Royal77Panel({ visible, onClose, api }) {
             
           </View>
 
-        </View>
-
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 8 }}>
-          <TouchableOpacity onPress={() => { setShortcutPage('menu'); setShortcutOpen(value => !value); }} activeOpacity={0.82} style={{ minHeight: 36, paddingHorizontal: 15, borderRadius: 12, borderWidth: 1.5, borderTopColor: '#FFF0B0', borderLeftColor: '#D6A04B', borderRightColor: '#98612E', borderBottomColor: '#68401F', backgroundColor: '#76502D', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.55, shadowRadius: 6, elevation: 6 }}>
-            <Text style={{ color: '#FFF0C2', fontSize: 13, fontWeight: '900' }}>☷  SHORTCUTS</Text>
+          <TouchableOpacity onPress={() => { setShortcutPage('menu'); setShortcutOpen(value => !value); }} activeOpacity={0.82} accessibilityRole="button" accessibilityLabel="Open shortcuts" style={{ position: 'absolute', right: 10, top: 14, width: 42, height: 42, borderRadius: 10, borderWidth: 1.5, borderTopColor: '#FFF0B0', borderLeftColor: '#D6A04B', borderRightColor: '#98612E', borderBottomColor: '#68401F', backgroundColor: '#76502D', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.65, shadowRadius: 7, elevation: 8 }}>
+            <Text style={{ color: '#FFF0C2', fontSize: 23, lineHeight: 27, fontWeight: '900' }}>☰</Text>
           </TouchableOpacity>
         </View>
         <Modal transparent visible={shortcutOpen} animationType="fade" statusBarTranslucent onRequestClose={() => setShortcutOpen(false)}>
