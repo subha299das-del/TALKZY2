@@ -156,7 +156,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
                   const sym=SYMBOLS.find(x=>x.id===id), win=winningCells.some(([rr,cc])=>rr===r&&cc===col);
                   const animal=['W','T','E'].includes(id);
                   const art=SYMBOL_ART[id];
-                  return <View key={r+'-'+col} style={{flex:1,minWidth:0,borderWidth:3,borderColor:win?'#FFF3A0':animal?'#E8B84E':'#A86CC7',borderRadius:12,backgroundColor:animal?'#5B1025':'#42065C',alignItems:'center',justifyContent:'center',overflow:'hidden',elevation:win?9:4}}>
+                  return <View key={r+'-'+col} style={{flex:1,minWidth:0,borderWidth:3,borderColor:win?'#FFF3A0':animal?'#E8B84E':'#A86CC7',borderRadius:12,backgroundColor:animal?'#075B35':'#76500B',alignItems:'center',justifyContent:'center',overflow:'hidden',elevation:win?9:4}}>
                     <View pointerEvents="none" style={{position:'absolute',top:3,left:3,right:3,bottom:3,borderWidth:1.5,borderColor:'#E9C879',borderRadius:8}}/>
                     <Image source={art} resizeMode="contain" style={{width:'94%',height:'88%'}}/>
                     {id==='W'&&<Text style={{position:'absolute',bottom:2,color:'#FFE65A',fontSize:compact?11:14,fontWeight:'1000',textShadowColor:'#5A1700',textShadowRadius:4}}>WILD</Text>}
