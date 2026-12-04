@@ -695,14 +695,47 @@ app.post('/api/games/jungle-kingdom/bet', userAuth, fruitBetLimiter, async (req,
 // Ruby Jackpot uses global server-clock rounds and the authenticated TALKZY main wallet.
 app.get('/api/games/ruby-jackpot/state', userAuth, async (req, res) => {
   try {
-    const { error: advanceError } = await supabase.rpc('talkzy_ruby_jackpot_advance_round');
-    if (advanceError) throw advanceError;
-    const { data, error } = await supabase.rpc('talkzy_ruby_jackpot_get_state', { p_user_id: req.talkzyUser.id });
-    if (error) throw error;
-    res.set('Cache-Control', 'no-store').json(data || {});
+    // Round advancement is also driven by Supabase Cron. A transient tick error
+    // must not prevent users from reading their wallet and the current round.
+    const { data: advancedRound, error: advanceError } =
+      await supabase.rpc('talkzy_ruby_jackpot_advance_round');
+    if (advanceError) console.warn('Ruby Jackpot round tick warning:', advanceError.message);
+
+    const { data, error } = await supabase.rpc('talkzy_ruby_jackpot_get_state', {
+      p_user_id: req.talkzyUser.id
+    });
+    if (!error && data) {
+      return res.set('Cache-Control', 'no-store').json(data);
+    }
+
+    // Wallet display fallback: read the authenticated user's wallet and today's
+    // Ruby Jackpot payouts directly, even if the combined game-state RPC fails.
+    if (error) console.error('Ruby Jackpot combined state warning:', error.message);
+    const userId = req.talkzyUser.id;
+    const [{ data: wallet, error: walletError }, { data: ledger, error: ledgerError }] =
+      await Promise.all([
+        supabase.from('talkzy_wallets').select('balance').eq('user_id', userId).maybeSingle(),
+        supabase.from('talkzy_coin_ledger').select('amount')
+          .eq('user_id', userId).eq('event_type', 'ruby_jackpot_win')
+          .gte('created_at', (() => {
+            const indiaNow = new Date(Date.now() + 330 * 60 * 1000);
+            const day = indiaNow.toISOString().slice(0, 10);
+            return day + 'T00:00:00+05:30';
+          })())
+      ]);
+    if (walletError) throw walletError;
+    if (ledgerError) throw ledgerError;
+    const todayWins = (ledger || []).reduce((sum, row) => sum + Number(row.amount || 0), 0);
+    return res.set('Cache-Control', 'no-store').json({
+      round: advancedRound || null,
+      balance: Number(wallet?.balance || 0),
+      today_wins: todayWins,
+      my_bets: {},
+      recent_results: []
+    });
   } catch (error) {
     console.error('Ruby Jackpot state error:', error.message);
-    res.status(503).json({ error: 'Ruby Jackpot is temporarily unavailable.' });
+    res.status(503).json({ error: 'Ruby Jackpot wallet could not be loaded. Please retry.' });
   }
 });
 
