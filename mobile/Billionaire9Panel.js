@@ -235,11 +235,11 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             </View>
           </View>
           <View style={{height:compact?47:57,flexDirection:'row',gap:5,marginTop:6}}>
-            {[['spin line','27'],['total spin coin',money(lineBet*27)],['win',message.startsWith('WIN ')?message.slice(4):'0']].map(([a,b])=><View key={a} style={s.stat}><Text style={{color:'#D4DEE7',fontSize:compact?10:12,fontWeight:'900'}}>{a}</Text><Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#F4F8FC',fontSize:compact?16:21,fontWeight:'1000'}}>{b}</Text></View>)}
+            {[['PAYLINES','27'],['TOTAL SPIN COST',money(lineBet*27)],['WIN',message.startsWith('WIN ')?message.slice(4):'0']].map(([a,b])=><View key={a} style={s.stat}><Text style={{color:'#D4DEE7',fontSize:compact?10:12,fontWeight:'900'}}>{a}</Text><Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#F4F8FC',fontSize:compact?16:21,fontWeight:'1000'}}>{b}</Text></View>)}
           </View>
           <View style={{height:compact?53:65,marginTop:5,borderWidth:2.5,borderColor:'#E6C36C',borderRadius:19,backgroundColor:'#414D59',elevation:8,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:3},shadowOpacity:0.35,shadowRadius:6,flexDirection:'row',alignItems:'center',justifyContent:'space-around'}}>
             <TouchableOpacity disabled={busy} onPress={()=>setLineBet(v=>Math.max(10,v-10))} style={s.betAdjust}><Text style={s.betAdjustText}>−</Text></TouchableOpacity>
-            <Text style={{color:'#E6EDF3',fontSize:compact?27:35,fontWeight:'1000'}}>{money(lineBet*27)}</Text>
+            <View style={{alignItems:'center',justifyContent:'center',flex:1}}><Text style={{color:'#DCE6EF',fontSize:compact?10:12,fontWeight:'900',letterSpacing:1}}>BET PER LINE</Text><Text style={{color:'#FFF0A8',fontSize:compact?27:35,fontWeight:'1000'}}>{money(lineBet)}</Text></View>
             <TouchableOpacity disabled={busy} onPress={()=>setLineBet(v=>Math.min(100000,v+10))} style={s.betAdjust}><Text style={s.betAdjustText}>+</Text></TouchableOpacity>
           </View>
           <View style={{flexDirection:'row',gap:8,marginTop:7}}>
@@ -261,12 +261,12 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21,marginTop:7}}>There are 27 paylines. Each line is checked independently, and more than one line can win on the same spin.</Text>
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>2. BETTING</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>The selected line bet is the stake for each individual payline. Total spin bet = selected line bet × 27 active paylines.</Text>
-                  <Text style={{color:'#FFF',fontSize:14,lineHeight:21,marginTop:6}}>Example: if the line bet is 20 coins, the displayed total spin bet is 540 coins.</Text>
+                  <Text style={{color:'#FFF',fontSize:14,lineHeight:21,marginTop:6}}>Example: if the line bet is 10 coins, the displayed total spin cost is 270 coins (10 × 27).</Text>
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>3. PAYTABLE</Text>
                   {[['J','×4'],['Q','×8'],['K','×15'],['A','×25'],['🦅 Eagle','×40'],['🐅 Tiger','×100'],['🦁 Lion · WILD','×200']].map(([name,mult])=><View key={name} style={{flexDirection:'row',justifyContent:'space-between',paddingVertical:5,borderBottomWidth:1,borderBottomColor:'#71808D'}}><Text style={{color:'#FFF',fontSize:14,fontWeight:'800'}}>{name} · 3 on a line</Text><Text style={{color:'#FFE66B',fontSize:14,fontWeight:'900'}}>{mult}</Text></View>)}
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>4. HOW WINNINGS ARE CALCULATED</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>For each winning line: line bet × that symbol's multiplier. All winning-line rewards are added together to calculate the spin's total win.</Text>
-                  <Text style={{color:'#FFF',fontSize:14,lineHeight:21,marginTop:6}}>Example: with a 20-coin line bet, three Q symbols pay 160 coins on that line (20 × 8). If two separate lines win, both line rewards are added.</Text>
+                  <Text style={{color:'#FFF',fontSize:14,lineHeight:21,marginTop:6}}>Example: with a 10-coin line bet, J-J-J pays 40 coins on one winning line (10 × 4), while Q-Q-Q pays 80 coins (10 × 8). If multiple lines win, all line rewards are added.</Text>
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>5. WILD SYMBOL</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>The Lion 🦁 is Wild. It can stand in for J, Q, K, A, Eagle or Tiger to complete a three-symbol winning line. Three Lions form a Wild line and use the ×200 multiplier.</Text>
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>6. SPECIAL SYMBOL STATUS</Text>
