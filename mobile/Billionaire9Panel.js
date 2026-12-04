@@ -38,7 +38,6 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   const [lineBet, setLineBet] = useState(20);
   const [balance, setBalance] = useState(null);
   const [todayWins, setTodayWins] = useState(null);
-  const [pool] = useState(2006718474);
   const [busy, setBusy] = useState(false);
   const [auto, setAuto] = useState(false);
   const [page, setPage] = useState('game');
@@ -48,14 +47,22 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   const [winningCells, setWinningCells] = useState([]);
   const roll = useRef(new Animated.Value(0)).current;
   const timerRef = useRef(null);
+  const spinTimeoutRef = useRef(null);
+  const autoTimeoutRef = useRef(null);
   const autoRef = useRef(false);
+  const visibleRef = useRef(visible);
   const compact = height < 760;
   const cellSize = Math.min((width - 74) / 3, (height - 440) / 3, 150);
 
   useEffect(() => {
+    visibleRef.current = visible;
     if (!visible) {
       setPage('game'); setBusy(false); setAuto(false); autoRef.current=false; setWinningCells([]);
-      roll.stopAnimation(); if (timerRef.current) clearInterval(timerRef.current);
+      roll.stopAnimation();
+      if (timerRef.current) clearInterval(timerRef.current);
+      if (spinTimeoutRef.current) clearTimeout(spinTimeoutRef.current);
+      if (autoTimeoutRef.current) clearTimeout(autoTimeoutRef.current);
+      timerRef.current = null; spinTimeoutRef.current = null; autoTimeoutRef.current = null;
       return;
     }
     let active = true;
@@ -71,8 +78,11 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   }, [visible]);
 
   useEffect(() => () => {
+    visibleRef.current = false;
     roll.stopAnimation();
     if (timerRef.current) clearInterval(timerRef.current);
+    if (spinTimeoutRef.current) clearTimeout(spinTimeoutRef.current);
+    if (autoTimeoutRef.current) clearTimeout(autoTimeoutRef.current);
   }, []);
 
   const spin = async () => {
@@ -90,6 +100,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
           requestKey: 'billionaire9-' + Date.now() + '-' + Math.random().toString(36).slice(2, 14)
         })
       });
+      if (!visibleRef.current) { setBusy(false); return; }
       const finalGrid = Array.isArray(result?.grid) ? result.grid : null;
       if (!finalGrid || finalGrid.length !== 3 || finalGrid.some(row => !Array.isArray(row) || row.length !== 3)) {
         throw new Error('The server returned an invalid 3×3 result.');
@@ -113,18 +124,26 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
           timerRef.current = null;
         }
       }, 85);
-      setTimeout(() => {
+      spinTimeoutRef.current = setTimeout(() => {
+        spinTimeoutRef.current = null;
         if (timerRef.current) {
           clearInterval(timerRef.current);
           timerRef.current = null;
         }
+        // Always commit the authoritative grid at reveal, even if Android delayed reel timers.
+        setGrid(finalGrid);
         setWinningCells(Array.isArray(result.winning_cells) ? result.winning_cells : []);
         const win = Number(result.payout || 0);
         setMessage(win > 0 ? 'WIN ' + money(win) : 'No win');
         setBalance(Number(result.balance || 0));
         setTodayWins(Number(result.today_wins || 0));
         setBusy(false);
-        if (autoRef.current) setTimeout(() => { if (autoRef.current) spin(); }, 300);
+        if (autoRef.current && visibleRef.current) {
+          autoTimeoutRef.current = setTimeout(() => {
+            autoTimeoutRef.current = null;
+            if (autoRef.current && visibleRef.current) spin();
+          }, 300);
+        }
         if (win > 0) {
           api('/api/games/billionaire9/state').then(state => {
             if (Number.isFinite(Number(state?.balance))) setBalance(Number(state.balance));
@@ -135,6 +154,8 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
       }, 3700);
     } catch (error) {
       if (timerRef.current) clearInterval(timerRef.current);
+      timerRef.current = null;
+      if (!visibleRef.current) { setBusy(false); return; }
       setBusy(false);
       autoRef.current=false; setAuto(false);
       setMessage(error?.message || 'Spin failed');
@@ -149,6 +170,10 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
 
   const toggleAuto = () => {
     const next = !auto; setAuto(next); autoRef.current=next;
+    if (!next && autoTimeoutRef.current) {
+      clearTimeout(autoTimeoutRef.current);
+      autoTimeoutRef.current = null;
+    }
     if (next && !busy) spin();
   };
 
@@ -189,9 +214,8 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             </View>
           </View>
           <View style={{flexDirection:'row',alignItems:'center',marginBottom:6}}>
-            <View style={{backgroundColor:'#4B001A',borderWidth:2,borderColor:'#DCE5ED',borderRadius:13,elevation:5,paddingHorizontal:9,paddingVertical:4}}><Text style={{color:'#FFE99A',fontSize:10,fontWeight:'900'}}>🏆 RANK · JACKPOT</Text><Text style={{color:'#FFF2A0',fontSize:compact?15:18,fontWeight:'1000'}}>3,375,737</Text></View>
-            <View style={{flex:1,marginLeft:6,backgroundColor:'#586572',borderWidth:3,borderColor:'#E7EEF4',borderRadius:24,elevation:12,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:3},shadowOpacity:0.55,shadowRadius:7,paddingVertical:compact?7:10,alignItems:'center',elevation:8}}><Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#FFFFFF',fontSize:compact?21:28,fontWeight:'1000'}}>{money(pool)}</Text></View>
-            <View style={{marginLeft:6,width:40,height:40,borderRadius:12,backgroundColor:'#4A5662',borderWidth:2,borderColor:'#D7E0E8',elevation:6,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:24}}>🌳</Text></View>
+            <View style={{flex:1,backgroundColor:'#4B001A',borderWidth:2,borderColor:'#DCE5ED',borderRadius:13,elevation:5,paddingHorizontal:9,paddingVertical:5}}><Text style={{color:'#FFE99A',fontSize:10,fontWeight:'900'}}>🏆 TOP WINNER TODAY</Text><Text numberOfLines={1} style={{color:'#FFF2A0',fontSize:compact?13:16,fontWeight:'1000'}}>{leaderboard[0]?.display_name || 'No winner yet'}</Text><Text style={{color:'#FFF2A0',fontSize:compact?12:14,fontWeight:'900'}}>🪙 {money(leaderboard[0]?.coins || 0)}</Text></View>
+            <View style={{marginLeft:6,flex:1,backgroundColor:'#414D59',borderWidth:2,borderColor:'#AAB8C5',borderRadius:13,paddingHorizontal:8,paddingVertical:7,alignItems:'center',justifyContent:'center'}}><Text style={{color:'#F4F8FC',fontSize:compact?11:13,fontWeight:'900'}}>JACKPOT BONUS</Text><Text style={{color:'#FFCF75',fontSize:compact?11:13,fontWeight:'900'}}>NOT ACTIVE</Text></View>
           </View>
           <View style={{width:'100%',alignSelf:'center',aspectRatio:1,maxHeight:width-18,borderWidth:5,borderTopColor:'#F5FAFF',borderLeftColor:'#B8C5D0',borderRightColor:'#657482',borderBottomColor:'#3A4651',borderRadius:20,padding:6,backgroundColor:'#202A34',elevation:18,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:5},shadowOpacity:0.62,shadowRadius:10,justifyContent:'center'}}>
             <View pointerEvents="none" style={{position:'absolute',top:3,left:10,right:10,height:14,borderRadius:12,backgroundColor:'rgba(255,255,255,0.18)'}}/>
@@ -214,12 +238,12 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             {[['spin line','27'],['total spin coin',money(lineBet*27)],['win',message.startsWith('WIN ')?message.slice(4):'0']].map(([a,b])=><View key={a} style={s.stat}><Text style={{color:'#D4DEE7',fontSize:compact?10:12,fontWeight:'900'}}>{a}</Text><Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#F4F8FC',fontSize:compact?16:21,fontWeight:'1000'}}>{b}</Text></View>)}
           </View>
           <View style={{height:compact?53:65,marginTop:5,borderWidth:2.5,borderColor:'#E6C36C',borderRadius:19,backgroundColor:'#414D59',elevation:8,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:3},shadowOpacity:0.35,shadowRadius:6,flexDirection:'row',alignItems:'center',justifyContent:'space-around'}}>
-            <TouchableOpacity disabled={busy} onPress={()=>setLineBet(v=>Math.max(1,v-10))} style={s.betAdjust}><Text style={s.betAdjustText}>−</Text></TouchableOpacity>
+            <TouchableOpacity disabled={busy} onPress={()=>setLineBet(v=>Math.max(10,v-10))} style={s.betAdjust}><Text style={s.betAdjustText}>−</Text></TouchableOpacity>
             <Text style={{color:'#E6EDF3',fontSize:compact?27:35,fontWeight:'1000'}}>{money(lineBet*27)}</Text>
             <TouchableOpacity disabled={busy} onPress={()=>setLineBet(v=>Math.min(100000,v+10))} style={s.betAdjust}><Text style={s.betAdjustText}>+</Text></TouchableOpacity>
           </View>
           <View style={{flexDirection:'row',gap:8,marginTop:7}}>
-            <TouchableOpacity onPress={toggleAuto} style={s.autoButton}><Text style={s.actionText}>{auto?'STOP':'AUTO'}</Text></TouchableOpacity>
+            <TouchableOpacity disabled={busy && !auto} onPress={toggleAuto} style={s.autoButton}><Text style={s.actionText}>{auto?'STOP AUTO':'AUTO · PAID'}</Text></TouchableOpacity>
             <TouchableOpacity disabled={busy} onPress={spin} style={[s.spinButton,{opacity:busy?.7:1}]}><Text style={s.actionText}>{busy?'SPINNING':'SPIN'}</Text></TouchableOpacity>
           </View>
           {page!=='game'&&<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(5,0,20,.92)',alignItems:'center',justifyContent:'center',padding:12}}>
@@ -248,8 +272,8 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>6. SPECIAL SYMBOL STATUS</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>🧰 Treasure Chest, 🎟️ FREE and 🏆 Jackpot symbols may appear in the grid, but their bonus/mini-game/free-spin/jackpot features are not active in this current build. They do not pay a line multiplier here.</Text>
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>7. SPIN & AUTO</Text>
-                  <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>Tap SPIN to play one round. AUTO starts the next preview spin; tap STOP to turn Auto off. The result is shown after the reels finish.</Text>
-                  <Text style={{color:'#FFCF75',fontSize:12,lineHeight:18,marginTop:14,fontStyle:'italic'}}>Important: These rules describe the current in-app code. Special-symbol bonuses, wallet stake deduction and jackpot distribution must be implemented and tested before they can be advertised as active features.</Text>
+                  <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>Tap SPIN to place one paid bet and play one round. AUTO immediately starts repeated paid spins using the selected line bet. Every AUTO round deducts the full line bet × 27 paylines from your wallet. Tap STOP AUTO to prevent the next round; a round already accepted by the server will still settle.</Text>
+                  <Text style={{color:'#FFCF75',fontSize:12,lineHeight:18,marginTop:14,fontStyle:'italic'}}>Important: Chest, FREE and Jackpot bonuses are inactive. No jackpot pool is currently funded or distributed. The displayed top winner is based on actual recorded payouts today.</Text>
                 </>:page==='history'?(history.length?history.map((h,i)=><View key={h.id||i} style={{paddingVertical:8,borderBottomWidth:1,borderBottomColor:'#71808D'}}><Text style={{color:'#FFF',fontSize:13,fontWeight:'800'}}>{h.created_at||h.time||'Spin'} · Bet {money(h.bet_amount??h.bet??0)} · Win {money(h.win_amount??h.win??0)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No game history available.</Text>):(leaderboard.length?leaderboard.slice(0,30).map((w,i)=><View key={w.user_id||w.id||i} style={{flexDirection:'row',alignItems:'center',paddingVertical:9,borderBottomWidth:1,borderBottomColor:'#71808D',gap:10}}><Text style={{width:30,color:'#FFE17A',fontWeight:'900',fontSize:15}}>#{i+1}</Text><View style={{flex:1}}><Text numberOfLines={1} style={{color:'#FFF',fontSize:14,fontWeight:'900'}}>{w.display_name||w.user_name||w.name||w.username||'Talkzy User'}</Text><Text style={{color:'#DDBBFF',fontSize:11}}>{w.talkzy_id||w.user_code||''}</Text></View><Text style={{color:'#FFE66B',fontWeight:'900'}}>{money(w.coins??w.total_wins??w.total_win??w.winnings??w.amount??0)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No winners recorded today yet.</Text>)}
               </ScrollView>}
             </View>
