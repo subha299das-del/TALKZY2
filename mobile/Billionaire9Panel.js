@@ -138,7 +138,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
           <View style={{flex:1,minHeight:0,borderWidth:4,borderColor:'#E9BE4F',borderRadius:22,padding:7,backgroundColor:'#3B075B',shadowColor:'#FFB900',shadowOpacity:.45,shadowRadius:14,elevation:10}}>
             <View style={{height:compact?44:53,borderRadius:14,borderWidth:3,borderColor:'#FFF0A0',alignItems:'center',justifyContent:'center',backgroundColor:'#E58A00',marginBottom:4}}>
               <Text style={{position:'absolute',top:0,color:'#FFF',fontSize:9,letterSpacing:2,fontWeight:'900'}}>✦ ✦ ✦ ROYAL ✦ ✦ ✦</Text>
-              <Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#FFF2B0',fontSize:compact?27:32,fontWeight:'1000',letterSpacing:1,textShadowColor:'#7D2100',textShadowRadius:5,textShadowOffset:{width:0,height:3}}>BILLIONAIRE 9</Text>
+              <Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#FFF2B0',fontSize:compact?27:32,fontWeight:'1000',letterSpacing:1,textShadowColor:'#7D2100',textShadowRadius:5,textShadowOffset:{width:0,height:3}}}>BILLIONAIRE 9</Text>
             </View>
             <View style={{height:compact?43:54,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:4}}>
               <View style={{flexDirection:'row',alignItems:'center',gap:5,flex:1}}><Text style={{fontSize:25}}>🏆</Text><Text style={{color:'#FFE27D',fontSize:compact?17:20,fontWeight:'900'}}>GRAND{ '\n' }JACKPOT</Text></View>
