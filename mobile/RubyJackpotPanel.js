@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions, Animated, Easing, StatusBar } from 'react-native';
+import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions, Animated, Easing, StatusBar, Image } from 'react-native';
 
 const GOLD = '#F4D88E';
 const BETS = [1000, 5000, 10000, 50000, 100000, 250000];
@@ -47,6 +47,8 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const [shortcutOpen, setShortcutOpen] = useState(false);
   const [history, setHistory] = useState([]);
   const [topWinners, setTopWinners] = useState([]);
+  const [roundWinners, setRoundWinners] = useState([]);
+  const [myRoundWin, setMyRoundWin] = useState(0);
   const [infoLoading, setInfoLoading] = useState(false);
   const [infoError, setInfoError] = useState('');
   const [balance, setBalance] = useState(null);
@@ -69,6 +71,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
 
   const activeRoundIdRef = useRef(null);
   const lastPopupRoundIdRef = useRef(null);
+  const loadedRoundWinnersRef = useRef(null);
   const resultPopupTimerRef = useRef(null);
   const lastServerPhaseRef = useRef(null);
   const pollingRef = useRef(false);
@@ -97,6 +100,9 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     setSelected77(false);
     setWinningResult(null);
     setShowWinner(false);
+    setRoundWinners([]);
+    setMyRoundWin(0);
+    loadedRoundWinnersRef.current = null;
     setPhase('bet');
     setCountdown(14);
   }, [visible]);
@@ -172,6 +178,19 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   useEffect(() => {
     if (!visible || page !== 'game' || typeof api !== 'function') return undefined;
     let active = true;
+    const fetchRoundWinners = roundId => {
+      if (!roundId || loadedRoundWinnersRef.current === roundId) return;
+      loadedRoundWinnersRef.current = roundId;
+      api('/api/games/ruby-jackpot/round-winners?round_id=' + encodeURIComponent(roundId))
+        .then(data => {
+          if (!active) return;
+          setMyRoundWin(Number(data?.my_win || 0));
+          setRoundWinners(Array.isArray(data?.winners) ? data.winners.slice(0,3) : []);
+        })
+        .catch(() => {
+          if (loadedRoundWinnersRef.current === roundId) loadedRoundWinnersRef.current = null;
+        });
+    };
     const poll = async () => {
       if (pollingRef.current) return;
       pollingRef.current = true;
@@ -201,6 +220,9 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
         const sameRound = activeRoundIdRef.current === round.id;
         if (!sameRound) {
           activeRoundIdRef.current = round.id;
+          setRoundWinners([]);
+          setMyRoundWin(0);
+          loadedRoundWinnersRef.current = null;
           lastServerPhaseRef.current = null;
           setTileBets([0,0,0]);
           setSelectedFruit(-1);
@@ -247,6 +269,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
           betClosesAtRef.current = null;
           const result = round.winning_symbol;
           if (result) {
+            fetchRoundWinners(round.id);
             const targetIndex = FRUITS.findIndex(item => item === result);
             setWinningIndex(targetIndex);
             setWinningResult(result);
@@ -284,6 +307,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
           latestResult.winning_symbol
         ) {
           lastPopupRoundIdRef.current = latestResult.id;
+          fetchRoundWinners(latestResult.id);
           setWinningResult(latestResult.winning_symbol);
           setShowWinner(true);
           if (resultPopupTimerRef.current) clearTimeout(resultPopupTimerRef.current);
@@ -486,8 +510,31 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                   <View style={styles.winnerOverlay}>
                     <View style={styles.winnerCard}>
                       <Text style={styles.winnerTitle}>ROUND RESULT</Text>
-                      <Text style={styles.winnerSymbol}>{winningResult}</Text>
-                      <Text style={styles.winnerCaption}>Winning symbol</Text>
+                      <View style={styles.winningFruitBadge}>
+                        <Text style={styles.winnerSymbol}>{winningResult === '77' ? '7️⃣7️⃣' : winningResult}</Text>
+                      </View>
+                      <Text style={styles.winnerCaption}>WINNING SYMBOL</Text>
+                      <View style={styles.myWinCard}>
+                        <Text style={styles.myWinLabel}>YOUR TOTAL WIN</Text>
+                        <Text style={styles.myWinAmount}>{money(myRoundWin)} coins</Text>
+                      </View>
+                      <Text style={styles.topRoundTitle}>TOP 3 WINNERS</Text>
+                      {roundWinners.length ? roundWinners.map((winner, index) => (
+                        <View key={winner.user_id || index} style={styles.roundWinnerRow}>
+                          <Text style={styles.roundWinnerRank}>#{index + 1}</Text>
+                          {winner.avatar_url ? (
+                            <Image source={{ uri: winner.avatar_url }} style={styles.roundWinnerAvatar} />
+                          ) : (
+                            <View style={styles.roundWinnerAvatarFallback}>
+                              <Text style={styles.roundWinnerAvatarText}>{String(winner.display_name || 'P').trim().slice(0,1).toUpperCase()}</Text>
+                            </View>
+                          )}
+                          <Text numberOfLines={1} style={styles.roundWinnerName}>{winner.display_name || 'Player'}</Text>
+                          <Text style={styles.roundWinnerCoins}>{money(winner.coins)} coins</Text>
+                        </View>
+                      )) : (
+                        <Text style={styles.winnerSub}>No winning bets this round.</Text>
+                      )}
                       <Text style={styles.winnerSub}>Next round starting soon</Text>
                     </View>
                   </View>
@@ -634,10 +681,22 @@ const styles = StyleSheet.create({
 
   winnerOverlay:{position:'absolute',left:0,right:0,top:0,bottom:0,zIndex:30,backgroundColor:'rgba(7,3,29,0.82)',alignItems:'center',justifyContent:'center',padding:18},
   winnerCard:{width:'88%',maxWidth:320,borderRadius:16,borderWidth:2,borderColor:'#EED28B',backgroundColor:'#35101D',padding:20,alignItems:'center',shadowColor:'#FFD66B',shadowOpacity:0.85,shadowRadius:18,elevation:18},
-  winnerTitle:{fontSize:21,fontWeight:'900',color:'#FFE45F',letterSpacing:1},
-  winnerSymbol:{fontSize:64,fontWeight:'900',color:'#FFF1C5',marginVertical:10,textShadowColor:'#FFB53D',textShadowRadius:14},
-  winnerCaption:{fontSize:12,fontWeight:'800',color:'#FFF0D0'},
-  winnerSub:{fontSize:10,color:'#D7BDF6',marginTop:12},
+  winnerTitle:{fontSize:20,fontWeight:'900',color:'#FFE45F',letterSpacing:1},
+  winningFruitBadge:{width:78,height:70,borderRadius:18,marginTop:7,marginBottom:2,backgroundColor:'#68152C',borderWidth:2,borderColor:'#F4D88E',alignItems:'center',justifyContent:'center'},
+  winnerSymbol:{fontSize:48,fontWeight:'900',color:'#FFF1C5',textShadowColor:'#FFB53D',textShadowRadius:14},
+  winnerCaption:{fontSize:10,fontWeight:'900',color:'#FFF0D0',letterSpacing:1},
+  myWinCard:{width:'100%',marginTop:10,marginBottom:10,paddingVertical:8,paddingHorizontal:10,borderRadius:10,borderWidth:1.5,borderColor:'#E6C16C',backgroundColor:'#511326',alignItems:'center'},
+  myWinLabel:{fontSize:10,fontWeight:'900',color:'#F4D88E',letterSpacing:1},
+  myWinAmount:{fontSize:20,fontWeight:'900',color:'#FFF0A8',marginTop:2},
+  topRoundTitle:{alignSelf:'flex-start',fontSize:11,fontWeight:'900',color:'#FFE45F',letterSpacing:1,marginBottom:5},
+  roundWinnerRow:{width:'100%',minHeight:34,flexDirection:'row',alignItems:'center',gap:7,paddingHorizontal:6,paddingVertical:3,marginBottom:4,borderRadius:8,backgroundColor:'rgba(15,4,12,0.48)',borderWidth:1,borderColor:'rgba(230,193,108,0.38)'},
+  roundWinnerRank:{width:20,fontSize:12,fontWeight:'900',color:'#FFD66E'},
+  roundWinnerAvatar:{width:27,height:27,borderRadius:14,backgroundColor:'#5C2735'},
+  roundWinnerAvatarFallback:{width:27,height:27,borderRadius:14,backgroundColor:'#8C4B20',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'#F4D88E'},
+  roundWinnerAvatarText:{fontSize:12,fontWeight:'900',color:'#FFF0C8'},
+  roundWinnerName:{flex:1,minWidth:0,fontSize:11,fontWeight:'900',color:'#FFF0D1'},
+  roundWinnerCoins:{fontSize:10,fontWeight:'900',color:'#FFE19A'},
+  winnerSub:{fontSize:10,color:'#D7BDF6',marginTop:8},
   infoPage:{flex:1,padding:14},
   infoHeader:{height:34,flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:8},
   infoTitle:{fontSize:14,fontWeight:'900',color:'#FFE45F'},
