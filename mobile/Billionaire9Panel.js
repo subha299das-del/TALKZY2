@@ -48,12 +48,13 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   const [winningCells, setWinningCells] = useState([]);
   const roll = useRef(new Animated.Value(0)).current;
   const timerRef = useRef(null);
+  const autoRef = useRef(false);
   const compact = height < 760;
   const cellSize = Math.min((width - 74) / 3, (height - 440) / 3, 150);
 
   useEffect(() => {
     if (!visible) {
-      setPage('game'); setBusy(false); setAuto(false); setWinningCells([]);
+      setPage('game'); setBusy(false); setAuto(false); autoRef.current=false; setWinningCells([]);
       roll.stopAnimation(); if (timerRef.current) clearInterval(timerRef.current);
       return;
     }
@@ -109,6 +110,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
         setBalance(Number(result.balance || 0));
         setTodayWins(Number(result.today_wins || 0));
         setBusy(false);
+        if (autoRef.current) setTimeout(() => { if (autoRef.current) spin(); }, 300);
         if (win > 0) {
           api('/api/games/billionaire9/state').then(state => {
             if (Number.isFinite(Number(state?.balance))) setBalance(Number(state.balance));
@@ -120,6 +122,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
     } catch (error) {
       if (timerRef.current) clearInterval(timerRef.current);
       setBusy(false);
+      autoRef.current=false; setAuto(false);
       setMessage(error?.message || 'Spin failed');
       try {
         const state = await api('/api/games/billionaire9/state');
@@ -131,7 +134,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   };
 
   const toggleAuto = () => {
-    const next = !auto; setAuto(next);
+    const next = !auto; setAuto(next); autoRef.current=next;
     if (next && !busy) spin();
   };
 
@@ -200,7 +203,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             <TouchableOpacity disabled={busy} onPress={()=>setLineBet(v=>Math.min(100000,v+10))} style={s.betAdjust}><Text style={s.betAdjustText}>+</Text></TouchableOpacity>
           </View>
           <View style={{flexDirection:'row',gap:8,marginTop:7}}>
-            <TouchableOpacity disabled={busy} onPress={toggleAuto} style={s.autoButton}><Text style={s.actionText}>{auto?'STOP':'AUTO'}</Text></TouchableOpacity>
+            <TouchableOpacity onPress={toggleAuto} style={s.autoButton}><Text style={s.actionText}>{auto?'STOP':'AUTO'}</Text></TouchableOpacity>
             <TouchableOpacity disabled={busy} onPress={spin} style={[s.spinButton,{opacity:busy?.7:1}]}><Text style={s.actionText}>{busy?'SPINNING':'SPIN'}</Text></TouchableOpacity>
           </View>
           {page!=='game'&&<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(5,0,20,.92)',alignItems:'center',justifyContent:'center',padding:12}}>
