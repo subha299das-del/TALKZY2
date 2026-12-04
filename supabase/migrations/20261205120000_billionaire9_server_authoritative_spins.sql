@@ -117,7 +117,7 @@ begin
       order by n
     ) into v_grid
     from generate_series(1,9) g(n)
-    cross join lateral (select random() as r) sample;
+    cross join lateral (select random() as r where g.n is not null) sample;
     update public.talkzy_billionaire9_slots set grid=v_grid,result_ready=true
       where id=v_slot.id returning * into v_slot;
   else
