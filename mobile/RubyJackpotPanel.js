@@ -18,7 +18,9 @@ function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
   // medallion is pushed beyond the clipped wheel edge on narrow phones.
   const angle = (Math.PI * 2 * index) / 9 - Math.PI / 2 + Math.PI / 9;
   const diameter = size * 0.16;
-  const radius = size * 0.36;
+  const rimGap = 9;
+  const radius = size / 2 - diameter / 2 - rimGap;
+  if (!size || size <= 0) return null;
   const centerX = size / 2 + Math.cos(angle) * radius;
   const centerY = size / 2 + Math.sin(angle) * radius;
   const left = centerX - diameter / 2;
@@ -35,6 +37,7 @@ function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
 export default function RubyJackpotPanel({ visible, onClose, api }) {
   const { width, height } = useWindowDimensions();
   const wheelSize = Math.max(220, Math.min(width - 34, height * 0.64, 920));
+  const [wheelContentSize, setWheelContentSize] = useState(0);
   const spinValue = useRef(new Animated.Value(0)).current;
   const lightValue = useRef(new Animated.Value(0)).current;
   const winnerBlinkValue = useRef(new Animated.Value(0)).current;
@@ -443,9 +446,9 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                     <View style={styles.wheelOuterGold}>
                       <View style={styles.wheelInnerGold}>
                         <View style={styles.wheelDarkLip}>
-                          <Animated.View style={[styles.wheel, { transform: [{ rotate }] }]}>
+                          <Animated.View onLayout={({ nativeEvent }) => { const measured = Math.min(nativeEvent.layout.width, nativeEvent.layout.height); setWheelContentSize(previous => previous === measured ? previous : measured); }} style={[styles.wheel, { transform: [{ rotate }] }]}>
                             {Array.from({ length: 9 }, (_, index) => <View key={'spoke-'+index} pointerEvents="none" style={[styles.wheelSpoke, { transform: [{ rotate: `${index * 40}deg` }] }]}><View style={styles.wheelSpokeLine} /></View>)}
-                            {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelSize * 0.964 - 58} highlight={phase === 'reveal' && index === winningIndex} blinkOpacity={winnerBlinkValue} />)}
+                            {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelContentSize} highlight={phase === 'reveal' && index === winningIndex} blinkOpacity={winnerBlinkValue} />)}
                           </Animated.View>
                         </View>
                       </View>
