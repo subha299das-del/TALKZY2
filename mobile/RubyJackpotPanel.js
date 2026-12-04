@@ -66,6 +66,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const activeRoundIdRef = useRef(null);
   const lastServerPhaseRef = useRef(null);
   const pollingRef = useRef(false);
+  const lastWalletFetchRef = useRef(0);
 
   useEffect(() => {
     if (!visible) {
@@ -151,12 +152,25 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       if (pollingRef.current) return;
       pollingRef.current = true;
       try {
+        const now = Date.now();
+        // Fetch wallet data from its dedicated endpoint, independent of the
+        // round-state RPC, so a round-state issue cannot blank the coin boxes.
+        if (now - lastWalletFetchRef.current >= 3000) {
+          lastWalletFetchRef.current = now;
+          try {
+            const wallet = await api('/api/games/ruby-jackpot/wallet-summary');
+            if (!active) return;
+            if (wallet && Number.isFinite(Number(wallet.balance))) setBalance(Number(wallet.balance));
+            if (wallet && Number.isFinite(Number(wallet.today_wins))) setTodayWins(Number(wallet.today_wins));
+          } catch (walletError) {
+            console.warn('Ruby Jackpot wallet summary request failed:', walletError?.message || walletError);
+          }
+        }
         const state = await api('/api/games/ruby-jackpot/state');
         if (!active) return;
         const round = state?.round;
-        const now = Date.now();
-        setBalance(Number(state?.balance || 0));
-        setTodayWins(Number(state?.today_wins || 0));
+        if (Number.isFinite(Number(state?.balance))) setBalance(Number(state.balance));
+        if (Number.isFinite(Number(state?.today_wins))) setTodayWins(Number(state.today_wins));
         if (Array.isArray(state?.recent_results)) setRecent(state.recent_results.slice(0,8));
         if (!round?.id) return;
         const sameRound = activeRoundIdRef.current === round.id;
