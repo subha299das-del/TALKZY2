@@ -1025,6 +1025,71 @@ app.post('/api/games/royal-77/spin', userAuth, divineSpinLimiter, async (req, re
   }
 });
 
+// Billionaire 9 uses the same authenticated wallet and globally shared one-second result model as Royal 77.
+app.get('/api/games/billionaire9/state', userAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.rpc('talkzy_billionaire9_get_state', { p_user_id: req.talkzyUser.id });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json(data || {});
+  } catch (error) {
+    console.error('Billionaire 9 state error:', error.message);
+    res.status(503).json({ error: 'Billionaire 9 is temporarily unavailable.' });
+  }
+});
+
+app.get('/api/games/billionaire9/history', userAuth, async (req, res) => {
+  const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 50, 100));
+  const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
+  try {
+    const { data, error } = await supabase.rpc('talkzy_billionaire9_get_history', {
+      p_user_id: req.talkzyUser.id, p_limit: limit, p_offset: offset
+    });
+    if (error) throw error;
+    const history = Array.isArray(data) ? data : [];
+    res.set('Cache-Control', 'no-store').json({ history, hasMore: history.length === limit });
+  } catch (error) {
+    console.error('Billionaire 9 history error:', error.message);
+    res.status(503).json({ error: 'Could not load your Billionaire 9 history.' });
+  }
+});
+
+app.get('/api/games/billionaire9/top-winners', userAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.rpc('talkzy_billionaire9_get_state', { p_user_id: req.talkzyUser.id });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ winners: Array.isArray(data?.top_winners) ? data.top_winners : [] });
+  } catch (error) {
+    console.error('Billionaire 9 leaderboard error:', error.message);
+    res.status(503).json({ error: 'Could not load today’s Billionaire 9 winners.' });
+  }
+});
+
+app.post('/api/games/billionaire9/spin', userAuth, divineSpinLimiter, async (req, res) => {
+  const lineBet = Number(req.body?.lineBet);
+  const requestKey = String(req.body?.requestKey || '');
+  if (!Number.isSafeInteger(lineBet) || lineBet < 1 || lineBet > 100000) {
+    return res.status(400).json({ error: 'Choose a valid line bet.' });
+  }
+  if (requestKey.length < 12 || requestKey.length > 100) {
+    return res.status(400).json({ error: 'Invalid spin request.' });
+  }
+  try {
+    const { data, error } = await supabase.rpc('talkzy_billionaire9_spin', {
+      p_user_id: req.talkzyUser.id, p_line_bet: lineBet, p_request_key: requestKey
+    });
+    if (error) {
+      const message = String(error.message || '');
+      if (/INSUFFICIENT_COINS/i.test(message)) return res.status(409).json({ error: 'Not enough coins in your main balance.' });
+      if (/INVALID_BET_AMOUNT|INVALID_REQUEST_KEY/i.test(message)) return res.status(400).json({ error: 'Invalid spin request.' });
+      throw error;
+    }
+    res.set('Cache-Control', 'no-store').json(data || {});
+  } catch (error) {
+    console.error('Billionaire 9 spin error:', error.message);
+    res.status(503).json({ error: 'Your spin could not be processed. Refresh and check your balance before trying again.' });
+  }
+});
+
 app.get('/api/health', (req, res) =>
   res.set('Cache-Control', 'no-store').json({
     ok: true,
