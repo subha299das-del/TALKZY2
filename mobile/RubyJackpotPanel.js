@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
   wheelDarkLip:{flex:1,width:'100%',height:'100%',borderRadius:999,backgroundColor:'#541B25',borderWidth:3,borderColor:'#F6D98B',padding:2,alignItems:'center',justifyContent:'center',shadowColor:'#F8D88D',shadowOpacity:0.3,shadowRadius:5,shadowOffset:{width:0,height:1},elevation:7},
   wheel:{width:'100%',height:'100%',borderRadius:999,borderWidth:2,borderColor:'#F7D98D',backgroundColor:'#8D173B',overflow:'hidden',alignItems:'center',justifyContent:'center'},
   wheelSpoke:{position:'absolute',width:'100%',height:'100%',top:0,left:0,zIndex:1},
-  wheelSpokeLine:{position:'absolute',width:2,height:'50%',top:0,left:'50%',marginLeft:-1,backgroundColor:'#F5DDA0',opacity:0.98},
+  wheelSpokeLine:{position:'absolute',width:2,height:'9%',top:'41%',left:'50%',marginLeft:-1,backgroundColor:'#F5DDA0',opacity:0.98},
   fruitMedallion:{position:'absolute',borderRadius:999,backgroundColor:'#D7B36C',borderWidth:2.5,borderColor:'#FFF0BD',alignItems:'center',justifyContent:'center',shadowColor:'#2A0B10',shadowOpacity:0.48,shadowRadius:7,shadowOffset:{width:0,height:3},elevation:10},
   fruitText:{fontWeight:'900',color:'#FFF5D6',textShadowColor:'#4B0B20',textShadowRadius:3,textAlign:'center'},
   winningBlink:{position:'absolute',left:-5,right:-5,top:-5,bottom:-5,borderRadius:999,borderWidth:4,borderColor:'#FF263F',backgroundColor:'rgba(255,20,45,0.38)',shadowColor:'#FF001E',shadowOpacity:1,shadowRadius:15,elevation:18},
