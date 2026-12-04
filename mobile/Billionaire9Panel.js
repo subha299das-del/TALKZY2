@@ -32,6 +32,82 @@ const SYMBOL_ART = {
 // Order: start at top row (1-9), middle row (10-18), then bottom row (19-27).
 const money = n => Number(n || 0).toLocaleString('en-IN');
 
+
+function BillionaireReelColumn({ columnIndex, finalSymbols, spinning, resultReady, winningCells, compact }) {
+  const offset = useRef(new Animated.Value(0)).current;
+  const animationRef = useRef(null);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [track, setTrack] = useState(() => Array.from({ length: 20 }, (_, i) => SYMBOLS[(i * 3 + columnIndex) % SYMBOLS.length].id));
+  const rowHeight = viewportHeight > 0 ? viewportHeight / 3 : 1;
+  const stopDelay = [0, 650, 1300][columnIndex];
+
+  useEffect(() => {
+    let stopTimer = null;
+    if (!spinning) {
+      animationRef.current?.stop();
+      offset.stopAnimation();
+      offset.setValue(0);
+      setTrack(finalSymbols);
+      return undefined;
+    }
+    if (!resultReady || viewportHeight <= 0) {
+      const cycle = SYMBOLS.map(item => item.id);
+      setTrack([...cycle, ...cycle, ...cycle, ...cycle]);
+      offset.setValue(0);
+      animationRef.current = Animated.loop(Animated.timing(offset, {
+        toValue: -rowHeight * cycle.length,
+        duration: 520,
+        easing: Easing.linear,
+        useNativeDriver: true
+      }));
+      animationRef.current.start();
+      return () => animationRef.current?.stop();
+    }
+
+    // The last three symbols in this strip are the exact server result.
+    const filler = Array.from({ length: 15 }, (_, i) => SYMBOLS[(i * 7 + columnIndex * 3 + 2) % SYMBOLS.length].id);
+    setTrack([...filler, ...finalSymbols]);
+    animationRef.current?.stop();
+    offset.stopAnimation();
+    offset.setValue(0);
+    stopTimer = setTimeout(() => {
+      Animated.timing(offset, {
+        toValue: -rowHeight * 15,
+        duration: 620,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true
+      }).start();
+    }, stopDelay);
+    return () => {
+      if (stopTimer) clearTimeout(stopTimer);
+      animationRef.current?.stop();
+    };
+  }, [spinning, resultReady, viewportHeight, rowHeight, columnIndex, stopDelay, finalSymbols, offset]);
+
+  const renderSymbol = (id, visibleRow, trackIndex) => {
+    const win = winningCells.some(([r, c]) => c === columnIndex && r === visibleRow);
+    const animal = ['W', 'T', 'E'].includes(id);
+    const art = SYMBOL_ART[id];
+    return (
+      <View key={trackIndex} style={{ height: rowHeight, width: '100%', padding: 2 }}>
+        <View style={{ flex: 1, borderWidth: 3, borderColor: win ? '#FFF3A0' : animal ? '#E8B84E' : '#F1A6C1', borderRadius: 12, backgroundColor: animal ? '#075B35' : '#6B1230', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', elevation: win ? 9 : 4 }}>
+          <View pointerEvents="none" style={{ position: 'absolute', top: 3, left: 3, right: 3, bottom: 3, borderWidth: 1.5, borderColor: '#E9C879', borderRadius: 8 }} />
+          <Image source={art} resizeMode="contain" style={{ width: '94%', height: '88%' }} />
+          {id === 'W' && <Text numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', includeFontPadding: false, color: '#FFE65A', fontSize: compact ? 12 : 15, lineHeight: compact ? 13 : 16, fontWeight: '900', textShadowColor: '#5A1700', textShadowRadius: 4 }}>WILD</Text>}
+        </View>
+      </View>
+    );
+  };
+
+  return (
+    <View onLayout={event => setViewportHeight(event.nativeEvent.layout.height)} style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+      <Animated.View style={{ width: '100%', transform: [{ translateY: offset }] }}>
+        {track.map((id, index) => renderSymbol(id, index >= track.length - 3 ? index - (track.length - 3) : index % 3, index))}
+      </Animated.View>
+    </View>
+  );
+}
+
 export default function Billionaire9Panel({ visible, onClose, api }) {
   const { width, height } = useWindowDimensions();
   const [grid, setGrid] = useState([['J','Q','K'],['A','E','T'],['W','C','F']]);
@@ -45,6 +121,8 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   const [leaderboard, setLeaderboard] = useState([]);
   const [message, setMessage] = useState('Select bet · 27 paylines');
   const [winningCells, setWinningCells] = useState([]);
+  const [reelsSpinning, setReelsSpinning] = useState(false);
+  const [reelResult, setReelResult] = useState(null);
   const roll = useRef(new Animated.Value(0)).current;
   const sheen = useRef(new Animated.Value(0)).current;
   const timerRef = useRef(null);
@@ -58,7 +136,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   useEffect(() => {
     visibleRef.current = visible;
     if (!visible) {
-      setPage('game'); setBusy(false); setAuto(false); autoRef.current=false; setWinningCells([]);
+      setPage('game'); setBusy(false); setAuto(false); autoRef.current=false; setWinningCells([]); setReelsSpinning(false); setReelResult(null);
       roll.stopAnimation();
       if (timerRef.current) clearInterval(timerRef.current);
       if (spinTimeoutRef.current) clearTimeout(spinTimeoutRef.current);
@@ -116,26 +194,10 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
     setMessage('Spinning…');
     setBalance(current => current === null ? current : Math.max(0, current - spinCost));
 
-    let finalGrid = null;
-    let resultReceivedAt = null;
-    const reelStopTimes = [1600, 2600, 3600];
-    const animationStartedAt = Date.now();
-
+    setReelResult(null);
+    setReelsSpinning(true);
     if (timerRef.current) clearInterval(timerRef.current);
     if (spinTimeoutRef.current) clearTimeout(spinTimeoutRef.current);
-    timerRef.current = setInterval(() => {
-      const elapsed = Date.now() - animationStartedAt;
-      setGrid(() => [0, 1, 2].map(row => [0, 1, 2].map(col => {
-        if (finalGrid && resultReceivedAt !== null && elapsed >= (resultReceivedAt - animationStartedAt) + reelStopTimes[col]) {
-          return finalGrid[row][col];
-        }
-        return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)].id;
-      })));
-      if (finalGrid && resultReceivedAt !== null && elapsed >= (resultReceivedAt - animationStartedAt) + reelStopTimes[2]) {
-        clearInterval(timerRef.current);
-        timerRef.current = null;
-      }
-    }, 85);
 
     try {
       const result = await api('/api/games/billionaire9/spin', {
@@ -151,17 +213,15 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
       if (!finalGrid || finalGrid.length !== 3 || finalGrid.some(row => !Array.isArray(row) || row.length !== 3)) {
         throw new Error('The server returned an invalid 3×3 result.');
       }
-      resultReceivedAt = Date.now();
+      setReelResult(finalGrid);
 
       // Keep the reels moving while the request is pending. Once the
       // authoritative grid arrives, stop the columns in sequence.
       spinTimeoutRef.current = setTimeout(() => {
         spinTimeoutRef.current = null;
-        if (timerRef.current) {
-          clearInterval(timerRef.current);
-          timerRef.current = null;
-        }
         setGrid(finalGrid);
+        setReelsSpinning(false);
+        setReelResult(null);
         setWinningCells(Array.isArray(result.winning_cells) ? result.winning_cells : []);
         const win = Number(result.payout || 0);
         setMessage(win > 0 ? 'WIN ' + money(win) : 'No win');
@@ -182,10 +242,12 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             if (Array.isArray(state?.top_winners)) setLeaderboard(state.top_winners);
           }).catch(() => {});
         }
-      }, 3700);
+      }, 2520);
     } catch (error) {
       if (timerRef.current) clearInterval(timerRef.current);
       timerRef.current = null;
+      setReelsSpinning(false);
+      setReelResult(null);
       if (spinTimeoutRef.current) clearTimeout(spinTimeoutRef.current);
       spinTimeoutRef.current = null;
       if (!visibleRef.current) { setBusy(false); return; }
@@ -252,19 +314,19 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
           </View>
           <View style={{width:'100%',alignSelf:'center',aspectRatio:1,maxHeight:width-18,borderWidth:5,borderTopColor:'#FFF1F6',borderLeftColor:'#F0B8CB',borderRightColor:'#7B2948',borderBottomColor:'#350617',borderRadius:20,padding:6,backgroundColor:'#310617',elevation:18,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:5},shadowOpacity:0.62,shadowRadius:10,justifyContent:'center'}}>
             <View pointerEvents="none" style={{position:'absolute',top:3,left:10,right:10,height:14,borderRadius:12,backgroundColor:'rgba(255,255,255,0.18)'}}/>
-            <View style={{flex:1,justifyContent:'center',gap:4}}>
-              {grid.map((row,r)=><View key={'row-'+r} style={{flex:1,flexDirection:'row',gap:4}}>
-                {row.map((id,col)=>{
-                  const sym=SYMBOLS.find(x=>x.id===id), win=winningCells.some(([rr,cc])=>rr===r&&cc===col);
-                  const animal=['W','T','E'].includes(id);
-                  const art=SYMBOL_ART[id];
-                  return <View key={r+'-'+col} style={{flex:1,minWidth:0,borderWidth:3,borderColor:win?'#FFF3A0':animal?'#E8B84E':'#F1A6C1',borderRadius:12,backgroundColor:animal?'#075B35':'#6B1230',alignItems:'center',justifyContent:'center',overflow:'hidden',elevation:win?9:4}}>
-                    <View pointerEvents="none" style={{position:'absolute',top:3,left:3,right:3,bottom:3,borderWidth:1.5,borderColor:'#E9C879',borderRadius:8}}/>
-                    <Image source={art} resizeMode="contain" style={{width:'94%',height:'88%'}}/>
-                    {id==='W'&&<Text numberOfLines={1} adjustsFontSizeToFit style={{position:'absolute',bottom:2,left:0,right:0,width:'100%',textAlign:'center',includeFontPadding:false,color:'#FFE65A',fontSize:compact?12:15,lineHeight:compact?13:16,fontWeight:'900',textShadowColor:'#5A1700',textShadowRadius:4}}>WILD</Text>}
-                  </View>;
-                })}
-              </View>)}
+            <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
+              {[0, 1, 2].map(col => (
+                <View key={'reel-' + col} style={{ flex: 1, borderRadius: 12, backgroundColor: '#310617', overflow: 'hidden' }}>
+                  <BillionaireReelColumn
+                    columnIndex={col}
+                    finalSymbols={reelResult ? reelResult.map(row => row[col]) : grid.map(row => row[col])}
+                    spinning={reelsSpinning}
+                    resultReady={!!reelResult}
+                    winningCells={winningCells}
+                    compact={compact}
+                  />
+                </View>
+              ))}
             </View>
           </View>
           <View style={{height:compact?47:57,flexDirection:'row',gap:5,marginTop:6}}>
