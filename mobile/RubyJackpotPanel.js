@@ -25,7 +25,8 @@ function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
   const angle = (Math.PI * 2 * index) / 9 - Math.PI / 2 + Math.PI / 9;
   const diameter = size * 0.16;
   const rimGap = 9;
-  const radius = size / 2 - diameter / 2 - rimGap;
+  const rimThickness = 2;
+  const radius = size / 2 - rimThickness - diameter / 2 - rimGap;
   if (!size || size <= 0) return null;
   const centerX = size / 2 + Math.cos(angle) * radius;
   const centerY = size / 2 + Math.sin(angle) * radius;
