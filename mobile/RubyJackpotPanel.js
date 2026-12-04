@@ -249,13 +249,16 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
             // The server can enter its result phase before this device finishes
             // the wheel animation and winning-fruit blink. Never interrupt them.
             if (!spinStartedRef.current) revealCompleteRef.current = true;
-            const remainingMs = Math.max(0, new Date(round.result_ends_at).getTime() - now);
             if (spinInProgressRef.current || !revealCompleteRef.current) {
               setPhase('reveal');
               setShowWinner(false);
             } else {
+              // The result phase can be received late because of network/API
+              // latency. Once the server confirms this round's result, show it
+              // for the remainder of this round instead of suppressing it
+              // because result_ends_at has already passed on this device.
               setPhase('result');
-              setShowWinner(remainingMs > 0);
+              setShowWinner(true);
             }
           }
         }
