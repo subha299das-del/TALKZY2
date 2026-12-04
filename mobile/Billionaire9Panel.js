@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StatusBar, Animated, Easing, useWindowDimensions } from 'react-native';
+import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StatusBar, Animated, Easing, useWindowDimensions, Image } from 'react-native';
 
 const GOLD = '#FFE17A';
 const SYMBOLS = [
@@ -129,18 +129,23 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             <View style={{flex:1,marginLeft:6,backgroundColor:'#A40016',borderWidth:3,borderColor:'#FFD84A',borderRadius:24,paddingVertical:compact?7:10,alignItems:'center',elevation:8}}><Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#FFE82B',fontSize:compact?21:28,fontWeight:'1000'}}>{money(pool)}</Text></View>
             <View style={{marginLeft:6,width:40,height:40,borderRadius:9,backgroundColor:'#0875A6',borderWidth:2,borderColor:'#FFE16A',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:24}}>🌳</Text></View>
           </View>
-          <View style={{flex:1,minHeight:0,borderWidth:5,borderColor:'#FFD33D',borderRadius:18,padding:5,backgroundColor:'#39005D',elevation:12}}>
-            <View style={{flex:1,minHeight:0,flexDirection:'row',flexWrap:'wrap',gap:4}}>
-              {grid.flatMap((row,r)=>row.map((id,c)=>{
-                const sym=SYMBOLS.find(x=>x.id===id), win=winningCells.some(([rr,cc])=>rr===r&&cc===c);
-                const animal=['W','T','E'].includes(id), label=id==='W'?'🦁':id==='E'?'🦅':id==='T'?'🐅':id==='C'?'🧰':id==='F'?'🎟️':id==='P'?'🏆':sym.label;
-                return <View key={r+'-'+c} style={{width:'32.5%',flexGrow:1,flexBasis:0,borderWidth:3,borderColor:win?'#FFF52C':animal?'#F9B52B':'#E879FF',borderRadius:9,backgroundColor:animal?'#8C1720':'#7100A4',alignItems:'center',justifyContent:'center',elevation:win?9:4}}>
-                  <View pointerEvents="none" style={{position:'absolute',top:3,left:3,right:3,bottom:3,borderWidth:1,borderColor:'#FFD96B',borderRadius:6}}/>
-                  <Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:Math.max(27,Math.min(compact?48:68,cellSize*.58)),color:'#FFE17A',fontWeight:'900',fontFamily:sym.letter?'Georgia':undefined,fontStyle:sym.letter?'italic':'normal',textShadowColor:'#FF9D00',textShadowRadius:7}}>{label}</Text>
-                  {id==='W'&&<Text style={{color:'#FFE65A',fontSize:compact?12:16,fontWeight:'1000'}}>WILD</Text>}
-                  {id==='F'&&<Text style={{color:'#FFE65A',fontSize:compact?11:14,fontWeight:'1000'}}>FREE</Text>}
-                </View>;
-              }))}
+          <View style={{width:'100%',alignSelf:'center',aspectRatio:1,maxHeight:width-18,borderWidth:5,borderColor:'#FFD33D',borderRadius:18,padding:5,backgroundColor:'#39005D',elevation:12,justifyContent:'center'}}>
+            <View style={{flex:1,justifyContent:'center',gap:4}}>
+              {grid.map((row,r)=><View key={'row-'+r} style={{flex:1,flexDirection:'row',gap:4}}>
+                {row.map((id,col)=>{
+                  const sym=SYMBOLS.find(x=>x.id===id), win=winningCells.some(([rr,cc])=>rr===r&&cc===col);
+                  const animal=['W','T','E'].includes(id);
+                  const label=id==='W'?'🦁':id==='E'?'🦅':id==='T'?'🐅':id==='C'?'🧰':id==='F'?'FREE':id==='P'?'🏆':sym.label;
+                  const art=id==='W'?require('./assets/lion.png'):id==='T'?require('./assets/tiger.png'):null;
+                  return <View key={r+'-'+col} style={{flex:1,minWidth:0,borderWidth:3,borderColor:win?'#FFF52C':animal?'#F9B52B':'#E879FF',borderRadius:10,backgroundColor:animal?'#8C1720':'#7100A4',alignItems:'center',justifyContent:'center',overflow:'hidden',elevation:win?9:4}}>
+                    <View pointerEvents="none" style={{position:'absolute',top:3,left:3,right:3,bottom:3,borderWidth:1.5,borderColor:'#FFD96B',borderRadius:6}}/>
+                    {art?<Image source={art} resizeMode="contain" style={{width:'94%',height:'88%'}}/>:
+                      <Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:Math.max(26,Math.min(62,(width-70)/3*.55)),color:'#FFE17A',fontWeight:'900',fontFamily:sym.letter?'Georgia':undefined,fontStyle:sym.letter?'italic':'normal',textShadowColor:'#FF9D00',textShadowRadius:7}}>{label}</Text>}
+                    {id==='W'&&<Text style={{position:'absolute',bottom:2,color:'#FFE65A',fontSize:compact?11:14,fontWeight:'1000',textShadowColor:'#5A1700',textShadowRadius:4}}>WILD</Text>}
+                    {id==='F'&&<Text style={{position:'absolute',bottom:4,color:'#FFE65A',fontSize:compact?11:14,fontWeight:'1000'}}>FREE</Text>}
+                  </View>;
+                })}
+              </View>)}
             </View>
           </View>
           <View style={{height:compact?47:57,flexDirection:'row',gap:5,marginTop:6}}>
