@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
   topIcon:{fontSize:23,color:'#FFFFFF',fontWeight:'900'},
   close:{fontSize:42,color:'#FFFFFF',lineHeight:40,fontWeight:'300'},
   gameBody:{flex:1,paddingHorizontal:7,paddingTop:0,paddingBottom:2,justifyContent:'space-between'},
-  headingRow:{height:34,position:'relative',alignItems:'center',justifyContent:'center',zIndex:30},
+  headingRow:{height:34,position:'relative',alignItems:'center',justifyContent:'center',zIndex:30,transform:[{translateY:12}]},
   gameHeading:{height:30,textAlign:'center',textAlignVertical:'center',fontSize:22,fontWeight:'900',letterSpacing:2,color:'#FFE7A0',textShadowColor:'#A80F35',textShadowRadius:8,textShadowOffset:{width:0,height:2}},
   shortcutTrigger:{position:'absolute',right:3,top:1,width:38,height:32,borderRadius:9,borderWidth:1.5,borderColor:'#D6AD61',backgroundColor:'#3A101D',alignItems:'center',justifyContent:'center',gap:4,elevation:12},
   shortcutLine:{width:19,height:2.5,borderRadius:2,backgroundColor:'#FFE7A0'},
