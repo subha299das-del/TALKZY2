@@ -375,11 +375,11 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                   </View>
                 </View>
 
-                <View style={styles.roundOfDayWrap}>
+                <View style={[styles.roundOfDayWrap, styles.belowWheelShift]}>
                   <Text style={styles.roundOfDayText}>ROUND {dailyRound}</Text>
                 </View>
 
-                <View style={styles.coinSummaryRow}>
+                <View style={[styles.coinSummaryRow, styles.belowWheelShift]}>
                   <View style={styles.coinSummaryCard}>
                     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={styles.coinSummaryValue}>{balance === null ? '—' : money(balance)}</Text>
                   </View>
@@ -388,7 +388,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                   </View>
                 </View>
 
-                <View style={styles.betRow}>
+                <View style={[styles.betRow, styles.belowWheelShift]}>
                   {BETS.map(amount => (
                     <TouchableOpacity key={amount} onPress={() => setSelectedBet(amount)} disabled={phase !== 'bet'} style={[styles.betButton, styles['betColor' + BETS.indexOf(amount)], selectedBet === amount && styles.betSelected]}>
                       <Text style={styles.betText}>{amount >= 1000 ? (amount / 1000) + 'K' : amount}</Text>
@@ -397,7 +397,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                 </View>
 
 
-                <View style={styles.tiles}>
+                <View style={[styles.tiles, styles.belowWheelShift]}>
                   {TILE_INFO.map((tile, index) => (
                     <TouchableOpacity key={tile.label} activeOpacity={0.9} onPress={() => addBet(index)} disabled={phase !== 'bet'} style={[
                       styles.tile,
@@ -424,7 +424,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                 </View>
 
 
-                <View style={styles.results}>
+                <View style={[styles.results, styles.belowWheelShift]}>
                   <Text style={styles.resultsLabel}>Results:</Text>
                   <Text numberOfLines={1} style={styles.resultsIcons}>{recent.join('  ')}</Text>
                 </View>
@@ -561,6 +561,7 @@ const styles = StyleSheet.create({
   tileMultiplier:{fontSize:15,fontWeight:'900',color:'#FFF0A0',marginTop:2},
   tileBetAmountBox:{minWidth:48,maxWidth:'90%',height:22,marginTop:3,paddingHorizontal:5,borderRadius:4,borderWidth:1.5,borderColor:'#FFF0A0',backgroundColor:'#D99A24',alignItems:'center',justifyContent:'center',shadowColor:'#FFD76B',shadowOpacity:0.8,shadowRadius:4,elevation:5},
   tileBetAmount:{fontSize:11,fontWeight:'900',color:'#4B1708',textAlign:'center',fontVariant:['tabular-nums']},
+  belowWheelShift:{transform:[{translateY:-6}]},
   roundOfDayWrap:{height:25,minHeight:25,alignItems:'center',justifyContent:'center',marginTop:0,marginBottom:1},
   roundOfDayText:{fontSize:14,fontWeight:'900',letterSpacing:1.1,color:'#FFE7A0',textShadowColor:'#A80F35',textShadowRadius:5,textShadowOffset:{width:0,height:1}},
   coinSummaryRow:{height:42,flexDirection:'row',gap:7,marginTop:3,marginBottom:2},
