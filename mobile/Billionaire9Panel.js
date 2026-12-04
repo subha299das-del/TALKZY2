@@ -135,11 +135,11 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
       <SafeAreaView style={{flex:1,backgroundColor:'#3B003F'}}>
         <StatusBar barStyle="light-content" backgroundColor="#720018"/>
         <View style={{flex:1,padding:6,backgroundColor:'#52006D'}}>
-          <View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,height:145,backgroundColor:'#A00020',borderBottomWidth:5,borderColor:'#FFD34A'}}/>
-          <View style={{height:compact?50:62,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-            <View style={{flexDirection:'row',gap:5}}><TouchableOpacity onPress={()=>showToast('Sound settings')} style={s.goldIcon}><Text style={s.goldIconText}>♫</Text></TouchableOpacity><TouchableOpacity onPress={()=>setPage('history')} style={s.goldIcon}><Text style={s.goldIconText}>▤</Text></TouchableOpacity></View>
-            <View style={{flex:1,alignItems:'center'}}><Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:compact?25:34,fontWeight:'1000',color:'#FFE52A',textShadowColor:'#9B2C00',textShadowRadius:7,textShadowOffset:{width:1,height:4}}}>JACKPOT <Text style={{color:'#FFF1A0',fontSize:compact?17:23}}>SLOTS</Text></Text><Text style={{color:'#FFD85A',fontSize:10,fontWeight:'900',letterSpacing:3}}>✦ BILLIONAIRE 9 ✦</Text></View>
-            <View style={{flexDirection:'row',gap:5}}><TouchableOpacity onPress={()=>setPage('rules')} style={s.goldIcon}><Text style={s.goldIconText}>?</Text></TouchableOpacity><TouchableOpacity onPress={onClose} style={s.goldIcon}><Text style={s.goldIconText}>×</Text></TouchableOpacity></View>
+          <View style={{height:compact?50:62,alignItems:'center',justifyContent:'center'}}>
+            <View style={{alignItems:'center'}}>
+              <Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:compact?25:34,fontWeight:'1000',color:'#FFE52A',textShadowColor:'#9B2C00',textShadowRadius:7,textShadowOffset:{width:1,height:4}}}>JACKPOT <Text style={{color:'#FFF1A0',fontSize:compact?17:23}}>SLOTS</Text></Text>
+              <Text style={{color:'#FFD85A',fontSize:10,fontWeight:'900',letterSpacing:3}}>✦ BILLIONAIRE 9 ✦</Text>
+            </View>
           </View>
           <View style={{flexDirection:'row',alignItems:'center',marginBottom:6}}>
             <View style={{backgroundColor:'#790018',borderWidth:2,borderColor:'#FFE27B',borderRadius:12,paddingHorizontal:9,paddingVertical:4}}><Text style={{color:'#FFE99A',fontSize:10,fontWeight:'900'}}>🏆 RANK · JACKPOT</Text><Text style={{color:'#FFF2A0',fontSize:compact?15:18,fontWeight:'1000'}}>3,375,737</Text></View>
