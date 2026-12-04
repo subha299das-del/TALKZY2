@@ -100,15 +100,24 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
       const reelStopTimes = [1600, 2600, 3600];
       timerRef.current = setInterval(() => {
         const elapsed = Date.now() - spinStartedAt;
-        setGrid(current => current.map(row => row.map((id, col) => {
-          if (elapsed >= reelStopTimes[col]) return id;
-          const index = SYMBOLS.findIndex(symbol => symbol.id === id);
-          return SYMBOLS[(index + 1 + SYMBOLS.length) % SYMBOLS.length].id;
-        })));
+        // Each reel cycles independently, then locks directly onto its
+        // server-returned final symbols. The locked column is never changed
+        // again, so the visible stop frame is identical to the result grid.
+        setGrid(() => finalGrid.map((row, r) => row.map((finalId, col) => (
+          elapsed >= reelStopTimes[col]
+            ? finalId
+            : SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)].id
+        ))));
+        if (elapsed >= reelStopTimes[2]) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
       }, 85);
       setTimeout(() => {
-        if (timerRef.current) clearInterval(timerRef.current);
-        setGrid(finalGrid);
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
         setWinningCells(Array.isArray(result.winning_cells) ? result.winning_cells : []);
         const win = Number(result.payout || 0);
         setMessage(win > 0 ? 'WIN ' + money(win) : 'No win');
