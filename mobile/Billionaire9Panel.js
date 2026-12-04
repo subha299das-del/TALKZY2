@@ -171,10 +171,10 @@ const s={
   goldIcon:{width:38,height:38,borderRadius:22,borderWidth:2,borderColor:'#FFE36B',backgroundColor:'#C77A00',alignItems:'center',justifyContent:'center'},
   goldIconText:{fontSize:22,color:'#5B1600',fontWeight:'1000'},
   stat:{flex:1,borderWidth:2.5,borderColor:'#FFD95A',borderRadius:9,backgroundColor:'#7100A5',alignItems:'center',justifyContent:'center'},
-  betAdjust:{width:compact?48:56,height:compact?48:56,borderRadius:30,borderWidth:3,borderColor:'#FFE27A',backgroundColor:'#E6A000',alignItems:'center',justifyContent:'center',elevation:6},
+  betAdjust:{width:48,height:48,borderRadius:30,borderWidth:3,borderColor:'#FFE27A',backgroundColor:'#E6A000',alignItems:'center',justifyContent:'center',elevation:6},
   betAdjustText:{fontSize:38,color:'#7C2600',fontWeight:'1000',lineHeight:42},
-  autoButton:{flex:1,paddingVertical:compact?13:17,borderRadius:18,borderWidth:3,borderColor:'#A9D9FF',backgroundColor:'#087BE8',alignItems:'center',justifyContent:'center',elevation:7},
+  autoButton:{flex:1,paddingVertical:13,borderRadius:18,borderWidth:3,borderColor:'#A9D9FF',backgroundColor:'#087BE8',alignItems:'center',justifyContent:'center',elevation:7},
   spinButton:{flex:1,paddingVertical:compact?13:17,borderRadius:18,borderWidth:3,borderColor:'#B8FF80',backgroundColor:'#00D21B',alignItems:'center',justifyContent:'center',elevation:7},
-  actionText:{color:'#FFF',fontSize:compact?25:32,fontWeight:'1000',textShadowColor:'#003B9A',textShadowRadius:4},
-  recharge:{backgroundColor:'#087BE8',borderWidth:2,borderColor:'#71D7FF',borderRadius:25,paddingHorizontal:18,paddingVertical:compact?7:9}
+  actionText:{color:'#FFF',fontSize:25,fontWeight:'1000',textShadowColor:'#003B9A',textShadowRadius:4},
+  recharge:{backgroundColor:'#087BE8',borderWidth:2,borderColor:'#71D7FF',borderRadius:25,paddingHorizontal:18,paddingVertical:7}
 };
