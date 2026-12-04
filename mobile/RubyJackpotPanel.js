@@ -445,7 +445,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                         <View style={styles.wheelDarkLip}>
                           <Animated.View style={[styles.wheel, { transform: [{ rotate }] }]}>
                             {Array.from({ length: 9 }, (_, index) => <View key={'spoke-'+index} pointerEvents="none" style={[styles.wheelSpoke, { transform: [{ rotate: `${index * 40}deg` }] }]}><View style={styles.wheelSpokeLine} /></View>)}
-                            {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelSize * 0.964 - 48} highlight={phase === 'reveal' && index === winningIndex} blinkOpacity={winnerBlinkValue} />)}
+                            {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelSize * 0.964 - 54} highlight={phase === 'reveal' && index === winningIndex} blinkOpacity={winnerBlinkValue} />)}
                           </Animated.View>
                         </View>
                       </View>
@@ -634,7 +634,7 @@ const styles = StyleSheet.create({
   wheelDarkLip:{flex:1,width:'100%',height:'100%',borderRadius:999,backgroundColor:'#541B25',borderWidth:3,borderColor:'#F6D98B',padding:2,alignItems:'center',justifyContent:'center',shadowColor:'#F8D88D',shadowOpacity:0.3,shadowRadius:5,shadowOffset:{width:0,height:1},elevation:7},
   wheel:{width:'100%',height:'100%',borderRadius:999,borderWidth:2,borderColor:'#F7D98D',backgroundColor:'#8D173B',overflow:'hidden',alignItems:'center',justifyContent:'center'},
   wheelSpoke:{position:'absolute',width:'100%',height:'100%',top:0,left:0,zIndex:0},
-  wheelSpokeLine:{position:'absolute',width:3,height:'38%',top:'12%',left:'50%',marginLeft:-1.5,backgroundColor:'#F5DDA0',opacity:1,shadowColor:'#FFF0BD',shadowOpacity:0.55,shadowRadius:2,elevation:2},
+  wheelSpokeLine:{position:'absolute',width:3,height:'43%',top:'8%',left:'50%',marginLeft:-1.5,backgroundColor:'#F5DDA0',opacity:1,shadowColor:'#FFF0BD',shadowOpacity:0.55,shadowRadius:2,elevation:2},
   fruitMedallion:{position:'absolute',zIndex:2,borderRadius:999,backgroundColor:'#D7B36C',borderWidth:2.5,borderColor:'#FFF0BD',alignItems:'center',justifyContent:'center',shadowColor:'#2A0B10',shadowOpacity:0.48,shadowRadius:7,shadowOffset:{width:0,height:3},elevation:10},
   fruitText:{fontWeight:'900',color:'#FFF5D6',textShadowColor:'#4B0B20',textShadowRadius:3,textAlign:'center'},
   winningBlink:{position:'absolute',left:-5,right:-5,top:-5,bottom:-5,borderRadius:999,borderWidth:4,borderColor:'#FF263F',backgroundColor:'rgba(255,20,45,0.38)',shadowColor:'#FF001E',shadowOpacity:1,shadowRadius:15,elevation:18},
