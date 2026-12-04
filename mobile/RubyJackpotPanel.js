@@ -16,7 +16,7 @@ function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
   // Place each symbol at the centre of its 40-degree wheel sector.
   // The wheel content size is measured from the frame's inner face, so no
   // medallion is pushed beyond the clipped wheel edge on narrow phones.
-  const angle = (Math.PI * 2 * index) / 9 - Math.PI / 2 + Math.PI / 18;
+  const angle = (Math.PI * 2 * index) / 9 - Math.PI / 2 + Math.PI / 9;
   const diameter = size * 0.18;
   const radius = size * 0.407;
   const centerX = size / 2 + Math.cos(angle) * radius;
@@ -130,7 +130,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     // Keep the animated value bounded; the interpolation range is finite.
     // Retain only the current orientation, then add five full turns for this spin.
     const currentDegrees = ((rotationDegreesRef.current % 360) + 360) % 360;
-    const desiredAngle = (360 - ((targetIndex * 40 + 10) % 360)) % 360;
+    const desiredAngle = (360 - ((targetIndex * 40 + 20) % 360)) % 360;
     const alignmentDelta = (desiredAngle - (currentDegrees % 360) + 360) % 360;
     const targetDegrees = currentDegrees + 1800 + alignmentDelta;
     setPhase('spin');
@@ -633,9 +633,9 @@ const styles = StyleSheet.create({
   wheelInnerGold:{flex:1,width:'100%',height:'100%',borderRadius:999,backgroundColor:'#E8C777',borderWidth:3,borderColor:'#9A5B2B',padding:4,alignItems:'center',justifyContent:'center',shadowColor:'#32100F',shadowOpacity:0.34,shadowRadius:7,shadowOffset:{width:0,height:2},elevation:9},
   wheelDarkLip:{flex:1,width:'100%',height:'100%',borderRadius:999,backgroundColor:'#541B25',borderWidth:3,borderColor:'#F6D98B',padding:2,alignItems:'center',justifyContent:'center',shadowColor:'#F8D88D',shadowOpacity:0.3,shadowRadius:5,shadowOffset:{width:0,height:1},elevation:7},
   wheel:{width:'100%',height:'100%',borderRadius:999,borderWidth:2,borderColor:'#F7D98D',backgroundColor:'#8D173B',overflow:'hidden',alignItems:'center',justifyContent:'center'},
-  wheelSpoke:{position:'absolute',width:'100%',height:'100%',top:0,left:0,zIndex:1},
+  wheelSpoke:{position:'absolute',width:'100%',height:'100%',top:0,left:0,zIndex:0},
   wheelSpokeLine:{position:'absolute',width:3,height:'38%',top:'12%',left:'50%',marginLeft:-1.5,backgroundColor:'#F5DDA0',opacity:1,shadowColor:'#FFF0BD',shadowOpacity:0.55,shadowRadius:2,elevation:2},
-  fruitMedallion:{position:'absolute',borderRadius:999,backgroundColor:'#D7B36C',borderWidth:2.5,borderColor:'#FFF0BD',alignItems:'center',justifyContent:'center',shadowColor:'#2A0B10',shadowOpacity:0.48,shadowRadius:7,shadowOffset:{width:0,height:3},elevation:10},
+  fruitMedallion:{position:'absolute',zIndex:2,borderRadius:999,backgroundColor:'#D7B36C',borderWidth:2.5,borderColor:'#FFF0BD',alignItems:'center',justifyContent:'center',shadowColor:'#2A0B10',shadowOpacity:0.48,shadowRadius:7,shadowOffset:{width:0,height:3},elevation:10},
   fruitText:{fontWeight:'900',color:'#FFF5D6',textShadowColor:'#4B0B20',textShadowRadius:3,textAlign:'center'},
   winningBlink:{position:'absolute',left:-5,right:-5,top:-5,bottom:-5,borderRadius:999,borderWidth:4,borderColor:'#FF263F',backgroundColor:'rgba(255,20,45,0.38)',shadowColor:'#FF001E',shadowOpacity:1,shadowRadius:15,elevation:18},
   seventySeven:{backgroundColor:'#9E1534',borderWidth:2,borderColor:'#FFF1C2',shadowColor:'#FFD98A',shadowOpacity:0.9,shadowRadius:8,elevation:8},
