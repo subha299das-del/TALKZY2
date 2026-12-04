@@ -213,10 +213,6 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
               <Text numberOfLines={1} adjustsFontSizeToFit style={{color:'#F5F8FB',fontSize:compact?16:20,fontWeight:'1000'}}>🏆 {todayWins===null?'—':money(todayWins)}</Text>
             </View>
           </View>
-          <View style={{flexDirection:'row',alignItems:'center',marginBottom:6}}>
-            <View style={{flex:1,backgroundColor:'#4B001A',borderWidth:2,borderColor:'#DCE5ED',borderRadius:13,elevation:5,paddingHorizontal:9,paddingVertical:5}}><Text style={{color:'#FFE99A',fontSize:10,fontWeight:'900'}}>🏆 TOP WINNER TODAY</Text><Text numberOfLines={1} style={{color:'#FFF2A0',fontSize:compact?13:16,fontWeight:'1000'}}>{leaderboard[0]?.display_name || 'No winner yet'}</Text><Text style={{color:'#FFF2A0',fontSize:compact?12:14,fontWeight:'900'}}>🪙 {money(leaderboard[0]?.coins || 0)}</Text></View>
-            <View style={{marginLeft:6,flex:1,backgroundColor:'#414D59',borderWidth:2,borderColor:'#AAB8C5',borderRadius:13,paddingHorizontal:8,paddingVertical:7,alignItems:'center',justifyContent:'center'}}><Text style={{color:'#F4F8FC',fontSize:compact?11:13,fontWeight:'900'}}>JACKPOT BONUS</Text><Text style={{color:'#FFCF75',fontSize:compact?11:13,fontWeight:'900'}}>NOT ACTIVE</Text></View>
-          </View>
           <View style={{width:'100%',alignSelf:'center',aspectRatio:1,maxHeight:width-18,borderWidth:5,borderTopColor:'#F5FAFF',borderLeftColor:'#B8C5D0',borderRightColor:'#657482',borderBottomColor:'#3A4651',borderRadius:20,padding:6,backgroundColor:'#202A34',elevation:18,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:5},shadowOpacity:0.62,shadowRadius:10,justifyContent:'center'}}>
             <View pointerEvents="none" style={{position:'absolute',top:3,left:10,right:10,height:14,borderRadius:12,backgroundColor:'rgba(255,255,255,0.18)'}}/>
             <View style={{flex:1,justifyContent:'center',gap:4}}>
