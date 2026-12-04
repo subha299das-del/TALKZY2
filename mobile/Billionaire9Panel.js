@@ -47,6 +47,8 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   const { width, height } = useWindowDimensions();
   const [grid, setGrid] = useState(randomGrid);
   const [lineBet, setLineBet] = useState(20);
+  const [balance, setBalance] = useState(null);
+  const [todayWins, setTodayWins] = useState(null);
   const [pool] = useState(2006718474);
   const [busy, setBusy] = useState(false);
   const [auto, setAuto] = useState(false);
@@ -63,7 +65,17 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
     if (!visible) {
       setPage('game'); setBusy(false); setAuto(false); setWinningCells([]);
       roll.stopAnimation(); if (timerRef.current) clearInterval(timerRef.current);
+      return;
     }
+    let active = true;
+    const refreshWalletSummary = () => api('/api/games/ruby-jackpot/wallet-summary').then(data => {
+      if (!active) return;
+      if (Number.isFinite(Number(data?.balance))) setBalance(Number(data.balance));
+      if (Number.isFinite(Number(data?.today_wins))) setTodayWins(Number(data.today_wins));
+    }).catch(() => {});
+    refreshWalletSummary();
+    const refreshTimer = setInterval(refreshWalletSummary, 30000);
+    return () => { active = false; clearInterval(refreshTimer); };
   }, [visible]);
 
   useEffect(() => () => {
@@ -122,6 +134,14 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             <View style={{alignItems:'center'}}>
               <Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:compact?25:34,fontWeight:'1000',color:'#FFE52A',textShadowColor:'#9B2C00',textShadowRadius:7,textShadowOffset:{width:1,height:4}}}>JACKPOT <Text style={{color:'#FFF1A0',fontSize:compact?17:23}}>SLOTS</Text></Text>
               <Text style={{color:'#FFD85A',fontSize:10,fontWeight:'900',letterSpacing:3}}>✦ BILLIONAIRE 9 ✦</Text>
+            </View>
+          </View>
+          <View style={{flexDirection:'row',gap:7,marginTop:4,marginBottom:6}}>
+            <View style={{flex:1,minWidth:0,height:compact?38:44,borderRadius:11,borderWidth:2,borderColor:'#FFD86A',backgroundColor:'#650018',alignItems:'center',justifyContent:'center',paddingHorizontal:7}}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{color:'#FFE76D',fontSize:compact?16:20,fontWeight:'1000'}}>🪙 {balance===null?'—':money(balance)}</Text>
+            </View>
+            <View style={{flex:1,minWidth:0,height:compact?38:44,borderRadius:11,borderWidth:2,borderColor:'#DCA7FF',backgroundColor:'#510078',alignItems:'center',justifyContent:'center',paddingHorizontal:7}}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{color:'#FFE76D',fontSize:compact?16:20,fontWeight:'1000'}}>🏆 {todayWins===null?'—':money(todayWins)}</Text>
             </View>
           </View>
           <View style={{flexDirection:'row',alignItems:'center',marginBottom:6}}>
