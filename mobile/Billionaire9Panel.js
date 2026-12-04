@@ -47,7 +47,6 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   const { width, height } = useWindowDimensions();
   const [grid, setGrid] = useState(randomGrid);
   const [lineBet, setLineBet] = useState(20);
-  const [balance, setBalance] = useState(null);
   const [pool] = useState(2006718474);
   const [busy, setBusy] = useState(false);
   const [auto, setAuto] = useState(false);
@@ -55,10 +54,8 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   const [history, setHistory] = useState([]);
   const [message, setMessage] = useState('Select bet · 27 paylines');
   const [winningCells, setWinningCells] = useState([]);
-  const [toast, setToast] = useState('');
   const roll = useRef(new Animated.Value(0)).current;
   const timerRef = useRef(null);
-  const toastRef = useRef(null);
   const compact = height < 760;
   const cellSize = Math.min((width - 74) / 3, (height - 440) / 3, 150);
 
@@ -66,27 +63,13 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
     if (!visible) {
       setPage('game'); setBusy(false); setAuto(false); setWinningCells([]);
       roll.stopAnimation(); if (timerRef.current) clearInterval(timerRef.current);
-      if (toastRef.current) clearTimeout(toastRef.current);
-      return;
     }
-    let active = true;
-    api('/api/games/ruby-jackpot/wallet-summary').then(data => {
-      if (active) setBalance(Number(data?.balance ?? 0));
-    }).catch(() => { if (active) setBalance(null); });
-    return () => { active = false; };
   }, [visible]);
 
   useEffect(() => () => {
     roll.stopAnimation();
     if (timerRef.current) clearInterval(timerRef.current);
-    if (toastRef.current) clearTimeout(toastRef.current);
   }, []);
-
-  const showToast = text => {
-    setToast(text);
-    if (toastRef.current) clearTimeout(toastRef.current);
-    toastRef.current = setTimeout(() => setToast(''), 2200);
-  };
 
   const evaluate = finalGrid => {
     let total = 0;
@@ -174,11 +157,6 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             <TouchableOpacity disabled={busy} onPress={toggleAuto} style={s.autoButton}><Text style={s.actionText}>{auto?'STOP':'AUTO'}</Text></TouchableOpacity>
             <TouchableOpacity disabled={busy} onPress={spin} style={[s.spinButton,{opacity:busy?.7:1}]}><Text style={s.actionText}>{busy?'SPINNING':'SPIN'}</Text></TouchableOpacity>
           </View>
-          <View style={{height:compact?38:46,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:5}}>
-            <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={{fontSize:23}}>🪙</Text><Text style={{color:'#FFE4FF',fontSize:compact?17:21,fontWeight:'900'}}>{balance===null?'—':money(balance)}</Text></View>
-            <TouchableOpacity onPress={()=>showToast('Recharge is not connected yet')} style={s.recharge}><Text style={{color:'#FFF',fontSize:compact?13:16,fontWeight:'900'}}>Recharge</Text></TouchableOpacity>
-          </View>
-          {toast?<View pointerEvents="none" style={{position:'absolute',bottom:90,left:30,right:30,padding:10,borderRadius:12,backgroundColor:'#210038',borderWidth:2,borderColor:'#FFDA57',alignItems:'center'}}><Text style={{color:'#FFED8C',fontWeight:'900'}}>{toast}</Text></View>:null}
           {page!=='game'&&<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(5,0,20,.92)',alignItems:'center',justifyContent:'center',padding:12}}>
             <View style={{width:'100%',maxHeight:'94%',borderWidth:4,borderColor:'#FFD54B',borderRadius:18,backgroundColor:'#520078',padding:14}}>
               <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
@@ -224,5 +202,4 @@ const s={
   autoButton:{flex:1,paddingVertical:13,borderRadius:18,borderWidth:3,borderColor:'#A9D9FF',backgroundColor:'#087BE8',alignItems:'center',justifyContent:'center',elevation:7},
   spinButton:{flex:1,paddingVertical:13,borderRadius:18,borderWidth:3,borderColor:'#B8FF80',backgroundColor:'#00D21B',alignItems:'center',justifyContent:'center',elevation:7},
   actionText:{color:'#FFF',fontSize:25,fontWeight:'1000',textShadowColor:'#003B9A',textShadowRadius:4},
-  recharge:{backgroundColor:'#087BE8',borderWidth:2,borderColor:'#71D7FF',borderRadius:25,paddingHorizontal:18,paddingVertical:7}
 };
