@@ -4,7 +4,6 @@
 create or replace function public.talkzy_billionaire9_prune_unused_slots()
 returns bigint
 language plpgsql
-security definer
 set search_path=''
 as $$
 declare
