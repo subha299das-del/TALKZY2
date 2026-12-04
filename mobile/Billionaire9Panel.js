@@ -14,11 +14,14 @@ const SYMBOLS = [
   { id: 'F', label: '🎟️', multiplier: 0 },
   { id: 'P', label: '🏆', multiplier: 0 }
 ];
-const LINES = [
-  [[0,0],[0,1],[0,2]], [[1,0],[1,1],[1,2]], [[2,0],[2,1],[2,2]],
-  [[0,0],[1,0],[2,0]], [[0,1],[1,1],[2,1]], [[0,2],[1,2],[2,2]],
-  [[0,0],[1,1],[2,2]], [[2,0],[1,1],[0,2]]
-];
+// 27 selected paylines: each line takes one symbol from each of the 3 columns.
+// Order: start at top row (1-9), middle row (10-18), then bottom row (19-27).
+const LINES = Array.from({ length: 27 }, (_, index) => {
+  const startRow = Math.floor(index / 9);
+  const secondColumnRow = Math.floor((index % 9) / 3);
+  const thirdColumnRow = index % 3;
+  return [[startRow, 0], [secondColumnRow, 1], [thirdColumnRow, 2]];
+});
 const money = n => Number(n || 0).toLocaleString('en-IN');
 const randomSymbol = () => {
   const r = Math.random();
@@ -36,7 +39,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   const [auto, setAuto] = useState(false);
   const [page, setPage] = useState('game');
   const [history, setHistory] = useState([]);
-  const [message, setMessage] = useState('Select bet · 8 paylines');
+  const [message, setMessage] = useState('Select bet · 27 paylines');
   const [winningCells, setWinningCells] = useState([]);
   const [toast, setToast] = useState('');
   const roll = useRef(new Animated.Value(0)).current;
@@ -97,7 +100,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
       const result = evaluate(finalGrid);
       setGrid(finalGrid); setWinningCells(result.hits);
       setMessage(result.total ? 'WIN ' + money(result.total) : 'No win');
-      setHistory(old => [{ time: new Date().toLocaleTimeString(), bet: lineBet * 8, win: result.total, grid: finalGrid }, ...old].slice(0,30));
+      setHistory(old => [{ time: new Date().toLocaleTimeString(), bet: lineBet * 27, win: result.total, grid: finalGrid }, ...old].slice(0,30));
       setBusy(false);
       if (result.total) showToast('WIN · ' + money(result.total));
       else if (auto) showToast('Next preview spin ready');
@@ -149,7 +152,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             </View>
           </View>
           <View style={{height:compact?47:57,flexDirection:'row',gap:5,marginTop:6}}>
-            {[['spin line','8'],['total spin coin',money(lineBet*8)],['win',message.startsWith('WIN ')?message.slice(4):'0']].map(([a,b])=><View key={a} style={s.stat}><Text style={{color:'#F1A4FF',fontSize:compact?10:12,fontWeight:'900'}}>{a}</Text><Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#FFE52A',fontSize:compact?16:21,fontWeight:'1000'}}>{b}</Text></View>)}
+            {[['spin line','27'],['total spin coin',money(lineBet*8)],['win',message.startsWith('WIN ')?message.slice(4):'0']].map(([a,b])=><View key={a} style={s.stat}><Text style={{color:'#F1A4FF',fontSize:compact?10:12,fontWeight:'900'}}>{a}</Text><Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#FFE52A',fontSize:compact?16:21,fontWeight:'1000'}}>{b}</Text></View>)}
           </View>
           <View style={{height:compact?53:65,marginTop:5,borderTopWidth:3,borderBottomWidth:3,borderColor:'#E2A7FF',borderRadius:17,backgroundColor:'#570078',flexDirection:'row',alignItems:'center',justifyContent:'space-around'}}>
             <TouchableOpacity disabled={busy} onPress={()=>setLineBet(v=>Math.max(1,v-10))} style={s.betAdjust}><Text style={s.betAdjustText}>−</Text></TouchableOpacity>
@@ -165,7 +168,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             <TouchableOpacity onPress={()=>showToast('Recharge is not connected yet')} style={s.recharge}><Text style={{color:'#FFF',fontSize:compact?13:16,fontWeight:'900'}}>Recharge</Text></TouchableOpacity>
           </View>
           {toast?<View pointerEvents="none" style={{position:'absolute',bottom:90,left:30,right:30,padding:10,borderRadius:12,backgroundColor:'#210038',borderWidth:2,borderColor:'#FFDA57',alignItems:'center'}}><Text style={{color:'#FFED8C',fontWeight:'900'}}>{toast}</Text></View>:null}
-          {page!=='game'&&<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(5,0,20,.9)',alignItems:'center',justifyContent:'center',padding:18}}><View style={{width:'100%',maxHeight:'90%',borderWidth:4,borderColor:'#FFD54B',borderRadius:18,backgroundColor:'#520078',padding:14}}><View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12}}><Text style={{color:'#FFF16C',fontSize:20,fontWeight:'900'}}>{page==='rules'?'BILLIONAIRE 9 RULES':'GAME HISTORY'}</Text><TouchableOpacity onPress={closePage}><Text style={{color:'#FFF',fontSize:25}}>×</Text></TouchableOpacity></View><ScrollView>{page==='rules'?<><Text style={{color:'#FFF',fontSize:14,lineHeight:22}}>• 3×3 slot grid with 8 paylines: 3 horizontal, 3 vertical and 2 diagonal.</Text><Text style={{color:'#FFF',fontSize:14,lineHeight:22,marginTop:8}}>• Three matching symbols on a line win. Lion 🦁 is Wild and substitutes for regular symbols.</Text><Text style={{color:'#FFF',fontSize:14,lineHeight:22,marginTop:8}}>• Line reward = line bet × symbol multiplier. Wins from different lines are added together.</Text><Text style={{color:'#FFE17A',fontSize:14,lineHeight:24,marginTop:12,fontWeight:'900'}}>J · ×4   Q · ×8   K · ×15   A · ×25   Eagle · ×40   Tiger · ×100   Lion Wild · ×200</Text></>:history.length?history.map((h,i)=><View key={i} style={{paddingVertical:8,borderBottomWidth:1,borderBottomColor:'#B77AD5'}}><Text style={{color:'#FFF',fontSize:13,fontWeight:'800'}}>{h.time} · Bet {money(h.bet)} · Win {money(h.win)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No spins recorded in this session.</Text>}</ScrollView></View></View>}
+          {page!=='game'&&<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(5,0,20,.9)',alignItems:'center',justifyContent:'center',padding:18}}><View style={{width:'100%',maxHeight:'90%',borderWidth:4,borderColor:'#FFD54B',borderRadius:18,backgroundColor:'#520078',padding:14}}><View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12}}><Text style={{color:'#FFF16C',fontSize:20,fontWeight:'900'}}>{page==='rules'?'BILLIONAIRE 9 RULES':'GAME HISTORY'}</Text><TouchableOpacity onPress={closePage}><Text style={{color:'#FFF',fontSize:25}}>×</Text></TouchableOpacity></View><ScrollView>{page==='rules'?<><Text style={{color:'#FFF',fontSize:14,lineHeight:22}}>• 3×3 slot grid with 27 paylines. Each line selects one symbol from each of the 3 columns.</Text><Text style={{color:'#FFF',fontSize:14,lineHeight:22,marginTop:8}}>• Three matching symbols on a line win. Lion 🦁 is Wild and substitutes for regular symbols.</Text><Text style={{color:'#FFF',fontSize:14,lineHeight:22,marginTop:8}}>• Line reward = line bet × symbol multiplier. Wins from different lines are added together.</Text><Text style={{color:'#FFE17A',fontSize:14,lineHeight:24,marginTop:12,fontWeight:'900'}}>J · ×4   Q · ×8   K · ×15   A · ×25   Eagle · ×40   Tiger · ×100   Lion Wild · ×200</Text></>:history.length?history.map((h,i)=><View key={i} style={{paddingVertical:8,borderBottomWidth:1,borderBottomColor:'#B77AD5'}}><Text style={{color:'#FFF',fontSize:13,fontWeight:'800'}}>{h.time} · Bet {money(h.bet)} · Win {money(h.win)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No spins recorded in this session.</Text>}</ScrollView></View></View>}
         </View>
       </SafeAreaView>
     </Modal>
