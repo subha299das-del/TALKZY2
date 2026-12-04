@@ -692,6 +692,34 @@ app.post('/api/games/jungle-kingdom/bet', userAuth, fruitBetLimiter, async (req,
   }
 });
 
+// Ruby Jackpot wallet summary mirrors the established wallet-summary endpoints used by the other Greedy games.
+app.get('/api/games/ruby-jackpot/wallet-summary', userAuth, async (req, res) => {
+  try {
+    const now = new Date();
+    const istNow = new Date(now.getTime() + 330 * 60 * 1000);
+    const istDayStart = new Date(Date.UTC(
+      istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()
+    ) - 330 * 60 * 1000).toISOString();
+    const userId = req.talkzyUser.id;
+    const [walletResult, winsResult] = await Promise.all([
+      supabase.from('talkzy_wallets').select('balance').eq('user_id', userId).maybeSingle(),
+      supabase.from('talkzy_coin_ledger').select('amount')
+        .eq('user_id', userId).eq('event_type', 'ruby_jackpot_win')
+        .gte('created_at', istDayStart).gt('amount', 0)
+    ]);
+    if (walletResult.error) throw walletResult.error;
+    if (winsResult.error) throw winsResult.error;
+    const todayWins = (winsResult.data || []).reduce((sum, row) => sum + Number(row.amount || 0), 0);
+    return res.set('Cache-Control', 'no-store').json({
+      balance: Number(walletResult.data?.balance || 0),
+      today_wins: todayWins
+    });
+  } catch (error) {
+    console.error('Ruby Jackpot wallet summary error:', error.message);
+    return res.status(503).json({ error: 'Ruby Jackpot wallet summary is temporarily unavailable.' });
+  }
+});
+
 // Ruby Jackpot uses global server-clock rounds and the authenticated TALKZY main wallet.
 app.get('/api/games/ruby-jackpot/state', userAuth, async (req, res) => {
   try {
