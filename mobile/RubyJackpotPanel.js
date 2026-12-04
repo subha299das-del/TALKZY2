@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Svg, { Path } from 'react-native-svg';
 import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions, Animated, Easing, StatusBar, Image } from 'react-native';
 
 const GOLD = '#F4D88E';
@@ -17,6 +18,39 @@ const formatHistoryDate = value => {
     timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true
   });
 };
+
+function WheelSectors() {
+  const sectors = Array.from({ length: 9 }, (_, index) => {
+    const start = (-90 + index * 40) * Math.PI / 180;
+    const end = (-90 + (index + 1) * 40) * Math.PI / 180;
+    const x1 = 50 + 50 * Math.cos(start);
+    const y1 = 50 + 50 * Math.sin(start);
+    const x2 = 50 + 50 * Math.cos(end);
+    const y2 = 50 + 50 * Math.sin(end);
+    // Nine equal 40-degree blocks alternate ruby-dark and ruby-bright.
+    // With an odd number of blocks, one neighbouring pair necessarily shares a shade.
+    const fill = index % 2 === 0 ? '#79152F' : '#D83257';
+    return (
+      <Path
+        key={'sector-' + index}
+        d={`M 50 50 L ${x1} ${y1} A 50 50 0 0 1 ${x2} ${y2} Z`}
+        fill={fill}
+        stroke="#A86A55"
+        strokeWidth="0.35"
+      />
+    );
+  });
+  return (
+    <Svg
+      pointerEvents="none"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      style={styles.wheelSectors}
+    >
+      {sectors}
+    </Svg>
+  );
+}
 
 function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
   // Place each symbol at the centre of its 40-degree wheel sector.
@@ -464,6 +498,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                       <View style={styles.wheelInnerGold}>
                         <View style={styles.wheelDarkLip}>
                           <Animated.View onLayout={({ nativeEvent }) => { const measured = Math.min(nativeEvent.layout.width, nativeEvent.layout.height); setWheelContentSize(previous => previous === measured ? previous : measured); }} style={[styles.wheel, { transform: [{ rotate }] }]}>
+                            <WheelSectors />
                             {Array.from({ length: 9 }, (_, index) => <View key={'spoke-'+index} pointerEvents="none" style={[styles.wheelSpoke, { transform: [{ rotate: `${index * 40}deg` }] }]}><View style={styles.wheelSpokeLine} /></View>)}
                             {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelContentSize} highlight={phase === 'reveal' && index === winningIndex} blinkOpacity={winnerBlinkValue} />)}
                           </Animated.View>
@@ -658,7 +693,8 @@ const styles = StyleSheet.create({
   wheelOuterGold:{flex:1,width:'100%',height:'100%',borderRadius:999,backgroundColor:'#A96B2B',borderWidth:7,borderColor:'#FFE8A2',padding:5,alignItems:'center',justifyContent:'center',shadowColor:'#FFF0B8',shadowOpacity:0.42,shadowRadius:9,shadowOffset:{width:0,height:1},elevation:12},
   wheelInnerGold:{flex:1,width:'100%',height:'100%',borderRadius:999,backgroundColor:'#E8C777',borderWidth:3,borderColor:'#9A5B2B',padding:4,alignItems:'center',justifyContent:'center',shadowColor:'#32100F',shadowOpacity:0.34,shadowRadius:7,shadowOffset:{width:0,height:2},elevation:9},
   wheelDarkLip:{flex:1,width:'100%',height:'100%',borderRadius:999,backgroundColor:'#541B25',borderWidth:3,borderColor:'#F6D98B',padding:2,alignItems:'center',justifyContent:'center',shadowColor:'#F8D88D',shadowOpacity:0.3,shadowRadius:5,shadowOffset:{width:0,height:1},elevation:7},
-  wheel:{width:'100%',height:'100%',borderRadius:999,borderWidth:2,borderColor:'#F7D98D',backgroundColor:'#8D173B',overflow:'hidden',alignItems:'center',justifyContent:'center'},
+  wheel:{width:'100%',height:'100%',borderRadius:999,borderWidth:2,borderColor:'#F7D98D',backgroundColor:'#79152F',overflow:'hidden',alignItems:'center',justifyContent:'center'},
+  wheelSectors:{position:'absolute',left:0,top:0,width:'100%',height:'100%',zIndex:0},
   wheelSpoke:{position:'absolute',width:'100%',height:'100%',top:0,left:0,zIndex:0},
   wheelSpokeLine:{position:'absolute',width:3,height:'50%',top:0,left:'50%',marginLeft:-1.5,backgroundColor:'#F5DDA0',opacity:1,shadowColor:'#FFF0BD',shadowOpacity:0.55,shadowRadius:2,elevation:2},
   fruitMedallion:{position:'absolute',zIndex:2,borderRadius:999,backgroundColor:'#D7B36C',borderWidth:2.5,borderColor:'#FFF0BD',alignItems:'center',justifyContent:'center',shadowColor:'#2A0B10',shadowOpacity:0.48,shadowRadius:7,shadowOffset:{width:0,height:3},elevation:10},
