@@ -68,6 +68,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const lastServerPhaseRef = useRef(null);
   const pollingRef = useRef(false);
   const lastWalletFetchRef = useRef(0);
+  const betClosesAtRef = useRef(null);
 
   useEffect(() => {
     if (!visible) {
@@ -158,11 +159,11 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       if (pollingRef.current) return;
       pollingRef.current = true;
       try {
-        const now = Date.now();
+        const walletNow = Date.now();
         // Fetch wallet data from its dedicated endpoint, independent of the
         // round-state RPC, so a round-state issue cannot blank the coin boxes.
-        if (now - lastWalletFetchRef.current >= 3000) {
-          lastWalletFetchRef.current = now;
+        if (walletNow - lastWalletFetchRef.current >= 3000) {
+          lastWalletFetchRef.current = walletNow;
           try {
             const wallet = await api('/api/games/ruby-jackpot/wallet-summary');
             if (!active) return;
@@ -174,6 +175,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
         }
         const state = await api('/api/games/ruby-jackpot/state');
         if (!active) return;
+        const now = Date.now();
         const round = state?.round;
         if (Number.isFinite(Number(state?.balance))) setBalance(Number(state.balance));
         if (Number.isFinite(Number(state?.today_wins))) setTodayWins(Number(state.today_wins));
@@ -197,7 +199,9 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
         if (Number.isFinite(serverRound)) setDailyRound(serverRound);
         const phaseNow = round.phase;
         if (phaseNow === 'betting') {
-          const remaining = Math.max(0, Math.ceil((new Date(round.bet_closes_at).getTime() - now) / 1000));
+          const closeAt = new Date(round.bet_closes_at).getTime();
+          betClosesAtRef.current = Number.isFinite(closeAt) ? closeAt : null;
+          const remaining = betClosesAtRef.current === null ? 0 : Math.max(0, Math.ceil((betClosesAtRef.current - now) / 1000));
           setPhase('bet');
           setCountdown(remaining);
           setSpinning(false);
@@ -209,6 +213,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
           setSelectedFruit(Number(bets['🍉'] || 0) > 0 ? 0 : Number(bets['🥭'] || 0) > 0 ? 2 : -1);
           setSelected77(Number(bets['77'] || 0) > 0);
         } else if (phaseNow === 'drawing') {
+          betClosesAtRef.current = null;
           const remainingMs = Math.max(250, new Date(round.animation_ends_at).getTime() - now);
           setCountdown(0);
           if (lastServerPhaseRef.current !== 'drawing') {
@@ -216,6 +221,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
             runSpin(round.winning_symbol, remainingMs);
           }
         } else if (phaseNow === 'result') {
+          betClosesAtRef.current = null;
           const result = round.winning_symbol;
           if (result) {
             const targetIndex = FRUITS.findIndex(item => item === result);
@@ -243,6 +249,22 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     const timer = setInterval(poll, 500);
     return () => { active = false; clearInterval(timer); };
   }, [visible, page, api]);
+
+  // Keep the betting countdown moving locally every 100ms from the server's
+  // absolute close timestamp. Polling is only for syncing round state, not
+  // for advancing the visible timer (which can skip seconds on slow responses).
+  useEffect(() => {
+    if (!visible || page !== 'game' || phase !== 'bet') return undefined;
+    const tick = () => {
+      const closeAt = betClosesAtRef.current;
+      if (Number.isFinite(closeAt)) {
+        setCountdown(Math.max(0, Math.ceil((closeAt - Date.now()) / 1000)));
+      }
+    };
+    tick();
+    const timer = setInterval(tick, 100);
+    return () => clearInterval(timer);
+  }, [visible, page, phase]);
 
   useEffect(() => {
     if (!visible || (page !== 'history' && page !== 'top')) return;
