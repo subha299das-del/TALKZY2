@@ -30,18 +30,7 @@ const SYMBOL_ART = {
 };
 // 27 selected paylines: each line takes one symbol from each of the 3 columns.
 // Order: start at top row (1-9), middle row (10-18), then bottom row (19-27).
-const LINES = Array.from({ length: 27 }, (_, index) => {
-  const startRow = Math.floor(index / 9);
-  const secondColumnRow = Math.floor((index % 9) / 3);
-  const thirdColumnRow = index % 3;
-  return [[startRow, 0], [secondColumnRow, 1], [thirdColumnRow, 2]];
-});
 const money = n => Number(n || 0).toLocaleString('en-IN');
-const randomSymbol = () => {
-  const r = Math.random();
-  return r < .17 ? 'J' : r < .32 ? 'Q' : r < .46 ? 'K' : r < .58 ? 'A' : r < .70 ? 'E' : r < .81 ? 'T' : r < .88 ? 'W' : r < .93 ? 'C' : r < .98 ? 'F' : 'P';
-};
-const randomGrid = () => Array.from({length:3}, () => Array.from({length:3}, randomSymbol));
 
 export default function Billionaire9Panel({ visible, onClose, api }) {
   const { width, height } = useWindowDimensions();
@@ -107,7 +96,10 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
       setMessage('Spinning…');
       roll.setValue(0);
       Animated.timing(roll, { toValue: 1, duration: 1700, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-      timerRef.current = setInterval(() => setGrid(randomGrid()), 85);
+      timerRef.current = setInterval(() => setGrid(current => current.map(row => row.map(id => {
+        const index = SYMBOLS.findIndex(symbol => symbol.id === id);
+        return SYMBOLS[(index + 1 + SYMBOLS.length) % SYMBOLS.length].id;
+      }))), 85);
       setTimeout(() => {
         if (timerRef.current) clearInterval(timerRef.current);
         setGrid(finalGrid);
