@@ -18,7 +18,7 @@ function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
   // medallion is pushed beyond the clipped wheel edge on narrow phones.
   const angle = (Math.PI * 2 * index) / 9 - Math.PI / 2 + Math.PI / 18;
   const diameter = size * 0.18;
-  const radius = size * 0.31;
+  const radius = size * 0.35;
   const centerX = size / 2 + Math.cos(angle) * radius;
   const centerY = size / 2 + Math.sin(angle) * radius;
   const left = centerX - diameter / 2;
