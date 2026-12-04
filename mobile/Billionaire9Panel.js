@@ -54,6 +54,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   const [auto, setAuto] = useState(false);
   const [page, setPage] = useState('game');
   const [history, setHistory] = useState([]);
+  const [leaderboard, setLeaderboard] = useState([]);
   const [message, setMessage] = useState('Select bet · 27 paylines');
   const [winningCells, setWinningCells] = useState([]);
   const roll = useRef(new Animated.Value(0)).current;
@@ -122,6 +123,15 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   };
 
   const closePage = () => setPage('game');
+  const openInfoPage = async name => {
+    setPage(name);
+    if (name === 'history') {
+      try { const data = await api('/api/games/ruby-jackpot/history?limit=30&offset=0'); setHistory(Array.isArray(data?.history) ? data.history : []); } catch (_) { setHistory([]); }
+    }
+    if (name === 'leaderboard') {
+      try { const data = await api('/api/games/ruby-jackpot/top-winners'); setLeaderboard(Array.isArray(data?.winners) ? data.winners : []); } catch (_) { setLeaderboard([]); }
+    }
+  };
   const panelPadding = compact ? 7 : 9;
   const symbolSize = Math.max(34, Math.min(62, cellSize * .48));
 
@@ -135,6 +145,9 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
               <Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:compact?25:34,fontWeight:'1000',color:'#FFE52A',textShadowColor:'#4A001B',textShadowRadius:9,textShadowOffset:{width:1,height:4}}}>JACKPOT <Text style={{color:'#FFF1A0',fontSize:compact?17:23}}>SLOTS</Text></Text>
               <Text style={{color:'#FFD85A',fontSize:10,fontWeight:'900',letterSpacing:3}}>✦ BILLIONAIRE 9 ✦</Text>
             </View>
+            <TouchableOpacity onPress={()=>setPage('menu')} accessibilityLabel="Open game menu" style={{position:'absolute',right:2,top:compact?3:6,width:36,height:38,alignItems:'center',justifyContent:'center',borderRadius:11,borderWidth:1.5,borderColor:'#E8C36A',backgroundColor:'#4B155F'}}>
+              <Text style={{color:'#FFE99A',fontSize:27,fontWeight:'900',lineHeight:30}}>⋮</Text>
+            </TouchableOpacity>
           </View>
           <View style={{flexDirection:'row',gap:7,marginTop:4,marginBottom:6}}>
             <View style={{flex:1,minWidth:0,height:compact?38:44,borderRadius:13,borderWidth:2,borderColor:'#E8C36A',elevation:5,shadowColor:'#E6B84B',shadowOffset:{width:0,height:2},shadowOpacity:0.35,shadowRadius:4,backgroundColor:'#4A001A',alignItems:'center',justifyContent:'center',paddingHorizontal:7}}>
@@ -180,10 +193,12 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
           {page!=='game'&&<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(5,0,20,.92)',alignItems:'center',justifyContent:'center',padding:12}}>
             <View style={{width:'100%',maxHeight:'94%',borderWidth:4,borderColor:'#E8C36A',borderRadius:20,elevation:16,shadowColor:'#E8B84F',shadowOffset:{width:0,height:4},shadowOpacity:0.5,shadowRadius:8,backgroundColor:'#2D0038',padding:14}}>
               <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
-                <Text style={{color:'#FFF16C',fontSize:20,fontWeight:'900'}}>{page==='rules'?'BILLIONAIRE 9 · RULES':'GAME HISTORY'}</Text>
+                <Text style={{color:'#FFF16C',fontSize:20,fontWeight:'900'}}>{page==='menu'?'GAME MENU':page==='rules'?'BILLIONAIRE 9 · RULES':page==='history'?'GAME HISTORY':'TODAY’S TOP 30 WINNERS'}</Text>
                 <TouchableOpacity onPress={closePage}><Text style={{color:'#FFF',fontSize:27}}>×</Text></TouchableOpacity>
               </View>
-              <ScrollView showsVerticalScrollIndicator>
+              {page==='menu'?<View style={{gap:10}}>
+                {[[ 'rules','📜  Rules' ],[ 'history','🕘  History' ],[ 'leaderboard','🏆  Highest Winners Today · Top 30' ]].map(([key,label])=><TouchableOpacity key={key} onPress={()=>openInfoPage(key)} style={{padding:15,borderRadius:13,borderWidth:1.5,borderColor:'#DDBB6A',backgroundColor:'#4B155F'}}><Text style={{color:'#FFF1A0',fontSize:16,fontWeight:'900'}}>{label}</Text></TouchableOpacity>)}
+              </View>:<ScrollView showsVerticalScrollIndicator>
                 {page==='rules'?<>
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginBottom:5}}>1. HOW TO PLAY</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>The game uses a 3-column × 3-row symbol grid. A winning line contains 3 matching paying symbols, one selected symbol from each column.</Text>
@@ -203,8 +218,8 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>7. SPIN & AUTO</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>Tap SPIN to play one round. AUTO starts the next preview spin; tap STOP to turn Auto off. The result is shown after the reels finish.</Text>
                   <Text style={{color:'#FFCF75',fontSize:12,lineHeight:18,marginTop:14,fontStyle:'italic'}}>Important: These rules describe the current in-app code. Special-symbol bonuses, wallet stake deduction and jackpot distribution must be implemented and tested before they can be advertised as active features.</Text>
-                </>:history.length?history.map((h,i)=><View key={i} style={{paddingVertical:8,borderBottomWidth:1,borderBottomColor:'#B77AD5'}}><Text style={{color:'#FFF',fontSize:13,fontWeight:'800'}}>{h.time} · Bet {money(h.bet)} · Win {money(h.win)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No spins recorded in this session.</Text>}
-              </ScrollView>
+                </>:page==='history'?(history.length?history.map((h,i)=><View key={h.id||i} style={{paddingVertical:8,borderBottomWidth:1,borderBottomColor:'#B77AD5'}}><Text style={{color:'#FFF',fontSize:13,fontWeight:'800'}}>{h.created_at||h.time||'Spin'} · Bet {money(h.bet_amount??h.bet??0)} · Win {money(h.win_amount??h.win??0)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No game history available.</Text>):(leaderboard.length?leaderboard.slice(0,30).map((w,i)=><View key={w.user_id||w.id||i} style={{flexDirection:'row',alignItems:'center',paddingVertical:9,borderBottomWidth:1,borderBottomColor:'#B77AD5',gap:10}}><Text style={{width:30,color:'#FFE17A',fontWeight:'900',fontSize:15}}>#{i+1}</Text><View style={{flex:1}}><Text numberOfLines={1} style={{color:'#FFF',fontSize:14,fontWeight:'900'}}>{w.user_name||w.name||w.username||'Talkzy User'}</Text><Text style={{color:'#DDBBFF',fontSize:11}}>{w.talkzy_id||w.user_code||''}</Text></View><Text style={{color:'#FFE66B',fontWeight:'900'}}>{money(w.total_wins??w.total_win??w.winnings??w.amount??0)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No winners recorded today yet.</Text>)}
+              </ScrollView>}
             </View>
           </View>}
         </View>
