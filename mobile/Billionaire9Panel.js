@@ -192,9 +192,9 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
 
   return (
     <Modal visible={visible} animationType="fade" presentationStyle="fullScreen" onRequestClose={onClose}>
-      <SafeAreaView style={{flex:1,backgroundColor:'#202832'}}>
-        <StatusBar barStyle="light-content" backgroundColor="#350018"/>
-        <View style={{flex:1,padding:6,backgroundColor:'#252E38'}}>
+      <SafeAreaView style={{flex:1,backgroundColor:'#3D071C'}}>
+        <StatusBar barStyle="light-content" backgroundColor="#2A0010"/>
+        <View style={{flex:1,padding:6,backgroundColor:'#5A102B'}}>
           <View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,height:'42%',backgroundColor:'rgba(235,244,252,0.055)'}}/>
           <View style={{height:compact?50:62,alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#8795A3',marginHorizontal:8}}>
             <View style={{alignItems:'center'}}>
