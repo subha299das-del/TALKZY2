@@ -116,7 +116,9 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     // Align the winning fruit's actual centre with the fixed pointer at 12 o'clock.
     // WheelFruit places each symbol at index * 40deg - 90deg + 10deg.
     // Use that same +10deg offset here so the pointer lands on the symbol, not the sector edge.
-    const currentDegrees = rotationDegreesRef.current;
+    // Keep the animated value bounded; the interpolation range is finite.
+    // Retain only the current orientation, then add five full turns for this spin.
+    const currentDegrees = ((rotationDegreesRef.current % 360) + 360) % 360;
     const desiredAngle = (360 - ((targetIndex * 40 + 10) % 360)) % 360;
     const alignmentDelta = (desiredAngle - (currentDegrees % 360) + 360) % 360;
     const targetDegrees = currentDegrees + 1800 + alignmentDelta;
@@ -557,8 +559,8 @@ const styles = StyleSheet.create({
   pointerCrown:{width:30,height:22,borderRadius:11,backgroundColor:'#8C4B20',borderWidth:3,borderColor:'#FFE6A0',alignItems:'center',justifyContent:'center',shadowColor:'#FFE7A0',shadowOpacity:1,shadowRadius:8,elevation:10},
   pointerCrownGem:{width:10,height:10,transform:[{rotate:'45deg'}],borderRadius:2,backgroundColor:'#FF315C',borderWidth:1.5,borderColor:'#FFF5D5'},
   pointerStem:{width:9,height:13,backgroundColor:'#E9C36F',borderLeftWidth:2,borderRightWidth:2,borderColor:'#FFF0BD'},
-  pointerTipOuter:{width:0,height:0,borderLeftWidth:21,borderRightWidth:21,borderBottomWidth:36,borderLeftColor:'transparent',borderRightColor:'transparent',borderBottomColor:'#F9D98B',alignItems:'center',justifyContent:'center'},
-  pointerTipInner:{position:'absolute',top:9,width:0,height:0,borderLeftWidth:15,borderRightWidth:15,borderBottomWidth:26,borderLeftColor:'transparent',borderRightColor:'transparent',borderBottomColor:'#A80F35'},
+  pointerTipOuter:{width:0,height:0,borderLeftWidth:21,borderRightWidth:21,borderTopWidth:36,borderLeftColor:'transparent',borderRightColor:'transparent',borderTopColor:'#F9D98B',alignItems:'center',justifyContent:'center'},
+  pointerTipInner:{position:'absolute',top:9,width:0,height:0,borderLeftWidth:15,borderRightWidth:15,borderTopWidth:26,borderLeftColor:'transparent',borderRightColor:'transparent',borderTopColor:'#A80F35'},
   hubOuter:{position:'absolute',width:'32%',height:'32%',borderRadius:999,backgroundColor:'#6C321F',borderWidth:3,borderColor:'#E8C77A',padding:3,alignItems:'center',justifyContent:'center',shadowColor:'#F8D98F',shadowOpacity:0.5,shadowRadius:12,shadowOffset:{width:0,height:2},elevation:19},
   hub:{width:'100%',height:'100%',borderRadius:999,backgroundColor:'#79132F',borderWidth:4,borderColor:'#F9E1A0',alignItems:'center',justifyContent:'center',shadowColor:'#FFD36F',shadowOpacity:0.95,shadowRadius:15,elevation:18},
   timer:{fontSize:30,fontWeight:'900',color:'#FFF0BD',textShadowColor:'#4A061A',textShadowRadius:4},
