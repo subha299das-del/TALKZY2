@@ -68,6 +68,8 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const roundTimerRef = useRef(null);
 
   const activeRoundIdRef = useRef(null);
+  const lastPopupRoundIdRef = useRef(null);
+  const resultPopupTimerRef = useRef(null);
   const lastServerPhaseRef = useRef(null);
   const pollingRef = useRef(false);
   const lastWalletFetchRef = useRef(0);
@@ -85,6 +87,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       spinAnimRef.current?.stop();
       lightAnimRef.current?.stop();
       if (roundTimerRef.current) clearTimeout(roundTimerRef.current);
+      if (resultPopupTimerRef.current) clearTimeout(resultPopupTimerRef.current);
       return;
     }
     setBalance(null);
@@ -102,6 +105,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     spinAnimRef.current?.stop();
     lightAnimRef.current?.stop();
     if (roundTimerRef.current) clearTimeout(roundTimerRef.current);
+    if (resultPopupTimerRef.current) clearTimeout(resultPopupTimerRef.current);
   }, []);
 
   const openHistory = () => { setShortcutOpen(false); setInfoError(''); setPage('history'); };
@@ -259,9 +263,33 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
               // because result_ends_at has already passed on this device.
               setPhase('result');
               setShowWinner(true);
+              lastPopupRoundIdRef.current = round.id;
             }
           }
         }
+
+        // Recover a result phase that this device missed entirely (for example,
+        // when a slow request arrives after the server has already completed
+        // the 4-second result window and advanced to the next round).
+        const latestResult = state?.latest_result;
+        const latestResultAt = latestResult?.result_ends_at ? new Date(latestResult.result_ends_at).getTime() : NaN;
+        const latestResultAge = now - latestResultAt;
+        if (
+          phaseNow === 'betting' &&
+          latestResult?.id &&
+          latestResult.id !== lastPopupRoundIdRef.current &&
+          Number.isFinite(latestResultAt) &&
+          latestResultAge >= 0 &&
+          latestResultAge <= 15000 &&
+          latestResult.winning_symbol
+        ) {
+          lastPopupRoundIdRef.current = latestResult.id;
+          setWinningResult(latestResult.winning_symbol);
+          setShowWinner(true);
+          if (resultPopupTimerRef.current) clearTimeout(resultPopupTimerRef.current);
+          resultPopupTimerRef.current = setTimeout(() => setShowWinner(false), 3500);
+        }
+
         lastServerPhaseRef.current = phaseNow;
       } catch (error) {
         // Keep the last confirmed server state visible during brief network interruptions.
