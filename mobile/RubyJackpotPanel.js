@@ -166,7 +166,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const openTopWinners = () => { setShortcutOpen(false); setInfoError(''); setPage('top'); };
 
   const runSpin = (serverResult, durationMs = 6000) => {
-    if (!serverResult || spinning) return;
+    if (!serverResult || spinInProgressRef.current) return;
     const result = serverResult === '77' ? '77' : serverResult;
     const matchingIndexes = FRUITS.map((fruit, index) => fruit === result ? index : -1).filter(index => index >= 0);
     const targetIndex = matchingIndexes[0] ?? 0;
@@ -253,14 +253,17 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
         // round-state RPC, so a round-state issue cannot blank the coin boxes.
         if (walletNow - lastWalletFetchRef.current >= 3000) {
           lastWalletFetchRef.current = walletNow;
-          try {
-            const wallet = await api('/api/games/ruby-jackpot/wallet-summary');
-            if (!active) return;
-            if (wallet && Number.isFinite(Number(wallet.balance))) setBalance(Number(wallet.balance));
-            if (wallet && Number.isFinite(Number(wallet.today_wins))) setTodayWins(Number(wallet.today_wins));
-          } catch (walletError) {
-            console.warn('Ruby Jackpot wallet summary request failed:', walletError?.message || walletError);
-          }
+          // Wallet refresh is independent of the round clock. Do not make the
+          // first visible round state wait behind a separate wallet request.
+          api('/api/games/ruby-jackpot/wallet-summary')
+            .then(wallet => {
+              if (!active) return;
+              if (wallet && Number.isFinite(Number(wallet.balance))) setBalance(Number(wallet.balance));
+              if (wallet && Number.isFinite(Number(wallet.today_wins))) setTodayWins(Number(wallet.today_wins));
+            })
+            .catch(walletError => {
+              console.warn('Ruby Jackpot wallet summary request failed:', walletError?.message || walletError);
+            });
         }
         const state = await api('/api/games/ruby-jackpot/state');
         if (!active) return;
@@ -295,6 +298,14 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
         if (Number.isFinite(serverRound)) setDailyRound(serverRound);
         const phaseNow = round.phase;
         if (phaseNow === 'betting') {
+          // A betting countdown must never overlap a wheel spin. Stop any
+          // leftover native animation when the server enters betting again.
+          if (lastServerPhaseRef.current !== 'betting') {
+            spinAnimRef.current?.stop();
+            lightAnimRef.current?.stop();
+            lightValue.setValue(0);
+            spinValue.setValue(rotationDegreesRef.current);
+          }
           const closeAt = new Date(round.bet_closes_at).getTime();
           betClosesAtRef.current = Number.isFinite(closeAt) ? closeAt : null;
           const remaining = betClosesAtRef.current === null ? 0 : Math.max(0, Math.ceil((betClosesAtRef.current - now) / 1000));
