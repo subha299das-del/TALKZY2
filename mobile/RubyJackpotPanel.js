@@ -62,6 +62,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const [infoLoading, setInfoLoading] = useState(false);
   const [infoError, setInfoError] = useState('');
   const [betError, setBetError] = useState('');
+  const betQueueRef = useRef(Promise.resolve());
   const [balance, setBalance] = useState(null);
   const [todayWins, setTodayWins] = useState(null);
   const [dailyRound, setDailyRound] = useState(1);
@@ -318,18 +319,21 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
         if (
           phaseNow === 'betting' &&
           latestResult?.id &&
-          latestResult.id !== lastPopupRoundIdRef.current &&
           Number.isFinite(latestResultAt) &&
           latestResultAge >= 0 &&
           latestResultAge <= 15000 &&
           latestResult.winning_symbol
         ) {
-          lastPopupRoundIdRef.current = latestResult.id;
-          fetchRoundWinners(latestResult.id);
-          setWinningResult(latestResult.winning_symbol);
-          setShowWinner(true);
-          if (resultPopupTimerRef.current) clearTimeout(resultPopupTimerRef.current);
-          resultPopupTimerRef.current = setTimeout(() => setShowWinner(false), 3500);
+          if (latestResult.id !== lastPopupRoundIdRef.current) {
+            lastPopupRoundIdRef.current = latestResult.id;
+            setWinningResult(latestResult.winning_symbol);
+            setShowWinner(true);
+            if (resultPopupTimerRef.current) clearTimeout(resultPopupTimerRef.current);
+            resultPopupTimerRef.current = setTimeout(() => setShowWinner(false), 3500);
+          }
+          // Keep retrying the winner details if a short network failure interrupted
+          // the first request after the result popup had already been displayed.
+          if (loadedRoundWinnersRef.current !== latestResult.id) fetchRoundWinners(latestResult.id);
         }
 
         lastServerPhaseRef.current = phaseNow;
@@ -381,32 +385,32 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     return () => { active = false; };
   }, [visible, page, api]);
 
-  const addBet = async index => {
+  const addBet = index => {
     if (phase !== 'bet' || typeof api !== 'function') return;
-    setBetError('');
     const symbol = index === 1 ? '77' : index === 0 ? '🍉' : '🥭';
-    try {
+    const amount = selectedBet;
+    const requestKey = 'ruby-jackpot-' + Date.now() + '-' + Math.random().toString(36).slice(2,12);
+    setBetError('');
+    // Preserve tap order when a player taps several times or switches fruit
+    // while mobile network requests are still in flight.
+    betQueueRef.current = betQueueRef.current.catch(() => undefined).then(async () => {
       const result = await api('/api/games/ruby-jackpot/bet', {
         method: 'POST',
-        body: JSON.stringify({
-          symbol,
-          amount: selectedBet,
-          requestKey: 'ruby-jackpot-' + Date.now() + '-' + Math.random().toString(36).slice(2,12)
-        })
+        body: JSON.stringify({ symbol, amount, requestKey })
       });
       if (!result?.accepted) throw new Error('The server did not confirm this bet.');
       setBetError('');
       if (Number.isFinite(Number(result.balance))) setBalance(Number(result.balance));
       if (index === 1) {
         setSelected77(true);
-        setTileBets(current => current.map((amount,i) => i === 1 ? amount + selectedBet : amount));
+        setTileBets(current => current.map((value,i) => i === 1 ? value + amount : value));
       } else {
         setSelectedFruit(index);
-        setTileBets(current => current.map((amount,i) => i === 1 ? amount : i === index ? amount + selectedBet : 0));
+        setTileBets(current => current.map((value,i) => i === 1 ? value : i === index ? value + amount : 0));
       }
-    } catch (error) {
+    }).catch(error => {
       setBetError(error?.message || 'Your bet could not be placed.');
-    }
+    });
   };
 
   const rotate = spinValue.interpolate({ inputRange: [0,1000000], outputRange: ['0deg', '1000000deg'], extrapolate: 'clamp' });
