@@ -56,6 +56,9 @@ test('private room and chat APIs reject requests without a user session', async 
     '/api/games/divine-jackpot/history',
     '/api/games/divine-jackpot/top-winners',
     '/api/games/royal-77/state',
+    '/api/games/billionaire9/state',
+    '/api/games/billionaire9/history',
+    '/api/games/billionaire9/top-winners',
     '/api/games/royal-77/history',
     '/api/games/jungle-kingdom/state',
     '/api/games/jungle-kingdom/history',
@@ -80,6 +83,7 @@ test('room mutations reject unauthenticated requests before processing data', as
     ['/api/games/royal-fruit/bet', 'POST', { fruit: 'apple', amount: 100, requestKey: 'royal-fruit-test-12345' }],
     ['/api/games/divine-jackpot/spin', 'POST', { amount: 100, requestKey: 'divine-jackpot-test-12345' }],
     ['/api/games/royal-77/spin', 'POST', { amount: 100, requestKey: 'royal-77-test-request-12345' }],
+    ['/api/games/billionaire9/spin', 'POST', { lineBet: 20, requestKey: 'billionaire9-test-request-12345' }],
     ['/api/games/jungle-kingdom/bet', 'POST', { animal: 'Lion', amount: 100, requestKey: 'jungle-kingdom-test-12345' }],
     ['/api/games/jungle-kingdom/special-result', 'PUT', { result: 'salad' }],
   ];
