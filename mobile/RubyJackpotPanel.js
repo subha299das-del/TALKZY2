@@ -11,6 +11,12 @@ const TILE_INFO = [
   { label: 'MANGO', icon: '🥭', multiplier: '×2' }
 ];
 const money = value => Number(value || 0).toLocaleString('en-IN');
+const formatHistoryDate = value => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Time unavailable' : date.toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true
+  });
+};
 
 function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
   // Place each symbol at the centre of its 40-degree wheel sector.
@@ -55,6 +61,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const [roundWinnersLoading, setRoundWinnersLoading] = useState(false);
   const [infoLoading, setInfoLoading] = useState(false);
   const [infoError, setInfoError] = useState('');
+  const [betError, setBetError] = useState('');
   const [balance, setBalance] = useState(null);
   const [todayWins, setTodayWins] = useState(null);
   const [dailyRound, setDailyRound] = useState(1);
@@ -188,7 +195,10 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       setRoundWinnersLoading(true);
       api('/api/games/ruby-jackpot/round-winners?round_id=' + encodeURIComponent(roundId))
         .then(data => {
-          if (!active) return;
+          if (!active) {
+            if (loadedRoundWinnersRef.current === roundId) loadedRoundWinnersRef.current = null;
+            return;
+          }
           setMyRoundWin(Number(data?.my_win || 0));
           setRoundWinners(Array.isArray(data?.winners) ? data.winners.slice(0,3) : []);
           setRoundWinnersLoading(false);
@@ -373,6 +383,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
 
   const addBet = async index => {
     if (phase !== 'bet' || typeof api !== 'function') return;
+    setBetError('');
     const symbol = index === 1 ? '77' : index === 0 ? '🍉' : '🥭';
     try {
       const result = await api('/api/games/ruby-jackpot/bet', {
@@ -384,6 +395,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
         })
       });
       if (!result?.accepted) throw new Error('The server did not confirm this bet.');
+      setBetError('');
       if (Number.isFinite(Number(result.balance))) setBalance(Number(result.balance));
       if (index === 1) {
         setSelected77(true);
@@ -393,7 +405,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
         setTileBets(current => current.map((amount,i) => i === 1 ? amount : i === index ? amount + selectedBet : 0));
       }
     } catch (error) {
-      setInfoError(error?.message || 'Your bet could not be placed.');
+      setBetError(error?.message || 'Your bet could not be placed.');
     }
   };
 
@@ -479,7 +491,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                     </TouchableOpacity>
                   ))}
                 </View>
-
+                {!!betError && <Text accessibilityRole="alert" style={styles.betError}>{betError}</Text>}
 
                 <View style={[styles.tiles, styles.belowWheelShift]}>
                   {TILE_INFO.map((tile, index) => (
@@ -571,7 +583,13 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                     history.length ? history.map((item, index) => (
                       <View key={item.id || index} style={styles.infoListCard}>
                         <Text style={styles.infoText}>Round {item.round || index + 1} · {item.result || 'Result'}</Text>
-                        <Text style={styles.infoSubText}>Bet {money(item.bet)} · Won {money(item.win)}</Text>
+                        <Text style={styles.infoSubText}>
+                          {Array.isArray(item.bets) && item.bets.length
+                            ? 'Bets: ' + item.bets.map(bet => (bet.symbol === '77' ? '77' : bet.symbol) + ' ' + money(bet.amount)).join(' · ')
+                            : 'Your bets'}
+                        </Text>
+                        <Text style={styles.infoSubText}>Total bet {money(item.bet)} · Won {money(item.win)}</Text>
+                        <Text style={styles.infoSubText}>{formatHistoryDate(item.created_at)} IST</Text>
                       </View>
                     )) : <Text style={styles.infoText}>No game records yet.</Text>
                   ) : topWinners.length ? topWinners.slice(0, 30).map((winner, index) => (
@@ -686,6 +704,7 @@ const styles = StyleSheet.create({
   betColor5:{backgroundColor:'#0750BB'},
   betSelected:{borderWidth:2.5,borderColor:'#FFFFFF',shadowColor:'#FFFFFF',shadowOpacity:0.8,shadowRadius:7,elevation:6},
   betText:{fontSize:13,fontWeight:'900',color:'#FFFFFF'},
+  betError:{alignSelf:'center',marginHorizontal:12,marginTop:5,marginBottom:2,color:'#FFD0D0',fontSize:11,fontWeight:'800',textAlign:'center'},
   today:{height:28,alignItems:'center',justifyContent:'center'},
   todayText:{fontSize:14,fontWeight:'900',color:'#FFE76D'},
 
