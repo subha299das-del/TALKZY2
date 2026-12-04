@@ -96,11 +96,16 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
       }
       setMessage('Spinning…');
       roll.setValue(0);
-      Animated.timing(roll, { toValue: 1, duration: 1700, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-      timerRef.current = setInterval(() => setGrid(current => current.map(row => row.map(id => {
-        const index = SYMBOLS.findIndex(symbol => symbol.id === id);
-        return SYMBOLS[(index + 1 + SYMBOLS.length) % SYMBOLS.length].id;
-      }))), 85);
+      const spinStartedAt = Date.now();
+      const reelStopTimes = [1600, 2600, 3600];
+      timerRef.current = setInterval(() => {
+        const elapsed = Date.now() - spinStartedAt;
+        setGrid(current => current.map(row => row.map((id, col) => {
+          if (elapsed >= reelStopTimes[col]) return id;
+          const index = SYMBOLS.findIndex(symbol => symbol.id === id);
+          return SYMBOLS[(index + 1 + SYMBOLS.length) % SYMBOLS.length].id;
+        })));
+      }, 85);
       setTimeout(() => {
         if (timerRef.current) clearInterval(timerRef.current);
         setGrid(finalGrid);
@@ -118,7 +123,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             if (Array.isArray(state?.top_winners)) setLeaderboard(state.top_winners);
           }).catch(() => {});
         }
-      }, 1750);
+      }, 3700);
     } catch (error) {
       if (timerRef.current) clearInterval(timerRef.current);
       setBusy(false);
@@ -153,32 +158,34 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
 
   return (
     <Modal visible={visible} animationType="fade" presentationStyle="fullScreen" onRequestClose={onClose}>
-      <SafeAreaView style={{flex:1,backgroundColor:'#21001F'}}>
+      <SafeAreaView style={{flex:1,backgroundColor:'#202832'}}>
         <StatusBar barStyle="light-content" backgroundColor="#350018"/>
-        <View style={{flex:1,padding:6,backgroundColor:'#30002F'}}>
-          <View style={{height:compact?50:62,alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#A87935',marginHorizontal:8}}>
+        <View style={{flex:1,padding:6,backgroundColor:'#252E38'}}>
+          <View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,height:'42%',backgroundColor:'rgba(235,244,252,0.055)'}}/>
+          <View style={{height:compact?50:62,alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#8795A3',marginHorizontal:8}}>
             <View style={{alignItems:'center'}}>
-              <Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:compact?25:34,fontWeight:'1000',color:'#FFE52A',textShadowColor:'#4A001B',textShadowRadius:9,textShadowOffset:{width:1,height:4}}}>JACKPOT <Text style={{color:'#FFF1A0',fontSize:compact?17:23}}>SLOTS</Text></Text>
-              <Text style={{color:'#FFD85A',fontSize:10,fontWeight:'900',letterSpacing:3}}>✦ BILLIONAIRE 9 ✦</Text>
+              <Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:compact?25:34,fontWeight:'1000',color:'#F4F8FC',textShadowColor:'#4A001B',textShadowRadius:9,textShadowOffset:{width:1,height:4}}}>JACKPOT <Text style={{color:'#DCE6EF',fontSize:compact?17:23}}>SLOTS</Text></Text>
+              <Text style={{color:'#BFCBD6',fontSize:10,fontWeight:'900',letterSpacing:3}}>✦ BILLIONAIRE 9 ✦</Text>
             </View>
-            <TouchableOpacity onPress={()=>setPage('menu')} accessibilityLabel="Open game menu" style={{position:'absolute',right:2,top:compact?3:6,width:36,height:38,alignItems:'center',justifyContent:'center',borderRadius:11,borderWidth:1.5,borderColor:'#E8C36A',backgroundColor:'#4B155F'}}>
+            <TouchableOpacity onPress={()=>setPage('menu')} accessibilityLabel="Open game menu" style={{position:'absolute',right:2,top:compact?3:6,width:36,height:38,alignItems:'center',justifyContent:'center',borderRadius:11,borderWidth:1.5,borderColor:'#D7E0E8',backgroundColor:'#596775'}}>
               <Text style={{color:'#FFE99A',fontSize:27,fontWeight:'900',lineHeight:30}}>⋮</Text>
             </TouchableOpacity>
           </View>
           <View style={{flexDirection:'row',gap:7,marginTop:4,marginBottom:6}}>
-            <View style={{flex:1,minWidth:0,height:compact?38:44,borderRadius:13,borderWidth:2,borderColor:'#E8C36A',elevation:5,shadowColor:'#E6B84B',shadowOffset:{width:0,height:2},shadowOpacity:0.35,shadowRadius:4,backgroundColor:'#4A001A',alignItems:'center',justifyContent:'center',paddingHorizontal:7}}>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={{color:'#FFE76D',fontSize:compact?16:20,fontWeight:'1000'}}>🪙 {balance===null?'—':money(balance)}</Text>
+            <View style={{flex:1,minWidth:0,height:compact?38:44,borderRadius:13,borderWidth:2,borderColor:'#D7E0E8',elevation:5,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:2},shadowOpacity:0.35,shadowRadius:4,backgroundColor:'#3B4651',alignItems:'center',justifyContent:'center',paddingHorizontal:7}}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{color:'#F5F8FB',fontSize:compact?16:20,fontWeight:'1000'}}>🪙 {balance===null?'—':money(balance)}</Text>
             </View>
-            <View style={{flex:1,minWidth:0,height:compact?38:44,borderRadius:13,borderWidth:2,borderColor:'#C58AE8',elevation:5,shadowColor:'#C58AE8',shadowOffset:{width:0,height:2},shadowOpacity:0.3,shadowRadius:4,backgroundColor:'#3E0758',alignItems:'center',justifyContent:'center',paddingHorizontal:7}}>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={{color:'#FFE76D',fontSize:compact?16:20,fontWeight:'1000'}}>🏆 {todayWins===null?'—':money(todayWins)}</Text>
+            <View style={{flex:1,minWidth:0,height:compact?38:44,borderRadius:13,borderWidth:2,borderColor:'#AAB8C5',elevation:5,shadowColor:'#C58AE8',shadowOffset:{width:0,height:2},shadowOpacity:0.3,shadowRadius:4,backgroundColor:'#414D59',alignItems:'center',justifyContent:'center',paddingHorizontal:7}}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{color:'#F5F8FB',fontSize:compact?16:20,fontWeight:'1000'}}>🏆 {todayWins===null?'—':money(todayWins)}</Text>
             </View>
           </View>
           <View style={{flexDirection:'row',alignItems:'center',marginBottom:6}}>
-            <View style={{backgroundColor:'#4B001A',borderWidth:2,borderColor:'#E7C36B',borderRadius:13,elevation:5,paddingHorizontal:9,paddingVertical:4}}><Text style={{color:'#FFE99A',fontSize:10,fontWeight:'900'}}>🏆 RANK · JACKPOT</Text><Text style={{color:'#FFF2A0',fontSize:compact?15:18,fontWeight:'1000'}}>3,375,737</Text></View>
-            <View style={{flex:1,marginLeft:6,backgroundColor:'#6D001B',borderWidth:3,borderColor:'#F3D27A',borderRadius:24,elevation:12,shadowColor:'#F0B83E',shadowOffset:{width:0,height:3},shadowOpacity:0.55,shadowRadius:7,paddingVertical:compact?7:10,alignItems:'center',elevation:8}}><Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#FFE82B',fontSize:compact?21:28,fontWeight:'1000'}}>{money(pool)}</Text></View>
-            <View style={{marginLeft:6,width:40,height:40,borderRadius:12,backgroundColor:'#5A1748',borderWidth:2,borderColor:'#E8C36A',elevation:6,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:24}}>🌳</Text></View>
+            <View style={{backgroundColor:'#4B001A',borderWidth:2,borderColor:'#DCE5ED',borderRadius:13,elevation:5,paddingHorizontal:9,paddingVertical:4}}><Text style={{color:'#FFE99A',fontSize:10,fontWeight:'900'}}>🏆 RANK · JACKPOT</Text><Text style={{color:'#FFF2A0',fontSize:compact?15:18,fontWeight:'1000'}}>3,375,737</Text></View>
+            <View style={{flex:1,marginLeft:6,backgroundColor:'#586572',borderWidth:3,borderColor:'#E7EEF4',borderRadius:24,elevation:12,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:3},shadowOpacity:0.55,shadowRadius:7,paddingVertical:compact?7:10,alignItems:'center',elevation:8}}><Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#FFFFFF',fontSize:compact?21:28,fontWeight:'1000'}}>{money(pool)}</Text></View>
+            <View style={{marginLeft:6,width:40,height:40,borderRadius:12,backgroundColor:'#4A5662',borderWidth:2,borderColor:'#D7E0E8',elevation:6,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:24}}>🌳</Text></View>
           </View>
-          <View style={{width:'100%',alignSelf:'center',aspectRatio:1,maxHeight:width-18,borderWidth:5,borderColor:'#E8C36A',borderRadius:20,padding:6,backgroundColor:'#26002E',elevation:16,shadowColor:'#E9B84F',shadowOffset:{width:0,height:4},shadowOpacity:0.5,shadowRadius:8,justifyContent:'center'}}>
+          <View style={{width:'100%',alignSelf:'center',aspectRatio:1,maxHeight:width-18,borderWidth:5,borderTopColor:'#F5FAFF',borderLeftColor:'#B8C5D0',borderRightColor:'#657482',borderBottomColor:'#3A4651',borderRadius:20,padding:6,backgroundColor:'#202A34',elevation:18,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:5},shadowOpacity:0.62,shadowRadius:10,justifyContent:'center'}}>
+            <View pointerEvents="none" style={{position:'absolute',top:3,left:10,right:10,height:14,borderRadius:12,backgroundColor:'rgba(255,255,255,0.18)'}}/>
             <View style={{flex:1,justifyContent:'center',gap:4}}>
               {grid.map((row,r)=><View key={'row-'+r} style={{flex:1,flexDirection:'row',gap:4}}>
                 {row.map((id,col)=>{
@@ -195,11 +202,11 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             </View>
           </View>
           <View style={{height:compact?47:57,flexDirection:'row',gap:5,marginTop:6}}>
-            {[['spin line','27'],['total spin coin',money(lineBet*27)],['win',message.startsWith('WIN ')?message.slice(4):'0']].map(([a,b])=><View key={a} style={s.stat}><Text style={{color:'#F1A4FF',fontSize:compact?10:12,fontWeight:'900'}}>{a}</Text><Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#FFE52A',fontSize:compact?16:21,fontWeight:'1000'}}>{b}</Text></View>)}
+            {[['spin line','27'],['total spin coin',money(lineBet*27)],['win',message.startsWith('WIN ')?message.slice(4):'0']].map(([a,b])=><View key={a} style={s.stat}><Text style={{color:'#D4DEE7',fontSize:compact?10:12,fontWeight:'900'}}>{a}</Text><Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#F4F8FC',fontSize:compact?16:21,fontWeight:'1000'}}>{b}</Text></View>)}
           </View>
-          <View style={{height:compact?53:65,marginTop:5,borderWidth:2.5,borderColor:'#E6C36C',borderRadius:19,backgroundColor:'#390044',elevation:8,shadowColor:'#D5A64A',shadowOffset:{width:0,height:3},shadowOpacity:0.35,shadowRadius:6,flexDirection:'row',alignItems:'center',justifyContent:'space-around'}}>
+          <View style={{height:compact?53:65,marginTop:5,borderWidth:2.5,borderColor:'#E6C36C',borderRadius:19,backgroundColor:'#414D59',elevation:8,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:3},shadowOpacity:0.35,shadowRadius:6,flexDirection:'row',alignItems:'center',justifyContent:'space-around'}}>
             <TouchableOpacity disabled={busy} onPress={()=>setLineBet(v=>Math.max(1,v-10))} style={s.betAdjust}><Text style={s.betAdjustText}>−</Text></TouchableOpacity>
-            <Text style={{color:'#E6A4FF',fontSize:compact?27:35,fontWeight:'1000'}}>{money(lineBet*27)}</Text>
+            <Text style={{color:'#E6EDF3',fontSize:compact?27:35,fontWeight:'1000'}}>{money(lineBet*27)}</Text>
             <TouchableOpacity disabled={busy} onPress={()=>setLineBet(v=>Math.min(100000,v+10))} style={s.betAdjust}><Text style={s.betAdjustText}>+</Text></TouchableOpacity>
           </View>
           <View style={{flexDirection:'row',gap:8,marginTop:7}}>
@@ -207,13 +214,13 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             <TouchableOpacity disabled={busy} onPress={spin} style={[s.spinButton,{opacity:busy?.7:1}]}><Text style={s.actionText}>{busy?'SPINNING':'SPIN'}</Text></TouchableOpacity>
           </View>
           {page!=='game'&&<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(5,0,20,.92)',alignItems:'center',justifyContent:'center',padding:12}}>
-            <View style={{width:'100%',maxHeight:'94%',borderWidth:4,borderColor:'#E8C36A',borderRadius:20,elevation:16,shadowColor:'#E8B84F',shadowOffset:{width:0,height:4},shadowOpacity:0.5,shadowRadius:8,backgroundColor:'#2D0038',padding:14}}>
+            <View style={{width:'100%',maxHeight:'94%',borderWidth:4,borderColor:'#D7E0E8',borderRadius:20,elevation:16,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:4},shadowOpacity:0.5,shadowRadius:8,backgroundColor:'#303B46',padding:14}}>
               <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
                 <Text style={{color:'#FFF16C',fontSize:20,fontWeight:'900'}}>{page==='menu'?'GAME MENU':page==='rules'?'BILLIONAIRE 9 · RULES':page==='history'?'GAME HISTORY':'TODAY’S TOP 30 WINNERS'}</Text>
                 <TouchableOpacity onPress={closePage}><Text style={{color:'#FFF',fontSize:27}}>×</Text></TouchableOpacity>
               </View>
               {page==='menu'?<View style={{gap:10}}>
-                {[[ 'rules','📜  Rules' ],[ 'history','🕘  History' ],[ 'leaderboard','🏆  Highest Winners Today · Top 30' ]].map(([key,label])=><TouchableOpacity key={key} onPress={()=>openInfoPage(key)} style={{padding:15,borderRadius:13,borderWidth:1.5,borderColor:'#DDBB6A',backgroundColor:'#4B155F'}}><Text style={{color:'#FFF1A0',fontSize:16,fontWeight:'900'}}>{label}</Text></TouchableOpacity>)}
+                {[[ 'rules','📜  Rules' ],[ 'history','🕘  History' ],[ 'leaderboard','🏆  Highest Winners Today · Top 30' ]].map(([key,label])=><TouchableOpacity key={key} onPress={()=>openInfoPage(key)} style={{padding:15,borderRadius:13,borderWidth:1.5,borderColor:'#C6D1DB',backgroundColor:'#596775'}}><Text style={{color:'#DCE6EF',fontSize:16,fontWeight:'900'}}>{label}</Text></TouchableOpacity>)}
               </View>:<ScrollView showsVerticalScrollIndicator>
                 {page==='rules'?<>
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginBottom:5}}>1. HOW TO PLAY</Text>
@@ -223,7 +230,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>The selected line bet is the stake for each individual payline. Total spin bet = selected line bet × 27 active paylines.</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21,marginTop:6}}>Example: if the line bet is 20 coins, the displayed total spin bet is 540 coins.</Text>
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>3. PAYTABLE</Text>
-                  {[['J','×4'],['Q','×8'],['K','×15'],['A','×25'],['🦅 Eagle','×40'],['🐅 Tiger','×100'],['🦁 Lion · WILD','×200']].map(([name,mult])=><View key={name} style={{flexDirection:'row',justifyContent:'space-between',paddingVertical:5,borderBottomWidth:1,borderBottomColor:'#9B55B7'}}><Text style={{color:'#FFF',fontSize:14,fontWeight:'800'}}>{name} · 3 on a line</Text><Text style={{color:'#FFE66B',fontSize:14,fontWeight:'900'}}>{mult}</Text></View>)}
+                  {[['J','×4'],['Q','×8'],['K','×15'],['A','×25'],['🦅 Eagle','×40'],['🐅 Tiger','×100'],['🦁 Lion · WILD','×200']].map(([name,mult])=><View key={name} style={{flexDirection:'row',justifyContent:'space-between',paddingVertical:5,borderBottomWidth:1,borderBottomColor:'#71808D'}}><Text style={{color:'#FFF',fontSize:14,fontWeight:'800'}}>{name} · 3 on a line</Text><Text style={{color:'#FFE66B',fontSize:14,fontWeight:'900'}}>{mult}</Text></View>)}
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>4. HOW WINNINGS ARE CALCULATED</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>For each winning line: line bet × that symbol's multiplier. All winning-line rewards are added together to calculate the spin's total win.</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21,marginTop:6}}>Example: with a 20-coin line bet, three Q symbols pay 160 coins on that line (20 × 8). If two separate lines win, both line rewards are added.</Text>
@@ -234,7 +241,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>7. SPIN & AUTO</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>Tap SPIN to play one round. AUTO starts the next preview spin; tap STOP to turn Auto off. The result is shown after the reels finish.</Text>
                   <Text style={{color:'#FFCF75',fontSize:12,lineHeight:18,marginTop:14,fontStyle:'italic'}}>Important: These rules describe the current in-app code. Special-symbol bonuses, wallet stake deduction and jackpot distribution must be implemented and tested before they can be advertised as active features.</Text>
-                </>:page==='history'?(history.length?history.map((h,i)=><View key={h.id||i} style={{paddingVertical:8,borderBottomWidth:1,borderBottomColor:'#B77AD5'}}><Text style={{color:'#FFF',fontSize:13,fontWeight:'800'}}>{h.created_at||h.time||'Spin'} · Bet {money(h.bet_amount??h.bet??0)} · Win {money(h.win_amount??h.win??0)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No game history available.</Text>):(leaderboard.length?leaderboard.slice(0,30).map((w,i)=><View key={w.user_id||w.id||i} style={{flexDirection:'row',alignItems:'center',paddingVertical:9,borderBottomWidth:1,borderBottomColor:'#B77AD5',gap:10}}><Text style={{width:30,color:'#FFE17A',fontWeight:'900',fontSize:15}}>#{i+1}</Text><View style={{flex:1}}><Text numberOfLines={1} style={{color:'#FFF',fontSize:14,fontWeight:'900'}}>{w.display_name||w.user_name||w.name||w.username||'Talkzy User'}</Text><Text style={{color:'#DDBBFF',fontSize:11}}>{w.talkzy_id||w.user_code||''}</Text></View><Text style={{color:'#FFE66B',fontWeight:'900'}}>{money(w.coins??w.total_wins??w.total_win??w.winnings??w.amount??0)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No winners recorded today yet.</Text>)}
+                </>:page==='history'?(history.length?history.map((h,i)=><View key={h.id||i} style={{paddingVertical:8,borderBottomWidth:1,borderBottomColor:'#71808D'}}><Text style={{color:'#FFF',fontSize:13,fontWeight:'800'}}>{h.created_at||h.time||'Spin'} · Bet {money(h.bet_amount??h.bet??0)} · Win {money(h.win_amount??h.win??0)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No game history available.</Text>):(leaderboard.length?leaderboard.slice(0,30).map((w,i)=><View key={w.user_id||w.id||i} style={{flexDirection:'row',alignItems:'center',paddingVertical:9,borderBottomWidth:1,borderBottomColor:'#71808D',gap:10}}><Text style={{width:30,color:'#FFE17A',fontWeight:'900',fontSize:15}}>#{i+1}</Text><View style={{flex:1}}><Text numberOfLines={1} style={{color:'#FFF',fontSize:14,fontWeight:'900'}}>{w.display_name||w.user_name||w.name||w.username||'Talkzy User'}</Text><Text style={{color:'#DDBBFF',fontSize:11}}>{w.talkzy_id||w.user_code||''}</Text></View><Text style={{color:'#FFE66B',fontWeight:'900'}}>{money(w.coins??w.total_wins??w.total_win??w.winnings??w.amount??0)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No winners recorded today yet.</Text>)}
               </ScrollView>}
             </View>
           </View>}
@@ -247,10 +254,10 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
 const s={
   goldIcon:{width:38,height:38,borderRadius:22,borderWidth:2,borderColor:'#FFE36B',backgroundColor:'#C77A00',alignItems:'center',justifyContent:'center'},
   goldIconText:{fontSize:22,color:'#5B1600',fontWeight:'1000'},
-  stat:{flex:1,borderWidth:2.5,borderColor:'#DDBB6A',borderRadius:12,backgroundColor:'#3E0758',elevation:5,shadowColor:'#D7A94A',shadowOffset:{width:0,height:2},shadowOpacity:0.3,shadowRadius:4,alignItems:'center',justifyContent:'center'},
-  betAdjust:{width:50,height:50,borderRadius:25,borderWidth:2.5,borderColor:'#FFE58A',backgroundColor:'#8B20B8',alignItems:'center',justifyContent:'center',elevation:10,shadowColor:'#F5B8FF',shadowOffset:{width:0,height:3},shadowOpacity:0.75,shadowRadius:5},
-  betAdjustText:{fontSize:35,color:'#FFF4B0',fontWeight:'900',lineHeight:39,textShadowColor:'#4B075F',textShadowOffset:{width:0,height:2},textShadowRadius:3},
-  autoButton:{flex:1,paddingVertical:13,borderRadius:18,borderWidth:2.5,borderColor:'#E8C36A',backgroundColor:'#4B155F',alignItems:'center',justifyContent:'center',elevation:9,shadowColor:'#D9A94E',shadowOffset:{width:0,height:3},shadowOpacity:0.45,shadowRadius:5},
-  spinButton:{flex:1,paddingVertical:13,borderRadius:18,borderWidth:3,borderColor:'#FFF0A6',backgroundColor:'#A56A12',alignItems:'center',justifyContent:'center',elevation:11,shadowColor:'#F6D46C',shadowOffset:{width:0,height:3},shadowOpacity:0.55,shadowRadius:6},
+  stat:{flex:1,borderWidth:2.5,borderTopColor:'#F5FAFF',borderLeftColor:'#B8C5D0',borderRightColor:'#657482',borderBottomColor:'#35414C',borderRadius:12,backgroundColor:'#414D59',elevation:7,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:3},shadowOpacity:0.42,shadowRadius:6,alignItems:'center',justifyContent:'center'},
+  betAdjust:{width:50,height:50,borderRadius:25,borderWidth:2.5,borderTopColor:'#FFFFFF',borderLeftColor:'#C7D3DD',borderRightColor:'#687785',borderBottomColor:'#35414D',backgroundColor:'#667786',alignItems:'center',justifyContent:'center',elevation:11,shadowColor:'#EAF2F8',shadowOffset:{width:0,height:3},shadowOpacity:0.78,shadowRadius:7},
+  betAdjustText:{fontSize:35,color:'#FFFFFF',fontWeight:'900',lineHeight:39,textShadowColor:'#4B075F',textShadowOffset:{width:0,height:2},textShadowRadius:3},
+  autoButton:{flex:1,paddingVertical:13,borderRadius:18,borderWidth:2.5,borderColor:'#D7E0E8',backgroundColor:'#596775',alignItems:'center',justifyContent:'center',elevation:9,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:3},shadowOpacity:0.45,shadowRadius:5},
+  spinButton:{flex:1,paddingVertical:13,borderRadius:18,borderWidth:3,borderTopColor:'#FFFFFF',borderLeftColor:'#D8E2EA',borderRightColor:'#667583',borderBottomColor:'#35414D',backgroundColor:'#9AAAB7',alignItems:'center',justifyContent:'center',elevation:13,shadowColor:'#EAF2F8',shadowOffset:{width:0,height:4},shadowOpacity:0.68,shadowRadius:8},
   actionText:{color:'#FFF4C2',fontSize:25,fontWeight:'1000',letterSpacing:1.2,textShadowColor:'#3B0017',textShadowOffset:{width:0,height:2},textShadowRadius:4},
 };
