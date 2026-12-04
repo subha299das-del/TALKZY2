@@ -505,7 +505,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                         </View>
                       </View>
                     </View>
-                    <Animated.View style={[styles.hubOuter, { opacity: spinning ? lightOpacity : 1 }]}>
+                    <Animated.View style={styles.hubOuter}>
                       <View style={styles.hub}><Text style={styles.timer}>{phase === 'bet' ? countdown : phase === 'spin' ? '' : 'WIN'}</Text></View>
                     </Animated.View>
                   </View>
