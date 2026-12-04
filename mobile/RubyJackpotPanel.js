@@ -49,6 +49,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const [topWinners, setTopWinners] = useState([]);
   const [roundWinners, setRoundWinners] = useState([]);
   const [myRoundWin, setMyRoundWin] = useState(0);
+  const [roundWinnersLoading, setRoundWinnersLoading] = useState(false);
   const [infoLoading, setInfoLoading] = useState(false);
   const [infoError, setInfoError] = useState('');
   const [balance, setBalance] = useState(null);
@@ -181,14 +182,17 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     const fetchRoundWinners = roundId => {
       if (!roundId || loadedRoundWinnersRef.current === roundId) return;
       loadedRoundWinnersRef.current = roundId;
+      setRoundWinnersLoading(true);
       api('/api/games/ruby-jackpot/round-winners?round_id=' + encodeURIComponent(roundId))
         .then(data => {
           if (!active) return;
           setMyRoundWin(Number(data?.my_win || 0));
           setRoundWinners(Array.isArray(data?.winners) ? data.winners.slice(0,3) : []);
+          setRoundWinnersLoading(false);
         })
         .catch(() => {
           if (loadedRoundWinnersRef.current === roundId) loadedRoundWinnersRef.current = null;
+          setRoundWinnersLoading(false);
         });
     };
     const poll = async () => {
@@ -222,6 +226,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
           activeRoundIdRef.current = round.id;
           setRoundWinners([]);
           setMyRoundWin(0);
+          setRoundWinnersLoading(false);
           loadedRoundWinnersRef.current = null;
           lastServerPhaseRef.current = null;
           setTileBets([0,0,0]);
@@ -519,7 +524,9 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
                         <Text style={styles.myWinAmount}>{money(myRoundWin)} coins</Text>
                       </View>
                       <Text style={styles.topRoundTitle}>TOP 3 WINNERS</Text>
-                      {roundWinners.length ? roundWinners.map((winner, index) => (
+                      {roundWinnersLoading ? (
+                        <Text style={styles.winnerSub}>Loading round winners…</Text>
+                      ) : roundWinners.length ? roundWinners.map((winner, index) => (
                         <View key={winner.user_id || index} style={styles.roundWinnerRow}>
                           <Text style={styles.roundWinnerRank}>#{index + 1}</Text>
                           {winner.avatar_url ? (
