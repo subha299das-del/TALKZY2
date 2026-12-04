@@ -18,7 +18,7 @@ function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
   // medallion is pushed beyond the clipped wheel edge on narrow phones.
   const angle = (Math.PI * 2 * index) / 9 - Math.PI / 2 + Math.PI / 18;
   const diameter = size * 0.18;
-  const radius = size * 0.355;
+  const radius = size * 0.31;
   const centerX = size / 2 + Math.cos(angle) * radius;
   const centerY = size / 2 + Math.sin(angle) * radius;
   const left = centerX - diameter / 2;
@@ -60,6 +60,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const [winningIndex, setWinningIndex] = useState(-1);
   const [showWinner, setShowWinner] = useState(false);
   const spinAnimRef = useRef(null);
+  const rotationDegreesRef = useRef(0);
   const lightAnimRef = useRef(null);
   const roundTimerRef = useRef(null);
 
@@ -108,11 +109,15 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     const result = serverResult === '77' ? '77' : serverResult;
     const matchingIndexes = FRUITS.map((fruit, index) => fruit === result ? index : -1).filter(index => index >= 0);
     const targetIndex = matchingIndexes[0] ?? 0;
-    const targetDegrees = 1800 + ((360 - ((targetIndex * 40 + 10) % 360)) % 360);
+    // Align the centre of the winning 40-degree sector with the fixed top pointer.
+    const currentDegrees = rotationDegreesRef.current;
+    const desiredAngle = (360 - ((targetIndex * 40 + 20) % 360)) % 360;
+    const alignmentDelta = (desiredAngle - (currentDegrees % 360) + 360) % 360;
+    const targetDegrees = currentDegrees + 1800 + alignmentDelta;
     setPhase('spin');
     setCountdown(0);
     setSpinning(true);
-    spinValue.setValue(0);
+    spinValue.setValue(currentDegrees);
     lightValue.setValue(0);
     lightAnimRef.current = Animated.loop(Animated.sequence([
       Animated.timing(lightValue, { toValue: 1, duration: 220, easing: Easing.linear, useNativeDriver: true }),
@@ -120,13 +125,14 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     ]));
     lightAnimRef.current.start();
     spinAnimRef.current = Animated.timing(spinValue, {
-      toValue: targetDegrees / 2160,
+      toValue: targetDegrees,
       duration: Math.max(250, durationMs),
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true
     });
     spinAnimRef.current.start(({ finished }) => {
       if (!finished) return;
+      rotationDegreesRef.current = targetDegrees;
       lightAnimRef.current?.stop();
       lightValue.setValue(0);
       setWinningIndex(targetIndex);
@@ -186,7 +192,6 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
           setSpinning(false);
           spinAnimRef.current?.stop();
           lightAnimRef.current?.stop();
-          spinValue.setValue(0);
         }
         const serverRound = Number(round.daily_round_number || 1);
         if (Number.isFinite(serverRound)) setDailyRound(serverRound);
@@ -203,7 +208,6 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
           setTileBets([Number(bets['🍉'] || 0),Number(bets['77'] || 0),Number(bets['🥭'] || 0)]);
           setSelectedFruit(Number(bets['🍉'] || 0) > 0 ? 0 : Number(bets['🥭'] || 0) > 0 ? 2 : -1);
           setSelected77(Number(bets['77'] || 0) > 0);
-          spinValue.setValue(0);
         } else if (phaseNow === 'drawing') {
           const remainingMs = Math.max(250, new Date(round.animation_ends_at).getTime() - now);
           setCountdown(0);
@@ -287,7 +291,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     }
   };
 
-  const rotate = spinValue.interpolate({ inputRange: [0,1], outputRange: ['0deg', '2160deg'] });
+  const rotate = spinValue.interpolate({ inputRange: [0,1000000], outputRange: ['0deg', '1000000deg'], extrapolate: 'clamp' });
   const lightOpacity = lightValue.interpolate({ inputRange: [0,1], outputRange: [0.35, 1] });
   const compact = height < 700;
   const [soundOn, setSoundOn] = useState(true);
