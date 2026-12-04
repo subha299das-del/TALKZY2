@@ -14,6 +14,20 @@ const SYMBOLS = [
   { id: 'F', label: '🎟️', multiplier: 0 },
   { id: 'P', label: '🏆', multiplier: 0 }
 ];
+
+// Uploaded Billionaire 9 symbol artwork.
+const SYMBOL_ART = {
+  J: require('./assets/J.png'),
+  Q: require('./assets/Q.png'),
+  K: require('./assets/K.png'),
+  A: require('./assets/A.png'),
+  E: require('./assets/Eagle.png'),
+  T: require('./assets/tiger.png'),
+  W: require('./assets/lion.png'),
+  C: require('./assets/Chest.png'),
+  F: require('./assets/Free.png'),
+  P: require('./assets/Jackpot.png')
+};
 // 27 selected paylines: each line takes one symbol from each of the 3 columns.
 // Order: start at top row (1-9), middle row (10-18), then bottom row (19-27).
 const LINES = Array.from({ length: 27 }, (_, index) => {
@@ -138,14 +152,11 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
                 {row.map((id,col)=>{
                   const sym=SYMBOLS.find(x=>x.id===id), win=winningCells.some(([rr,cc])=>rr===r&&cc===col);
                   const animal=['W','T','E'].includes(id);
-                  const label=id==='W'?'🦁':id==='E'?'🦅':id==='T'?'🐅':id==='C'?'🧰':id==='F'?'FREE':id==='P'?'🏆':sym.label;
-                  const art=id==='W'?require('./assets/lion.png'):id==='T'?require('./assets/tiger.png'):null;
+                  const art=SYMBOL_ART[id];
                   return <View key={r+'-'+col} style={{flex:1,minWidth:0,borderWidth:3,borderColor:win?'#FFF52C':animal?'#F9B52B':'#E879FF',borderRadius:10,backgroundColor:animal?'#8C1720':'#7100A4',alignItems:'center',justifyContent:'center',overflow:'hidden',elevation:win?9:4}}>
                     <View pointerEvents="none" style={{position:'absolute',top:3,left:3,right:3,bottom:3,borderWidth:1.5,borderColor:'#FFD96B',borderRadius:6}}/>
-                    {art?<Image source={art} resizeMode="contain" style={{width:'94%',height:'88%'}}/>:
-                      <Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:Math.max(26,Math.min(62,(width-70)/3*.55)),color:'#FFE17A',fontWeight:'900',fontFamily:sym.letter?'Georgia':undefined,fontStyle:sym.letter?'italic':'normal',textShadowColor:'#FF9D00',textShadowRadius:7}}>{label}</Text>}
+                    <Image source={art} resizeMode="contain" style={{width:'94%',height:'88%'}}/>
                     {id==='W'&&<Text style={{position:'absolute',bottom:2,color:'#FFE65A',fontSize:compact?11:14,fontWeight:'1000',textShadowColor:'#5A1700',textShadowRadius:4}}>WILD</Text>}
-                    {id==='F'&&<Text style={{position:'absolute',bottom:4,color:'#FFE65A',fontSize:compact?11:14,fontWeight:'1000'}}>FREE</Text>}
                   </View>;
                 })}
               </View>)}
