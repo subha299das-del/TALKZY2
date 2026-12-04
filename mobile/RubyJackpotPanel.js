@@ -113,9 +113,11 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     const result = serverResult === '77' ? '77' : serverResult;
     const matchingIndexes = FRUITS.map((fruit, index) => fruit === result ? index : -1).filter(index => index >= 0);
     const targetIndex = matchingIndexes[0] ?? 0;
-    // Align the centre of the winning 40-degree sector with the fixed top pointer.
+    // Align the winning fruit's actual centre with the fixed pointer at 12 o'clock.
+    // WheelFruit places each symbol at index * 40deg - 90deg + 10deg.
+    // Use that same +10deg offset here so the pointer lands on the symbol, not the sector edge.
     const currentDegrees = rotationDegreesRef.current;
-    const desiredAngle = (360 - ((targetIndex * 40 + 20) % 360)) % 360;
+    const desiredAngle = (360 - ((targetIndex * 40 + 10) % 360)) % 360;
     const alignmentDelta = (desiredAngle - (currentDegrees % 360) + 360) % 360;
     const targetDegrees = currentDegrees + 1800 + alignmentDelta;
     setPhase('spin');
