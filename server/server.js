@@ -767,6 +767,28 @@ app.get('/api/games/ruby-jackpot/state', userAuth, async (req, res) => {
   }
 });
 
+app.get('/api/games/ruby-jackpot/round-winners', userAuth, async (req, res) => {
+  try {
+    const roundId = String(req.query.round_id || '');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(roundId)) {
+      return res.status(400).json({ error: 'A valid round ID is required.' });
+    }
+    const { data, error } = await supabase.rpc('talkzy_ruby_jackpot_get_round_winners', {
+      p_round_id: roundId,
+      p_user_id: req.talkzyUser.id
+    });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({
+      my_win: Number(data?.my_win || 0),
+      winners: Array.isArray(data?.winners) ? data.winners : [],
+      winning_symbol: data?.winning_symbol || null
+    });
+  } catch (error) {
+    console.error('Ruby Jackpot round winners error:', error.message);
+    res.status(503).json({ error: 'Could not load this round’s winners.' });
+  }
+});
+
 app.get('/api/games/ruby-jackpot/top-winners', userAuth, async (req, res) => {
   try {
     const { data, error } = await supabase.rpc('talkzy_ruby_jackpot_get_daily_top_winners', { p_limit: 30 });
