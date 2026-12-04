@@ -102,7 +102,41 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
       setMessage('Secure game connection unavailable');
       return;
     }
-    setBusy(true); setWinningCells([]); setMessage('Connecting to server…');
+
+    const spinCost = lineBet * 27;
+    if (balance !== null && balance < spinCost) {
+      setMessage('Insufficient coins');
+      return;
+    }
+
+    // Start the visual reels and reflect the stake immediately on tap.
+    // The server remains authoritative for the actual wallet debit and result.
+    setBusy(true);
+    setWinningCells([]);
+    setMessage('Spinning…');
+    setBalance(current => current === null ? current : Math.max(0, current - spinCost));
+
+    let finalGrid = null;
+    let resultReceivedAt = null;
+    const reelStopTimes = [1600, 2600, 3600];
+    const animationStartedAt = Date.now();
+
+    if (timerRef.current) clearInterval(timerRef.current);
+    if (spinTimeoutRef.current) clearTimeout(spinTimeoutRef.current);
+    timerRef.current = setInterval(() => {
+      const elapsed = Date.now() - animationStartedAt;
+      setGrid(() => [0, 1, 2].map(row => [0, 1, 2].map(col => {
+        if (finalGrid && resultReceivedAt !== null && elapsed >= (resultReceivedAt - animationStartedAt) + reelStopTimes[col]) {
+          return finalGrid[row][col];
+        }
+        return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)].id;
+      })));
+      if (finalGrid && resultReceivedAt !== null && elapsed >= (resultReceivedAt - animationStartedAt) + reelStopTimes[2]) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    }, 85);
+
     try {
       const result = await api('/api/games/billionaire9/spin', {
         method: 'POST',
@@ -112,43 +146,29 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
         })
       });
       if (!visibleRef.current) { setBusy(false); return; }
-      const finalGrid = Array.isArray(result?.grid) ? result.grid : null;
+
+      finalGrid = Array.isArray(result?.grid) ? result.grid : null;
       if (!finalGrid || finalGrid.length !== 3 || finalGrid.some(row => !Array.isArray(row) || row.length !== 3)) {
         throw new Error('The server returned an invalid 3×3 result.');
       }
-      setMessage('Spinning…');
-      roll.setValue(0);
-      const spinStartedAt = Date.now();
-      const reelStopTimes = [1600, 2600, 3600];
-      timerRef.current = setInterval(() => {
-        const elapsed = Date.now() - spinStartedAt;
-        // Each reel cycles independently, then locks directly onto its
-        // server-returned final symbols. The locked column is never changed
-        // again, so the visible stop frame is identical to the result grid.
-        setGrid(() => finalGrid.map((row, r) => row.map((finalId, col) => (
-          elapsed >= reelStopTimes[col]
-            ? finalId
-            : SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)].id
-        ))));
-        if (elapsed >= reelStopTimes[2]) {
-          clearInterval(timerRef.current);
-          timerRef.current = null;
-        }
-      }, 85);
+      resultReceivedAt = Date.now();
+
+      // Keep the reels moving while the request is pending. Once the
+      // authoritative grid arrives, stop the columns in sequence.
       spinTimeoutRef.current = setTimeout(() => {
         spinTimeoutRef.current = null;
         if (timerRef.current) {
           clearInterval(timerRef.current);
           timerRef.current = null;
         }
-        // Always commit the authoritative grid at reveal, even if Android delayed reel timers.
         setGrid(finalGrid);
         setWinningCells(Array.isArray(result.winning_cells) ? result.winning_cells : []);
         const win = Number(result.payout || 0);
         setMessage(win > 0 ? 'WIN ' + money(win) : 'No win');
-        setBalance(Number(result.balance || 0));
+        setBalance(Number(result.balance ?? 0));
         setTodayWins(Number(result.today_wins || 0));
         setBusy(false);
+
         if (autoRef.current && visibleRef.current) {
           autoTimeoutRef.current = setTimeout(() => {
             autoTimeoutRef.current = null;
@@ -166,9 +186,12 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
     } catch (error) {
       if (timerRef.current) clearInterval(timerRef.current);
       timerRef.current = null;
+      if (spinTimeoutRef.current) clearTimeout(spinTimeoutRef.current);
+      spinTimeoutRef.current = null;
       if (!visibleRef.current) { setBusy(false); return; }
       setBusy(false);
-      autoRef.current=false; setAuto(false);
+      autoRef.current = false;
+      setAuto(false);
       setMessage(error?.message || 'Spin failed');
       try {
         const state = await api('/api/games/billionaire9/state');
