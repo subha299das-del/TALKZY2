@@ -45,7 +45,7 @@ const randomGrid = () => Array.from({length:3}, () => Array.from({length:3}, ran
 
 export default function Billionaire9Panel({ visible, onClose, api }) {
   const { width, height } = useWindowDimensions();
-  const [grid, setGrid] = useState(randomGrid);
+  const [grid, setGrid] = useState([['J','Q','K'],['A','E','T'],['W','C','F']]);
   const [lineBet, setLineBet] = useState(20);
   const [balance, setBalance] = useState(null);
   const [todayWins, setTodayWins] = useState(null);
@@ -69,13 +69,14 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
       return;
     }
     let active = true;
-    const refreshWalletSummary = () => api('/api/games/ruby-jackpot/wallet-summary').then(data => {
+    const refreshGameState = () => api('/api/games/billionaire9/state').then(data => {
       if (!active) return;
       if (Number.isFinite(Number(data?.balance))) setBalance(Number(data.balance));
       if (Number.isFinite(Number(data?.today_wins))) setTodayWins(Number(data.today_wins));
+      if (Array.isArray(data?.top_winners)) setLeaderboard(data.top_winners);
     }).catch(() => {});
-    refreshWalletSummary();
-    const refreshTimer = setInterval(refreshWalletSummary, 30000);
+    refreshGameState();
+    const refreshTimer = setInterval(refreshGameState, 30000);
     return () => { active = false; clearInterval(refreshTimer); };
   }, [visible]);
 
@@ -84,37 +85,57 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
     if (timerRef.current) clearInterval(timerRef.current);
   }, []);
 
-  const evaluate = finalGrid => {
-    let total = 0;
-    const hits = [];
-    for (const line of LINES) {
-      const ids = line.map(([r,c]) => finalGrid[r][c]);
-      const base = ids.find(id => id !== 'W') || 'W';
-      if (ids.every(id => id === base || id === 'W')) {
-        const sym = SYMBOLS.find(s => s.id === base);
-        if (sym?.multiplier) { total += lineBet * sym.multiplier; hits.push(...line); }
-      }
-    }
-    return { total, hits };
-  };
-
-  const spin = () => {
+  const spin = async () => {
     if (busy) return;
-    setBusy(true); setWinningCells([]); setMessage('Spinning…');
-    roll.setValue(0);
-    Animated.timing(roll, { toValue: 1, duration: 1700, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-    timerRef.current = setInterval(() => setGrid(randomGrid()), 85);
-    setTimeout(() => {
+    if (typeof api !== 'function') {
+      setMessage('Secure game connection unavailable');
+      return;
+    }
+    setBusy(true); setWinningCells([]); setMessage('Connecting to server…');
+    try {
+      const result = await api('/api/games/billionaire9/spin', {
+        method: 'POST',
+        body: JSON.stringify({
+          lineBet,
+          requestKey: 'billionaire9-' + Date.now() + '-' + Math.random().toString(36).slice(2, 14)
+        })
+      });
+      const finalGrid = Array.isArray(result?.grid) ? result.grid : null;
+      if (!finalGrid || finalGrid.length !== 3 || finalGrid.some(row => !Array.isArray(row) || row.length !== 3)) {
+        throw new Error('The server returned an invalid 3×3 result.');
+      }
+      setMessage('Spinning…');
+      roll.setValue(0);
+      Animated.timing(roll, { toValue: 1, duration: 1700, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+      timerRef.current = setInterval(() => setGrid(randomGrid()), 85);
+      setTimeout(() => {
+        if (timerRef.current) clearInterval(timerRef.current);
+        setGrid(finalGrid);
+        setWinningCells(Array.isArray(result.winning_cells) ? result.winning_cells : []);
+        const win = Number(result.payout || 0);
+        setMessage(win > 0 ? 'WIN ' + money(win) : 'No win');
+        setBalance(Number(result.balance || 0));
+        setTodayWins(Number(result.today_wins || 0));
+        setBusy(false);
+        if (win > 0) {
+          api('/api/games/billionaire9/state').then(state => {
+            if (Number.isFinite(Number(state?.balance))) setBalance(Number(state.balance));
+            if (Number.isFinite(Number(state?.today_wins))) setTodayWins(Number(state.today_wins));
+            if (Array.isArray(state?.top_winners)) setLeaderboard(state.top_winners);
+          }).catch(() => {});
+        }
+      }, 1750);
+    } catch (error) {
       if (timerRef.current) clearInterval(timerRef.current);
-      const finalGrid = randomGrid();
-      const result = evaluate(finalGrid);
-      setGrid(finalGrid); setWinningCells(result.hits);
-      setMessage(result.total ? 'WIN ' + money(result.total) : 'No win');
-      setHistory(old => [{ time: new Date().toLocaleTimeString(), bet: lineBet * 27, win: result.total, grid: finalGrid }, ...old].slice(0,30));
       setBusy(false);
-      if (result.total) showToast('WIN · ' + money(result.total));
-      else if (auto) showToast('Next preview spin ready');
-    }, 1750);
+      setMessage(error?.message || 'Spin failed');
+      try {
+        const state = await api('/api/games/billionaire9/state');
+        setBalance(Number(state?.balance || 0));
+        setTodayWins(Number(state?.today_wins || 0));
+        if (Array.isArray(state?.top_winners)) setLeaderboard(state.top_winners);
+      } catch (_) {}
+    }
   };
 
   const toggleAuto = () => {
@@ -126,10 +147,10 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   const openInfoPage = async name => {
     setPage(name);
     if (name === 'history') {
-      try { const data = await api('/api/games/ruby-jackpot/history?limit=30&offset=0'); setHistory(Array.isArray(data?.history) ? data.history : []); } catch (_) { setHistory([]); }
+      try { const data = await api('/api/games/billionaire9/history?limit=30&offset=0'); setHistory(Array.isArray(data?.history) ? data.history : []); } catch (_) { setHistory([]); }
     }
     if (name === 'leaderboard') {
-      try { const data = await api('/api/games/ruby-jackpot/top-winners'); setLeaderboard(Array.isArray(data?.winners) ? data.winners : []); } catch (_) { setLeaderboard([]); }
+      try { const data = await api('/api/games/billionaire9/top-winners'); setLeaderboard(Array.isArray(data?.winners) ? data.winners : []); } catch (_) { setLeaderboard([]); }
     }
   };
   const panelPadding = compact ? 7 : 9;
@@ -218,7 +239,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>7. SPIN & AUTO</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>Tap SPIN to play one round. AUTO starts the next preview spin; tap STOP to turn Auto off. The result is shown after the reels finish.</Text>
                   <Text style={{color:'#FFCF75',fontSize:12,lineHeight:18,marginTop:14,fontStyle:'italic'}}>Important: These rules describe the current in-app code. Special-symbol bonuses, wallet stake deduction and jackpot distribution must be implemented and tested before they can be advertised as active features.</Text>
-                </>:page==='history'?(history.length?history.map((h,i)=><View key={h.id||i} style={{paddingVertical:8,borderBottomWidth:1,borderBottomColor:'#B77AD5'}}><Text style={{color:'#FFF',fontSize:13,fontWeight:'800'}}>{h.created_at||h.time||'Spin'} · Bet {money(h.bet_amount??h.bet??0)} · Win {money(h.win_amount??h.win??0)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No game history available.</Text>):(leaderboard.length?leaderboard.slice(0,30).map((w,i)=><View key={w.user_id||w.id||i} style={{flexDirection:'row',alignItems:'center',paddingVertical:9,borderBottomWidth:1,borderBottomColor:'#B77AD5',gap:10}}><Text style={{width:30,color:'#FFE17A',fontWeight:'900',fontSize:15}}>#{i+1}</Text><View style={{flex:1}}><Text numberOfLines={1} style={{color:'#FFF',fontSize:14,fontWeight:'900'}}>{w.user_name||w.name||w.username||'Talkzy User'}</Text><Text style={{color:'#DDBBFF',fontSize:11}}>{w.talkzy_id||w.user_code||''}</Text></View><Text style={{color:'#FFE66B',fontWeight:'900'}}>{money(w.total_wins??w.total_win??w.winnings??w.amount??0)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No winners recorded today yet.</Text>)}
+                </>:page==='history'?(history.length?history.map((h,i)=><View key={h.id||i} style={{paddingVertical:8,borderBottomWidth:1,borderBottomColor:'#B77AD5'}}><Text style={{color:'#FFF',fontSize:13,fontWeight:'800'}}>{h.created_at||h.time||'Spin'} · Bet {money(h.bet_amount??h.bet??0)} · Win {money(h.win_amount??h.win??0)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No game history available.</Text>):(leaderboard.length?leaderboard.slice(0,30).map((w,i)=><View key={w.user_id||w.id||i} style={{flexDirection:'row',alignItems:'center',paddingVertical:9,borderBottomWidth:1,borderBottomColor:'#B77AD5',gap:10}}><Text style={{width:30,color:'#FFE17A',fontWeight:'900',fontSize:15}}>#{i+1}</Text><View style={{flex:1}}><Text numberOfLines={1} style={{color:'#FFF',fontSize:14,fontWeight:'900'}}>{w.display_name||w.user_name||w.name||w.username||'Talkzy User'}</Text><Text style={{color:'#DDBBFF',fontSize:11}}>{w.talkzy_id||w.user_code||''}</Text></View><Text style={{color:'#FFE66B',fontWeight:'900'}}>{money(w.coins??w.total_wins??w.total_win??w.winnings??w.amount??0)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No winners recorded today yet.</Text>)}
               </ScrollView>}
             </View>
           </View>}
