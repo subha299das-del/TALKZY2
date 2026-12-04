@@ -561,7 +561,7 @@ const styles = StyleSheet.create({
   tileMultiplier:{fontSize:15,fontWeight:'900',color:'#FFF0A0',marginTop:2},
   tileBetAmountBox:{minWidth:48,maxWidth:'90%',height:22,marginTop:3,paddingHorizontal:5,borderRadius:4,borderWidth:1.5,borderColor:'#FFF0A0',backgroundColor:'#D99A24',alignItems:'center',justifyContent:'center',shadowColor:'#FFD76B',shadowOpacity:0.8,shadowRadius:4,elevation:5},
   tileBetAmount:{fontSize:11,fontWeight:'900',color:'#4B1708',textAlign:'center',fontVariant:['tabular-nums']},
-  belowWheelShift:{transform:[{translateY:-6}]},
+  belowWheelShift:{transform:[{translateY:-12}]},
   roundOfDayWrap:{height:25,minHeight:25,alignItems:'center',justifyContent:'center',marginTop:0,marginBottom:1},
   roundOfDayText:{fontSize:14,fontWeight:'900',letterSpacing:1.1,color:'#FFE7A0',textShadowColor:'#A80F35',textShadowRadius:5,textShadowOffset:{width:0,height:1}},
   coinSummaryRow:{height:42,flexDirection:'row',gap:7,marginTop:3,marginBottom:2},
