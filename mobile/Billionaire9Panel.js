@@ -40,6 +40,7 @@ function BillionaireReelColumn({ columnIndex, finalSymbols, spinning, resultRead
   const [track, setTrack] = useState(() => Array.from({ length: 20 }, (_, i) => SYMBOLS[(i * 3 + columnIndex) % SYMBOLS.length].id));
   const rowHeight = viewportHeight > 0 ? viewportHeight / 3 : 1;
   const stopDelay = [0, 650, 1300][columnIndex];
+  const finalSymbolsKey = finalSymbols.join('|');
 
   useEffect(() => {
     let stopTimer = null;
@@ -82,7 +83,7 @@ function BillionaireReelColumn({ columnIndex, finalSymbols, spinning, resultRead
       if (stopTimer) clearTimeout(stopTimer);
       animationRef.current?.stop();
     };
-  }, [spinning, resultReady, viewportHeight, rowHeight, columnIndex, stopDelay, finalSymbols, offset]);
+  }, [spinning, resultReady, viewportHeight, rowHeight, columnIndex, stopDelay, finalSymbolsKey, offset]);
 
   const renderSymbol = (id, visibleRow, trackIndex) => {
     const win = winningCells.some(([r, c]) => c === columnIndex && r === visibleRow);
@@ -199,6 +200,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
     if (timerRef.current) clearInterval(timerRef.current);
     if (spinTimeoutRef.current) clearTimeout(spinTimeoutRef.current);
 
+    let finalGrid = null;
     try {
       const result = await api('/api/games/billionaire9/spin', {
         method: 'POST',
@@ -215,8 +217,8 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
       }
       setReelResult(finalGrid);
 
-      // Keep the reels moving while the request is pending. Once the
-      // authoritative grid arrives, stop the columns in sequence.
+      // The three animated columns now decelerate in sequence onto the
+      // exact server-generated symbols.
       spinTimeoutRef.current = setTimeout(() => {
         spinTimeoutRef.current = null;
         setGrid(finalGrid);
