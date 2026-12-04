@@ -62,6 +62,9 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const spinAnimRef = useRef(null);
   const rotationDegreesRef = useRef(0);
   const lightAnimRef = useRef(null);
+  const spinInProgressRef = useRef(false);
+  const spinStartedRef = useRef(false);
+  const revealCompleteRef = useRef(false);
   const roundTimerRef = useRef(null);
 
   const activeRoundIdRef = useRef(null);
@@ -117,6 +120,9 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
     const targetDegrees = currentDegrees + 1800 + alignmentDelta;
     setPhase('spin');
     setCountdown(0);
+    spinStartedRef.current = true;
+    spinInProgressRef.current = true;
+    revealCompleteRef.current = false;
     setSpinning(true);
     spinValue.setValue(currentDegrees);
     lightValue.setValue(0);
@@ -139,6 +145,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
       setWinningIndex(targetIndex);
       setWinningResult(result);
       setSpinning(false);
+      spinInProgressRef.current = false;
       setPhase('reveal');
       winnerBlinkValue.setValue(0);
       Animated.sequence([
@@ -148,7 +155,9 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
         Animated.timing(winnerBlinkValue, { toValue: 0, duration: 140, useNativeDriver: true }),
         Animated.timing(winnerBlinkValue, { toValue: 1, duration: 140, useNativeDriver: true }),
         Animated.timing(winnerBlinkValue, { toValue: 0, duration: 140, useNativeDriver: true })
-      ]).start();
+      ]).start(({ finished: blinkFinished }) => {
+        if (blinkFinished) revealCompleteRef.current = true;
+      });
     });
   };
 
@@ -192,6 +201,9 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
           setWinningIndex(-1);
           setShowWinner(false);
           setSpinning(false);
+          spinInProgressRef.current = false;
+          spinStartedRef.current = false;
+          revealCompleteRef.current = false;
           spinAnimRef.current?.stop();
           lightAnimRef.current?.stop();
         }
@@ -205,6 +217,9 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
           setPhase('bet');
           setCountdown(remaining);
           setSpinning(false);
+          spinInProgressRef.current = false;
+          spinStartedRef.current = false;
+          revealCompleteRef.current = false;
           setShowWinner(false);
           setWinningResult(null);
           setWinningIndex(-1);
@@ -227,15 +242,17 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
             const targetIndex = FRUITS.findIndex(item => item === result);
             setWinningIndex(targetIndex);
             setWinningResult(result);
-            if (spinning) {
-              spinAnimRef.current?.stop();
-              lightAnimRef.current?.stop();
-              setSpinning(false);
-            }
-            setPhase('result');
-            setShowWinner(true);
+            // The server can enter its result phase before this device finishes
+            // the wheel animation and winning-fruit blink. Never interrupt them.
+            if (!spinStartedRef.current) revealCompleteRef.current = true;
             const remainingMs = Math.max(0, new Date(round.result_ends_at).getTime() - now);
-            if (remainingMs === 0) setShowWinner(false);
+            if (spinInProgressRef.current || !revealCompleteRef.current) {
+              setPhase('reveal');
+              setShowWinner(false);
+            } else {
+              setPhase('result');
+              setShowWinner(remainingMs > 0);
+            }
           }
         }
         lastServerPhaseRef.current = phaseNow;
