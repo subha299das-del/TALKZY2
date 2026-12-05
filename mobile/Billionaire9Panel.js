@@ -31,6 +31,11 @@ const SYMBOL_ART = {
 // 27 selected paylines: each line takes one symbol from each of the 3 columns.
 // Order: start at top row (1-9), middle row (10-18), then bottom row (19-27).
 const money = n => Number(n || 0).toLocaleString('en-IN');
+const PAYLINE_PATTERNS = Array.from({ length: 27 }, (_, index) => ({
+  number: index + 1,
+  rows: [Math.floor(index / 9), Math.floor((index % 9) / 3), index % 3]
+}));
+
 
 
 function BillionaireReelColumn({ columnIndex, finalSymbols, spinning, resultReady, winningCells, winningPulse, compact }) {
@@ -377,19 +382,32 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginBottom:5}}>1. HOW TO PLAY</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>The game uses a 3-column × 3-row symbol grid. A winning line contains 3 matching paying symbols, one selected symbol from each column.</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21,marginTop:7}}>There are 27 paylines. Each line is checked independently, and more than one line can win on the same spin.</Text>
+                  <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>3. ALL 27 PAYLINES</Text>
+                  <Text style={{color:'#FFF',fontSize:13,lineHeight:19,marginBottom:9}}>Each small diagram is one payline. Read from left to right: one selected position in the first reel, one in the second, and one in the third. Gold squares show the three positions that form that line. The 27 lines cover every possible row combination.</Text>
+                  <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:7}}>
+                    {PAYLINE_PATTERNS.map(line=><View key={line.number} style={{width:'31.5%',minHeight:76,paddingVertical:6,paddingHorizontal:4,borderRadius:9,borderWidth:1,borderColor:'#C18A42',backgroundColor:'#4B0C22',alignItems:'center',justifyContent:'center'}}>
+                      <Text style={{color:'#FFE17A',fontSize:10,fontWeight:'900',marginBottom:4}}>LINE {line.number}</Text>
+                      <View style={{flexDirection:'row',gap:4}}>
+                        {[0,1,2].map(column=><View key={column} style={{gap:3}}>
+                          {[0,1,2].map(row=><View key={row} style={{width:12,height:12,borderRadius:3,borderWidth:1,borderColor:line.rows[column]===row?'#FFF0A0':'#9B6476',backgroundColor:line.rows[column]===row?'#FFD700':'#711D3B'}}/>)}
+                        </View>)}
+                      </View>
+                    </View>)}
+                  </View>
+                  <Text style={{color:'#F5DCE5',fontSize:12,lineHeight:18,marginTop:8}}>A line wins when its three selected positions contain matching paying symbols, including the Lion Wild substitution rule. Every winning line is paid separately.</Text>
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>2. BETTING</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>The selected line bet is the stake for each individual payline. Total spin bet = selected line bet × 27 active paylines.</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21,marginTop:6}}>Example: if the line bet is 10 coins, the displayed total spin cost is 270 coins (10 × 27).</Text>
-                  <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>3. PAYTABLE</Text>
+                  <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>6. PAYTABLE</Text>
                   {[['J','×4'],['Q','×8'],['K','×15'],['A','×25'],['🦅 Eagle','×40'],['🐅 Tiger','×100'],['🦁 Lion · WILD','×200']].map(([name,mult])=><View key={name} style={{flexDirection:'row',justifyContent:'space-between',paddingVertical:5,borderBottomWidth:1,borderBottomColor:'#71808D'}}><Text style={{color:'#FFF',fontSize:14,fontWeight:'800'}}>{name} · 3 on a line</Text><Text style={{color:'#FFE66B',fontSize:14,fontWeight:'900'}}>{mult}</Text></View>)}
-                  <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>4. HOW WINNINGS ARE CALCULATED</Text>
+                  <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>7. HOW WINNINGS ARE CALCULATED</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>For each winning line: line bet × that symbol's multiplier. All winning-line rewards are added together to calculate the spin's total win.</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21,marginTop:6}}>Example: with a 10-coin line bet, J-J-J pays 40 coins on one winning line (10 × 4), while Q-Q-Q pays 80 coins (10 × 8). If multiple lines win, all line rewards are added.</Text>
-                  <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>5. WILD SYMBOL</Text>
+                  <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>8. WILD SYMBOL</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>The Lion 🦁 is Wild. It can stand in for J, Q, K, A, Eagle or Tiger to complete a three-symbol winning line. Three Lions form a Wild line and use the ×200 multiplier.</Text>
-                  <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>6. SPECIAL SYMBOL STATUS</Text>
+                  <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>9. SPECIAL SYMBOL STATUS</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>🧰 Treasure Chest, 🎟️ FREE and 🏆 Jackpot symbols may appear in the grid, but their bonus/mini-game/free-spin/jackpot features are not active in this current build. They do not pay a line multiplier here.</Text>
-                  <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>7. SPIN & AUTO</Text>
+                  <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>10. SPIN & AUTO</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>Tap SPIN to place one paid bet and play one round. AUTO immediately starts repeated paid spins using the selected line bet. Every AUTO round deducts the full line bet × 27 paylines from your wallet. Tap STOP AUTO to prevent the next round; a round already accepted by the server will still settle.</Text>
                   <Text style={{color:'#FFCF75',fontSize:12,lineHeight:18,marginTop:14,fontStyle:'italic'}}>Important: Chest, FREE and Jackpot bonuses are inactive. No jackpot pool is currently funded or distributed. The displayed top winner is based on actual recorded payouts today.</Text>
                 </>:page==='history'?(history.length?history.map((h,i)=><View key={h.id||i} style={{paddingVertical:8,borderBottomWidth:1,borderBottomColor:'#71808D'}}><Text style={{color:'#FFF',fontSize:13,fontWeight:'800'}}>{h.created_at||h.time||'Spin'} · Bet {money(h.bet_amount??h.bet??0)} · Win {money(h.win_amount??h.win??0)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No game history available.</Text>):(leaderboard.length?leaderboard.slice(0,30).map((w,i)=><View key={w.user_id||w.id||i} style={{flexDirection:'row',alignItems:'center',paddingVertical:9,borderBottomWidth:1,borderBottomColor:'#71808D',gap:10}}><Text style={{width:30,color:'#FFE17A',fontWeight:'900',fontSize:15}}>#{i+1}</Text><View style={{flex:1}}><Text numberOfLines={1} style={{color:'#FFF',fontSize:14,fontWeight:'900'}}>{w.display_name||w.user_name||w.name||w.username||'Talkzy User'}</Text><Text style={{color:'#DDBBFF',fontSize:11}}>{w.talkzy_id||w.user_code||''}</Text></View><Text style={{color:'#FFE66B',fontWeight:'900'}}>{money(w.coins??w.total_wins??w.total_win??w.winnings??w.amount??0)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No winners recorded today yet.</Text>)}
