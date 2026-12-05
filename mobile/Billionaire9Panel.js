@@ -394,5 +394,5 @@ const s={
   betAdjustTextSmall:{fontSize:25,color:'#FFFFFF',fontWeight:'900',lineHeight:29,textShadowColor:'#4B075F',textShadowOffset:{width:0,height:1},textShadowRadius:2},
   autoButton:{flex:1,paddingVertical:7,borderRadius:12,borderWidth:2,borderColor:'#D7E0E8',backgroundColor:'#8A294A',alignItems:'center',justifyContent:'center',elevation:9,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:3},shadowOpacity:0.45,shadowRadius:5},
   spinButton:{flex:1,paddingVertical:7,borderRadius:12,borderWidth:2,borderTopColor:'#FFF7FA',borderLeftColor:'#F7C9D8',borderRightColor:'#76213F',borderBottomColor:'#350617',backgroundColor:'#B94B6D',alignItems:'center',justifyContent:'center',elevation:13,shadowColor:'#EAF2F8',shadowOffset:{width:0,height:4},shadowOpacity:0.68,shadowRadius:8},
-  actionText:{color:'#FFF4C2',fontSize:18,fontWeight:'1000',letterSpacing:0.8,textShadowColor:'#3B0017',textShadowOffset:{width:0,height:2},textShadowRadius:4},
+  actionText:{color:'#FFF4C2',fontSize:14,fontWeight:'1000',letterSpacing:0.8,textShadowColor:'#3B0017',textShadowOffset:{width:0,height:2},textShadowRadius:4},
 };
