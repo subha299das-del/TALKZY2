@@ -38,6 +38,7 @@ import DivineJackpotPanel from './DivineJackpotPanel';
 import LuckyElephantPanel from './LuckyElephantPanel';
 import JungleKingdomPanel from './JungleKingdomPanel';
 import Royal77Panel from './Royal77Panel';
+import Lucky777Panel from './Lucky777Panel';
 import RubyJackpotPanel from './RubyJackpotPanel';
 import Billionaire9Panel from './Billionaire9Panel';
 
@@ -1645,6 +1646,7 @@ const [showGreedyMenu, setShowGreedyMenu] = useState(false);
 const [showRoyalFruitCrown, setShowRoyalFruitCrown] = useState(false);
 const [showDivineJackpot, setShowDivineJackpot] = useState(false);
 const [showRoyal77, setShowRoyal77] = useState(false);
+const [showLucky777, setShowLucky777] = useState(false);
 const [showRubyJackpot, setShowRubyJackpot] = useState(false);
 const [showBillionaire9, setShowBillionaire9] = useState(false);
 const [showLuckyElephant, setShowLuckyElephant] = useState(false);
@@ -5087,6 +5089,7 @@ function renderRoomInterior() {
       <RoyalFruitCrownPanel visible={showRoyalFruitCrown && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowRoyalFruitCrown(false)} api={api} />
       <DivineJackpotPanel visible={showDivineJackpot && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowDivineJackpot(false)} api={api} />
       <Royal77Panel visible={showRoyal77 && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowRoyal77(false)} api={api} />
+      <Lucky777Panel visible={showLucky777 && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowLucky777(false)} api={api} />
       <RubyJackpotPanel visible={showRubyJackpot && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowRubyJackpot(false)} api={api} />
       <Billionaire9Panel visible={showBillionaire9 && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowBillionaire9(false)} api={api} />
       <LuckyElephantPanel visible={showLuckyElephant && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowLuckyElephant(false)} api={api} />
@@ -5115,7 +5118,7 @@ function renderRoomInterior() {
                 { name: 'Coming Soon', mark: '09', key: 'soon9', available: false },
                 { name: 'Coming Soon', mark: '10', key: 'soon10', available: false }
               ].map(game => (
-                <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => { if (game.available && game.key === 'fruitcrown') { setShowGreedyMenu(false); setShowRoyalFruitCrown(true); } else if (game.available && game.key === 'divinejackpot') { setShowGreedyMenu(false); setShowDivineJackpot(true); } else if (game.available && game.key === 'elephant') { setShowGreedyMenu(false); setShowLuckyElephant(true); } else if (game.available && game.key === 'jungle') { setShowGreedyMenu(false); setShowJungleKingdom(true); } else if (game.available && game.key === 'royal77') { setShowGreedyMenu(false); setShowRoyal77(true); } else if (game.available && game.key === 'ruby') { setShowGreedyMenu(false); setShowRubyJackpot(true); } else if (game.available && game.key === 'billionaire9') { setShowGreedyMenu(false); setShowBillionaire9(true); } else if (game.available && game.key === 'lucky777') { setShowGreedyMenu(false); setShowRoyal77(true); } }} style={{ width: '31.5%', minHeight: 100, marginBottom: 10, padding: 8, borderRadius: 14, borderWidth: 1.2, borderColor: game.available ? '#CBA85D' : '#574C43', backgroundColor: game.available ? '#21172A' : '#17131A', alignItems: 'center', justifyContent: 'center', opacity: game.available ? 1 : 0.58 }}>
+                <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => { if (game.available && game.key === 'fruitcrown') { setShowGreedyMenu(false); setShowRoyalFruitCrown(true); } else if (game.available && game.key === 'divinejackpot') { setShowGreedyMenu(false); setShowDivineJackpot(true); } else if (game.available && game.key === 'elephant') { setShowGreedyMenu(false); setShowLuckyElephant(true); } else if (game.available && game.key === 'jungle') { setShowGreedyMenu(false); setShowJungleKingdom(true); } else if (game.available && game.key === 'royal77') { setShowGreedyMenu(false); setShowRoyal77(true); } else if (game.available && game.key === 'ruby') { setShowGreedyMenu(false); setShowRubyJackpot(true); } else if (game.available && game.key === 'billionaire9') { setShowGreedyMenu(false); setShowBillionaire9(true); } else if (game.available && game.key === 'lucky777') { setShowGreedyMenu(false); setShowLucky777(true); } }} style={{ width: '31.5%', minHeight: 100, marginBottom: 10, padding: 8, borderRadius: 14, borderWidth: 1.2, borderColor: game.available ? '#CBA85D' : '#574C43', backgroundColor: game.available ? '#21172A' : '#17131A', alignItems: 'center', justifyContent: 'center', opacity: game.available ? 1 : 0.58 }}>
                   <View style={{ width: 48, height: 48, borderRadius: 14, borderWidth: 1.2, borderColor: game.available ? '#E5C577' : '#75685A', backgroundColor: '#100D16', alignItems: 'center', justifyContent: 'center', marginBottom: 7 }}><Text style={{ color: '#F4D27A', fontSize: game.key === 'royal77' ? 18 : 24, fontWeight: '900' }}>{game.mark}</Text></View>
                   <Text numberOfLines={2} style={{ color: game.available ? '#F7EBD1' : '#A89B89', fontSize: 10, fontWeight: '900', textAlign: 'center' }}>{game.name}</Text>
                   {!game.available && <Text style={{ color: '#A89B89', fontSize: 7, marginTop: 3 }}>COMING SOON</Text>}
