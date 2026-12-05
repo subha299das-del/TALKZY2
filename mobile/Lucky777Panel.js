@@ -6,7 +6,10 @@ const START_GRID = [['🍇','🔔','🥭'],['🍒','🍒','🍒'],['🍉','🍉'
 const fmt = n => Number(n || 0).toLocaleString('en-IN');
 
 export default function Lucky777Panel({ visible, onClose, api }) {
-  const { width, height } = useWindowDimensions();
+  const [viewport,setViewport] = useState({width:0,height:0});
+  const scale = viewport.width && viewport.height ? Math.min(viewport.width/1004, viewport.height/1536) : 0;
+  const canvasWidth = 1004*scale;
+  const canvasHeight = 1536*scale;
   const [balance,setBalance] = useState(0);
   const [todayWin,setTodayWin] = useState(0);
   const [win,setWin] = useState(0);
@@ -21,9 +24,8 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   const spinAnim = useRef(new Animated.Value(0)).current;
   const autoRef = useRef(false);
   const spinLock = useRef(false);
-  const [imageBox,setImageBox] = useState({width:0,height:0});
-  const sx = imageBox.width / 1004;
-  const sy = imageBox.height / 1536;
+  const sx = scale;
+  const sy = scale;
 
   useEffect(() => {
     let live = true;
@@ -78,9 +80,10 @@ export default function Lucky777Panel({ visible, onClose, api }) {
 
   return <Modal visible={!!visible} animationType="none" presentationStyle="fullScreen" onRequestClose={onClose}>
     <StatusBar hidden />
-    <SafeAreaView style={{flex:1,backgroundColor:'#003D1B'}}>
-      <ImageBackground source={require('./assets/lucky 777 background.png')} resizeMode="stretch" style={{flex:1}} onLayout={e=>setImageBox({width:e.nativeEvent.layout.width,height:e.nativeEvent.layout.height})}>
-        {imageBox.width>0 && <>
+    <SafeAreaView style={{flex:1,backgroundColor:'#001F0D'}}>
+      <View style={{flex:1,alignItems:'center',justifyContent:'center'}} onLayout={e=>setViewport({width:e.nativeEvent.layout.width,height:e.nativeEvent.layout.height})}>
+      {scale>0 && <ImageBackground source={require('./assets/lucky 777 background.png')} resizeMode="stretch" style={{position:'absolute',width:canvasWidth,height:canvasHeight,left:(viewport.width-canvasWidth)/2,top:(viewport.height-canvasHeight)/2}}>
+        {<>
           <View pointerEvents="none" style={box(170,237,250,55)}><Text adjustsFontSizeToFit numberOfLines={1} style={[textFit,{fontSize:42*sx}]}>{fmt(balance)}</Text></View>
           <TouchableOpacity onPress={historyTap} style={box(605,215,70,85)} />
           <TouchableOpacity onPress={()=>setMuted(v=>!v)} style={box(690,215,90,85)} />
@@ -102,7 +105,8 @@ export default function Lucky777Panel({ visible, onClose, api }) {
           <Text style={{color:'white',fontSize:14,lineHeight:21}}>Choose your bet and paylines, then tap SPIN. The secure game service must confirm every result and payout.</Text>
           <TouchableOpacity onPress={()=>setHelp(false)} style={{alignSelf:'flex-end',padding:12}}><Text style={{color:'#FFD94F',fontWeight:'900'}}>CLOSE</Text></TouchableOpacity>
         </View>}
-      </ImageBackground>
+      </ImageBackground>}
+      </View>
     </SafeAreaView>
   </Modal>;
 }
