@@ -339,7 +339,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
           </View>
           <View style={{height:compact?42:48,marginTop:4,borderWidth:2,borderColor:'#FFD4A0',borderRadius:14,backgroundColor:'#842548',elevation:6,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:2},shadowOpacity:0.3,shadowRadius:4,flexDirection:'row',alignItems:'center',justifyContent:'space-around'}}>
             <TouchableOpacity disabled={busy} onPress={()=>setLineBet(v=>Math.max(10,v-10))} style={s.betAdjustSmall}><Text style={s.betAdjustTextSmall}>−</Text></TouchableOpacity>
-            <View style={{alignItems:'center',justifyContent:'center',flex:1}}><Text style={{color:'#DCE6EF',fontSize:compact?9:10,fontWeight:'900',letterSpacing:1}}>BET PER LINE</Text><Text style={{color:'#FFF0A8',fontSize:compact?22:27,fontWeight:'1000'}}>{money(lineBet)}</Text></View>
+            <View style={{alignItems:'center',justifyContent:'center',flex:1}}><Text style={{color:'#FFF0A8',fontSize:compact?22:27,fontWeight:'1000'}}>{money(lineBet)}</Text></View>
             <TouchableOpacity disabled={busy} onPress={()=>setLineBet(v=>Math.min(100000,v+10))} style={s.betAdjustSmall}><Text style={s.betAdjustTextSmall}>+</Text></TouchableOpacity>
           </View>
           <View style={{flexDirection:'row',gap:8,marginTop:7}}>
