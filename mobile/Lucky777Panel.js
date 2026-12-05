@@ -76,7 +76,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
 
   const historyTap = () => Alert.alert('Lucky 777 History',history.length ? history.slice(0,10).map(h=>String(h.created_at||h.date||'Spin')+'  Bet '+fmt(h.amount||h.bet)+'  Win '+fmt(h.payout||h.win)).join('\n') : 'No spins recorded yet.');
   const rotate = spinAnim.interpolate({inputRange:[0,1],outputRange:['0deg','360deg']});
-  const reelSymbols = grid.map((row,r)=>row.map((symbol,c)=><View key={r+'-'+c} style={[box(135+c*245,545+r*175,225,160),{alignItems:'center',justifyContent:'center'}]}><Animated.Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:Math.min(72*sx,72),transform:spinning?[{rotate}]:[],textShadowColor:'#FFF2A0',textShadowRadius:8}}>{symbol}</Animated.Text></View>));
+  const reelSymbols = grid.map((row,r)=>row.map((symbol,c)=><View key={r+'-'+c} style={[box(135+c*245,565+r*175,225,160),{alignItems:'center',justifyContent:'center'}]}><Animated.Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:Math.min(72*sx,72),transform:spinning?[{rotate}]:[],textShadowColor:'#FFF2A0',textShadowRadius:8}}>{symbol}</Animated.Text></View>));
 
   return <Modal visible={!!visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
     <StatusBar hidden={false} translucent backgroundColor="transparent" barStyle="light-content" />
@@ -85,13 +85,13 @@ export default function Lucky777Panel({ visible, onClose, api }) {
         <View style={{flex:1,alignItems:'center',justifyContent:'center'}} onLayout={e=>setViewport({width:e.nativeEvent.layout.width,height:e.nativeEvent.layout.height})}>
         {scale>0 && <ImageBackground source={require('./assets/lucky 777 background.png')} resizeMode="stretch" style={{position:'absolute',width:canvasWidth,height:canvasHeight,left:0,top:0}}>
         {<>
-          <View pointerEvents="none" style={box(170,237,250,55)}><Text adjustsFontSizeToFit numberOfLines={1} style={[textFit,{fontSize:42*sx}]}>{fmt(balance)}</Text></View>
+          <View pointerEvents="none" style={box(170,237,250,55)}><Text adjustsFontSizeToFit numberOfLines={1} style={[textFit,{fontSize:42*sx}]}></Text></View>
           <TouchableOpacity onPress={historyTap} style={box(605,215,70,85)} />
           <TouchableOpacity onPress={()=>setMuted(v=>!v)} style={box(690,215,90,85)} />
           <TouchableOpacity onPress={()=>setHelp(true)} style={box(795,215,80,85)} />
           <TouchableOpacity onPress={onClose} style={box(890,215,90,85)} />
           {/* Rebuild only the reel window. The surrounding Lucky 777 artwork stays untouched. */}
-          <View pointerEvents="none" style={[box(112,520,780,540),{zIndex:2,backgroundColor:'#052F20',borderWidth:5*sx,borderColor:'#D9A83D',borderRadius:18*sx,overflow:'hidden',shadowColor:'#F9D66B',shadowOpacity:0.9,shadowRadius:12,elevation:12}]}>
+          <View pointerEvents="none" style={[box(112,540,780,540),{zIndex:2,backgroundColor:'#052F20',borderWidth:5*sx,borderColor:'#D9A83D',borderRadius:18*sx,overflow:'hidden',shadowColor:'#F9D66B',shadowOpacity:0.9,shadowRadius:12,elevation:12}]}>
             <View style={{position:'absolute',left:5*sx,right:5*sx,top:5*sy,bottom:5*sy,borderWidth:2*sx,borderColor:'#F9E5A0',borderRadius:12*sx,backgroundColor:'#061D18'}} />
             <View style={{position:'absolute',left:0,right:0,top:'33.33%',height:1,backgroundColor:'#C89A43',opacity:0.35}} />
             <View style={{position:'absolute',left:0,right:0,top:'66.66%',height:1,backgroundColor:'#C89A43',opacity:0.35}} />
@@ -101,9 +101,9 @@ export default function Lucky777Panel({ visible, onClose, api }) {
           {reelSymbols}
           <TouchableOpacity onPress={()=>setLines(v=>v<=5?10:v<=10?15:v<=15?20:5)} style={box(25,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></TouchableOpacity>
           <TouchableOpacity onPress={()=>setLines(v=>v<=5?10:v<=10?15:v<=15?20:5)} style={box(890,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></TouchableOpacity>
-          <View pointerEvents="none" style={box(92,1125,220,105)}><Text adjustsFontSizeToFit style={[textFit,{fontSize:34*sx,color:'#FFF'}]}>{fmt(bet)}</Text></View>
-          <View pointerEvents="none" style={box(350,1125,285,105)}><Text adjustsFontSizeToFit style={[textFit,{fontSize:43*sx,color:'#FFE45C'}]}>{fmt(todayWin)}</Text></View>
-          <View pointerEvents="none" style={box(675,1125,260,105)}><Text adjustsFontSizeToFit style={[textFit,{fontSize:43*sx,color:'#FFE45C'}]}>{fmt(win)}</Text></View>
+          <View pointerEvents="none" style={box(92,1125,220,105)}><Text adjustsFontSizeToFit style={[textFit,{fontSize:34*sx,color:'#FFF'}]}></Text></View>
+          <View pointerEvents="none" style={box(350,1125,285,105)}><Text adjustsFontSizeToFit style={[textFit,{fontSize:43*sx,color:'#FFE45C'}]}></Text></View>
+          <View pointerEvents="none" style={box(675,1125,260,105)}><Text adjustsFontSizeToFit style={[textFit,{fontSize:43*sx,color:'#FFE45C'}]}></Text></View>
           <TouchableOpacity disabled={spinning} onPress={()=>setBet(v=>Math.max(1,v-10))} style={box(55,1260,190,170)} />
           <TouchableOpacity disabled={spinning} onPress={()=>setBet(v=>Math.min(100000,v+10))} style={box(270,1260,190,170)} />
           <TouchableOpacity disabled={spinning} onPress={()=>setAuto(v=>!v)} style={box(485,1260,195,170)}><Text style={[textFit,{fontSize:18*sx,color:'#FFF'}]}>{auto?'ON':''}</Text></TouchableOpacity>
