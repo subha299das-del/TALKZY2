@@ -143,7 +143,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   useEffect(() => {
     visibleRef.current = visible;
     if (!visible) {
-      setPage('game'); setBusy(false); setAuto(false); autoRef.current=false; setWinningCells([]); setReelsSpinning(false); setReelResult(null);
+      setPage('game'); setBusy(false); setAuto(false); autoRef.current=false; winningPulseAnimation.current?.stop(); winningPulse.stopAnimation(); winningPulse.setValue(0); setWinningCells([]); setReelsSpinning(false); setReelResult(null);
       roll.stopAnimation();
       if (timerRef.current) clearInterval(timerRef.current);
       if (spinTimeoutRef.current) clearTimeout(spinTimeoutRef.current);
@@ -176,6 +176,8 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   useEffect(() => () => {
     visibleRef.current = false;
     roll.stopAnimation();
+    winningPulseAnimation.current?.stop();
+    winningPulse.stopAnimation();
     if (timerRef.current) clearInterval(timerRef.current);
     if (spinTimeoutRef.current) clearTimeout(spinTimeoutRef.current);
     if (autoTimeoutRef.current) clearTimeout(autoTimeoutRef.current);
