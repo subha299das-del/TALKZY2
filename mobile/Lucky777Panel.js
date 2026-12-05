@@ -4,6 +4,7 @@ import { Modal, SafeAreaView, StatusBar, View, Text, TouchableOpacity, ImageBack
 const SYMBOLS = ['🍇','🔔','🥭','🍒','🍉','7️⃣','🍊','🍓'];
 const START_GRID = [['🍇','🔔','🥭'],['🍒','🍒','🍒'],['🍉','🍉','🍇']];
 const fmt = n => Number(n || 0).toLocaleString('en-IN');
+const BET_OPTIONS = [1000,5000,10000,50000,100000,500000,1000000,5000000];
 
 export default function Lucky777Panel({ visible, onClose, api }) {
   const [viewport,setViewport] = useState({width:0,height:0});
@@ -14,7 +15,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   const [todayWin,setTodayWin] = useState(0);
   const [topWinners,setTopWinners] = useState([]);
   const [win,setWin] = useState(0);
-  const [bet,setBet] = useState(100);
+  const [bet,setBet] = useState(1000);
   const [grid,setGrid] = useState(START_GRID);
   const [spinning,setSpinning] = useState(false);
   const [auto,setAuto] = useState(false);
@@ -47,6 +48,11 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   const box = (x,y,w,h) => ({position:'absolute',left:x*sx,top:y*sy,width:w*sx,height:h*sy});
   const textFit = {color:'#FFF1A0',fontWeight:'900',textAlign:'center',textAlignVertical:'center',includeFontPadding:false};
   const stopAuto = () => { autoRef.current=false; setAuto(false); };
+  const changeBet = direction => setBet(current => {
+    const index = BET_OPTIONS.indexOf(current);
+    const next = Math.max(0, Math.min(BET_OPTIONS.length - 1, (index < 0 ? 0 : index) + direction));
+    return BET_OPTIONS[next];
+  });
 
   const spin = async () => {
     if (spinLock.current) return;
@@ -106,12 +112,12 @@ export default function Lucky777Panel({ visible, onClose, api }) {
           {reelSymbols}
           <TouchableOpacity onPress={()=>setLines(v=>v<=5?10:v<=10?15:v<=15?20:5)} style={box(25,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></TouchableOpacity>
           <TouchableOpacity onPress={()=>setLines(v=>v<=5?10:v<=10?15:v<=15?20:5)} style={box(890,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></TouchableOpacity>
-          {/* Three independent value windows; keep the printed BET GEAR / TODAY WIN / WIN labels visible. */}
-          <View pointerEvents="none" style={[box(72,1165,245,68),{backgroundColor:"#00351D",borderWidth:2*sx,borderColor:"#B88A2B",borderRadius:10*sx}]} />
-          <View pointerEvents="none" style={[box(342,1165,300,68),{backgroundColor:"#00351D",borderWidth:2*sx,borderColor:"#B88A2B",borderRadius:10*sx}]} />
-          <View pointerEvents="none" style={[box(668,1165,270,68),{backgroundColor:"#00351D",borderWidth:2*sx,borderColor:"#B88A2B",borderRadius:10*sx}]} />
-          <TouchableOpacity disabled={spinning} onPress={()=>setBet(v=>Math.max(1,v-10))} style={box(55,1260,190,170)} />
-          <TouchableOpacity disabled={spinning} onPress={()=>setBet(v=>Math.min(100000,v+10))} style={box(270,1260,190,170)} />
+          {/* Live values for BET GEAR, TODAY'S WIN and the latest-round WIN. */}
+          <View pointerEvents="none" style={[box(72,1165,245,68),{backgroundColor:'#00351D',borderWidth:2*sx,borderColor:'#B88A2B',borderRadius:10*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(bet)}</Text></View>
+          <View pointerEvents="none" style={[box(342,1165,300,68),{backgroundColor:'#00351D',borderWidth:2*sx,borderColor:'#B88A2B',borderRadius:10*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(todayWin)}</Text></View>
+          <View pointerEvents="none" style={[box(668,1165,270,68),{backgroundColor:'#00351D',borderWidth:2*sx,borderColor:'#B88A2B',borderRadius:10*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(win)}</Text></View>
+          <TouchableOpacity disabled={spinning} onPress={()=>changeBet(-1)} style={box(55,1260,190,170)} />
+          <TouchableOpacity disabled={spinning} onPress={()=>changeBet(1)} style={box(270,1260,190,170)} />
           <TouchableOpacity disabled={spinning} onPress={()=>setAuto(v=>!v)} style={box(485,1260,195,170)}><Text style={[textFit,{fontSize:18*sx,color:'#FFF'}]}>{auto?'ON':''}</Text></TouchableOpacity>
           <TouchableOpacity disabled={spinning} onPress={spin} style={box(700,1250,285,185)} />
         </>}
