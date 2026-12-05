@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, SafeAreaView, StatusBar, View, Text, TouchableOpacity, ImageBackground, Alert, useWindowDimensions, Animated, Platform } from 'react-native';
+import { Modal, SafeAreaView, StatusBar, View, Text, Image, TouchableOpacity, ImageBackground, Alert, useWindowDimensions, Animated, Platform } from 'react-native';
 
 const SYMBOLS = ['🍇','🔔','🥭','🍒','🍉','7️⃣','🍊','🍓'];
 const START_GRID = [['🍇','🔔','🥭'],['🍒','🍒','🍒'],['🍉','🍉','🍇']];
@@ -14,6 +14,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   const [balance,setBalance] = useState(0);
   const [todayWin,setTodayWin] = useState(0);
   const [topWinners,setTopWinners] = useState([]);
+  const [activePlayers,setActivePlayers] = useState(0);
   const [win,setWin] = useState(0);
   const [bet,setBet] = useState(1000);
   const [grid,setGrid] = useState(START_GRID);
@@ -32,14 +33,19 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   useEffect(() => {
     let live = true;
     if (!visible || typeof api !== 'function') return () => { live=false; };
-    api('/api/games/lucky-777/state').then(s => {
+    const loadState = () => api('/api/games/lucky-777/state').then(s => {
       if (!live) return;
       setBalance(Number(s?.balance || 0));
       setTodayWin(Number(s?.today_wins || 0));
-      setTopWinners(Array.isArray(s?.top_winners) ? s.top_winners.slice(0,3) : []);
+      // These are live-session fields, deliberately not the daily leaderboard.
+      const liveWinners = s?.current_top_winners || s?.live_top_winners || [];
+      setTopWinners(Array.isArray(liveWinners) ? liveWinners.slice(0,3) : []);
+      setActivePlayers(Number(s?.active_players_count ?? s?.players_playing ?? s?.active_players ?? 0));
       setHistory(Array.isArray(s?.history) ? s.history : []);
     }).catch(() => {});
-    return () => { live=false; };
+    loadState();
+    const poll = setInterval(loadState, 5000);
+    return () => { live=false; clearInterval(poll); };
   },[visible,api]);
 
   useEffect(() => { autoRef.current=auto; },[auto]);
@@ -95,8 +101,26 @@ export default function Lucky777Panel({ visible, onClose, api }) {
         {<>
           {/* Decorative artwork values are masked until the live display layout is finalized. */}
           <View pointerEvents="none" style={[box(168,232,265,64),{backgroundColor:"#00431F",borderWidth:2*sx,borderColor:"#C99B35",borderRadius:28*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(balance)}</Text></View>
-          {/* Hide the complete Top 3 Winners content area with one continuous mask; preserve the surrounding frame and ranking trophy. */}
-          <View pointerEvents="none" style={[box(255,320,680,185),{backgroundColor:"#00351D",borderRadius:14*sx}]} />
+          {/* Live session winners and current player count; never use daily leaderboard data here. */}
+          <View pointerEvents="none" style={[box(255,320,680,185),{backgroundColor:"#00351D",borderRadius:14*sx,zIndex:5,alignItems:'center'}]}>
+            <View style={{width:'100%',height:38*sx,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18*sx}}>
+              <Text numberOfLines={1} style={{color:'#FFE7A0',fontSize:23*sx,fontWeight:'900'}}>TOP 3 WINNERS</Text>
+              <Text numberOfLines={1} style={{color:'#FFFFFF',fontSize:19*sx,fontWeight:'900'}}>PLAYING NOW: {fmt(activePlayers)}</Text>
+            </View>
+            <View style={{flex:1,width:'100%',flexDirection:'row',alignItems:'center',justifyContent:'space-evenly',paddingHorizontal:8*sx}}>
+              {[0,1,2].map((rank)=> {
+                const player = topWinners[rank];
+                const name = player?.display_name || player?.name || '—';
+                const avatar = player?.avatar_url || player?.dp_url || player?.avatar || null;
+                return <View key={rank} style={{width:'31%',height:'100%',alignItems:'center',justifyContent:'center'}}>
+                  <View style={{width:58*sx,height:58*sx,borderRadius:29*sx,borderWidth:2*sx,borderColor:rank===0?'#FFE27A':'#C99B45',backgroundColor:'#15512D',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+                    {avatar ? <Image source={{uri:avatar}} resizeMode="cover" style={{width:'100%',height:'100%'}} /> : <Text style={{color:'#FFF1B0',fontSize:25*sx,fontWeight:'900'}}>{player ? String(name).slice(0,1).toUpperCase() : '—'}</Text>}
+                  </View>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={{color:'#FFFFFF',fontSize:19*sx,fontWeight:'900',marginTop:5*sx,maxWidth:'95%'}}>{name}</Text>
+                </View>;
+              })}
+            </View>
+          </View>
           <TouchableOpacity onPress={historyTap} style={box(605,215,70,85)} />
           <TouchableOpacity onPress={()=>setMuted(v=>!v)} style={box(690,215,90,85)} />
           <TouchableOpacity onPress={()=>setHelp(true)} style={box(795,215,80,85)} />
