@@ -94,7 +94,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
         {scale>0 && <ImageBackground source={require('./assets/lucky 777 background.png')} resizeMode="stretch" style={{position:'absolute',width:canvasWidth,height:canvasHeight,left:0,top:0}}>
         {<>
           {/* Decorative artwork values are masked until the live display layout is finalized. */}
-          <View pointerEvents="none" style={[box(168,232,265,64),{backgroundColor:"#00431F",borderWidth:2*sx,borderColor:"#C99B35",borderRadius:28*sx}]} />
+          <View pointerEvents="none" style={[box(168,232,265,64),{backgroundColor:"#00431F",borderWidth:2*sx,borderColor:"#C99B35",borderRadius:28*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(balance)}</Text></View>
           {/* Hide the complete Top 3 Winners content area with one continuous mask; preserve the surrounding frame and ranking trophy. */}
           <View pointerEvents="none" style={[box(255,320,680,185),{backgroundColor:"#00351D",borderRadius:14*sx}]} />
           <TouchableOpacity onPress={historyTap} style={box(605,215,70,85)} />
