@@ -33,7 +33,7 @@ const SYMBOL_ART = {
 const money = n => Number(n || 0).toLocaleString('en-IN');
 
 
-function BillionaireReelColumn({ columnIndex, finalSymbols, spinning, resultReady, winningCells, compact }) {
+function BillionaireReelColumn({ columnIndex, finalSymbols, spinning, resultReady, winningCells, winningPulse, compact }) {
   const offset = useRef(new Animated.Value(0)).current;
   const animationRef = useRef(null);
   const [viewportHeight, setViewportHeight] = useState(0);
@@ -94,11 +94,11 @@ function BillionaireReelColumn({ columnIndex, finalSymbols, spinning, resultRead
     const art = SYMBOL_ART[id];
     return (
       <View key={trackIndex} style={{ height: rowHeight, width: '100%', padding: 2 }}>
-        <View style={{ flex: 1, borderWidth: 3, borderColor: win ? '#FFF3A0' : animal ? '#E8B84E' : '#F1A6C1', borderRadius: 12, backgroundColor: animal ? '#075B35' : '#6B1230', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', elevation: win ? 9 : 4 }}>
+        <Animated.View style={[{ flex: 1, borderWidth: 3, borderColor: animal ? '#E8B84E' : '#F1A6C1', borderRadius: 12, backgroundColor: animal ? '#075B35' : '#6B1230', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', elevation: win ? 12 : 4 }, win ? { borderColor: winningPulse.interpolate({ inputRange: [0, 1], outputRange: ['#FFD700', '#FFFFFF'] }), transform: [{ scale: winningPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.045] }) }] } : null]}>
           <View pointerEvents="none" style={{ position: 'absolute', top: 3, left: 3, right: 3, bottom: 3, borderWidth: 1.5, borderColor: '#E9C879', borderRadius: 8 }} />
           <Image source={art} resizeMode="contain" style={{ width: '94%', height: '88%' }} />
           {id === 'W' && <Text numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', includeFontPadding: false, color: '#FFE65A', fontSize: compact ? 12 : 15, lineHeight: compact ? 13 : 16, fontWeight: '900', textShadowColor: '#5A1700', textShadowRadius: 4 }}>WILD</Text>}
-        </View>
+        </Animated.View>
       </View>
     );
   };
@@ -125,6 +125,8 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   const [leaderboard, setLeaderboard] = useState([]);
   const [message, setMessage] = useState('Select bet · 27 paylines');
   const [winningCells, setWinningCells] = useState([]);
+  const winningPulse = useRef(new Animated.Value(0)).current;
+  const winningPulseAnimation = useRef(null);
   const [reelsSpinning, setReelsSpinning] = useState(false);
   const [reelResult, setReelResult] = useState(null);
   const roll = useRef(new Animated.Value(0)).current;
@@ -195,6 +197,9 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
     // Start the visual reels and reflect the stake immediately on tap.
     // The server remains authoritative for the actual wallet debit and result.
     setBusy(true);
+    winningPulseAnimation.current?.stop();
+    winningPulse.stopAnimation();
+    winningPulse.setValue(0);
     setWinningCells([]);
     setMessage('Spinning…');
     setBalance(current => current === null ? current : Math.max(0, current - spinCost));
@@ -228,7 +233,16 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
         setGrid(finalGrid);
         setReelsSpinning(false);
         setReelResult(null);
-        setWinningCells(Array.isArray(result.winning_cells) ? result.winning_cells : []);
+        const settledWinningCells = Array.isArray(result.winning_cells) ? result.winning_cells : [];
+        setWinningCells(settledWinningCells);
+        if (settledWinningCells.length > 0) {
+          winningPulseAnimation.current = Animated.loop(Animated.sequence([
+            Animated.timing(winningPulse, { toValue: 1, duration: 420, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+            Animated.timing(winningPulse, { toValue: 0, duration: 420, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+            Animated.delay(160)
+          ]));
+          winningPulseAnimation.current.start();
+        }
         const win = Number(result.payout || 0);
         setMessage(win > 0 ? 'WIN ' + money(win) : 'No win');
         setBalance(Number(result.balance ?? 0));
@@ -329,6 +343,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
                     spinning={reelsSpinning}
                     resultReady={!!reelResult}
                     winningCells={winningCells}
+                    winningPulse={winningPulse}
                     compact={compact}
                   />
                 </View>
