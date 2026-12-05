@@ -343,7 +343,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             <TouchableOpacity disabled={busy} onPress={()=>setLineBet(v=>Math.min(100000,v+10))} style={s.betAdjustSmall}><Text style={s.betAdjustTextSmall}>+</Text></TouchableOpacity>
           </View>
           <View style={{flexDirection:'row',gap:8,marginTop:7}}>
-            <TouchableOpacity disabled={busy && !auto} onPress={toggleAuto} style={s.autoButton}><Text style={s.actionText}>{auto?'STOP AUTO':'AUTO · PAID'}</Text></TouchableOpacity>
+            <TouchableOpacity disabled={busy && !auto} onPress={toggleAuto} style={s.autoButton}><Text style={s.actionText}>{auto?'STOP AUTO':'AUTO'}</Text></TouchableOpacity>
             <TouchableOpacity disabled={busy} onPress={spin} style={[s.spinButton,{opacity:busy?.7:1}]}><Text style={s.actionText}>{busy?'SPINNING':'SPIN'}</Text></TouchableOpacity>
           </View>
           {page!=='game'&&<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(5,0,20,.92)',alignItems:'center',justifyContent:'center',padding:12}}>
@@ -392,7 +392,7 @@ const s={
   betAdjustText:{fontSize:35,color:'#FFFFFF',fontWeight:'900',lineHeight:39,textShadowColor:'#4B075F',textShadowOffset:{width:0,height:2},textShadowRadius:3},
   betAdjustSmall:{width:36,height:36,borderRadius:18,borderWidth:2,borderTopColor:'#FFF7FA',borderLeftColor:'#F3C5D5',borderRightColor:'#7B2948',borderBottomColor:'#350617',backgroundColor:'#A63A5C',alignItems:'center',justifyContent:'center',elevation:7},
   betAdjustTextSmall:{fontSize:25,color:'#FFFFFF',fontWeight:'900',lineHeight:29,textShadowColor:'#4B075F',textShadowOffset:{width:0,height:1},textShadowRadius:2},
-  autoButton:{flex:1,paddingVertical:13,borderRadius:18,borderWidth:2.5,borderColor:'#D7E0E8',backgroundColor:'#8A294A',alignItems:'center',justifyContent:'center',elevation:9,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:3},shadowOpacity:0.45,shadowRadius:5},
-  spinButton:{flex:1,paddingVertical:13,borderRadius:18,borderWidth:3,borderTopColor:'#FFF7FA',borderLeftColor:'#F7C9D8',borderRightColor:'#76213F',borderBottomColor:'#350617',backgroundColor:'#B94B6D',alignItems:'center',justifyContent:'center',elevation:13,shadowColor:'#EAF2F8',shadowOffset:{width:0,height:4},shadowOpacity:0.68,shadowRadius:8},
-  actionText:{color:'#FFF4C2',fontSize:25,fontWeight:'1000',letterSpacing:1.2,textShadowColor:'#3B0017',textShadowOffset:{width:0,height:2},textShadowRadius:4},
+  autoButton:{flex:1,paddingVertical:7,borderRadius:12,borderWidth:2,borderColor:'#D7E0E8',backgroundColor:'#8A294A',alignItems:'center',justifyContent:'center',elevation:9,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:3},shadowOpacity:0.45,shadowRadius:5},
+  spinButton:{flex:1,paddingVertical:7,borderRadius:12,borderWidth:2,borderTopColor:'#FFF7FA',borderLeftColor:'#F7C9D8',borderRightColor:'#76213F',borderBottomColor:'#350617',backgroundColor:'#B94B6D',alignItems:'center',justifyContent:'center',elevation:13,shadowColor:'#EAF2F8',shadowOffset:{width:0,height:4},shadowOpacity:0.68,shadowRadius:8},
+  actionText:{color:'#FFF4C2',fontSize:18,fontWeight:'1000',letterSpacing:0.8,textShadowColor:'#3B0017',textShadowOffset:{width:0,height:2},textShadowRadius:4},
 };
