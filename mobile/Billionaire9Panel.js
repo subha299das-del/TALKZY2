@@ -335,7 +335,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             </View>
           </View>
           <View style={{height:compact?47:57,flexDirection:'row',gap:5,marginTop:6}}>
-            {[['PAYLINES','27'],['TOTAL SPIN COST',money(lineBet*27)],['WIN',message.startsWith('WIN ')?message.slice(4):'0']].map(([a,b])=><View key={a} style={s.stat}><Text style={{color:'#D4DEE7',fontSize:compact?10:12,fontWeight:'900'}}>{a}</Text><Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#F4F8FC',fontSize:compact?16:21,fontWeight:'1000'}}>{b}</Text></View>)}
+            {[['PAYLINES','27'],['TOTAL SPIN COST',money(lineBet*27)],['WIN',message.startsWith('WIN ')?message.slice(4):'0']].map(([a,b])=><View key={a} style={s.stat}><Text style={{color:'#D4DEE7',fontSize:compact?8:9,fontWeight:'900'}}>{a}</Text><Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#F4F8FC',fontSize:compact?16:21,fontWeight:'1000'}}>{b}</Text></View>)}
           </View>
           <View style={{height:compact?42:48,marginTop:4,borderWidth:2,borderColor:'#FFD4A0',borderRadius:14,backgroundColor:'#842548',elevation:6,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:2},shadowOpacity:0.3,shadowRadius:4,flexDirection:'row',alignItems:'center',justifyContent:'space-around'}}>
             <TouchableOpacity disabled={busy} onPress={()=>setLineBet(v=>Math.max(10,v-10))} style={s.betAdjustSmall}><Text style={s.betAdjustTextSmall}>−</Text></TouchableOpacity>
