@@ -78,7 +78,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
 
   const historyTap = () => Alert.alert('Lucky 777 History',history.length ? history.slice(0,10).map(h=>String(h.created_at||h.date||'Spin')+'  Bet '+fmt(h.amount||h.bet)+'  Win '+fmt(h.payout||h.win)).join('\n') : 'No spins recorded yet.');
   const rotate = spinAnim.interpolate({inputRange:[0,1],outputRange:['0deg','360deg']});
-  const reelSymbols = grid.map((row,r)=>row.map((symbol,c)=><View key={r+'-'+c} style={[box(135+c*245,565+r*175,225,160),{alignItems:'center',justifyContent:'center'}]}><Animated.Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:Math.min(72*sx,72),transform:spinning?[{rotate}]:[],textShadowColor:'#FFF2A0',textShadowRadius:8}}>{symbol}</Animated.Text></View>));
+  const reelSymbols = grid.flatMap((row,r)=>row.map((symbol,c)=><View key={r+'-'+c} style={[box(135+c*245,565+r*175,225,160),{zIndex:3,elevation:8,alignItems:'center',justifyContent:'center'}]}><Animated.Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:Math.min(72*sx,72),transform:spinning?[{rotate}]:[],textShadowColor:'#FFF2A0',textShadowRadius:8}}>{symbol}</Animated.Text></View>));
 
   return <Modal visible={!!visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
     <StatusBar hidden={false} translucent backgroundColor="transparent" barStyle="light-content" />
@@ -103,7 +103,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
             <View style={{position:'absolute',top:0,bottom:0,left:'33.33%',width:1,backgroundColor:'#C89A43',opacity:0.35}} />
             <View style={{position:'absolute',top:0,bottom:0,left:'66.66%',width:1,backgroundColor:'#C89A43',opacity:0.35}} />
           </View>
-          {reelSymbols.map((symbol, index) => React.cloneElement(symbol, { style: [symbol.props.style, { zIndex: 3, elevation: 8 }] }))}
+          {reelSymbols}
           <TouchableOpacity onPress={()=>setLines(v=>v<=5?10:v<=10?15:v<=15?20:5)} style={box(25,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></TouchableOpacity>
           <TouchableOpacity onPress={()=>setLines(v=>v<=5?10:v<=10?15:v<=15?20:5)} style={box(890,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></TouchableOpacity>
           {/* Three independent value windows; keep the printed BET GEAR / TODAY WIN / WIN labels visible. */}
