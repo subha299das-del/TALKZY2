@@ -7,9 +7,9 @@ const fmt = n => Number(n || 0).toLocaleString('en-IN');
 
 export default function Lucky777Panel({ visible, onClose, api }) {
   const [viewport,setViewport] = useState({width:0,height:0});
-  const scale = viewport.width && viewport.height ? Math.min(viewport.width/1014, viewport.height/1551) : 0;
-  const canvasWidth = 1014*scale;
-  const canvasHeight = 1551*scale;
+  const canvasWidth = viewport.width;
+  const canvasHeight = viewport.height;
+  const scale = canvasWidth && canvasHeight ? 1 : 0;
   const [balance,setBalance] = useState(0);
   const [todayWin,setTodayWin] = useState(0);
   const [win,setWin] = useState(0);
@@ -78,11 +78,12 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   const rotate = spinAnim.interpolate({inputRange:[0,1],outputRange:['0deg','360deg']});
   const reelSymbols = grid.map((row,r)=>row.map((symbol,c)=><View key={r+'-'+c} style={[box(135+c*245,545+r*175,225,160),{alignItems:'center',justifyContent:'center'}]}><Animated.Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:Math.min(72*sx,72),transform:spinning?[{rotate}]:[],textShadowColor:'#FFF2A0',textShadowRadius:8}}>{symbol}</Animated.Text></View>));
 
-  return <Modal visible={!!visible} animationType="none" presentationStyle="fullScreen" onRequestClose={onClose}>
-    <StatusBar hidden />
-    <SafeAreaView style={{flex:1,backgroundColor:'#001F0D'}}>
-      <View style={{flex:1,alignItems:'center',justifyContent:'center'}} onLayout={e=>setViewport({width:e.nativeEvent.layout.width,height:e.nativeEvent.layout.height})}>
-      {scale>0 && <ImageBackground source={require('./assets/lucky 777 background.png')} resizeMode="stretch" style={{position:'absolute',width:canvasWidth,height:canvasHeight,left:(viewport.width-canvasWidth)/2,top:(viewport.height-canvasHeight)/2}}>
+  return <Modal visible={!!visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
+    <StatusBar hidden={false} translucent backgroundColor="transparent" barStyle="light-content" />
+    <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.48)',justifyContent:'flex-end'}}>
+      <View style={{height:'60%',width:'100%',backgroundColor:'#001F0D',borderTopLeftRadius:24,borderTopRightRadius:24,borderWidth:2,borderColor:'#F6D987',overflow:'hidden',elevation:24}}>
+        <View style={{flex:1,alignItems:'center',justifyContent:'center'}} onLayout={e=>setViewport({width:e.nativeEvent.layout.width,height:e.nativeEvent.layout.height})}>
+        {scale>0 && <ImageBackground source={require('./assets/lucky 777 background.png')} resizeMode="stretch" style={{position:'absolute',width:canvasWidth,height:canvasHeight,left:0,top:0}}>
         {<>
           <View pointerEvents="none" style={box(170,237,250,55)}><Text adjustsFontSizeToFit numberOfLines={1} style={[textFit,{fontSize:42*sx}]}>{fmt(balance)}</Text></View>
           <TouchableOpacity onPress={historyTap} style={box(605,215,70,85)} />
@@ -106,7 +107,8 @@ export default function Lucky777Panel({ visible, onClose, api }) {
           <TouchableOpacity onPress={()=>setHelp(false)} style={{alignSelf:'flex-end',padding:12}}><Text style={{color:'#FFD94F',fontWeight:'900'}}>CLOSE</Text></TouchableOpacity>
         </View>}
       </ImageBackground>}
+        </View>
       </View>
-    </SafeAreaView>
+    </View>
   </Modal>;
 }
