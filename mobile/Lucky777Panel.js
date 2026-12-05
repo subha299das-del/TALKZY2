@@ -12,6 +12,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   const scale = canvasWidth && canvasHeight ? 1 : 0;
   const [balance,setBalance] = useState(0);
   const [todayWin,setTodayWin] = useState(0);
+  const [topWinners,setTopWinners] = useState([]);
   const [win,setWin] = useState(0);
   const [bet,setBet] = useState(100);
   const [grid,setGrid] = useState(START_GRID);
@@ -34,6 +35,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
       if (!live) return;
       setBalance(Number(s?.balance || 0));
       setTodayWin(Number(s?.today_wins || 0));
+      setTopWinners(Array.isArray(s?.top_winners) ? s.top_winners.slice(0,3) : []);
       setHistory(Array.isArray(s?.history) ? s.history : []);
     }).catch(() => {});
     return () => { live=false; };
@@ -85,7 +87,9 @@ export default function Lucky777Panel({ visible, onClose, api }) {
         <View style={{flex:1,alignItems:'center',justifyContent:'center'}} onLayout={e=>setViewport({width:e.nativeEvent.layout.width,height:e.nativeEvent.layout.height})}>
         {scale>0 && <ImageBackground source={require('./assets/lucky 777 background.png')} resizeMode="stretch" style={{position:'absolute',width:canvasWidth,height:canvasHeight,left:0,top:0}}>
         {<>
-          <View pointerEvents="none" style={box(170,237,250,55)}><Text adjustsFontSizeToFit numberOfLines={1} style={[textFit,{fontSize:42*sx}]}></Text></View>
+          <View pointerEvents="none" style={box(170,237,250,55)}><Text adjustsFontSizeToFit numberOfLines={1} style={[textFit,{fontSize:42*sx}]}>{fmt(balance)}</Text></View>
+          <View pointerEvents="none" style={[box(260,385,620,125),{backgroundColor:"#003D20",borderRadius:12*sx}]} />
+          {topWinners.map((winner,index)=><View key={String(winner?.user_id||winner?.id||index)} pointerEvents="none" style={[box(270+index*195,390,175,110),{alignItems:"center",justifyContent:"center"}]}><Text numberOfLines={1} style={{color:"#FFF2A0",fontSize:20*sx,fontWeight:"900"}}>{String(winner?.name||winner?.username||"")}</Text><Text numberOfLines={1} style={{color:"#FFF",fontSize:15*sx}}>{fmt(winner?.coins||winner?.amount||0)}</Text></View>)}
           <TouchableOpacity onPress={historyTap} style={box(605,215,70,85)} />
           <TouchableOpacity onPress={()=>setMuted(v=>!v)} style={box(690,215,90,85)} />
           <TouchableOpacity onPress={()=>setHelp(true)} style={box(795,215,80,85)} />
@@ -101,8 +105,9 @@ export default function Lucky777Panel({ visible, onClose, api }) {
           {reelSymbols}
           <TouchableOpacity onPress={()=>setLines(v=>v<=5?10:v<=10?15:v<=15?20:5)} style={box(25,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></TouchableOpacity>
           <TouchableOpacity onPress={()=>setLines(v=>v<=5?10:v<=10?15:v<=15?20:5)} style={box(890,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></TouchableOpacity>
+          <View pointerEvents="none" style={[box(65,1170,870,80),{backgroundColor:"#001A12"}]} />
           <View pointerEvents="none" style={box(92,1125,220,105)}><Text adjustsFontSizeToFit style={[textFit,{fontSize:34*sx,color:'#FFF'}]}></Text></View>
-          <View pointerEvents="none" style={box(350,1125,285,105)}><Text adjustsFontSizeToFit style={[textFit,{fontSize:43*sx,color:'#FFE45C'}]}></Text></View>
+          <View pointerEvents="none" style={box(350,1125,285,105)}><Text adjustsFontSizeToFit style={[textFit,{fontSize:43*sx,color:'#FFE45C'}]}>{fmt(win)}</Text></View>
           <View pointerEvents="none" style={box(675,1125,260,105)}><Text adjustsFontSizeToFit style={[textFit,{fontSize:43*sx,color:'#FFE45C'}]}></Text></View>
           <TouchableOpacity disabled={spinning} onPress={()=>setBet(v=>Math.max(1,v-10))} style={box(55,1260,190,170)} />
           <TouchableOpacity disabled={spinning} onPress={()=>setBet(v=>Math.min(100000,v+10))} style={box(270,1260,190,170)} />
