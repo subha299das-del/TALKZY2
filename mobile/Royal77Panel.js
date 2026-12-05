@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, SafeAreaView, ScrollView, View, Text, TouchableOpacity, Pressable, StatusBar, Alert, useWindowDimensions, Animated, Easing, Image, Platform } from 'react-native';
+import { Modal, SafeAreaView, ScrollView, View, Text, TouchableOpacity, Pressable, StatusBar, Alert, useWindowDimensions, Animated, Easing, Image, ImageBackground, Platform } from 'react-native';
 
-const C = { bg: '#F7E8CC', panel: '#8A5A43', panel2: '#A66E50', gold: '#E9BD62', gold2: '#FFF0C2', pink: '#9B5A88', white: '#FFF8EC', green: '#27C978' };
+const C = { bg: '#003F20', panel: '#00652D', panel2: '#07823C', gold: '#F4C94E', gold2: '#FFF3B8', pink: '#FF2B83', white: '#FFF8EC', green: '#27C978' };
 const REEL_SYMBOLS = ['777', '77', '7', 'BAR3', 'BAR2', 'BAR1', 'CHERRY'];
 const PAYOUT = { '777': 50, '77': 25, '7': 15, BAR3: 8, BAR2: 6, BAR1: 4, CHERRY: 2 };
 const MULTIPLIERS = [2, 3, 5, 10];
@@ -256,7 +256,7 @@ export default function Royal77Panel({ visible, onClose, api }) {
   return <Modal visible={!!visible} animationType="none" presentationStyle="fullScreen" onRequestClose={onClose}>
     <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
-      <View style={{ flex: 1, overflow: 'hidden', backgroundColor: C.bg }}>
+      <ImageBackground source={require('./assets/lucky 777 background.png')} resizeMode="stretch" style={{ flex: 1, overflow: 'hidden', backgroundColor: C.bg }} imageStyle={{ width: '100%', height: '100%' }}>
         <View onLayout={event => { const next = event.nativeEvent.layout.height; if (contentHeight === 0 && next > 0) setContentHeight(next); }} style={{ width, top: 12, left: (width * (1 - fitScale)) / 2, paddingHorizontal: 10, paddingTop: 2, paddingBottom: 8, backgroundColor: C.bg, transform: [{ scale: fitScale }], transformOrigin: 'top left' }}>
         <View style={{ minHeight: 72, borderRadius: 17, borderWidth: 2, borderTopColor: '#FFF0B0', borderLeftColor: '#D6A04B', borderRightColor: '#A56C35', borderBottomColor: '#684020', backgroundColor: '#8A5A43', alignItems: 'center', justifyContent: 'center', marginBottom: 10, paddingHorizontal: 48, paddingVertical: 7, shadowColor: '#FFD36B', shadowOpacity: 0.62, shadowRadius: 13, elevation: 10 }}>
           <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 12, right: 12, height: 19, borderRadius: 14, backgroundColor: 'rgba(255,242,190,0.17)' }} />
@@ -406,6 +406,7 @@ export default function Royal77Panel({ visible, onClose, api }) {
           <Text style={{ color: '#FFF8EC', fontSize: 30, fontWeight: '900', marginTop: 13 }}>🪙 {biggestWinAmount.toLocaleString('en-IN')}</Text>
         </View>
       </View>}
+      </ImageBackground>
     </SafeAreaView>
   </Modal>;
 }
