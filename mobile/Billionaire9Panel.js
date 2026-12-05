@@ -135,7 +135,8 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   const autoRef = useRef(false);
   const visibleRef = useRef(visible);
   const compact = height < 760;
-  const cellSize = Math.min((width - 74) / 3, (height - 440) / 3, 150);
+  const reelPanelSize = Math.max(180, Math.min(width - 18, height - 500));
+  const cellSize = Math.min((reelPanelSize - 34) / 3, 150);
 
   useEffect(() => {
     visibleRef.current = visible;
@@ -295,7 +296,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
     <Modal visible={visible} animationType="fade" presentationStyle="fullScreen" onRequestClose={onClose}>
       <SafeAreaView style={{flex:1,backgroundColor:'#3D071C'}}>
         <StatusBar barStyle="light-content" backgroundColor="#2A0010"/>
-        <View style={{flex:1,padding:6,backgroundColor:'#5A102B',overflow:'hidden'}}>
+        <View style={{flex:1,paddingHorizontal:6,paddingTop:4,paddingBottom:8,backgroundColor:'#5A102B',overflow:'hidden',justifyContent:'space-between'}}>
           <View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#5A102B'}}/>
           <View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,height:'58%',backgroundColor:'rgba(255,226,238,0.10)'}}/>
           <View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,height:3,backgroundColor:'rgba(255,255,255,0.52)'}}/>
@@ -317,7 +318,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
               <Text numberOfLines={1} adjustsFontSizeToFit style={{color:'#F5F8FB',fontSize:compact?16:20,fontWeight:'1000'}}>🏆 {todayWins===null?'—':money(todayWins)}</Text>
             </View>
           </View>
-          <View style={{width:'100%',alignSelf:'center',aspectRatio:1,maxHeight:width-18,borderWidth:5,borderTopColor:'#FFF1F6',borderLeftColor:'#F0B8CB',borderRightColor:'#7B2948',borderBottomColor:'#350617',borderRadius:20,padding:6,backgroundColor:'#310617',elevation:18,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:5},shadowOpacity:0.62,shadowRadius:10,justifyContent:'center'}}>
+          <View style={{width:'100%',alignSelf:'center',aspectRatio:1,maxHeight:reelPanelSize,flexShrink:1,borderWidth:5,borderTopColor:'#FFF1F6',borderLeftColor:'#F0B8CB',borderRightColor:'#7B2948',borderBottomColor:'#350617',borderRadius:20,padding:6,backgroundColor:'#310617',elevation:18,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:5},shadowOpacity:0.62,shadowRadius:10,justifyContent:'center'}}>
             <View pointerEvents="none" style={{position:'absolute',top:3,left:10,right:10,height:14,borderRadius:12,backgroundColor:'rgba(255,255,255,0.18)'}}/>
             <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
               {[0, 1, 2].map(col => (
