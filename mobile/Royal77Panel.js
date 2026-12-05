@@ -116,7 +116,7 @@ export default function Royal77Panel({ visible, onClose, api }) {
   const { width, height } = useWindowDimensions();
   const compact = width < 380;
   const [contentHeight, setContentHeight] = useState(0);
-  const availableHeight = Math.max(320, height);
+  const availableHeight = Math.max(320, height - 48);
   const fitScale = contentHeight > 0 ? Math.min(1, availableHeight / contentHeight) : 1;
   const [bet, setBet] = useState(100);
   const [balance, setBalance] = useState(0);
@@ -253,11 +253,11 @@ export default function Royal77Panel({ visible, onClose, api }) {
     }
   };
 
-  return <Modal visible={!!visible} animationType="none" presentationStyle="fullScreen" onRequestClose={onClose}>
-    <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
-      <View style={{ flex: 1, overflow: 'hidden', backgroundColor: C.bg }}>
-        <View onLayout={event => { const next = event.nativeEvent.layout.height; if (contentHeight === 0 && next > 0) setContentHeight(next); }} style={{ width, top: 12, left: (width * (1 - fitScale)) / 2, paddingHorizontal: 10, paddingTop: 2, paddingBottom: 8, backgroundColor: C.bg, transform: [{ scale: fitScale }], transformOrigin: 'top left' }}>
+  return <Modal visible={!!visible} transparent animationType="fade" presentationStyle="overFullScreen" statusBarTranslucent onRequestClose={onClose}>
+    <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+    <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }}>
+      <View style={{ flex: 1, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.68)', justifyContent: 'center' }}>
+        <View onLayout={event => { const next = event.nativeEvent.layout.height; if (contentHeight === 0 && next > 0) setContentHeight(next); }} style={{ width, top: 12, left: (width * (1 - fitScale)) / 2, paddingHorizontal: 10, paddingTop: 2, paddingBottom: 8, backgroundColor: 'rgba(0,63,32,0.97)', borderRadius: 20, borderWidth: 2, borderColor: C.gold, transform: [{ scale: fitScale }], transformOrigin: 'top left' }}>
         <View style={{ minHeight: 72, borderRadius: 17, borderWidth: 2, borderTopColor: '#FFF0B0', borderLeftColor: '#D6A04B', borderRightColor: '#A56C35', borderBottomColor: '#684020', backgroundColor: '#8A5A43', alignItems: 'center', justifyContent: 'center', marginBottom: 10, paddingHorizontal: 48, paddingVertical: 7, shadowColor: '#FFD36B', shadowOpacity: 0.62, shadowRadius: 13, elevation: 10 }}>
           <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 12, right: 12, height: 19, borderRadius: 14, backgroundColor: 'rgba(255,242,190,0.17)' }} />
 
@@ -268,6 +268,7 @@ export default function Royal77Panel({ visible, onClose, api }) {
             
           </View>
 
+          <TouchableOpacity onPress={onClose} activeOpacity={0.82} accessibilityRole="button" accessibilityLabel="Close game and return to room" style={{ position: 'absolute', left: 10, top: 14, width: 42, height: 42, borderRadius: 10, borderWidth: 1.5, borderTopColor: '#FFF0B0', borderLeftColor: '#D6A04B', borderRightColor: '#98612E', borderBottomColor: '#68401F', backgroundColor: '#76502D', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.65, shadowRadius: 7, elevation: 8 }}><Text style={{ color: '#FFF0C2', fontSize: 23, lineHeight: 27, fontWeight: '900' }}>×</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => { setShortcutPage('menu'); setShortcutOpen(value => !value); }} activeOpacity={0.82} accessibilityRole="button" accessibilityLabel="Open shortcuts" style={{ position: 'absolute', right: 10, top: 14, width: 42, height: 42, borderRadius: 10, borderWidth: 1.5, borderTopColor: '#FFF0B0', borderLeftColor: '#D6A04B', borderRightColor: '#98612E', borderBottomColor: '#68401F', backgroundColor: '#76502D', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.65, shadowRadius: 7, elevation: 8 }}>
             <Text style={{ color: '#FFF0C2', fontSize: 23, lineHeight: 27, fontWeight: '900' }}>☰</Text>
           </TouchableOpacity>
