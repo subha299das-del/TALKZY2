@@ -87,34 +87,35 @@ export default function Lucky777Panel({ visible, onClose, api }) {
         <View style={{flex:1,alignItems:'center',justifyContent:'center'}} onLayout={e=>setViewport({width:e.nativeEvent.layout.width,height:e.nativeEvent.layout.height})}>
         {scale>0 && <ImageBackground source={require('./assets/lucky 777 background.png')} resizeMode="stretch" style={{position:'absolute',width:canvasWidth,height:canvasHeight,left:0,top:0}}>
         {<>
-          <View pointerEvents="none" style={box(170,237,250,55)}><Text adjustsFontSizeToFit numberOfLines={1} style={[textFit,{fontSize:42*sx}]}>{fmt(balance)}</Text></View>
-          <View pointerEvents="none" style={[box(260,385,620,125),{backgroundColor:"#003D20",borderRadius:12*sx}]} />
-          {topWinners.map((winner,index)=><View key={String(winner?.user_id||winner?.id||index)} pointerEvents="none" style={[box(270+index*195,390,175,110),{alignItems:"center",justifyContent:"center"}]}><Text numberOfLines={1} style={{color:"#FFF2A0",fontSize:20*sx,fontWeight:"900"}}>{String(winner?.name||winner?.username||"")}</Text><Text numberOfLines={1} style={{color:"#FFF",fontSize:15*sx}}>{fmt(winner?.coins||winner?.amount||0)}</Text></View>)}
+          {/* Decorative artwork values are masked until the live display layout is finalized. */}
+          <View pointerEvents="none" style={[box(168,232,265,64),{backgroundColor:"#00431F",borderWidth:2*sx,borderColor:"#C99B35",borderRadius:28*sx}]} />
+          {/* Clear only the three winner slots; preserve the ranking trophy and frame. */}
+          <View pointerEvents="none" style={[box(258,335,635,170),{backgroundColor:"#003D20",borderWidth:2*sx,borderColor:"#C99B35",borderRadius:15*sx}]} />
           <TouchableOpacity onPress={historyTap} style={box(605,215,70,85)} />
           <TouchableOpacity onPress={()=>setMuted(v=>!v)} style={box(690,215,90,85)} />
           <TouchableOpacity onPress={()=>setHelp(true)} style={box(795,215,80,85)} />
           <TouchableOpacity onPress={onClose} style={box(890,215,90,85)} />
           {/* Rebuild only the reel window. The surrounding Lucky 777 artwork stays untouched. */}
-          <View pointerEvents="none" style={[box(112,540,780,540),{zIndex:2,backgroundColor:'#052F20',borderWidth:5*sx,borderColor:'#D9A83D',borderRadius:18*sx,overflow:'hidden',shadowColor:'#F9D66B',shadowOpacity:0.9,shadowRadius:12,elevation:12}]}>
+          <View pointerEvents="none" style={[box(112,540,780,540),{zIndex:0,backgroundColor:'#052F20',borderWidth:5*sx,borderColor:'#D9A83D',borderRadius:18*sx,overflow:'hidden',shadowColor:'#F9D66B',shadowOpacity:0.9,shadowRadius:12,elevation:4}]}>
             <View style={{position:'absolute',left:5*sx,right:5*sx,top:5*sy,bottom:5*sy,borderWidth:2*sx,borderColor:'#F9E5A0',borderRadius:12*sx,backgroundColor:'#061D18'}} />
             <View style={{position:'absolute',left:0,right:0,top:'33.33%',height:1,backgroundColor:'#C89A43',opacity:0.35}} />
             <View style={{position:'absolute',left:0,right:0,top:'66.66%',height:1,backgroundColor:'#C89A43',opacity:0.35}} />
             <View style={{position:'absolute',top:0,bottom:0,left:'33.33%',width:1,backgroundColor:'#C89A43',opacity:0.35}} />
             <View style={{position:'absolute',top:0,bottom:0,left:'66.66%',width:1,backgroundColor:'#C89A43',opacity:0.35}} />
           </View>
-          {reelSymbols}
+          {reelSymbols.map((symbol, index) => React.cloneElement(symbol, { style: [symbol.props.style, { zIndex: 3, elevation: 8 }] }))}
           <TouchableOpacity onPress={()=>setLines(v=>v<=5?10:v<=10?15:v<=15?20:5)} style={box(25,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></TouchableOpacity>
           <TouchableOpacity onPress={()=>setLines(v=>v<=5?10:v<=10?15:v<=15?20:5)} style={box(890,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></TouchableOpacity>
-          <View pointerEvents="none" style={[box(65,1170,870,80),{backgroundColor:"#001A12"}]} />
-          <View pointerEvents="none" style={box(92,1125,220,105)}><Text adjustsFontSizeToFit style={[textFit,{fontSize:34*sx,color:'#FFF'}]}></Text></View>
-          <View pointerEvents="none" style={box(350,1125,285,105)}><Text adjustsFontSizeToFit style={[textFit,{fontSize:43*sx,color:'#FFE45C'}]}>{fmt(win)}</Text></View>
-          <View pointerEvents="none" style={box(675,1125,260,105)}><Text adjustsFontSizeToFit style={[textFit,{fontSize:43*sx,color:'#FFE45C'}]}></Text></View>
+          {/* Three independent value windows; keep the printed BET GEAR / TODAY WIN / WIN labels visible. */}
+          <View pointerEvents="none" style={[box(72,1165,245,68),{backgroundColor:"#00351D",borderWidth:2*sx,borderColor:"#B88A2B",borderRadius:10*sx}]} />
+          <View pointerEvents="none" style={[box(342,1165,300,68),{backgroundColor:"#00351D",borderWidth:2*sx,borderColor:"#B88A2B",borderRadius:10*sx}]} />
+          <View pointerEvents="none" style={[box(668,1165,270,68),{backgroundColor:"#00351D",borderWidth:2*sx,borderColor:"#B88A2B",borderRadius:10*sx}]} />
           <TouchableOpacity disabled={spinning} onPress={()=>setBet(v=>Math.max(1,v-10))} style={box(55,1260,190,170)} />
           <TouchableOpacity disabled={spinning} onPress={()=>setBet(v=>Math.min(100000,v+10))} style={box(270,1260,190,170)} />
           <TouchableOpacity disabled={spinning} onPress={()=>setAuto(v=>!v)} style={box(485,1260,195,170)}><Text style={[textFit,{fontSize:18*sx,color:'#FFF'}]}>{auto?'ON':''}</Text></TouchableOpacity>
           <TouchableOpacity disabled={spinning} onPress={spin} style={box(700,1250,285,185)} />
         </>}
-        {help && <View style={{position:'absolute',left:20,right:20,top:'35%',backgroundColor:'#004D25',borderWidth:2,borderColor:'#FFD94F',borderRadius:18,padding:18}}>
+        {help && <View style={{position:'absolute',left:20,right:20,top:'30%',zIndex:50,elevation:50,backgroundColor:'#004D25',borderWidth:2,borderColor:'#FFD94F',borderRadius:18,padding:18}}>
           <Text style={{color:'#FFF3A0',fontSize:20,fontWeight:'900',marginBottom:10}}>Lucky 777 Rules</Text>
           <Text style={{color:'white',fontSize:14,lineHeight:21}}>Choose your bet and paylines, then tap SPIN. The secure game service must confirm every result and payout.</Text>
           <TouchableOpacity onPress={()=>setHelp(false)} style={{alignSelf:'flex-end',padding:12}}><Text style={{color:'#FFD94F',fontWeight:'900'}}>CLOSE</Text></TouchableOpacity>
