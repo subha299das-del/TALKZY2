@@ -7,9 +7,9 @@ const fmt = n => Number(n || 0).toLocaleString('en-IN');
 
 export default function Lucky777Panel({ visible, onClose, api }) {
   const [viewport,setViewport] = useState({width:0,height:0});
-  const scale = viewport.width && viewport.height ? Math.min(viewport.width/1004, viewport.height/1536) : 0;
-  const canvasWidth = 1004*scale;
-  const canvasHeight = 1536*scale;
+  const scale = viewport.width && viewport.height ? Math.min(viewport.width/1014, viewport.height/1551) : 0;
+  const canvasWidth = 1014*scale;
+  const canvasHeight = 1551*scale;
   const [balance,setBalance] = useState(0);
   const [todayWin,setTodayWin] = useState(0);
   const [win,setWin] = useState(0);
@@ -24,8 +24,8 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   const spinAnim = useRef(new Animated.Value(0)).current;
   const autoRef = useRef(false);
   const spinLock = useRef(false);
-  const sx = scale;
-  const sy = scale;
+  const sx = canvasWidth/1004;
+  const sy = canvasHeight/1536;
 
   useEffect(() => {
     let live = true;
