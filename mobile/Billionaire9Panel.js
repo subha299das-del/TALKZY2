@@ -318,7 +318,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
               <Text numberOfLines={1} adjustsFontSizeToFit style={{color:'#F5F8FB',fontSize:compact?16:20,fontWeight:'1000'}}>🏆 {todayWins===null?'—':money(todayWins)}</Text>
             </View>
           </View>
-          <View style={{width:'100%',alignSelf:'center',aspectRatio:1,maxHeight:reelPanelSize,flexShrink:1,borderWidth:5,borderTopColor:'#FFF1F6',borderLeftColor:'#F0B8CB',borderRightColor:'#7B2948',borderBottomColor:'#350617',borderRadius:20,padding:6,backgroundColor:'#310617',elevation:18,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:5},shadowOpacity:0.62,shadowRadius:10,justifyContent:'center'}}>
+          <View style={{width:'100%',alignSelf:'center',aspectRatio:1,maxHeight:reelPanelSize,flexShrink:1,borderWidth:5,borderColor:'#FFD700',borderRadius:20,padding:6,backgroundColor:'#310617',elevation:18,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:5},shadowOpacity:0.62,shadowRadius:10,justifyContent:'center'}}>
             <View pointerEvents="none" style={{position:'absolute',top:3,left:10,right:10,height:14,borderRadius:12,backgroundColor:'rgba(255,255,255,0.18)'}}/>
             <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
               {[0, 1, 2].map(col => (
