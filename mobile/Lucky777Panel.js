@@ -89,10 +89,8 @@ export default function Lucky777Panel({ visible, onClose, api }) {
         {<>
           {/* Decorative artwork values are masked until the live display layout is finalized. */}
           <View pointerEvents="none" style={[box(168,232,265,64),{backgroundColor:"#00431F",borderWidth:2*sx,borderColor:"#C99B35",borderRadius:28*sx}]} />
-          {/* Three independent blank winner cards. Keep the ranking trophy and outer frame visible. */}
-          <View pointerEvents="none" style={[box(255,320,218,185),{backgroundColor:"#00351D",borderWidth:2*sx,borderColor:"#D9A83D",borderRadius:14*sx}]} />
-          <View pointerEvents="none" style={[box(485,320,218,185),{backgroundColor:"#00351D",borderWidth:2*sx,borderColor:"#D9A83D",borderRadius:14*sx}]} />
-          <View pointerEvents="none" style={[box(715,320,218,185),{backgroundColor:"#00351D",borderWidth:2*sx,borderColor:"#D9A83D",borderRadius:14*sx}]} />
+          {/* Hide the complete Top 3 Winners content area with one continuous mask; preserve the surrounding frame and ranking trophy. */}
+          <View pointerEvents="none" style={[box(255,320,680,185),{backgroundColor:"#00351D",borderRadius:14*sx}]} />
           <TouchableOpacity onPress={historyTap} style={box(605,215,70,85)} />
           <TouchableOpacity onPress={()=>setMuted(v=>!v)} style={box(690,215,90,85)} />
           <TouchableOpacity onPress={()=>setHelp(true)} style={box(795,215,80,85)} />
