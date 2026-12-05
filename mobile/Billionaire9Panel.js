@@ -39,7 +39,7 @@ function BillionaireReelColumn({ columnIndex, finalSymbols, spinning, resultRead
   const [viewportHeight, setViewportHeight] = useState(0);
   const [track, setTrack] = useState(() => Array.from({ length: 20 }, (_, i) => SYMBOLS[(i * 3 + columnIndex) % SYMBOLS.length].id));
   const rowHeight = viewportHeight > 0 ? viewportHeight / 3 : 1;
-  const stopDelay = [0, 650, 1300][columnIndex];
+  const stopDelay = [0, 350, 700][columnIndex];
   const finalSymbolsKey = finalSymbols.join('|');
 
   useEffect(() => {
@@ -65,20 +65,23 @@ function BillionaireReelColumn({ columnIndex, finalSymbols, spinning, resultRead
       return () => animationRef.current?.stop();
     }
 
-    // The last three symbols in this strip are the exact server result.
+    // Keep the reel moving from its current position. Do not reset it to
+    // zero when the server result arrives: that caused the visible stop/restart.
     const filler = Array.from({ length: 15 }, (_, i) => SYMBOLS[(i * 7 + columnIndex * 3 + 2) % SYMBOLS.length].id);
-    setTrack([...filler, ...finalSymbols]);
     animationRef.current?.stop();
-    offset.stopAnimation();
-    offset.setValue(0);
-    stopTimer = setTimeout(() => {
-      Animated.timing(offset, {
-        toValue: -rowHeight * 15,
-        duration: 620,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true
-      }).start();
-    }, stopDelay);
+    offset.stopAnimation(currentOffset => {
+      setTrack([...filler, ...finalSymbols]);
+      offset.setValue(currentOffset);
+      const remainingRows = Math.max(1, 15 + currentOffset / rowHeight);
+      stopTimer = setTimeout(() => {
+        Animated.timing(offset, {
+          toValue: -rowHeight * 15,
+          duration: Math.max(350, Math.min(1000, Math.round(remainingRows * 65))),
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true
+        }).start();
+      }, stopDelay);
+    });
     return () => {
       if (stopTimer) clearTimeout(stopTimer);
       animationRef.current?.stop();
