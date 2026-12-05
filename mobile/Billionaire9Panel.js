@@ -325,7 +325,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
           <View style={{height:compact?54:66,alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#E7A9BF',marginHorizontal:8}}>
             <View style={{alignItems:'center',justifyContent:'center'}}>
               <Text style={{color:'#E7C5A0',fontFamily:'serif',fontSize:compact?8:9,fontWeight:'900',letterSpacing:compact?3:4,textShadowColor:'#26000D',textShadowRadius:4}}>JACKPOT SLOTS</Text>
-              <Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#FFE39A',fontFamily:'serif',fontSize:compact?27:36,fontWeight:'900',letterSpacing:compact?1.2:2,textShadowColor:'#4A001B',textShadowRadius:10,textShadowOffset:{width:1,height:4}}>✦ BILLIONAIRE 9 ✦</Text>
+              <Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#FFE39A',fontFamily:'serif',fontSize:compact?27:36,fontWeight:'900',letterSpacing:compact?1.2:2,textShadowColor:'#4A001B',textShadowRadius:10,textShadowOffset:{width:1,height:4}}>{'✦ BILLIONAIRE 9 ✦'}</Text>
             </View>
             <TouchableOpacity onPress={()=>setPage('menu')} accessibilityLabel="Open game menu" style={{position:'absolute',right:2,top:compact?3:6,width:36,height:38,alignItems:'center',justifyContent:'center',borderRadius:11,borderWidth:1.5,borderColor:'#D7E0E8',backgroundColor:'#7D2443'}}>
               <Text style={{color:'#FFE99A',fontSize:27,fontWeight:'900',lineHeight:30}}>⋮</Text>
