@@ -300,10 +300,10 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
           <View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,height:'58%',backgroundColor:'rgba(255,226,238,0.10)'}}/>
           <View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,height:3,backgroundColor:'rgba(255,255,255,0.52)'}}/>
           <Animated.View pointerEvents="none" style={{position:'absolute',top:-height*.12,bottom:-height*.12,width:width*.34,left:0,backgroundColor:'rgba(255,255,255,0.13)',transform:[{translateX:sheen.interpolate({inputRange:[0,1],outputRange:[-width*.55,width*1.7]})},{rotate:'18deg'}]}}/>
-          <View style={{height:compact?50:62,alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#E7A9BF',marginHorizontal:8}}>
-            <View style={{alignItems:'center'}}>
-              <Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:compact?25:34,fontWeight:'1000',color:'#F4F8FC',textShadowColor:'#4A001B',textShadowRadius:9,textShadowOffset:{width:1,height:4}}}>JACKPOT <Text style={{color:'#DCE6EF',fontSize:compact?17:23}}>SLOTS</Text></Text>
-              <Text style={{color:'#BFCBD6',fontSize:10,fontWeight:'900',letterSpacing:3}}>✦ BILLIONAIRE 9 ✦</Text>
+          <View style={{height:compact?54:66,alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#E7A9BF',marginHorizontal:8}}>
+            <View style={{alignItems:'center',justifyContent:'center'}}>
+              <Text style={{color:'#E7C5A0',fontFamily:'serif',fontSize:compact?8:9,fontWeight:'900',letterSpacing:compact?3:4,textShadowColor:'#26000D',textShadowRadius:4}}>JACKPOT SLOTS</Text>
+              <Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#FFE39A',fontFamily:'serif',fontSize:compact?27:36,fontWeight:'900',letterSpacing:compact?1.2:2,textShadowColor:'#4A001B',textShadowRadius:10,textShadowOffset:{width:1,height:4}}>✦ BILLIONAIRE 9 ✦</Text>
             </View>
             <TouchableOpacity onPress={()=>setPage('menu')} accessibilityLabel="Open game menu" style={{position:'absolute',right:2,top:compact?3:6,width:36,height:38,alignItems:'center',justifyContent:'center',borderRadius:11,borderWidth:1.5,borderColor:'#D7E0E8',backgroundColor:'#7D2443'}}>
               <Text style={{color:'#FFE99A',fontSize:27,fontWeight:'900',lineHeight:30}}>⋮</Text>
