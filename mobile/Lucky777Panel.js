@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, SafeAreaView, StatusBar, View, Text, Image, TouchableOpacity, ImageBackground, Alert, useWindowDimensions, Animated, Platform, Easing, ScrollView } from 'react-native';
+import { Modal, SafeAreaView, StatusBar, View, Text, Image, TouchableOpacity, ImageBackground, Alert, useWindowDimensions, Animated, Appearance, Platform, Easing, ScrollView } from 'react-native';
 
 const SYMBOLS = ['SEVEN','BELL','DIAMOND','WATERMELON','GRAPES','MANGO','CHERRY'];
 const SYMBOL_ART = {
@@ -114,6 +114,13 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   const visibleRef = useRef(visible);
   const sx = canvasWidth/1004;
   const sy = canvasHeight/1536;
+
+  // Keep this game panel in a light native appearance while it is open, then restore the phone setting.
+  useEffect(() => {
+    if (!visible) return undefined;
+    Appearance.setColorScheme('light');
+    return () => Appearance.setColorScheme(null);
+  }, [visible]);
 
   useEffect(() => {
     let live = true;
@@ -327,7 +334,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
           <TouchableOpacity onPress={onClose} style={box(890,215,90,85)} />
           {/* Rebuild only the reel window. The surrounding Lucky 777 artwork stays untouched. */}
           <View pointerEvents="none" style={[box(112,540,780,540),{zIndex:0,backgroundColor:'#052F20',borderWidth:5*sx,borderColor:'#D9A83D',borderRadius:18*sx,overflow:'hidden',shadowColor:'#F9D66B',shadowOpacity:0.9,shadowRadius:12,elevation:4}]}>
-            <View style={{position:'absolute',left:5*sx,right:5*sx,top:5*sy,bottom:5*sy,borderWidth:2*sx,borderColor:'#F9E5A0',borderRadius:12*sx,backgroundColor:'#FFFFFF'}} />
+            <View style={{position:'absolute',left:5*sx,right:5*sx,top:5*sy,bottom:5*sy,borderWidth:2*sx,borderColor:'#F9E5A0',borderRadius:12*sx,backgroundColor:'#FFFDF5'}} />
             <View style={{position:'absolute',left:0,right:0,top:'33.33%',height:1,backgroundColor:'#C89A43',opacity:0.35}} />
             <View style={{position:'absolute',left:0,right:0,top:'66.66%',height:1,backgroundColor:'#C89A43',opacity:0.35}} />
             <View style={{position:'absolute',top:0,bottom:0,left:'33.33%',width:1,backgroundColor:'#C89A43',opacity:0.35}} />
