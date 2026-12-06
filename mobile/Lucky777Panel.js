@@ -70,8 +70,8 @@ function Lucky777ReelColumn({ columnIndex, finalSymbols, spinning, resultReady, 
     <View onLayout={event => setViewportHeight(event.nativeEvent.layout.height)} style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
       <Animated.View style={{ width: '100%', transform: [{ translateY: offset }] }}>
         {track.map((symbol, index) => (
-          <View key={index} style={{ height: rowHeight, width: '100%', padding: 5 * sx, alignItems: 'center', justifyContent: 'center' }}>
-            <Animated.View style={{ width: '88%', height: '88%', alignItems: 'center', justifyContent: 'center' }}>
+          <View key={index} style={{ height: rowHeight, width: '100%', padding: 1 * sx, alignItems: 'center', justifyContent: 'center' }}>
+            <Animated.View style={{ width: '98%', height: '98%', alignItems: 'center', justifyContent: 'center' }}>
               <Image source={SYMBOL_ART[symbol] || SYMBOL_ART.SEVEN} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
             </Animated.View>
           </View>
