@@ -39,20 +39,26 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   useEffect(() => {
     let live = true;
     if (!visible || typeof api !== 'function') return () => { live=false; };
-    const loadState = () => api('/api/games/lucky-777/state').then(s => {
-      if (!live) return;
-      setBalance(Number(s?.balance || 0));
-      setTodayWin(Number(s?.today_wins || 0));
-      // These are live-session fields, deliberately not the daily leaderboard.
-      const liveWinners = s?.current_top_winners || s?.live_top_winners || [];
-      setTopWinners(Array.isArray(liveWinners) ? liveWinners.slice(0,3) : []);
-      setActivePlayers(Number(s?.active_players_count ?? s?.players_playing ?? s?.active_players ?? 0));
+    const loadState = async () => {
+      try {
+        const s = await api('/api/games/lucky-777/state');
+        if (!live) return;
+        setBalance(Number(s?.balance || 0));
+        setTodayWin(Number(s?.today_wins || 0));
+        // These are live-session fields, deliberately not the daily leaderboard.
+        const liveWinners = s?.current_top_winners || s?.live_top_winners || [];
+        setTopWinners(Array.isArray(liveWinners) ? liveWinners.slice(0,3) : []);
+        setActivePlayers(Number(s?.active_players_count ?? s?.players_playing ?? s?.active_players ?? 0));
+      } catch (_) {}
+    };
+    const loadHistory = async () => {
       try {
         const h = await api('/api/games/lucky-777/history?limit=50');
         if (live) setHistory(Array.isArray(h?.history) ? h.history : []);
       } catch (_) { if (live) setHistory([]); }
-    }).catch(() => {});
+    };
     loadState();
+    loadHistory();
     const poll = setInterval(loadState, 5000);
     return () => { live=false; clearInterval(poll); };
   },[visible,api]);
@@ -91,6 +97,8 @@ export default function Lucky777Panel({ visible, onClose, api }) {
     if (typeof api !== 'function') { Alert.alert('Lucky 777','Secure Lucky 777 service is unavailable.'); stopAuto(); return; }
     if (balance < bet) { Alert.alert('Not enough coins','Your wallet balance is too low for this bet.'); stopAuto(); return; }
     spinLock.current=true; setSpinning(true); setWin(0);
+    // Match Royal 77: reflect the stake debit immediately; the server response remains authoritative.
+    setBalance(current => Math.max(0, current - bet));
     // Start all three reels immediately; cycle symbols independently in each column.
     reelTimers.current.forEach(timer=>clearInterval(timer));
     reelAnims.forEach((anim,column)=>{
