@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, SafeAreaView, StatusBar, View, Text, Image, TouchableOpacity, ImageBackground, Alert, useWindowDimensions, Animated, Platform } from 'react-native';
 
-const SYMBOLS = ['🍇','🔔','🥭','🍒','🍉','7️⃣','🍊','🍓'];
-const START_GRID = [['🍇','🔔','🥭'],['🍒','🍒','🍒'],['🍉','🍉','🍇']];
+const SYMBOLS = ['7️⃣','🔔','💎','🍉','🍇','🥭','🍒'];
+const START_GRID = [['🍇','🔔','💎'],['🍒','🍒','🍒'],['🍉','🥭','7️⃣']];
 const fmt = n => Number(n || 0).toLocaleString('en-IN');
 const BET_OPTIONS = [1000,5000,10000,50000,100000,500000,1000000,5000000];
 
@@ -104,10 +104,11 @@ export default function Lucky777Panel({ visible, onClose, api }) {
       setGrid(current=>current.map(row=>row.map((symbol,c)=>c===column?SYMBOLS[Math.floor(Math.random()*SYMBOLS.length)]:symbol)));
     },75));
     try {
-      const result=await api('/api/games/lucky-777/spin',{method:'POST',body:JSON.stringify({amount:bet,lines,requestKey:'lucky777-'+Date.now()})});
+      const result=await api('/api/games/lucky-777/spin',{method:'POST',body:JSON.stringify({amount:bet,requestKey:'lucky777-'+Date.now()+'-'+Math.random().toString(36).slice(2,10)})});
       const g=result?.grid;
       if (!Array.isArray(g)||g.length!==3||g.some(row=>!Array.isArray(row)||row.length!==3)) throw new Error('The Lucky 777 spin endpoint is not ready. No result was generated.');
-      const finalGrid=g.map(row=>row.map(v=>String(v)));
+      const symbolDisplay = {SEVEN:'7️⃣',BELL:'🔔',DIAMOND:'💎',WATERMELON:'🍉',GRAPES:'🍇',MANGO:'🥭',CHERRY:'🍒'};
+      const finalGrid=g.map(row=>row.map(v=>symbolDisplay[String(v)] || String(v)));
       // Keep the reels moving for a visible minimum duration, even if the server responds quickly.
       // Ten-second spin: left reel stops at 4s, middle at 7s, right at 10s.
       // Each stopped column is copied from the single server-authoritative grid.
