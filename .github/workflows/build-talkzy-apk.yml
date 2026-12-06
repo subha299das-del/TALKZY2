@@ -140,15 +140,39 @@ jobs:
           const fs = require('fs');
           const file = 'settings.gradle';
           let source = fs.readFileSync(file, 'utf8');
-          const block = /pluginManagement\s*\{[\s\S]*?repositories\s*\{/;
-          if (!block.test(source)) {
-            console.log('Generated settings.gradle has no pluginManagement repositories block; adding a dedicated pluginManagement block.');
-            source = 'pluginManagement {\n  repositories {\n    maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\n    google()\n    mavenCentral()\n    gradlePluginPortal()\n  }\n}\n' + source;
-          } else if (!source.includes('maven-central.storage-download.googleapis.com')) {
-            source = source.replace(block, match => match + '\n    maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }');
+          const marker = 'pluginManagement';
+          const markerAt = source.indexOf(marker);
+          if (markerAt < 0) throw new Error('Generated settings.gradle has no pluginManagement block');
+          const open = source.indexOf('{', markerAt + marker.length);
+          if (open < 0) throw new Error('Could not locate pluginManagement opening brace');
+          let depth = 0;
+          let close = -1;
+          for (let i = open; i < source.length; i++) {
+            if (source[i] === '{') depth++;
+            else if (source[i] === '}' && --depth === 0) { close = i; break; }
+          }
+          if (close < 0) throw new Error('Could not locate pluginManagement closing brace');
+          if (!source.includes('maven-central.storage-download.googleapis.com')) {
+            const repoAt = source.indexOf('repositories', open + 1);
+            if (repoAt >= 0 && repoAt < close) {
+              const repoOpen = source.indexOf('{', repoAt);
+              if (repoOpen < 0 || repoOpen >= close) throw new Error('Malformed pluginManagement.repositories block');
+              source = source.slice(0, repoOpen + 1) +
+                '\n    maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }' +
+                source.slice(repoOpen + 1);
+            } else {
+              source = source.slice(0, open + 1) +
+                '\n  repositories {\n' +
+                '    maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\n' +
+                '    google()\n    mavenCentral()\n    gradlePluginPortal()\n' +
+                '  }\n' + source.slice(open + 1);
+            }
           }
           fs.writeFileSync(file, source);
-          console.log('Configured Google-hosted Maven Central mirror before default plugin repositories.');
+          const occurrences = (source.match(/pluginManagement\s*\{/g) || []).length;
+          if (occurrences !== 1) throw new Error('Expected exactly one pluginManagement block, found ' + occurrences);
+          if (!source.includes('maven-central.storage-download.googleapis.com')) throw new Error('Maven Central mirror was not inserted');
+          console.log('Added Maven Central mirror inside the existing pluginManagement block.');
           NODE
 
       - name: Remove redundant Expo component manifest markers
