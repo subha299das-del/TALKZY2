@@ -105,6 +105,8 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   const winPulse = useRef(new Animated.Value(1)).current;
   const coinFlights = useRef(Array.from({length:6},()=>new Animated.Value(0))).current;
   const [coinBurst,setCoinBurst] = useState(false);
+  const [winningLines,setWinningLines] = useState([]);
+  const winningLineProgress = useRef(new Animated.Value(0)).current;
 
   const autoRef = useRef(false);
   const spinLock = useRef(false);
@@ -204,6 +206,9 @@ export default function Lucky777Panel({ visible, onClose, api }) {
     if (typeof api !== 'function') { Alert.alert('Lucky 777','Secure Lucky 777 service is unavailable.'); stopAuto(); return; }
     if (balance < bet) { Alert.alert('Not enough coins','Your wallet balance is too low for this bet.'); stopAuto(); return; }
     spinLock.current=true; setSpinning(true); setWin(0);
+    setWinningLines([]);
+    winningLineProgress.stopAnimation();
+    winningLineProgress.setValue(0);
     // Match Royal 77: reflect the stake debit immediately; the server response remains authoritative.
     setBalance(current => Math.max(0, current - bet));
     // All three vertical reels start together. Their stop sequence mirrors Billionaire 9.
@@ -219,8 +224,19 @@ export default function Lucky777Panel({ visible, onClose, api }) {
       // Let the Billionaire 9-style staggered reel stop finish before settlement.
       await new Promise(resolve=>setTimeout(resolve,3800));
       spinAnim.stopAnimation();
-      // Freeze the exact server grid before announcing the win or moving coins.
+      // Freeze the exact server grid, then draw only this user's server-confirmed winning paylines.
       const payout=Number(result.payout||0);
+      const confirmedLines=Array.isArray(result.winning_lines) ? result.winning_lines : [];
+      if (payout>0 && confirmedLines.length) {
+        setWinningLines(confirmedLines);
+        winningLineProgress.setValue(0);
+        await new Promise(resolve => Animated.timing(winningLineProgress, {
+          toValue:1, duration:950, easing:Easing.out(Easing.cubic), useNativeDriver:true
+        }).start(() => resolve()));
+        await new Promise(resolve => setTimeout(resolve,450));
+        setWinningLines([]);
+        winningLineProgress.setValue(0);
+      }
       setWin(payout);
       setTodayWin(Number(result.today_wins||0));
       if(payout>0){
@@ -240,10 +256,15 @@ export default function Lucky777Panel({ visible, onClose, api }) {
       }
       // Clear the latest-win display only after the reel and coin animations have completed.
       setWin(0);
+      setWinningLines([]);
+      winningLineProgress.setValue(0);
       if(result.history_entry)setHistory(old=>[result.history_entry,...old].slice(0,50));
     } catch(e) {
 
       coinFlights.forEach(anim=>anim.stopAnimation());
+      winningLineProgress.stopAnimation();
+      setWinningLines([]);
+      winningLineProgress.setValue(0);
       setCoinBurst(false);
       spinAnim.stopAnimation();
       Alert.alert('Lucky 777 spin unavailable',e?.message||'Secure spin could not be completed.'); 
@@ -313,6 +334,20 @@ export default function Lucky777Panel({ visible, onClose, api }) {
             <View style={{position:'absolute',top:0,bottom:0,left:'66.66%',width:1,backgroundColor:'#C89A43',opacity:0.35}} />
           </View>
           {reelColumns}
+          {winningLines.length > 0 && <View pointerEvents="none" style={{position:'absolute',left:112*sx,top:540*sy,width:780*sx,height:540*sy,zIndex:18,elevation:18}}>
+            {winningLines.map((entry,index)=>{
+              const name=String(entry?.line||'');
+              let left=390*sx, top=270*sy, width=633*sx, angle='0deg';
+              if(name==='top') { top=90*sy; width=520*sx; }
+              else if(name==='middle') { top=270*sy; width=520*sx; }
+              else if(name==='bottom') { top=450*sy; width=520*sx; }
+              else if(name==='diagonal_down') { angle='34.7deg'; }
+              else if(name==='diagonal_up') { angle='-34.7deg'; }
+              else return null;
+              const centerLine = name==='top'||name==='middle'||name==='bottom';
+              return <Animated.View key={name+'-'+index} style={{position:'absolute',left:left-width/2,top:top-3*sx,width,height:6*sx,borderRadius:8*sx,backgroundColor:'#FFF13A',borderWidth:1*sx,borderColor:'#FFFFFF',shadowColor:'#FFF13A',shadowOpacity:1,shadowRadius:10,elevation:8,opacity:winningLineProgress,transform:[{translateX:centerLine?0:0},{rotate:angle},{scaleX:winningLineProgress}]}} />;
+            })}
+          </View>}
           {flyingCoins}
           <View pointerEvents="none" style={box(25,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></View>
           <View pointerEvents="none" style={box(890,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></View>
