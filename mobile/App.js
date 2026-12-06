@@ -1130,7 +1130,7 @@ useEffect(() => {
   return () => subscription.remove();
 }, [
   selectedRoom?.id, screen, eventFrontReturnScreen, roomSettingsReturnScreen, activeTab,
-  showRoomTools, showSpecialEffectSettings, showRoomChatComposer, showRoomChatActionMenu,
+  showRoomTools, showSpecialEffectSettings, showRocketRush, showRoomChatComposer, showRoomChatActionMenu,
   showMicCountPicker, showRoomMessageMenu, showRoomInfo, showRoomGiftQuantityOptions,
   showRoomGiftPanel, showRoomGamePanel, showRocketPanel,
   showRoomThemeMenu, showLuckyBagPopup, showHotEventsPopup, showJoinPassword,
