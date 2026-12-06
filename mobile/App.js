@@ -5096,7 +5096,7 @@ function renderRoomInterior() {
       <Lucky777Panel visible={showLucky777 && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowLucky777(false)} api={api} />
       <RubyJackpotPanel visible={showRubyJackpot && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowRubyJackpot(false)} api={api} />
       <Billionaire9Panel visible={showBillionaire9 && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowBillionaire9(false)} api={api} />
-      <RocketRushPanel visible={showRocketRush && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowRocketRush(false)} balance={walletBalance} />
+      <RocketRushPanel visible={showRocketRush} onClose={() => setShowRocketRush(false)} balance={walletBalance} />
       <LuckyElephantPanel visible={showLuckyElephant && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowLuckyElephant(false)} api={api} />
       <JungleKingdomPanel visible={showJungleKingdom && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowJungleKingdom(false)} api={api} />
       <RoomGames visible={showRoomGamePanel && screen === 'roomInterior' && !!selectedRoom} initialGameName={gameToOpenInRoom} onInitialGameOpened={() => setGameToOpenInRoom(null)} onClose={() => setShowRoomGamePanel(false)} onGameAvailable={() => setShowRoomGamePanel(true)} roomId={selectedRoom?.id} creatorName={profile?.display_name || displayName || session?.user?.user_metadata?.full_name || 'Player'} userId={session?.user?.id} supabase={supabase} isAuthorisedStarter={selectedRoom?.owner_id===session?.user?.id || roomPresence.some(person=>person.user_id===session?.user?.id && person.presence_role==='admin')} hasRoomSeat={micSeats.some(seat=>seat.user_id===session?.user?.id)} roomMembers={roomPresence} selfProfile={profile} />
@@ -7843,6 +7843,38 @@ function renderEvents() {
               </Text>
             </TouchableOpacity>
           ))}
+        </ScrollView>
+
+        {/* GREEDY GAMES */}
+
+        <SectionTitle>🎰 Greedy</SectionTitle>
+        <Text style={{ color: C.muted, marginBottom: 10 }}>
+          Choose a Greedy game.
+        </Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: 8 }}>
+          <TouchableOpacity
+            key="rocket-rush-main"
+            accessibilityRole="button"
+            accessibilityLabel="Open Rocket Rush"
+            onPress={() => setShowRocketRush(true)}
+            style={{
+              width: 142,
+              marginRight: 10,
+              backgroundColor: '#082B68',
+              borderColor: '#3E9DEB',
+              borderWidth: 1.5,
+              borderRadius: 15,
+              paddingVertical: 18,
+              paddingHorizontal: 8,
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+          >
+            <Text style={{ fontSize: 36 }}>🚀</Text>
+            <Text style={{ color: '#FFFFFF', fontWeight: '900', marginTop: 8, textAlign: 'center' }}>
+              Rocket Rush
+            </Text>
+          </TouchableOpacity>
         </ScrollView>
 
         {/* GAME ROOMS */}
