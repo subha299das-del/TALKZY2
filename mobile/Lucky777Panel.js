@@ -25,6 +25,9 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   const [muted,setMuted] = useState(false);
   const [lines,setLines] = useState(5);
   const spinAnim = useRef(new Animated.Value(0)).current;
+  const reelAnims = useRef([new Animated.Value(0),new Animated.Value(0),new Animated.Value(0)]).current;
+  const winPulse = useRef(new Animated.Value(1)).current;
+  const reelLoops = useRef([]);
   const autoRef = useRef(false);
   const spinLock = useRef(false);
   const sx = canvasWidth/1004;
@@ -49,7 +52,22 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   },[visible,api]);
 
   useEffect(() => { autoRef.current=auto; },[auto]);
-  useEffect(() => () => { autoRef.current=false; spinAnim.stopAnimation(); },[]);
+  useEffect(() => {
+    if (!win || spinning) { winPulse.stopAnimation(); winPulse.setValue(1); return; }
+    const pulse = Animated.loop(Animated.sequence([
+      Animated.timing(winPulse,{toValue:1.16,duration:260,useNativeDriver:true}),
+      Animated.timing(winPulse,{toValue:1,duration:260,useNativeDriver:true})
+    ]));
+    pulse.start();
+    return () => pulse.stop();
+  },[win,spinning,winPulse]);
+  useEffect(() => () => {
+    autoRef.current=false;
+    spinAnim.stopAnimation();
+    reelLoops.current.forEach(loop=>loop?.stop());
+    reelAnims.forEach(anim=>anim.stopAnimation());
+    winPulse.stopAnimation();
+  },[]);
 
   const box = (x,y,w,h) => ({position:'absolute',left:x*sx,top:y*sy,width:w*sx,height:h*sy});
   const textFit = {color:'#FFF1A0',fontWeight:'900',textAlign:'center',textAlignVertical:'center',includeFontPadding:false};
@@ -66,20 +84,36 @@ export default function Lucky777Panel({ visible, onClose, api }) {
     if (balance < bet) { Alert.alert('Not enough coins','Your wallet balance is too low for this bet.'); stopAuto(); return; }
     spinLock.current=true; setSpinning(true); setWin(0);
     spinAnim.setValue(0);
-    const loop=Animated.loop(Animated.timing(spinAnim,{toValue:1,duration:180,useNativeDriver:true}));
-    loop.start();
+    reelAnims.forEach(anim=>anim.setValue(0));
+    const loops = reelAnims.map((anim,index) => {
+      const loop = Animated.loop(Animated.sequence([
+        Animated.timing(anim,{toValue:1,duration:150+index*25,useNativeDriver:true}),
+        Animated.timing(anim,{toValue:0,duration:0,useNativeDriver:true})
+      ]));
+      reelLoops.current[index]=loop;
+      setTimeout(()=>loop.start(),index*180);
+      return loop;
+    });
     try {
       const result=await api('/api/games/lucky-777/spin',{method:'POST',body:JSON.stringify({amount:bet,lines,requestKey:'lucky777-'+Date.now()})});
       const g=result?.grid;
       if (!Array.isArray(g)||g.length!==3||g.some(row=>!Array.isArray(row)||row.length!==3)) throw new Error('The Lucky 777 spin endpoint is not ready. No result was generated.');
       const finalGrid=g.map(row=>row.map(v=>String(v)));
-      await new Promise(resolve=>setTimeout(resolve,1700));
-      loop.stop(); spinAnim.stopAnimation();
+      await new Promise(resolve=>setTimeout(resolve,1750));
+      // Stop each reel in sequence for a slot-machine finish.
+      for (let column=0; column<3; column++) {
+        reelLoops.current[column]?.stop();
+        reelAnims[column].stopAnimation();
+        await new Promise(resolve=>setTimeout(resolve,180));
+      }
+      spinAnim.stopAnimation();
       setGrid(finalGrid); setWin(Number(result.payout||0)); setBalance(Number(result.balance||0));
       setTodayWin(Number(result.today_wins||0));
       if(result.history_entry)setHistory(old=>[result.history_entry,...old].slice(0,50));
     } catch(e) {
-      loop.stop(); spinAnim.stopAnimation();
+      reelLoops.current.forEach(loop=>loop?.stop());
+      reelAnims.forEach(anim=>anim.stopAnimation());
+      spinAnim.stopAnimation();
       Alert.alert('Lucky 777 spin unavailable',e?.message||'Secure spin could not be completed.');
       try { const s=await api('/api/games/lucky-777/state'); setBalance(Number(s?.balance||0)); setTodayWin(Number(s?.today_wins||0)); } catch(_){}
       stopAuto();
@@ -89,8 +123,13 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   };
 
   const historyTap = () => Alert.alert('Lucky 777 History',history.length ? history.slice(0,10).map(h=>String(h.created_at||h.date||'Spin')+'  Bet '+fmt(h.amount||h.bet)+'  Win '+fmt(h.payout||h.win)).join('\n') : 'No spins recorded yet.');
-  const rotate = spinAnim.interpolate({inputRange:[0,1],outputRange:['0deg','360deg']});
-  const reelSymbols = grid.flatMap((row,r)=>row.map((symbol,c)=><View key={r+'-'+c} style={[box(135+c*245,565+r*175,225,160),{zIndex:3,elevation:8,alignItems:'center',justifyContent:'center'}]}><Animated.Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:Math.min(72*sx,72),transform:spinning?[{rotate}]:[],textShadowColor:'#FFF2A0',textShadowRadius:8}}>{symbol}</Animated.Text></View>));
+  const reelSymbols = grid.flatMap((row,r)=>row.map((symbol,c)=>{
+    const rotate = reelAnims[c].interpolate({inputRange:[0,1],outputRange:['0deg','360deg']});
+    const bounce = reelAnims[c].interpolate({inputRange:[0,0.5,1],outputRange:[0,-12*sx,0]});
+    return <View key={r+'-'+c} style={[box(135+c*245,565+r*175,225,160),{zIndex:3,elevation:8,alignItems:'center',justifyContent:'center'}]}>
+      <Animated.Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:Math.min(72*sx,72),transform:[{rotate},{translateY:bounce},{scale:win>0&&!spinning?winPulse:1}],textShadowColor:win>0?'#FFD84D':'#FFF2A0',textShadowRadius:win>0?18:8}}>{symbol}</Animated.Text>
+    </View>;
+  }));
 
   return <Modal visible={!!visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
     <StatusBar hidden={false} translucent backgroundColor="transparent" barStyle="light-content" />
