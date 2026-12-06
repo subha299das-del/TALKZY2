@@ -3,7 +3,7 @@ import { Modal, SafeAreaView, StatusBar, View, Text, Image, TouchableOpacity, Im
 
 const SYMBOLS = ['SEVEN','BELL','DIAMOND','WATERMELON','GRAPES','MANGO','CHERRY'];
 const SYMBOL_ART = {
-  SEVEN: require('./assets/7.png'),
+  SEVEN: require('./assets/7. lucky 777.png'),
   BELL: require('./assets/bell.png'),
   DIAMOND: require('./assets/diamond.png'),
   WATERMELON: require('./assets/watermelon.png'),
@@ -302,7 +302,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
           </TouchableOpacity>
           <Text style={{color:'#FFF3A0',fontSize:20,fontWeight:'900',marginBottom:10,textAlign:'center',paddingRight:28}}>Lucky 777 Rules</Text>
           <ScrollView showsVerticalScrollIndicator={false}>
-            <Text style={{color:'#FFF3A0',fontSize:15,fontWeight:'900',marginBottom:8}}>PAYLINES — DIAGRAMS</Text>
+            <Text style={{color:'#FFF3A0',fontSize:15,fontWeight:'900',marginBottom:8}}>LINE DIAGRAMS</Text>
             {[
               {name:'Line 1 · Top',cells:[0,1,2]},
               {name:'Line 2 · Middle',cells:[3,4,5]},
