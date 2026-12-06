@@ -150,7 +150,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   const autoRef = useRef(false);
   const visibleRef = useRef(visible);
   const compact = height < 760;
-  const reelPanelSize = Math.max(150, Math.min(width * 0.9 - 18, height * 0.9 - 500));
+  const reelPanelSize = Math.max(180, Math.min(width - 18, height - 500));
   const cellSize = Math.min((reelPanelSize - 34) / 3, 150);
 
   useEffect(() => {
@@ -322,11 +322,11 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   const symbolSize = Math.max(34, Math.min(62, cellSize * .48));
 
   return (
-    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <SafeAreaView style={{flex:1,backgroundColor:'transparent'}}>
         <StatusBar barStyle="light-content" backgroundColor="transparent" translucent/>
-        <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.52)',alignItems:'center',justifyContent:'center'}}>
-        <View style={{width:'90%',height:'90%',borderRadius:22,borderWidth:2,borderColor:'#E7A9BF',backgroundColor:'#5A102B',overflow:'hidden',elevation:28}}>
+        <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.52)',justifyContent:'flex-end'}}>
+        <View style={{width:'100%',height:'80%',borderTopLeftRadius:22,borderTopRightRadius:22,borderBottomLeftRadius:0,borderBottomRightRadius:0,borderWidth:2,borderBottomWidth:0,borderColor:'#E7A9BF',backgroundColor:'#5A102B',overflow:'hidden',elevation:28}}>
         <View style={{flex:1,paddingHorizontal:6,paddingTop:4,paddingBottom:8,backgroundColor:'#5A102B',overflow:'hidden',justifyContent:'space-between'}}>
           <View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#5A102B'}}/>
           <View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,height:'58%',backgroundColor:'rgba(255,226,238,0.10)'}}/>
