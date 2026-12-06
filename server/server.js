@@ -3162,6 +3162,118 @@ app.patch('/api/rooms/:roomId/mic-seats/mute', userAuth, async (req, res) => {
 
 
 
+/* Crash Rocket: universal shared game API. All identity comes from verified Supabase auth. */
+app.get('/api/games/crash-rocket/state', userAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.rpc('talkzy_crash_rocket_get_state', { p_user_id: req.talkzyUser.id });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json(data || { enabled: false, round: null, balance: 0 });
+  } catch (error) {
+    console.error('Crash Rocket state error:', error.message);
+    res.status(503).json({ error: 'Crash Rocket is temporarily unavailable.' });
+  }
+});
+
+app.post('/api/games/crash-rocket/bet', userAuth, fruitBetLimiter, async (req, res) => {
+  const amount = Number(req.body?.amount);
+  const requestKey = String(req.body?.requestKey || '');
+  if (![1000,10000,100000,500000,1000000].includes(amount)) return res.status(400).json({ error: 'Choose one of the available Crash Rocket bet amounts.' });
+  if (requestKey.length < 12 || requestKey.length > 120) return res.status(400).json({ error: 'A valid unique bet request is required.' });
+  try {
+    const { data, error } = await supabase.rpc('talkzy_crash_rocket_place_bet', {
+      p_user_id: req.talkzyUser.id, p_amount: amount, p_request_key: requestKey
+    });
+    if (error) {
+      const message = String(error.message || '');
+      if (/INSUFFICIENT_COINS/i.test(message)) return res.status(409).json({ error: 'Not enough coins in your main balance.' });
+      if (/FOUNDER_INSUFFICIENT_FUNDS/i.test(message)) return res.status(409).json({ error: 'Crash Rocket cashout reserves are not funded. Betting is temporarily unavailable.' });
+      if (/BETTING_CLOSED/i.test(message)) return res.status(409).json({ error: 'Betting is closed. Wait for the next global round.' });
+      if (/INVALID_BET/i.test(message)) return res.status(400).json({ error: 'Invalid Crash Rocket bet.' });
+      throw error;
+    }
+    res.set('Cache-Control', 'no-store').json(data || {});
+  } catch (error) {
+    console.error('Crash Rocket bet error:', error.message);
+    res.status(503).json({ error: 'Your Crash Rocket bet could not be processed. Please retry.' });
+  }
+});
+
+app.get('/api/games/crash-rocket/history', userAuth, async (req, res) => {
+  const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 30, 100));
+  const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
+  try {
+    const { data, error } = await supabase.from('talkzy_crash_rocket_bets')
+      .select('id,round_id,amount,created_at,talkzy_crash_rocket_rounds(round_number,daily_round_number,phase,crash_multiplier)')
+      .eq('user_id', req.talkzyUser.id).order('created_at', { ascending: false }).range(offset, offset + limit - 1);
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ history: data || [], hasMore: (data || []).length === limit });
+  } catch (error) {
+    console.error('Crash Rocket history error:', error.message);
+    res.status(503).json({ error: 'Could not load Crash Rocket history.' });
+  }
+});
+
+app.get('/api/games/crash-rocket/top-winners', userAuth, async (req, res) => {
+  try {
+    const indiaNow = new Date(Date.now() + 330 * 60 * 1000);
+    const dayStart = new Date(Date.UTC(indiaNow.getUTCFullYear(), indiaNow.getUTCMonth(), indiaNow.getUTCDate()) - 330 * 60 * 1000).toISOString();
+    const { data, error } = await supabase.from('talkzy_crash_rocket_cashouts')
+      .select('user_id,payout_amount,invested_amount,cashout_multiplier,collected_at')
+      .gte('collected_at', dayStart).order('payout_amount', { ascending: false }).limit(30);
+    if (error) throw error;
+    const ids = [...new Set((data || []).map(row => row.user_id))];
+    const { data: profiles, error: profileError } = ids.length
+      ? await supabase.from('talkzy_profiles').select('id,display_name,avatar_url').in('id', ids)
+      : { data: [], error: null };
+    if (profileError) throw profileError;
+    const byId = new Map((profiles || []).map(profile => [profile.id, profile]));
+    res.set('Cache-Control', 'no-store').json({ winners: (data || []).map(row => ({ ...row, profile: byId.get(row.user_id) || null })) });
+  } catch (error) {
+    console.error('Crash Rocket leaderboard error:', error.message);
+    res.status(503).json({ error: 'Could not load today’s Crash Rocket winners.' });
+  }
+});
+
+// Founder-only configuration is persisted but deliberately cannot activate live rounds yet.
+app.get('/api/owner/crash-rocket/settings', ownerAuth, async (req, res) => {
+  try {
+    const [{ data, error }, { data: wallet, error: walletError }] = await Promise.all([
+      supabase.from('talkzy_crash_rocket_settings').select('*').eq('singleton', true).single(),
+      supabase.from('talkzy_founder_wallet').select('balance,updated_at').eq('account_key', 'founder').single()
+    ]);
+    if (error) throw error;
+    if (walletError) throw walletError;
+    res.set('Cache-Control', 'no-store').json({ settings: data, founder_account: wallet });
+  } catch (error) {
+    console.error('Crash Rocket Founder settings read error:', error.message);
+    res.status(503).json({ error: 'Could not load Crash Rocket Founder settings.' });
+  }
+});
+
+app.put('/api/owner/crash-rocket/settings', ownerAuth, async (req, res) => {
+  const criteria = req.body?.resultCriteria;
+  if (!criteria || typeof criteria !== 'object' || Array.isArray(criteria) || Buffer.byteLength(JSON.stringify(criteria), 'utf8') > 8000) {
+    return res.status(400).json({ error: 'Provide a valid result-criteria object (maximum 8 KB).' });
+  }
+  try {
+    const { data: previous, error: readError } = await supabase.from('talkzy_crash_rocket_settings')
+      .select('criteria_version').eq('singleton', true).single();
+    if (readError) throw readError;
+    const { data, error } = await supabase.from('talkzy_crash_rocket_settings').update({
+      result_criteria: criteria, criteria_version: Number(previous.criteria_version || 0) + 1,
+      configured_at: new Date().toISOString(), enabled: false, updated_at: new Date().toISOString()
+    }).eq('singleton', true).select('*').single();
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({
+      saved: true, enabled: false, settings: data,
+      notice: 'Criteria saved. Live rounds remain locked until the criteria interpreter and cashout curve are configured.'
+    });
+  } catch (error) {
+    console.error('Crash Rocket Founder criteria save error:', error.message);
+    res.status(503).json({ error: 'Could not save Crash Rocket result criteria.' });
+  }
+});
+
 // Handle unexpected errors.
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
