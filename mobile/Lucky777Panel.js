@@ -27,6 +27,8 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   const spinAnim = useRef(new Animated.Value(0)).current;
   const reelAnims = useRef([new Animated.Value(0),new Animated.Value(0),new Animated.Value(0)]).current;
   const winPulse = useRef(new Animated.Value(1)).current;
+  const coinFlights = useRef(Array.from({length:6},()=>new Animated.Value(0))).current;
+  const [coinBurst,setCoinBurst] = useState(false);
   const reelLoops = useRef([]);
   const reelTimers = useRef([]);
   const autoRef = useRef(false);
@@ -68,6 +70,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
     reelLoops.current.forEach(loop=>loop?.stop());
     reelTimers.current.forEach(timer=>clearInterval(timer));
     reelAnims.forEach(anim=>anim.stopAnimation());
+    coinFlights.forEach(anim=>anim.stopAnimation());
     winPulse.stopAnimation();
   },[]);
 
@@ -87,7 +90,15 @@ export default function Lucky777Panel({ visible, onClose, api }) {
     spinLock.current=true; setSpinning(true); setWin(0);
     // Start all three reels immediately; cycle symbols independently in each column.
     reelTimers.current.forEach(timer=>clearInterval(timer));
-    reelAnims.forEach(anim=>anim.setValue(0));
+    reelAnims.forEach((anim,column)=>{
+      anim.setValue(0);
+      const loop=Animated.loop(Animated.sequence([
+        Animated.timing(anim,{toValue:1,duration:180+column*25,useNativeDriver:true}),
+        Animated.timing(anim,{toValue:0,duration:90,useNativeDriver:true})
+      ]));
+      reelLoops.current[column]=loop;
+      loop.start();
+    });
     const spinStartedAt=Date.now();
     reelTimers.current=[0,1,2].map(column=>setInterval(()=>{
       setGrid(current=>current.map(row=>row.map((symbol,c)=>c===column?SYMBOLS[Math.floor(Math.random()*SYMBOLS.length)]:symbol)));
@@ -102,18 +113,41 @@ export default function Lucky777Panel({ visible, onClose, api }) {
       // Lock the server result one column at a time: left, middle, then right.
       for (let column=0; column<3; column++) {
         clearInterval(reelTimers.current[column]);
+        reelLoops.current[column]?.stop();
+        await new Promise(resolve=>Animated.timing(reelAnims[column],{toValue:0,duration:160,useNativeDriver:true}).start(resolve));
         setGrid(current=>current.map((row,r)=>row.map((symbol,c)=>c===column?finalGrid[r][column]:symbol)));
-        await new Promise(resolve=>setTimeout(resolve,450));
+        await new Promise(resolve=>setTimeout(resolve,290));
       }
       spinAnim.stopAnimation();
-      // Final symbols are now fixed; only then reveal the payout/winning announcement.
-      setWin(Number(result.payout||0)); setBalance(Number(result.balance||0));
+      // Freeze the exact server grid before announcing the win or moving coins.
+      const payout=Number(result.payout||0);
+      setWin(payout);
       setTodayWin(Number(result.today_wins||0));
+      if(payout>0){
+        setCoinBurst(true);
+        coinFlights.forEach((flight,index)=>{
+          flight.setValue(0);
+          Animated.sequence([
+            Animated.delay(index*85),
+            Animated.timing(flight,{toValue:1,duration:850,useNativeDriver:true})
+          ]).start(({finished})=>{
+            if(finished && index===coinFlights.length-1){
+              setBalance(Number(result.balance||0));
+              setCoinBurst(false);
+              coinFlights.forEach(item=>item.setValue(0));
+            }
+          });
+        });
+      } else {
+        setBalance(Number(result.balance||0));
+      }
       if(result.history_entry)setHistory(old=>[result.history_entry,...old].slice(0,50));
     } catch(e) {
       reelLoops.current.forEach(loop=>loop?.stop());
       reelTimers.current.forEach(timer=>clearInterval(timer));
       reelAnims.forEach(anim=>anim.stopAnimation());
+      coinFlights.forEach(anim=>anim.stopAnimation());
+      setCoinBurst(false);
       spinAnim.stopAnimation();
       Alert.alert('Lucky 777 spin unavailable',e?.message||'Secure spin could not be completed.');
       try { const s=await api('/api/games/lucky-777/state'); setBalance(Number(s?.balance||0)); setTodayWin(Number(s?.today_wins||0)); } catch(_){}
@@ -124,6 +158,12 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   };
 
   const historyTap = () => Alert.alert('Lucky 777 History',history.length ? history.slice(0,10).map(h=>String(h.created_at||h.date||'Spin')+'  Bet '+fmt(h.amount||h.bet)+'  Win '+fmt(h.payout||h.win)).join('\n') : 'No spins recorded yet.');
+  const flyingCoins = coinBurst ? coinFlights.map((flight,index)=>{
+    const translateX=flight.interpolate({inputRange:[0,1],outputRange:[0,-545*sx]});
+    const translateY=flight.interpolate({inputRange:[0,1],outputRange:[0,-900*sy]});
+    const scaleCoin=flight.interpolate({inputRange:[0,0.65,1],outputRange:[0.65,1.15,0.35]});
+    return <Animated.Text key={'coin-'+index} pointerEvents="none" style={{position:'absolute',left:(790+index*9)*sx,top:(1150+index*7)*sy,zIndex:40,fontSize:31*sx,opacity:flight.interpolate({inputRange:[0,0.8,1],outputRange:[1,1,0.15]}),transform:[{translateX},{translateY},{scale:scaleCoin}]}}>🪙</Animated.Text>;
+  }) : null;
   const reelSymbols = grid.flatMap((row,r)=>row.map((symbol,c)=>{
     const rotate = reelAnims[c].interpolate({inputRange:[0,1],outputRange:['0deg','360deg']});
     const bounce = reelAnims[c].interpolate({inputRange:[0,0.5,1],outputRange:[0,-12*sx,0]});
@@ -174,6 +214,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
             <View style={{position:'absolute',top:0,bottom:0,left:'66.66%',width:1,backgroundColor:'#C89A43',opacity:0.35}} />
           </View>
           {reelSymbols}
+          {flyingCoins}
           <TouchableOpacity onPress={()=>setLines(v=>v<=5?10:v<=10?15:v<=15?20:5)} style={box(25,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></TouchableOpacity>
           <TouchableOpacity onPress={()=>setLines(v=>v<=5?10:v<=10?15:v<=15?20:5)} style={box(890,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></TouchableOpacity>
           {/* Live values for BET GEAR, TODAY'S WIN and the latest-round WIN. */}
