@@ -3185,8 +3185,10 @@ async function advanceCrashRocketRound() {
     if (advanced?.phase !== 'completed') return advanced;
   }
 
-  // Uniform, cryptographically generated crash point in 0.01x increments from 1.00x to 30.00x.
-  const crashMultiplier = crypto.randomInt(100, 3001) / 100;
+  // The database refreshes a provisional crash point every second during betting.
+  // A safe 30x placeholder keeps the round in flight until the DB trigger locks
+  // the latest provisional value exactly when betting closes.
+  const crashMultiplier = 30;
   const flightSeconds = Math.max(0.1, Math.log(crashMultiplier) / Math.log(CRASH_ROCKET_GROWTH_PER_SECOND));
   const { data: started, error: startError } = await supabase.rpc('talkzy_crash_rocket_start_round', {
     p_crash_multiplier: crashMultiplier, p_flight_seconds: flightSeconds
