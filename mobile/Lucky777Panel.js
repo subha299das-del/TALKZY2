@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, SafeAreaView, StatusBar, View, Text, Image, TouchableOpacity, ImageBackground, Alert, useWindowDimensions, Animated, Platform } from 'react-native';
+import { Modal, SafeAreaView, StatusBar, View, Text, Image, TouchableOpacity, ImageBackground, Alert, useWindowDimensions, Animated, Platform, Easing } from 'react-native';
 
 const SYMBOLS = ['SEVEN','BELL','DIAMOND','WATERMELON','GRAPES','MANGO','CHERRY'];
 const SYMBOL_ART = {
@@ -14,6 +14,72 @@ const SYMBOL_ART = {
 const START_GRID = [['GRAPES','BELL','DIAMOND'],['CHERRY','CHERRY','CHERRY'],['WATERMELON','MANGO','SEVEN']];
 const fmt = n => Number(n || 0).toLocaleString('en-IN');
 const BET_OPTIONS = [1000,5000,10000,50000,100000,500000,1000000,5000000];
+
+function Lucky777ReelColumn({ columnIndex, finalSymbols, spinning, resultReady, sx }) {
+  const offset = useRef(new Animated.Value(0)).current;
+  const animationRef = useRef(null);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [track, setTrack] = useState(() => Array.from({ length: 20 }, (_, i) => SYMBOLS[(i * 3 + columnIndex) % SYMBOLS.length]));
+  const rowHeight = viewportHeight > 0 ? viewportHeight / 3 : 1;
+  const stopDelay = [900, 1700, 2500][columnIndex];
+  const finalSymbolsKey = finalSymbols.join('|');
+
+  useEffect(() => {
+    if (!spinning || viewportHeight <= 0) {
+      animationRef.current?.stop();
+      offset.stopAnimation();
+      offset.setValue(0);
+      if (!spinning) setTrack(finalSymbols);
+      return undefined;
+    }
+    const cycle = SYMBOLS.slice();
+    setTrack([...cycle, ...cycle, ...cycle, ...cycle]);
+    offset.setValue(0);
+    animationRef.current = Animated.loop(Animated.timing(offset, {
+      toValue: -rowHeight * cycle.length,
+      duration: 520,
+      easing: Easing.linear,
+      useNativeDriver: true
+    }));
+    animationRef.current.start();
+    return () => animationRef.current?.stop();
+  }, [spinning, viewportHeight, rowHeight, offset]);
+
+  useEffect(() => {
+    if (!spinning || !resultReady || viewportHeight <= 0) return undefined;
+    const filler = Array.from({ length: 15 }, (_, i) => SYMBOLS[(i * 7 + columnIndex * 3 + 2) % SYMBOLS.length]);
+    setTrack([...filler, ...finalSymbols]);
+    const stopTimer = setTimeout(() => {
+      animationRef.current?.stop();
+      offset.stopAnimation(currentOffset => {
+        const safeOffset = Number.isFinite(currentOffset) ? currentOffset : 0;
+        offset.setValue(safeOffset);
+        const remainingRows = Math.max(1, 15 + safeOffset / rowHeight);
+        Animated.timing(offset, {
+          toValue: -rowHeight * 15,
+          duration: Math.max(550, Math.min(1000, Math.round(remainingRows * 65))),
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true
+        }).start();
+      });
+    }, stopDelay);
+    return () => clearTimeout(stopTimer);
+  }, [spinning, resultReady, viewportHeight, rowHeight, columnIndex, stopDelay, finalSymbolsKey, offset]);
+
+  return (
+    <View onLayout={event => setViewportHeight(event.nativeEvent.layout.height)} style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+      <Animated.View style={{ width: '100%', transform: [{ translateY: offset }] }}>
+        {track.map((symbol, index) => (
+          <View key={index} style={{ height: rowHeight, width: '100%', padding: 5 * sx, alignItems: 'center', justifyContent: 'center' }}>
+            <Animated.View style={{ width: '88%', height: '88%', alignItems: 'center', justifyContent: 'center' }}>
+              <Image source={SYMBOL_ART[symbol] || SYMBOL_ART.SEVEN} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+            </Animated.View>
+          </View>
+        ))}
+      </Animated.View>
+    </View>
+  );
+}
 
 export default function Lucky777Panel({ visible, onClose, api }) {
   const [viewport,setViewport] = useState({width:0,height:0});
@@ -34,12 +100,11 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   const [muted,setMuted] = useState(false);
   const lines = 5;
   const spinAnim = useRef(new Animated.Value(0)).current;
-  const reelAnims = useRef([new Animated.Value(0),new Animated.Value(0),new Animated.Value(0)]).current;
+  const [reelResult,setReelResult] = useState(null);
   const winPulse = useRef(new Animated.Value(1)).current;
   const coinFlights = useRef(Array.from({length:6},()=>new Animated.Value(0))).current;
   const [coinBurst,setCoinBurst] = useState(false);
-  const reelLoops = useRef([]);
-  const reelTimers = useRef([]);
+
   const autoRef = useRef(false);
   const spinLock = useRef(false);
   const sx = canvasWidth/1004;
@@ -85,9 +150,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   useEffect(() => () => {
     autoRef.current=false;
     spinAnim.stopAnimation();
-    reelLoops.current.forEach(loop=>loop?.stop());
-    reelTimers.current.forEach(timer=>clearInterval(timer));
-    reelAnims.forEach(anim=>anim.stopAnimation());
+
     coinFlights.forEach(anim=>anim.stopAnimation());
     winPulse.stopAnimation();
   },[]);
@@ -108,39 +171,18 @@ export default function Lucky777Panel({ visible, onClose, api }) {
     spinLock.current=true; setSpinning(true); setWin(0);
     // Match Royal 77: reflect the stake debit immediately; the server response remains authoritative.
     setBalance(current => Math.max(0, current - bet));
-    // Start all three reels immediately; cycle symbols independently in each column.
-    reelTimers.current.forEach(timer=>clearInterval(timer));
-    reelAnims.forEach((anim,column)=>{
-      anim.setValue(0);
-      const loop=Animated.loop(Animated.sequence([
-        Animated.timing(anim,{toValue:1,duration:180+column*25,useNativeDriver:true}),
-        Animated.timing(anim,{toValue:0,duration:90,useNativeDriver:true})
-      ]));
-      reelLoops.current[column]=loop;
-      loop.start();
-    });
-    const spinStartedAt=Date.now();
-    reelTimers.current=[0,1,2].map(column=>setInterval(()=>{
-      setGrid(current=>current.map(row=>row.map((symbol,c)=>c===column?SYMBOLS[Math.floor(Math.random()*SYMBOLS.length)]:symbol)));
-    },75));
+    // All three vertical reels start together. Their stop sequence mirrors Billionaire 9.
+    setReelResult(null);
+    const spinStartedAt = Date.now();
     try {
       const result=await api('/api/games/lucky-777/spin',{method:'POST',body:JSON.stringify({amount:bet,requestKey:'lucky777-'+Date.now()+'-'+Math.random().toString(36).slice(2,10)})});
       const g=result?.grid;
       if (!Array.isArray(g)||g.length!==3||g.some(row=>!Array.isArray(row)||row.length!==3)) throw new Error('The Lucky 777 spin endpoint is not ready. No result was generated.');
       const finalGrid=g.map(row=>row.map(v=>String(v)));
-      // Keep the reels moving for a visible minimum duration, even if the server responds quickly.
-      // Ten-second spin: left reel stops at 4s, middle at 7s, right at 10s.
-      // Each stopped column is copied from the single server-authoritative grid.
-      await new Promise(resolve=>setTimeout(resolve,Math.max(0,4000-(Date.now()-spinStartedAt))));
-      for (let column=0; column<3; column++) {
-        clearInterval(reelTimers.current[column]);
-        reelLoops.current[column]?.stop();
-        await new Promise(resolve=>Animated.timing(reelAnims[column],{toValue:0,duration:160,useNativeDriver:true}).start(resolve));
-        setGrid(current=>current.map((row,r)=>row.map((symbol,c)=>c===column?finalGrid[r][column]:symbol)));
-        const stopAt = column===0 ? 4000 : column===1 ? 7000 : 10000;
-        if (column < 2) await new Promise(resolve=>setTimeout(resolve,Math.max(0,stopAt-(Date.now()-spinStartedAt))));
-      }
-      await new Promise(resolve=>setTimeout(resolve,Math.max(0,10000-(Date.now()-spinStartedAt))));
+      setReelResult(finalGrid);
+      setGrid(finalGrid);
+      // Let the Billionaire 9-style staggered reel stop finish before settlement.
+      await new Promise(resolve=>setTimeout(resolve,3800));
       spinAnim.stopAnimation();
       // Freeze the exact server grid before announcing the win or moving coins.
       const payout=Number(result.payout||0);
@@ -163,9 +205,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
       }
       if(result.history_entry)setHistory(old=>[result.history_entry,...old].slice(0,50));
     } catch(e) {
-      reelLoops.current.forEach(loop=>loop?.stop());
-      reelTimers.current.forEach(timer=>clearInterval(timer));
-      reelAnims.forEach(anim=>anim.stopAnimation());
+
       coinFlights.forEach(anim=>anim.stopAnimation());
       setCoinBurst(false);
       spinAnim.stopAnimation();
@@ -184,15 +224,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
     const scaleCoin=flight.interpolate({inputRange:[0,0.65,1],outputRange:[0.65,1.15,0.35]});
     return <Animated.Text key={'coin-'+index} pointerEvents="none" style={{position:'absolute',left:(790+index*9)*sx,top:(1150+index*7)*sy,zIndex:40,fontSize:31*sx,opacity:flight.interpolate({inputRange:[0,0.8,1],outputRange:[1,1,0.15]}),transform:[{translateX},{translateY},{scale:scaleCoin}]}}>🪙</Animated.Text>;
   }) : null;
-  const reelSymbols = grid.flatMap((row,r)=>row.map((symbol,c)=>{
-    const rotate = reelAnims[c].interpolate({inputRange:[0,1],outputRange:['0deg','360deg']});
-    const bounce = reelAnims[c].interpolate({inputRange:[0,0.5,1],outputRange:[0,-12*sx,0]});
-    return <View key={r+'-'+c} style={[box(135+c*245,565+r*175,225,160),{zIndex:3,elevation:8,alignItems:'center',justifyContent:'center'}]}>
-      <Animated.View style={{width:'88%',height:'88%',alignItems:'center',justifyContent:'center',transform:[{rotate},{translateY:bounce},{scale:win>0&&!spinning?winPulse:1}]}}>
-        <Image source={SYMBOL_ART[symbol] || SYMBOL_ART.SEVEN} resizeMode="contain" style={{width:'100%',height:'100%'}} />
-      </Animated.View>
-    </View>;
-  }));
+  const reelColumns = [0,1,2].map(column => <View key={'lucky-reel-'+column} style={{position:'absolute',left:(112+column*260)*sx,top:540*sy,width:260*sx,height:540*sy,zIndex:3,overflow:'hidden'}}><Lucky777ReelColumn columnIndex={column} finalSymbols={(reelResult||grid).map(row=>row[column])} spinning={spinning} resultReady={!!reelResult} sx={sx}/></View>);
 
   return <Modal visible={!!visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
     <StatusBar hidden={false} translucent backgroundColor="transparent" barStyle="light-content" />
@@ -235,7 +267,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
             <View style={{position:'absolute',top:0,bottom:0,left:'33.33%',width:1,backgroundColor:'#C89A43',opacity:0.35}} />
             <View style={{position:'absolute',top:0,bottom:0,left:'66.66%',width:1,backgroundColor:'#C89A43',opacity:0.35}} />
           </View>
-          {reelSymbols}
+          {reelColumns}
           {flyingCoins}
           <View pointerEvents="none" style={box(25,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></View>
           <View pointerEvents="none" style={box(890,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></View>
