@@ -142,7 +142,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
           <View pointerEvents="none" style={[box(668,1165,270,68),{backgroundColor:'#00351D',borderWidth:2*sx,borderColor:'#B88A2B',borderRadius:10*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(win)}</Text></View>
           <TouchableOpacity disabled={spinning} onPress={()=>changeBet(-1)} style={box(55,1260,190,170)} />
           <TouchableOpacity disabled={spinning} onPress={()=>changeBet(1)} style={box(270,1260,190,170)} />
-          <TouchableOpacity disabled={spinning} onPress={()=>setAuto(v=>!v)} style={box(485,1260,195,170)}><Text style={[textFit,{fontSize:18*sx,color:'#FFF'}]}>{auto?'ON':''}</Text></TouchableOpacity>
+          <TouchableOpacity disabled={spinning} onPress={()=>setAuto(v=>!v)} activeOpacity={0.75} style={[box(485,1260,195,170),{opacity:auto?0.45:1}]} />
           <TouchableOpacity disabled={spinning} onPress={spin} style={box(700,1250,285,185)} />
         </>}
         {help && <View style={{position:'absolute',left:20,right:20,top:'30%',zIndex:50,elevation:50,backgroundColor:'#004D25',borderWidth:2,borderColor:'#FFD94F',borderRadius:18,padding:18}}>
