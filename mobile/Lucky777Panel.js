@@ -238,13 +238,15 @@ export default function Lucky777Panel({ visible, onClose, api }) {
       } else {
         setBalance(Number(result.balance||0));
       }
+      // Clear the latest-win display only after the reel and coin animations have completed.
+      setWin(0);
       if(result.history_entry)setHistory(old=>[result.history_entry,...old].slice(0,50));
     } catch(e) {
 
       coinFlights.forEach(anim=>anim.stopAnimation());
       setCoinBurst(false);
       spinAnim.stopAnimation();
-      Alert.alert('Lucky 777 spin unavailable',e?.message||'Secure spin could not be completed.');
+      Alert.alert('Lucky 777 spin unavailable',e?.message||'Secure spin could not be completed.'); 
       try { const s=await api('/api/games/lucky-777/state'); setBalance(Number(s?.balance||0)); setTodayWin(Number(s?.today_wins||0)); } catch(_){}
       stopAuto();
     } finally {
