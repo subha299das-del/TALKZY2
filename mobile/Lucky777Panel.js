@@ -97,6 +97,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   const [auto,setAuto] = useState(false);
   const [history,setHistory] = useState([]);
   const [help,setHelp] = useState(false);
+  const [historyOpen,setHistoryOpen] = useState(false);
   const [muted,setMuted] = useState(false);
   const lines = 5;
   const spinAnim = useRef(new Animated.Value(0)).current;
@@ -217,7 +218,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
     }
   };
 
-  const historyTap = () => Alert.alert('Lucky 777 History',history.length ? history.slice(0,10).map(h=>String(h.created_at||h.date||'Spin')+'  Bet '+fmt(h.amount||h.bet)+'  Win '+fmt(h.payout||h.win)).join('\n') : 'No spins recorded yet.');
+  const historyTap = () => setHistoryOpen(true);
   const flyingCoins = coinBurst ? coinFlights.map((flight,index)=>{
     const translateX=flight.interpolate({inputRange:[0,1],outputRange:[0,-545*sx]});
     const translateY=flight.interpolate({inputRange:[0,1],outputRange:[0,-900*sy]});
@@ -280,6 +281,21 @@ export default function Lucky777Panel({ visible, onClose, api }) {
           <TouchableOpacity disabled={spinning} onPress={()=>setAuto(v=>!v)} activeOpacity={0.75} style={[box(485,1260,195,170),{opacity:auto?0.45:1}]} />
           <TouchableOpacity disabled={spinning} onPress={spin} style={box(700,1250,285,185)} />
         </>}
+        {historyOpen && <View style={{position:'absolute',left:12,right:12,top:'12%',bottom:'12%',zIndex:55,elevation:55,backgroundColor:'#004D25',borderWidth:2,borderColor:'#FFD94F',borderRadius:18,padding:14}}>
+          <TouchableOpacity onPress={()=>setHistoryOpen(false)} accessibilityRole="button" accessibilityLabel="Close history" style={{position:'absolute',top:5,right:7,zIndex:5,width:34,height:34,borderRadius:17,backgroundColor:'#8B1E1E',borderWidth:1,borderColor:'#FFD94F',alignItems:'center',justifyContent:'center'}}>
+            <Text style={{color:'white',fontSize:24,fontWeight:'900',lineHeight:27}}>×</Text>
+          </TouchableOpacity>
+          <Text style={{color:'#FFF3A0',fontSize:20,fontWeight:'900',marginBottom:12,textAlign:'center',paddingRight:28}}>Lucky 777 History</Text>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {history.length ? history.slice(0,50).map((h,index)=><View key={String(h.id||h.created_at||index)} style={{backgroundColor:'#075B31',borderRadius:9,padding:10,marginBottom:7}}>
+              <Text style={{color:'#FFF3A0',fontSize:12,fontWeight:'800'}}>{String(h.created_at||h.date||'Spin')}</Text>
+              <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:5}}>
+                <Text style={{color:'white',fontSize:13}}>Bet: {fmt(h.amount||h.bet)}</Text>
+                <Text style={{color:'#FFD94F',fontSize:13,fontWeight:'900'}}>Win: {fmt(h.payout||h.win)}</Text>
+              </View>
+            </View>) : <Text style={{color:'white',fontSize:14,textAlign:'center',marginTop:28}}>No spins recorded yet.</Text>}
+          </ScrollView>
+        </View>}
         {help && <View style={{position:'absolute',left:12,right:12,top:'12%',bottom:'12%',zIndex:50,elevation:50,backgroundColor:'#004D25',borderWidth:2,borderColor:'#FFD94F',borderRadius:18,padding:14}}>
           <TouchableOpacity onPress={()=>setHelp(false)} accessibilityRole="button" accessibilityLabel="Close rules" style={{position:'absolute',top:5,right:7,zIndex:5,width:34,height:34,borderRadius:17,backgroundColor:'#8B1E1E',borderWidth:1,borderColor:'#FFD94F',alignItems:'center',justifyContent:'center'}}>
             <Text style={{color:'white',fontSize:24,fontWeight:'900',lineHeight:27}}>×</Text>
