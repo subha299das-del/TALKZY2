@@ -18,6 +18,7 @@
       "softwareKeyboardLayoutMode": "resize"
     },
     "plugins": [
+      "./plugins/withDisableAndroidForceDark",
       "expo-image-picker",
       [
         "expo-audio",
