@@ -281,7 +281,10 @@ export default function Lucky777Panel({ visible, onClose, api }) {
           <TouchableOpacity disabled={spinning} onPress={spin} style={box(700,1250,285,185)} />
         </>}
         {help && <View style={{position:'absolute',left:12,right:12,top:'12%',bottom:'12%',zIndex:50,elevation:50,backgroundColor:'#004D25',borderWidth:2,borderColor:'#FFD94F',borderRadius:18,padding:14}}>
-          <Text style={{color:'#FFF3A0',fontSize:20,fontWeight:'900',marginBottom:10,textAlign:'center'}}>Lucky 777 Rules</Text>
+          <TouchableOpacity onPress={()=>setHelp(false)} accessibilityRole="button" accessibilityLabel="Close rules" style={{position:'absolute',top:5,right:7,zIndex:5,width:34,height:34,borderRadius:17,backgroundColor:'#8B1E1E',borderWidth:1,borderColor:'#FFD94F',alignItems:'center',justifyContent:'center'}}>
+            <Text style={{color:'white',fontSize:24,fontWeight:'900',lineHeight:27}}>×</Text>
+          </TouchableOpacity>
+          <Text style={{color:'#FFF3A0',fontSize:20,fontWeight:'900',marginBottom:10,textAlign:'center',paddingRight:28}}>Lucky 777 Rules</Text>
           <ScrollView showsVerticalScrollIndicator={false}>
             <Text style={{color:'#FFF3A0',fontSize:15,fontWeight:'900',marginBottom:8}}>PAYLINES — DIAGRAMS</Text>
             {[
