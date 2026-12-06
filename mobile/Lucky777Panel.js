@@ -108,6 +108,8 @@ export default function Lucky777Panel({ visible, onClose, api }) {
 
   const autoRef = useRef(false);
   const spinLock = useRef(false);
+  const autoTimeoutRef = useRef(null);
+  const visibleRef = useRef(visible);
   const sx = canvasWidth/1004;
   const sy = canvasHeight/1536;
 
@@ -140,6 +142,22 @@ export default function Lucky777Panel({ visible, onClose, api }) {
 
   useEffect(() => { autoRef.current=auto; },[auto]);
   useEffect(() => {
+    visibleRef.current = visible;
+    if (!visible) {
+      autoRef.current = false;
+      setAuto(false);
+      if (autoTimeoutRef.current) clearTimeout(autoTimeoutRef.current);
+      autoTimeoutRef.current = null;
+    }
+    return () => {
+      if (!visible) {
+        autoRef.current = false;
+        if (autoTimeoutRef.current) clearTimeout(autoTimeoutRef.current);
+        autoTimeoutRef.current = null;
+      }
+    };
+  }, [visible]);
+  useEffect(() => {
     if (!win || spinning) { winPulse.stopAnimation(); winPulse.setValue(1); return; }
     const pulse = Animated.loop(Animated.sequence([
       Animated.timing(winPulse,{toValue:1.16,duration:260,useNativeDriver:true}),
@@ -150,6 +168,8 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   },[win,spinning,winPulse]);
   useEffect(() => () => {
     autoRef.current=false;
+    if (autoTimeoutRef.current) clearTimeout(autoTimeoutRef.current);
+    autoTimeoutRef.current = null;
     spinAnim.stopAnimation();
 
     coinFlights.forEach(anim=>anim.stopAnimation());
@@ -158,7 +178,21 @@ export default function Lucky777Panel({ visible, onClose, api }) {
 
   const box = (x,y,w,h) => ({position:'absolute',left:x*sx,top:y*sy,width:w*sx,height:h*sy});
   const textFit = {color:'#FFF1A0',fontWeight:'900',textAlign:'center',textAlignVertical:'center',includeFontPadding:false};
-  const stopAuto = () => { autoRef.current=false; setAuto(false); };
+  const stopAuto = () => {
+    autoRef.current = false;
+    setAuto(false);
+    if (autoTimeoutRef.current) clearTimeout(autoTimeoutRef.current);
+    autoTimeoutRef.current = null;
+  };
+  const toggleAuto = () => {
+    if (autoRef.current) {
+      stopAuto();
+      return;
+    }
+    autoRef.current = true;
+    setAuto(true);
+    if (!spinLock.current) spin();
+  };
   const changeBet = direction => setBet(current => {
     const index = BET_OPTIONS.indexOf(current);
     const next = Math.max(0, Math.min(BET_OPTIONS.length - 1, (index < 0 ? 0 : index) + direction));
@@ -214,7 +248,15 @@ export default function Lucky777Panel({ visible, onClose, api }) {
       try { const s=await api('/api/games/lucky-777/state'); setBalance(Number(s?.balance||0)); setTodayWin(Number(s?.today_wins||0)); } catch(_){}
       stopAuto();
     } finally {
-      setSpinning(false); spinLock.current=false;
+      setSpinning(false);
+      spinLock.current = false;
+      if (autoRef.current && visibleRef.current) {
+        if (autoTimeoutRef.current) clearTimeout(autoTimeoutRef.current);
+        autoTimeoutRef.current = setTimeout(() => {
+          autoTimeoutRef.current = null;
+          if (autoRef.current && visibleRef.current && !spinLock.current) spin();
+        }, 300);
+      }
     }
   };
 
@@ -278,7 +320,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
           <View pointerEvents="none" style={[box(668,1165,270,68),{backgroundColor:'#00351D',borderWidth:2*sx,borderColor:'#B88A2B',borderRadius:10*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(win)}</Text></View>
           <TouchableOpacity disabled={spinning} onPress={()=>changeBet(-1)} style={box(55,1260,190,170)} />
           <TouchableOpacity disabled={spinning} onPress={()=>changeBet(1)} style={box(270,1260,190,170)} />
-          <TouchableOpacity disabled={spinning} onPress={()=>setAuto(v=>!v)} activeOpacity={0.75} style={[box(485,1260,195,170),{opacity:auto?0.45:1}]} />
+          <TouchableOpacity onPress={toggleAuto} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={auto?'Stop automatic spins':'Start automatic spins'} style={[box(485,1260,195,170),{opacity:auto?0.45:1}]} />
           <TouchableOpacity disabled={spinning} onPress={spin} style={box(700,1250,285,185)} />
         </>}
         {historyOpen && <View style={{position:'absolute',left:12,right:12,top:'12%',bottom:'12%',zIndex:55,elevation:55,backgroundColor:'#004D25',borderWidth:2,borderColor:'#FFD94F',borderRadius:18,padding:14}}>
