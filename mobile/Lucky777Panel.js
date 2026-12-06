@@ -23,7 +23,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   const [history,setHistory] = useState([]);
   const [help,setHelp] = useState(false);
   const [muted,setMuted] = useState(false);
-  const [lines,setLines] = useState(5);
+  const lines = 5;
   const spinAnim = useRef(new Animated.Value(0)).current;
   const reelAnims = useRef([new Animated.Value(0),new Animated.Value(0),new Animated.Value(0)]).current;
   const winPulse = useRef(new Animated.Value(1)).current;
@@ -109,15 +109,18 @@ export default function Lucky777Panel({ visible, onClose, api }) {
       if (!Array.isArray(g)||g.length!==3||g.some(row=>!Array.isArray(row)||row.length!==3)) throw new Error('The Lucky 777 spin endpoint is not ready. No result was generated.');
       const finalGrid=g.map(row=>row.map(v=>String(v)));
       // Keep the reels moving for a visible minimum duration, even if the server responds quickly.
-      await new Promise(resolve=>setTimeout(resolve,Math.max(0,1500-(Date.now()-spinStartedAt))));
-      // Lock the server result one column at a time: left, middle, then right.
+      // Ten-second spin: left reel stops at 4s, middle at 7s, right at 10s.
+      // Each stopped column is copied from the single server-authoritative grid.
+      await new Promise(resolve=>setTimeout(resolve,Math.max(0,4000-(Date.now()-spinStartedAt))));
       for (let column=0; column<3; column++) {
         clearInterval(reelTimers.current[column]);
         reelLoops.current[column]?.stop();
         await new Promise(resolve=>Animated.timing(reelAnims[column],{toValue:0,duration:160,useNativeDriver:true}).start(resolve));
         setGrid(current=>current.map((row,r)=>row.map((symbol,c)=>c===column?finalGrid[r][column]:symbol)));
-        await new Promise(resolve=>setTimeout(resolve,290));
+        const stopAt = column===0 ? 4000 : column===1 ? 7000 : 10000;
+        if (column < 2) await new Promise(resolve=>setTimeout(resolve,Math.max(0,stopAt-(Date.now()-spinStartedAt))));
       }
+      await new Promise(resolve=>setTimeout(resolve,Math.max(0,10000-(Date.now()-spinStartedAt))));
       spinAnim.stopAnimation();
       // Freeze the exact server grid before announcing the win or moving coins.
       const payout=Number(result.payout||0);
@@ -212,8 +215,8 @@ export default function Lucky777Panel({ visible, onClose, api }) {
           </View>
           {reelSymbols}
           {flyingCoins}
-          <TouchableOpacity onPress={()=>setLines(v=>v<=5?10:v<=10?15:v<=15?20:5)} style={box(25,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></TouchableOpacity>
-          <TouchableOpacity onPress={()=>setLines(v=>v<=5?10:v<=10?15:v<=15?20:5)} style={box(890,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></TouchableOpacity>
+          <View pointerEvents="none" style={box(25,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></View>
+          <View pointerEvents="none" style={box(890,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></View>
           {/* Live values for BET GEAR, TODAY'S WIN and the latest-round WIN. */}
           <View pointerEvents="none" style={[box(72,1165,245,68),{backgroundColor:'#00351D',borderWidth:2*sx,borderColor:'#B88A2B',borderRadius:10*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(bet)}</Text></View>
           <View pointerEvents="none" style={[box(342,1165,300,68),{backgroundColor:'#00351D',borderWidth:2*sx,borderColor:'#B88A2B',borderRadius:10*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(todayWin)}</Text></View>
@@ -225,7 +228,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
         </>}
         {help && <View style={{position:'absolute',left:20,right:20,top:'30%',zIndex:50,elevation:50,backgroundColor:'#004D25',borderWidth:2,borderColor:'#FFD94F',borderRadius:18,padding:18}}>
           <Text style={{color:'#FFF3A0',fontSize:20,fontWeight:'900',marginBottom:10}}>Lucky 777 Rules</Text>
-          <Text style={{color:'white',fontSize:14,lineHeight:21}}>Choose your bet and paylines, then tap SPIN. The secure game service must confirm every result and payout.</Text>
+          <Text style={{color:'white',fontSize:14,lineHeight:21}}>Lucky 777 uses Classic Slots with 5 paylines: top, middle and bottom horizontal lines, plus the two diagonal lines. Only ONE winning line/result may be paid per spin; multiple line payouts are never added together. The multiplier applies to the full spin bet.\n\nWinning combinations:\n777 — 200×\n3 Bells — 60×\n3 Diamonds — 20×\n3 Watermelons — 10×\n3 Grapes — 6×\n3 Mangoes — 3×\n3 Cherries — 1×\n2 Cherries + ANY — 0.6×\n\nSpin animation lasts 10 seconds. Left reel stops first, then middle, then right. The symbols shown when the reels stop remain unchanged during the win announcement. All results and payouts are confirmed by the secure game service.</Text>
           <TouchableOpacity onPress={()=>setHelp(false)} style={{alignSelf:'flex-end',padding:12}}><Text style={{color:'#FFD94F',fontWeight:'900'}}>CLOSE</Text></TouchableOpacity>
         </View>}
       </ImageBackground>}
