@@ -3162,12 +3162,55 @@ app.patch('/api/rooms/:roomId/mic-seats/mute', userAuth, async (req, res) => {
 
 
 
+/* Crash Rocket autonomous round driver. All crash points are generated server-side with crypto RNG. */
+const CRASH_ROCKET_GROWTH_PER_SECOND = 1.06;
+async function advanceCrashRocketRound() {
+  const { data: active, error: activeError } = await supabase.from('talkzy_crash_rocket_rounds')
+    .select('id,phase,flight_started_at,crashed_at,result_ends_at,crash_multiplier')
+    .not('phase', 'in', '(completed,blocked)')
+    .order('round_number', { ascending: false }).limit(1).maybeSingle();
+  if (activeError) throw activeError;
+
+  if (active) {
+    const now = Date.now();
+    const flightStart = Date.parse(active.flight_started_at);
+    const elapsed = Math.max(0, (now - flightStart) / 1000);
+    const currentMultiplier = active.phase === 'betting'
+      ? 1
+      : Math.min(Number(active.crash_multiplier), Math.round(Math.pow(CRASH_ROCKET_GROWTH_PER_SECOND, elapsed) * 100) / 100);
+    const { data: advanced, error: advanceError } = await supabase.rpc('talkzy_crash_rocket_record_second', {
+      p_round_id: active.id, p_multiplier: currentMultiplier
+    });
+    if (advanceError) throw advanceError;
+    if (advanced?.phase !== 'completed') return advanced;
+  }
+
+  // Uniform, cryptographically generated crash point in 0.01x increments from 1.00x to 30.00x.
+  const crashMultiplier = crypto.randomInt(100, 3001) / 100;
+  const flightSeconds = Math.max(0.1, Math.log(crashMultiplier) / Math.log(CRASH_ROCKET_GROWTH_PER_SECOND));
+  const { data: started, error: startError } = await supabase.rpc('talkzy_crash_rocket_start_round', {
+    p_crash_multiplier: crashMultiplier, p_flight_seconds: flightSeconds
+  });
+  if (startError) throw startError;
+
+  const roundId = started?.round_id;
+  if (roundId) {
+    const { data: advanced, error: advanceError } = await supabase.rpc('talkzy_crash_rocket_record_second', {
+      p_round_id: roundId, p_multiplier: 1
+    });
+    if (advanceError) throw advanceError;
+    return advanced;
+  }
+  return started;
+}
+
 /* Crash Rocket: universal shared game API. All identity comes from verified Supabase auth. */
 app.get('/api/games/crash-rocket/state', userAuth, async (req, res) => {
   try {
+    await advanceCrashRocketRound();
     const { data, error } = await supabase.rpc('talkzy_crash_rocket_get_state', { p_user_id: req.talkzyUser.id });
     if (error) throw error;
-    res.set('Cache-Control', 'no-store').json(data || { enabled: false, round: null, balance: 0 });
+    res.set('Cache-Control', 'no-store').json(data || { enabled: true, round: null, balance: 0 });
   } catch (error) {
     console.error('Crash Rocket state error:', error.message);
     res.status(503).json({ error: 'Crash Rocket is temporarily unavailable.' });
@@ -3180,6 +3223,7 @@ app.post('/api/games/crash-rocket/bet', userAuth, fruitBetLimiter, async (req, r
   if (![1000,10000,100000,500000,1000000].includes(amount)) return res.status(400).json({ error: 'Choose one of the available Crash Rocket bet amounts.' });
   if (requestKey.length < 12 || requestKey.length > 120) return res.status(400).json({ error: 'A valid unique bet request is required.' });
   try {
+    await advanceCrashRocketRound();
     const { data, error } = await supabase.rpc('talkzy_crash_rocket_place_bet', {
       p_user_id: req.talkzyUser.id, p_amount: amount, p_request_key: requestKey
     });
@@ -3195,6 +3239,31 @@ app.post('/api/games/crash-rocket/bet', userAuth, fruitBetLimiter, async (req, r
   } catch (error) {
     console.error('Crash Rocket bet error:', error.message);
     res.status(503).json({ error: 'Your Crash Rocket bet could not be processed. Please retry.' });
+  }
+});
+
+app.post('/api/games/crash-rocket/cashout', userAuth, fruitBetLimiter, async (req, res) => {
+  const roundId = String(req.body?.roundId || '');
+  const requestKey = String(req.body?.requestKey || '');
+  if (!/^[0-9a-f-]{36}$/i.test(roundId) || requestKey.length < 12 || requestKey.length > 120) {
+    return res.status(400).json({ error: 'A valid round and cashout request are required.' });
+  }
+  try {
+    const { data, error } = await supabase.rpc('talkzy_crash_rocket_cashout', {
+      p_user_id: req.talkzyUser.id, p_round_id: roundId, p_request_key: requestKey
+    });
+    if (error) {
+      const message = String(error.message || '');
+      if (/CRASH_ALREADY_OCCURRED/i.test(message)) return res.status(409).json({ error: 'The rocket has already crashed.' });
+      if (/NO_ACTIVE_BET/i.test(message)) return res.status(409).json({ error: 'You have no active bet in this round.' });
+      if (/ALREADY_CASHED_OUT/i.test(message)) return res.status(409).json({ error: 'You already collected this round.' });
+      if (/FOUNDER_INSUFFICIENT_FUNDS/i.test(message)) return res.status(409).json({ error: 'The Founder Account does not have enough coins to complete this cashout. Contact TALKZY support.' });
+      throw error;
+    }
+    res.set('Cache-Control', 'no-store').json(data || {});
+  } catch (error) {
+    console.error('Crash Rocket cashout error:', error.message);
+    res.status(503).json({ error: 'Cashout could not be completed. Please retry.' });
   }
 });
 
