@@ -28,6 +28,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
   const reelAnims = useRef([new Animated.Value(0),new Animated.Value(0),new Animated.Value(0)]).current;
   const winPulse = useRef(new Animated.Value(1)).current;
   const reelLoops = useRef([]);
+  const reelTimers = useRef([]);
   const autoRef = useRef(false);
   const spinLock = useRef(false);
   const sx = canvasWidth/1004;
@@ -65,6 +66,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
     autoRef.current=false;
     spinAnim.stopAnimation();
     reelLoops.current.forEach(loop=>loop?.stop());
+    reelTimers.current.forEach(timer=>clearInterval(timer));
     reelAnims.forEach(anim=>anim.stopAnimation());
     winPulse.stopAnimation();
   },[]);
@@ -83,35 +85,34 @@ export default function Lucky777Panel({ visible, onClose, api }) {
     if (typeof api !== 'function') { Alert.alert('Lucky 777','Secure Lucky 777 service is unavailable.'); stopAuto(); return; }
     if (balance < bet) { Alert.alert('Not enough coins','Your wallet balance is too low for this bet.'); stopAuto(); return; }
     spinLock.current=true; setSpinning(true); setWin(0);
-    spinAnim.setValue(0);
+    // Start all three reels immediately; cycle symbols independently in each column.
+    reelTimers.current.forEach(timer=>clearInterval(timer));
     reelAnims.forEach(anim=>anim.setValue(0));
-    const loops = reelAnims.map((anim,index) => {
-      const loop = Animated.loop(Animated.sequence([
-        Animated.timing(anim,{toValue:1,duration:150+index*25,useNativeDriver:true}),
-        Animated.timing(anim,{toValue:0,duration:0,useNativeDriver:true})
-      ]));
-      reelLoops.current[index]=loop;
-      setTimeout(()=>loop.start(),index*180);
-      return loop;
-    });
+    const spinStartedAt=Date.now();
+    reelTimers.current=[0,1,2].map(column=>setInterval(()=>{
+      setGrid(current=>current.map(row=>row.map((symbol,c)=>c===column?SYMBOLS[Math.floor(Math.random()*SYMBOLS.length)]:symbol)));
+    },75));
     try {
       const result=await api('/api/games/lucky-777/spin',{method:'POST',body:JSON.stringify({amount:bet,lines,requestKey:'lucky777-'+Date.now()})});
       const g=result?.grid;
       if (!Array.isArray(g)||g.length!==3||g.some(row=>!Array.isArray(row)||row.length!==3)) throw new Error('The Lucky 777 spin endpoint is not ready. No result was generated.');
       const finalGrid=g.map(row=>row.map(v=>String(v)));
-      await new Promise(resolve=>setTimeout(resolve,1750));
-      // Stop each reel in sequence for a slot-machine finish.
+      // Keep the reels moving for a visible minimum duration, even if the server responds quickly.
+      await new Promise(resolve=>setTimeout(resolve,Math.max(0,1500-(Date.now()-spinStartedAt))));
+      // Lock the server result one column at a time: left, middle, then right.
       for (let column=0; column<3; column++) {
-        reelLoops.current[column]?.stop();
-        reelAnims[column].stopAnimation();
-        await new Promise(resolve=>setTimeout(resolve,180));
+        clearInterval(reelTimers.current[column]);
+        setGrid(current=>current.map((row,r)=>row.map((symbol,c)=>c===column?finalGrid[r][column]:symbol)));
+        await new Promise(resolve=>setTimeout(resolve,450));
       }
       spinAnim.stopAnimation();
-      setGrid(finalGrid); setWin(Number(result.payout||0)); setBalance(Number(result.balance||0));
+      // Final symbols are now fixed; only then reveal the payout/winning announcement.
+      setWin(Number(result.payout||0)); setBalance(Number(result.balance||0));
       setTodayWin(Number(result.today_wins||0));
       if(result.history_entry)setHistory(old=>[result.history_entry,...old].slice(0,50));
     } catch(e) {
       reelLoops.current.forEach(loop=>loop?.stop());
+      reelTimers.current.forEach(timer=>clearInterval(timer));
       reelAnims.forEach(anim=>anim.stopAnimation());
       spinAnim.stopAnimation();
       Alert.alert('Lucky 777 spin unavailable',e?.message||'Secure spin could not be completed.');
