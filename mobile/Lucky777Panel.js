@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, SafeAreaView, StatusBar, View, Text, Image, TouchableOpacity, ImageBackground, Alert, useWindowDimensions, Animated, Platform, Easing } from 'react-native';
+import { Modal, SafeAreaView, StatusBar, View, Text, Image, TouchableOpacity, ImageBackground, Alert, useWindowDimensions, Animated, Platform, Easing, ScrollView } from 'react-native';
 
 const SYMBOLS = ['SEVEN','BELL','DIAMOND','WATERMELON','GRAPES','MANGO','CHERRY'];
 const SYMBOL_ART = {
@@ -280,9 +280,42 @@ export default function Lucky777Panel({ visible, onClose, api }) {
           <TouchableOpacity disabled={spinning} onPress={()=>setAuto(v=>!v)} activeOpacity={0.75} style={[box(485,1260,195,170),{opacity:auto?0.45:1}]} />
           <TouchableOpacity disabled={spinning} onPress={spin} style={box(700,1250,285,185)} />
         </>}
-        {help && <View style={{position:'absolute',left:20,right:20,top:'30%',zIndex:50,elevation:50,backgroundColor:'#004D25',borderWidth:2,borderColor:'#FFD94F',borderRadius:18,padding:18}}>
-          <Text style={{color:'#FFF3A0',fontSize:20,fontWeight:'900',marginBottom:10}}>Lucky 777 Rules</Text>
-          <Text style={{color:'white',fontSize:14,lineHeight:21}}>Lucky 777 uses Classic Slots with 5 paylines: top, middle and bottom horizontal lines, plus the two diagonal lines. Every winning line among the 5 paylines is paid. If multiple paylines win in the same spin, calculate each winning line using the full spin bet and its matching multiplier, then add all winning-line payouts together. The total is credited as one combined win.\n\nWinning combinations:\n777 — 200×\n3 Bells — 60×\n3 Diamonds — 20×\n3 Watermelons — 10×\n3 Grapes — 6×\n3 Mangoes — 3×\n3 Cherries — 1×\n2 Cherries + ANY — 0.6×\n\nSpin animation lasts 10 seconds. Left reel stops first, then middle, then right. The symbols shown when the reels stop remain unchanged during the win announcement. All results and payouts are confirmed by the secure game service.</Text>
+        {help && <View style={{position:'absolute',left:12,right:12,top:'12%',bottom:'12%',zIndex:50,elevation:50,backgroundColor:'#004D25',borderWidth:2,borderColor:'#FFD94F',borderRadius:18,padding:14}}>
+          <Text style={{color:'#FFF3A0',fontSize:20,fontWeight:'900',marginBottom:10,textAlign:'center'}}>Lucky 777 Rules</Text>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <Text style={{color:'#FFF3A0',fontSize:15,fontWeight:'900',marginBottom:8}}>PAYLINES — DIAGRAMS</Text>
+            {[
+              {name:'Line 1 · Top',cells:[0,1,2]},
+              {name:'Line 2 · Middle',cells:[3,4,5]},
+              {name:'Line 3 · Bottom',cells:[6,7,8]},
+              {name:'Line 4 · Diagonal ↘',cells:[0,4,8]},
+              {name:'Line 5 · Diagonal ↗',cells:[6,4,2]}
+            ].map((line,index)=><View key={line.name} style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#075B31',borderRadius:10,padding:8,marginBottom:7}}>
+              <Text style={{color:'white',fontSize:12,fontWeight:'800',width:112}}>{line.name}</Text>
+              <View style={{flexDirection:'row',gap:5}}>
+                {[0,1,2,3,4,5,6,7,8].map(cell=><View key={cell} style={{width:23,height:23,borderRadius:5,backgroundColor:line.cells.includes(cell)?'#FFD94F':'#123F2A',borderWidth:1,borderColor:line.cells.includes(cell)?'#FFF1A3':'#6E9A76',alignItems:'center',justifyContent:'center'}}>
+                  <Text style={{fontSize:10,color:line.cells.includes(cell)?'#4A2600':'#9BB7A2',fontWeight:'900'}}>{line.cells.includes(cell)?'●':'·'}</Text>
+                </View>)}
+              </View>
+            </View>)}
+            <Text style={{color:'#FFF3A0',fontSize:15,fontWeight:'900',marginTop:12,marginBottom:8}}>SYMBOL — MULTIPLIER</Text>
+            {[
+              ['SEVEN','777','200×'],
+              ['BELL','3 Bells','60×'],
+              ['DIAMOND','3 Diamonds','20×'],
+              ['WATERMELON','3 Watermelons','10×'],
+              ['GRAPES','3 Grapes','6×'],
+              ['MANGO','3 Mangoes','3×'],
+              ['CHERRY','3 Cherries','1×'],
+              ['CHERRY','2 Cherries + ANY','0.6×']
+            ].map(([symbol,label,multiplier],index)=><View key={label} style={{flexDirection:'row',alignItems:'center',backgroundColor:'#075B31',borderRadius:9,paddingHorizontal:10,paddingVertical:6,marginBottom:5}}>
+              <Image source={SYMBOL_ART[symbol]} resizeMode="contain" style={{width:34,height:30,marginRight:10}} />
+              <Text style={{color:'white',fontSize:13,fontWeight:'700',flex:1}}>{label}</Text>
+              <Text style={{color:'#FFD94F',fontSize:15,fontWeight:'900'}}>{multiplier}</Text>
+            </View>)}
+            <Text style={{color:'white',fontSize:12,lineHeight:18,marginTop:8}}>Each winning payline uses the full spin bet. If multiple paylines win, add their payouts together. Three Cherries pays 1× and takes precedence over the two Cherries + ANY rule. All results and payouts are confirmed by the secure game service.</Text>
+            <Text style={{color:'white',fontSize:12,lineHeight:18,marginTop:6}}>Spin animation lasts 10 seconds. Left reel stops first, then middle, then right. The symbols shown when the reels stop remain unchanged during the win announcement.</Text>
+          </ScrollView>
           <TouchableOpacity onPress={()=>setHelp(false)} style={{alignSelf:'flex-end',padding:12}}><Text style={{color:'#FFD94F',fontWeight:'900'}}>CLOSE</Text></TouchableOpacity>
         </View>}
       </ImageBackground>}
