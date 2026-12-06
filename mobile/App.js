@@ -7845,38 +7845,6 @@ function renderEvents() {
           ))}
         </ScrollView>
 
-        {/* GREEDY GAMES */}
-
-        <SectionTitle>🎰 Greedy</SectionTitle>
-        <Text style={{ color: C.muted, marginBottom: 10 }}>
-          Choose a Greedy game.
-        </Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: 8 }}>
-          <TouchableOpacity
-            key="rocket-rush-main"
-            accessibilityRole="button"
-            accessibilityLabel="Open Rocket Rush"
-            onPress={() => setShowRocketRush(true)}
-            style={{
-              width: 142,
-              marginRight: 10,
-              backgroundColor: '#082B68',
-              borderColor: '#3E9DEB',
-              borderWidth: 1.5,
-              borderRadius: 15,
-              paddingVertical: 18,
-              paddingHorizontal: 8,
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            <Text style={{ fontSize: 36 }}>🚀</Text>
-            <Text style={{ color: '#FFFFFF', fontWeight: '900', marginTop: 8, textAlign: 'center' }}>
-              Rocket Rush
-            </Text>
-          </TouchableOpacity>
-        </ScrollView>
-
         {/* GAME ROOMS */}
 
         <SectionTitle>🎮 Game Rooms</SectionTitle>
