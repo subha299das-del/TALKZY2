@@ -63,7 +63,7 @@ function BillionaireReelColumn({ columnIndex, finalSymbols, spinning, resultRead
     offset.setValue(0);
     animationRef.current = Animated.loop(Animated.timing(offset, {
       toValue: -rowHeight * cycle.length,
-      duration: 520,
+      duration: 760,
       easing: Easing.linear,
       useNativeDriver: true
     }));
@@ -91,7 +91,7 @@ function BillionaireReelColumn({ columnIndex, finalSymbols, spinning, resultRead
         const remainingRows = Math.max(1, 15 + safeOffset / rowHeight);
         Animated.timing(offset, {
           toValue: -rowHeight * 15,
-          duration: Math.max(550, Math.min(1000, Math.round(remainingRows * 65))),
+          duration: Math.max(800, Math.min(1350, Math.round(remainingRows * 90))),
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true
         }).start();
@@ -277,7 +277,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             if (Array.isArray(state?.top_winners)) setLeaderboard(state.top_winners);
           }).catch(() => {});
         }
-      }, 3700);
+      }, 4300);
     } catch (error) {
       if (timerRef.current) clearInterval(timerRef.current);
       timerRef.current = null;
