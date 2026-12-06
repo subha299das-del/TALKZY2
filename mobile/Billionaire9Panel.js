@@ -150,7 +150,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
   const autoRef = useRef(false);
   const visibleRef = useRef(visible);
   const compact = height < 760;
-  const reelPanelSize = Math.max(180, Math.min(width - 18, height - 500));
+  const reelPanelSize = Math.max(180, Math.min(width - 18, height - 450));
   const cellSize = Math.min((reelPanelSize - 34) / 3, 150);
 
   useEffect(() => {
