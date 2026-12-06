@@ -133,47 +133,12 @@ jobs:
           EXPO_PUBLIC_API_BASE_URL: https://talkzy2.onrender.com
         run: npx expo prebuild --platform android --clean --no-install
 
-      - name: Add Maven Central mirror for Gradle plugin resolution
-        working-directory: mobile/android
+      - name: Configure global Maven Central mirror for Gradle
         run: |
-          node <<'NODE'
-          const fs = require('fs');
-          const file = 'settings.gradle';
-          let source = fs.readFileSync(file, 'utf8');
-          const marker = 'pluginManagement';
-          const markerAt = source.indexOf(marker);
-          if (markerAt < 0) throw new Error('Generated settings.gradle has no pluginManagement block');
-          const open = source.indexOf('{', markerAt + marker.length);
-          if (open < 0) throw new Error('Could not locate pluginManagement opening brace');
-          let depth = 0;
-          let close = -1;
-          for (let i = open; i < source.length; i++) {
-            if (source[i] === '{') depth++;
-            else if (source[i] === '}' && --depth === 0) { close = i; break; }
-          }
-          if (close < 0) throw new Error('Could not locate pluginManagement closing brace');
-          if (!source.includes('maven-central.storage-download.googleapis.com')) {
-            const repoAt = source.indexOf('repositories', open + 1);
-            if (repoAt >= 0 && repoAt < close) {
-              const repoOpen = source.indexOf('{', repoAt);
-              if (repoOpen < 0 || repoOpen >= close) throw new Error('Malformed pluginManagement.repositories block');
-              source = source.slice(0, repoOpen + 1) +
-                '\n    maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }' +
-                source.slice(repoOpen + 1);
-            } else {
-              source = source.slice(0, open + 1) +
-                '\n  repositories {\n' +
-                '    maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\n' +
-                '    google()\n    mavenCentral()\n    gradlePluginPortal()\n' +
-                '  }\n' + source.slice(open + 1);
-            }
-          }
-          fs.writeFileSync(file, source);
-          const occurrences = (source.match(/pluginManagement\s*\{/g) || []).length;
-          if (occurrences !== 1) throw new Error('Expected exactly one pluginManagement block, found ' + occurrences);
-          if (!source.includes('maven-central.storage-download.googleapis.com')) throw new Error('Maven Central mirror was not inserted');
-          console.log('Added Maven Central mirror inside the existing pluginManagement block.');
-          NODE
+          mkdir -p "$HOME/.gradle/init.d"
+          cp .github/gradle/maven_central_mirror.gradle "$HOME/.gradle/init.d/maven_central_mirror.gradle"
+          test -s "$HOME/.gradle/init.d/maven_central_mirror.gradle"
+          echo "Installed global Gradle repository routing: Google mirror first, Maven Central fallback."
 
       - name: Remove redundant Expo component manifest markers
         working-directory: mobile
