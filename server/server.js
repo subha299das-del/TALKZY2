@@ -3230,7 +3230,7 @@ app.post('/api/games/crash-rocket/bet', userAuth, fruitBetLimiter, async (req, r
     if (error) {
       const message = String(error.message || '');
       if (/INSUFFICIENT_COINS/i.test(message)) return res.status(409).json({ error: 'Not enough coins in your main balance.' });
-      if (/FOUNDER_INSUFFICIENT_FUNDS/i.test(message)) return res.status(409).json({ error: 'Crash Rocket cashout reserves are not funded. Betting is temporarily unavailable.' });
+      if (/FOUNDER_INSUFFICIENT_FUNDS|FOUNDER_RESERVE_REQUIRED/i.test(message)) return res.status(409).json({ error: 'Crash Rocket betting is paused until the Founder Account has enough reserve to cover the maximum 30.00x cashout.' });
       if (/BETTING_CLOSED/i.test(message)) return res.status(409).json({ error: 'Betting is closed. Wait for the next global round.' });
       if (/INVALID_BET/i.test(message)) return res.status(400).json({ error: 'Invalid Crash Rocket bet.' });
       throw error;
