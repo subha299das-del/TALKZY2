@@ -140,13 +140,12 @@ jobs:
           const fs = require('fs');
           const file = 'settings.gradle';
           let source = fs.readFileSync(file, 'utf8');
-          const block = /pluginManagement\\s*\\{[\\s\\S]*?repositories\\s*\\{/;
+          const block = /pluginManagement\s*\{[\s\S]*?repositories\s*\{/;
           if (!block.test(source)) {
-            throw new Error('Could not find pluginManagement.repositories in generated settings.gradle');
-          }
-          const mirror = '    maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\\n';
-          if (!source.includes('maven-central.storage-download.googleapis.com')) {
-            source = source.replace(block, match => match + '\\n' + mirror);
+            console.log('Generated settings.gradle has no pluginManagement repositories block; adding a dedicated pluginManagement block.');
+            source = 'pluginManagement {\n  repositories {\n    maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\n    google()\n    mavenCentral()\n    gradlePluginPortal()\n  }\n}\n' + source;
+          } else if (!source.includes('maven-central.storage-download.googleapis.com')) {
+            source = source.replace(block, match => match + '\n    maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }');
           }
           fs.writeFileSync(file, source);
           console.log('Configured Google-hosted Maven Central mirror before default plugin repositories.');
