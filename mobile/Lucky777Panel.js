@@ -298,9 +298,9 @@ export default function Lucky777Panel({ visible, onClose, api }) {
               })}
             </View>
           </View>
-          <TouchableOpacity onPress={historyTap} style={box(605,215,70,85)} />
-          <TouchableOpacity onPress={()=>setMuted(v=>!v)} style={box(690,215,90,85)} />
-          <TouchableOpacity onPress={()=>setHelp(true)} style={box(795,215,80,85)} />
+          <TouchableOpacity disabled={auto} onPress={historyTap} style={[box(605,215,70,85),{opacity:auto?0.35:1}]} />
+          <TouchableOpacity disabled={auto} onPress={()=>setMuted(v=>!v)} style={[box(690,215,90,85),{opacity:auto?0.35:1}]} />
+          <TouchableOpacity disabled={auto} onPress={()=>setHelp(true)} style={[box(795,215,80,85),{opacity:auto?0.35:1}]} />
           <TouchableOpacity onPress={onClose} style={box(890,215,90,85)} />
           {/* Rebuild only the reel window. The surrounding Lucky 777 artwork stays untouched. */}
           <View pointerEvents="none" style={[box(112,540,780,540),{zIndex:0,backgroundColor:'#052F20',borderWidth:5*sx,borderColor:'#D9A83D',borderRadius:18*sx,overflow:'hidden',shadowColor:'#F9D66B',shadowOpacity:0.9,shadowRadius:12,elevation:4}]}>
@@ -318,10 +318,10 @@ export default function Lucky777Panel({ visible, onClose, api }) {
           <View pointerEvents="none" style={[box(72,1165,245,68),{backgroundColor:'#00351D',borderWidth:2*sx,borderColor:'#B88A2B',borderRadius:10*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(bet)}</Text></View>
           <View pointerEvents="none" style={[box(342,1165,300,68),{backgroundColor:'#00351D',borderWidth:2*sx,borderColor:'#B88A2B',borderRadius:10*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(todayWin)}</Text></View>
           <View pointerEvents="none" style={[box(668,1165,270,68),{backgroundColor:'#00351D',borderWidth:2*sx,borderColor:'#B88A2B',borderRadius:10*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(win)}</Text></View>
-          <TouchableOpacity disabled={spinning} onPress={()=>changeBet(-1)} style={box(55,1260,190,170)} />
-          <TouchableOpacity disabled={spinning} onPress={()=>changeBet(1)} style={box(270,1260,190,170)} />
+          <TouchableOpacity disabled={spinning || auto} onPress={()=>changeBet(-1)} style={[box(55,1260,190,170),{opacity:auto?0.35:1}]} />
+          <TouchableOpacity disabled={spinning || auto} onPress={()=>changeBet(1)} style={[box(270,1260,190,170),{opacity:auto?0.35:1}]} />
           <TouchableOpacity onPress={toggleAuto} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={auto?'Stop automatic spins':'Start automatic spins'} style={[box(485,1260,195,170),{opacity:auto?0.45:1}]} />
-          <TouchableOpacity disabled={spinning} onPress={spin} style={box(700,1250,285,185)} />
+          <TouchableOpacity disabled={spinning || auto} onPress={spin} style={[box(700,1250,285,185),{opacity:auto?0.35:1}]} />
         </>}
         {historyOpen && <View style={{position:'absolute',left:12,right:12,top:'12%',bottom:'12%',zIndex:55,elevation:55,backgroundColor:'#004D25',borderWidth:2,borderColor:'#FFD94F',borderRadius:18,padding:14}}>
           <TouchableOpacity onPress={()=>setHistoryOpen(false)} accessibilityRole="button" accessibilityLabel="Close history" style={{position:'absolute',top:5,right:7,zIndex:5,width:34,height:34,borderRadius:17,backgroundColor:'#8B1E1E',borderWidth:1,borderColor:'#FFD94F',alignItems:'center',justifyContent:'center'}}>
