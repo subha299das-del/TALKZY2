@@ -125,19 +125,16 @@ export default function Lucky777Panel({ visible, onClose, api }) {
       setTodayWin(Number(result.today_wins||0));
       if(payout>0){
         setCoinBurst(true);
-        coinFlights.forEach((flight,index)=>{
+        await Promise.all(coinFlights.map((flight,index)=>new Promise(resolve=>{
           flight.setValue(0);
           Animated.sequence([
             Animated.delay(index*85),
             Animated.timing(flight,{toValue:1,duration:850,useNativeDriver:true})
-          ]).start(({finished})=>{
-            if(finished && index===coinFlights.length-1){
-              setBalance(Number(result.balance||0));
-              setCoinBurst(false);
-              coinFlights.forEach(item=>item.setValue(0));
-            }
-          });
-        });
+          ]).start(({finished})=>resolve(finished));
+        })));
+        setBalance(Number(result.balance||0));
+        setCoinBurst(false);
+        coinFlights.forEach(item=>item.setValue(0));
       } else {
         setBalance(Number(result.balance||0));
       }
