@@ -47,50 +47,61 @@ function BillionaireReelColumn({ columnIndex, finalSymbols, spinning, resultRead
   const stopDelay = [0, 350, 700][columnIndex];
   const finalSymbolsKey = finalSymbols.join('|');
 
+  const stopDelay = [900, 1700, 2500][columnIndex];
+  const finalSymbolsKey = finalSymbols.join('|');
+
+  // Start all three reels together as soon as the spin begins. This loop is
+  // independent of result arrival so no reel pauses while waiting for the server.
   useEffect(() => {
-    let stopTimer = null;
-    if (!spinning) {
+    if (!spinning || viewportHeight <= 0) {
       animationRef.current?.stop();
       offset.stopAnimation();
       offset.setValue(0);
-      setTrack(finalSymbols);
+      if (!spinning) setTrack(finalSymbols);
       return undefined;
     }
-    if (!resultReady || viewportHeight <= 0) {
-      const cycle = SYMBOLS.map(item => item.id);
-      setTrack([...cycle, ...cycle, ...cycle, ...cycle]);
-      offset.setValue(0);
-      animationRef.current = Animated.loop(Animated.timing(offset, {
-        toValue: -rowHeight * cycle.length,
-        duration: 520,
-        easing: Easing.linear,
-        useNativeDriver: true
-      }));
-      animationRef.current.start();
-      return () => animationRef.current?.stop();
-    }
 
-    // Keep the reel moving from its current position. Do not reset it to
-    // zero when the server result arrives: that caused the visible stop/restart.
+    const cycle = SYMBOLS.map(item => item.id);
+    setTrack([...cycle, ...cycle, ...cycle, ...cycle]);
+    offset.setValue(0);
+    animationRef.current = Animated.loop(Animated.timing(offset, {
+      toValue: -rowHeight * cycle.length,
+      duration: 520,
+      easing: Easing.linear,
+      useNativeDriver: true
+    }));
+    animationRef.current.start();
+
+    return () => {
+      animationRef.current?.stop();
+    };
+  }, [spinning, viewportHeight, rowHeight, offset]);
+
+  // Once the fixed server grid arrives, keep every reel moving for its shared
+  // lead-in. Then stop left, middle and right in order, each landing on its
+  // exact server-provided column without changing the visible result symbols.
+  useEffect(() => {
+    if (!spinning || !resultReady || viewportHeight <= 0) return undefined;
+
     const filler = Array.from({ length: 15 }, (_, i) => SYMBOLS[(i * 7 + columnIndex * 3 + 2) % SYMBOLS.length].id);
-    animationRef.current?.stop();
-    offset.stopAnimation(currentOffset => {
-      setTrack([...filler, ...finalSymbols]);
-      offset.setValue(currentOffset);
-      const remainingRows = Math.max(1, 15 + currentOffset / rowHeight);
-      stopTimer = setTimeout(() => {
+    setTrack([...filler, ...finalSymbols]);
+
+    const stopTimer = setTimeout(() => {
+      animationRef.current?.stop();
+      offset.stopAnimation(currentOffset => {
+        const safeOffset = Number.isFinite(currentOffset) ? currentOffset : 0;
+        offset.setValue(safeOffset);
+        const remainingRows = Math.max(1, 15 + safeOffset / rowHeight);
         Animated.timing(offset, {
           toValue: -rowHeight * 15,
-          duration: Math.max(350, Math.min(1000, Math.round(remainingRows * 65))),
+          duration: Math.max(550, Math.min(1000, Math.round(remainingRows * 65))),
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true
         }).start();
-      }, stopDelay);
-    });
-    return () => {
-      if (stopTimer) clearTimeout(stopTimer);
-      animationRef.current?.stop();
-    };
+      });
+    }, stopDelay);
+
+    return () => clearTimeout(stopTimer);
   }, [spinning, resultReady, viewportHeight, rowHeight, columnIndex, stopDelay, finalSymbolsKey, offset]);
 
   const renderSymbol = (id, visibleRow, trackIndex) => {
@@ -269,7 +280,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             if (Array.isArray(state?.top_winners)) setLeaderboard(state.top_winners);
           }).catch(() => {});
         }
-      }, 2520);
+      }, 3700);
     } catch (error) {
       if (timerRef.current) clearInterval(timerRef.current);
       timerRef.current = null;
