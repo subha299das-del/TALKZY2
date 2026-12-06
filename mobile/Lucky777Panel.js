@@ -72,7 +72,7 @@ function Lucky777ReelColumn({ columnIndex, finalSymbols, spinning, resultReady, 
         {track.map((symbol, index) => (
           <View key={index} style={{ height: rowHeight, width: '100%', padding: 1 * sx, alignItems: 'center', justifyContent: 'center' }}>
             <Animated.View style={{ width: '98%', height: '98%', alignItems: 'center', justifyContent: 'center' }}>
-              <Image source={SYMBOL_ART[symbol] || SYMBOL_ART.SEVEN} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+              <Image source={SYMBOL_ART[symbol] || SYMBOL_ART.SEVEN} resizeMode="contain" style={{ width: symbol === 'WATERMELON' ? '86%' : '100%', height: symbol === 'WATERMELON' ? '86%' : '100%' }} />
             </Animated.View>
           </View>
         ))}
