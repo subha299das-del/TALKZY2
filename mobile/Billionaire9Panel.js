@@ -375,7 +375,7 @@ export default function Billionaire9Panel({ visible, onClose, api }) {
             <View style={{alignItems:'center',justifyContent:'center',flex:1}}><Text style={{color:'#FFF0A8',fontSize:compact?22:27,fontWeight:'1000'}}>{money(lineBet)}</Text></View>
             <TouchableOpacity disabled={busy} onPress={()=>setLineBet(v=>Math.min(100000,v+10))} style={s.betAdjustSmall}><Text style={s.betAdjustTextSmall}>+</Text></TouchableOpacity>
           </View>
-          <View style={{flexDirection:'row',gap:8,marginTop:4,transform:[{translateY:-6}]}}>
+          <View style={{flexDirection:'row',gap:8,marginTop:4,marginBottom:24,transform:[{translateY:-6}]}}>
             <TouchableOpacity disabled={busy && !auto} onPress={toggleAuto} style={s.autoButton}><Text style={s.actionText}>{auto?'STOP AUTO':'AUTO'}</Text></TouchableOpacity>
             <TouchableOpacity disabled={busy} onPress={spin} style={[s.spinButton,{opacity:busy?.7:1}]}><Text style={s.actionText}>{busy?'SPINNING':'SPIN'}</Text></TouchableOpacity>
           </View>
