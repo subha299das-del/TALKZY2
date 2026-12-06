@@ -1,8 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, SafeAreaView, StatusBar, View, Text, Image, TouchableOpacity, ImageBackground, Alert, useWindowDimensions, Animated, Platform } from 'react-native';
 
-const SYMBOLS = ['7️⃣','🔔','💎','🍉','🍇','🥭','🍒'];
-const START_GRID = [['🍇','🔔','💎'],['🍒','🍒','🍒'],['🍉','🥭','7️⃣']];
+const SYMBOLS = ['SEVEN','BELL','DIAMOND','WATERMELON','GRAPES','MANGO','CHERRY'];
+const SYMBOL_ART = {
+  SEVEN: require('./assets/7.png'),
+  BELL: require('./assets/bell.png'),
+  DIAMOND: require('./assets/diamond.png'),
+  WATERMELON: require('./assets/watermelon.png'),
+  GRAPES: require('./assets/grapes.png'),
+  MANGO: require('./assets/mango.png'),
+  CHERRY: require('./assets/cherry.png')
+};
+const START_GRID = [['GRAPES','BELL','DIAMOND'],['CHERRY','CHERRY','CHERRY'],['WATERMELON','MANGO','SEVEN']];
 const fmt = n => Number(n || 0).toLocaleString('en-IN');
 const BET_OPTIONS = [1000,5000,10000,50000,100000,500000,1000000,5000000];
 
@@ -118,8 +127,7 @@ export default function Lucky777Panel({ visible, onClose, api }) {
       const result=await api('/api/games/lucky-777/spin',{method:'POST',body:JSON.stringify({amount:bet,requestKey:'lucky777-'+Date.now()+'-'+Math.random().toString(36).slice(2,10)})});
       const g=result?.grid;
       if (!Array.isArray(g)||g.length!==3||g.some(row=>!Array.isArray(row)||row.length!==3)) throw new Error('The Lucky 777 spin endpoint is not ready. No result was generated.');
-      const symbolDisplay = {SEVEN:'7️⃣',BELL:'🔔',DIAMOND:'💎',WATERMELON:'🍉',GRAPES:'🍇',MANGO:'🥭',CHERRY:'🍒'};
-      const finalGrid=g.map(row=>row.map(v=>symbolDisplay[String(v)] || String(v)));
+      const finalGrid=g.map(row=>row.map(v=>String(v)));
       // Keep the reels moving for a visible minimum duration, even if the server responds quickly.
       // Ten-second spin: left reel stops at 4s, middle at 7s, right at 10s.
       // Each stopped column is copied from the single server-authoritative grid.
@@ -180,7 +188,9 @@ export default function Lucky777Panel({ visible, onClose, api }) {
     const rotate = reelAnims[c].interpolate({inputRange:[0,1],outputRange:['0deg','360deg']});
     const bounce = reelAnims[c].interpolate({inputRange:[0,0.5,1],outputRange:[0,-12*sx,0]});
     return <View key={r+'-'+c} style={[box(135+c*245,565+r*175,225,160),{zIndex:3,elevation:8,alignItems:'center',justifyContent:'center'}]}>
-      <Animated.Text adjustsFontSizeToFit numberOfLines={1} style={{fontSize:Math.min(72*sx,72),transform:[{rotate},{translateY:bounce},{scale:win>0&&!spinning?winPulse:1}],textShadowColor:win>0?'#FFD84D':'#FFF2A0',textShadowRadius:win>0?18:8}}>{symbol}</Animated.Text>
+      <Animated.View style={{width:'88%',height:'88%',alignItems:'center',justifyContent:'center',transform:[{rotate},{translateY:bounce},{scale:win>0&&!spinning?winPulse:1}]}}>
+        <Image source={SYMBOL_ART[symbol] || SYMBOL_ART.SEVEN} resizeMode="contain" style={{width:'100%',height:'100%'}} />
+      </Animated.View>
     </View>;
   }));
 
