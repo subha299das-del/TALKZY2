@@ -44,9 +44,6 @@ function BillionaireReelColumn({ columnIndex, finalSymbols, spinning, resultRead
   const [viewportHeight, setViewportHeight] = useState(0);
   const [track, setTrack] = useState(() => Array.from({ length: 20 }, (_, i) => SYMBOLS[(i * 3 + columnIndex) % SYMBOLS.length].id));
   const rowHeight = viewportHeight > 0 ? viewportHeight / 3 : 1;
-  const stopDelay = [0, 350, 700][columnIndex];
-  const finalSymbolsKey = finalSymbols.join('|');
-
   const stopDelay = [900, 1700, 2500][columnIndex];
   const finalSymbolsKey = finalSymbols.join('|');
 
