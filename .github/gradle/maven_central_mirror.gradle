@@ -1,58 +1,49 @@
-// Route Maven Central artifacts through Google's mirror before any repository
-// (especially Gradle Plugin Portal, which redirects some artifacts to Maven Central).
+// Prefer Google's Maven Central mirror to avoid Central rate limits in CI.
 def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
 def fallbackName = 'mavenCentralFallback'
 
-def ensureMirrorFirst = { repositories ->
-    def mirrorRepo = repositories.findByName('googleMavenCentralMirror')
-    if (mirrorRepo == null) {
+def ensureMirror = { repositories ->
+    if (repositories.findByName('googleMavenCentralMirror') == null) {
         repositories.maven {
             name = 'googleMavenCentralMirror'
             url = mirror
         }
     }
-    def fallback = repositories.findByName(fallbackName)
-    if (fallback == null) {
+    if (repositories.findByName(fallbackName) == null) {
         repositories.maven {
             name = fallbackName
             url = 'https://repo.maven.apache.org/maven2/'
         }
     }
-    def first = repositories.findByName('googleMavenCentralMirror')
-    if (first != null && !repositories.first().is(first)) {
-        repositories.remove(first)
-        repositories.addFirst(first)
-    }
-    def last = repositories.findByName(fallbackName)
-    if (last != null && !repositories.last().is(last)) {
-        repositories.remove(last)
-        repositories.add(last)
-    }
 }
 
 gradle.beforeSettings { settings ->
-    ensureMirrorFirst(settings.buildscript.repositories)
-    ensureMirrorFirst(settings.pluginManagement.repositories)
-    ensureMirrorFirst(settings.dependencyResolutionManagement.repositories)
+    ensureMirror(settings.buildscript.repositories)
+    ensureMirror(settings.pluginManagement.repositories)
+    ensureMirror(settings.dependencyResolutionManagement.repositories)
 }
 
 gradle.settingsEvaluated { settings ->
-    // Rebuild plugin repositories in a deterministic order: Central mirror,
-    // Google Maven, then Plugin Portal for marker artifacts only.
+    // Explicit ordering matters: Plugin Portal redirects some dependency
+    // requests to Maven Central, so the Central mirror must be queried first.
     def pluginRepos = settings.pluginManagement.repositories
-    def portalPresent = pluginRepos.any { it.name.toLowerCase().contains('gradle plugin') || it.url?.toString()?.contains('plugins.gradle.org') }
     pluginRepos.clear()
     pluginRepos.maven {
         name = 'googleMavenCentralMirror'
         url = mirror
     }
     pluginRepos.google()
-    if (portalPresent || true) {
-        pluginRepos.gradlePluginPortal()
-    }
+    pluginRepos.gradlePluginPortal()
 }
 
 allprojects { project ->
-    ensureMirrorFirst(project.buildscript.repositories)
-    ensureMirrorFirst(project.repositories)
+    ensureMirror(project.buildscript.repositories)
+    ensureMirror(project.repositories)
+    // Rewrite any Maven Central repository declared by project plugins.
+    project.repositories.withType(MavenArtifactRepository).all { repository ->
+        if (repository.url.toString() == 'https://repo.maven.apache.org/maven2/' ||
+            repository.url.toString() == 'https://repo1.maven.org/maven2/') {
+            repository.url = mirror
+        }
+    }
 }
