@@ -3218,7 +3218,7 @@ app.get('/api/games/three-patti/state', userAuth, async (req, res) => {
     const betsBySeat = { A: 0, B: 0, C: 0 };
     for (const bet of myBets || []) betsBySeat[bet.seat] += Number(bet.amount || 0);
     res.set('Cache-Control','no-store').json({
-      round: clock, hands: round.hands, winning_seat: round.winning_seat,
+      round: clock, hands: ['highlight','result','completed'].includes(round.phase) ? round.hands : null, winning_seat: ['highlight','result','completed'].includes(round.phase) ? round.winning_seat : null,
       balance: Number(wallet?.balance || 0), my_bets: betsBySeat,
       total_online: (onlineRows || []).length, top_winners: leadersPayload
     });
