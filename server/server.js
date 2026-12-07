@@ -3174,6 +3174,13 @@ app.get('/api/games/three-patti/state', userAuth, async (req, res) => {
     ]);
     if (roundError) throw roundError;
     if (walletError) throw walletError;
+    const istDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const istMidnight = new Date(istDay + 'T00:00:00+05:30').toISOString();
+    const { data: todayWinRows, error: todayWinError } = await supabase.from('talkzy_coin_ledger')
+      .select('amount').eq('user_id', req.talkzyUser.id).eq('event_type', 'three_patti_win')
+      .gte('created_at', istMidnight);
+    if (todayWinError) throw todayWinError;
+    const todayWinning = (todayWinRows || []).reduce((sum, row) => sum + Number(row.amount || 0), 0);
     const { data: myBets, error: betsError } = await supabase.from('talkzy_three_patti_bets')
       .select('seat,amount').eq('round_id', round.id).eq('user_id', req.talkzyUser.id);
     if (betsError) throw betsError;
@@ -3219,7 +3226,7 @@ app.get('/api/games/three-patti/state', userAuth, async (req, res) => {
     for (const bet of myBets || []) betsBySeat[bet.seat] += Number(bet.amount || 0);
     res.set('Cache-Control','no-store').json({
       round: clock, hands: ['highlight','result','completed'].includes(round.phase) ? round.hands : null, winning_seat: ['highlight','result','completed'].includes(round.phase) ? round.winning_seat : null,
-      balance: Number(wallet?.balance || 0), my_bets: betsBySeat,
+      balance: Number(wallet?.balance || 0), today_winning: todayWinning, my_bets: betsBySeat,
       total_online: (onlineRows || []).length, top_winners: leadersPayload
     });
   } catch (error) {
