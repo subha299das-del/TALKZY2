@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Dimensions, Modal, Pressable, SafeAreaView,
+  ActivityIndicator, Dimensions, Image, Modal, Pressable, SafeAreaView,
   ScrollView, StatusBar, StyleSheet, Text, View
 } from 'react-native';
 
@@ -132,7 +132,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
     }
   }, [api]);
 
-  const leaders = useMemo(() => Array.isArray(state?.top_winners) ? state.top_winners.slice(0, 3) : [], [state?.top_winners]);
+  const leaders = useMemo(() => Array.isArray(state?.hourly_winners) ? state.hourly_winners.slice(0, 3) : [], [state?.hourly_winners]);
   const modalHeight = Math.round(Dimensions.get('window').height * 0.70); // 70% of the visible app screen
 
   const renderSeat = seat => {
@@ -182,18 +182,16 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
 
           <View style={styles.summary}>
             <Text style={styles.today}>🏆 Today’s Win  <Text style={styles.gold}>{fmt(state?.today_winning || 0)}</Text></Text>
-            <Text style={styles.leaderTitle}>TOP 3 BOOT LIST</Text>
             <View style={styles.leaders}>
-              {[0, 1, 2].map(index => {
-                const item = leaders[index];
-                return (
-                  <View key={index} style={styles.leader}>
-                    <View style={styles.medal}><Text style={styles.medalText}>{['🥇', '🥈', '🥉'][index]}</Text></View>
-                    <Text style={styles.streak}>{item ? '🔥 ' + fmt(item.consecutive_wins) + ' WINS' : 'TOP ' + (index + 1)}</Text>
-                    <Text numberOfLines={1} style={styles.leaderName}>{item?.display_name || '—'}</Text>
-                  </View>
-                );
-              })}
+              {leaders.map(item => (
+                <View key={item.user_id} style={styles.leader}>
+                  {item.avatar_url
+                    ? <Image source={{ uri: item.avatar_url }} style={styles.leaderAvatar} />
+                    : <View style={styles.leaderAvatarFallback}><Text style={styles.leaderInitial}>{String(item.display_name || 'U').trim().charAt(0).toUpperCase()}</Text></View>}
+                  <Text numberOfLines={1} style={styles.leaderName}>{item.display_name || 'Player'}</Text>
+                  <Text numberOfLines={1} style={styles.leaderCoins}>{fmt(item.total_won || 0)} coins</Text>
+                </View>
+              ))}
             </View>
             <Text style={styles.online}>● Online  {fmt(state?.total_online || 0)}</Text>
           </View>
@@ -275,13 +273,13 @@ const styles = StyleSheet.create({
   summary: { paddingHorizontal: 10, paddingTop: 4, paddingBottom: 2 },
   today: { alignSelf: 'flex-start', color: '#fff', backgroundColor: '#241336', borderColor: '#65457c', borderWidth: 1, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 4, fontSize: 10, overflow: 'hidden' },
   gold: { color: '#ffe05d', fontWeight: '900' },
-  leaderTitle: { color: '#ead7ff', textAlign: 'center', fontSize: 10, fontWeight: '900', marginTop: 3 },
   leaders: { flexDirection: 'row', justifyContent: 'space-around', minHeight: 58 },
-  leader: { width: '32%', alignItems: 'center' },
-  medal: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#b36b2c', borderWidth: 2, borderColor: '#ffe3a1', alignItems: 'center', justifyContent: 'center' },
-  medalText: { fontSize: 19 },
-  streak: { color: '#311300', backgroundColor: '#ffb43f', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 1, marginTop: 1, fontSize: 8, fontWeight: '900' },
-  leaderName: { color: '#fff', fontSize: 9, maxWidth: '95%' },
+  leader: { width: '32%', alignItems: 'center', paddingVertical: 2 },
+  leaderAvatar: { width: 34, height: 34, borderRadius: 17, borderWidth: 1.5, borderColor: '#ffe08a', backgroundColor: '#39234d' },
+  leaderAvatarFallback: { width: 34, height: 34, borderRadius: 17, borderWidth: 1.5, borderColor: '#ffe08a', backgroundColor: '#39234d', alignItems: 'center', justifyContent: 'center' },
+  leaderInitial: { color: '#ffe08a', fontSize: 16, fontWeight: '900' },
+  leaderName: { color: '#fff', fontSize: 9, maxWidth: '95%', marginTop: 2 },
+  leaderCoins: { color: '#ffe08a', fontSize: 9, fontWeight: '900', maxWidth: '98%' },
   online: { textAlign: 'right', color: '#cdbbe3', fontSize: 9, marginTop: -1 },
   progressTrack: { height: 4, marginHorizontal: 10, backgroundColor: '#38234a', borderRadius: 5, overflow: 'hidden' },
   progressFill: { height: 4, backgroundColor: '#ffe45b' },
