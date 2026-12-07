@@ -107,11 +107,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
         method: 'POST',
         body: JSON.stringify({ seat, amount, requestKey })
       });
-      setState(current => current ? {
-        ...current,
-        balance: Number.isFinite(Number(result?.balance)) ? Number(result.balance) : Math.max(0, Number(current.balance || 0) - amount),
-        my_bets: { ...(current.my_bets || {}), [seat]: Number(current.my_bets?.[seat] || 0) + amount }
-      } : current);
+      // Remove the optimistic overlay after server acceptance; the next state poll supplies the canonical totals.
       setPendingBets(current => current.filter(item => item.id !== optimisticId));
       loadState(false);
     } catch (e) {
