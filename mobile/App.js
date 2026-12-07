@@ -5114,22 +5114,21 @@ function renderRoomInterior() {
               <View><Text style={{ color: '#F6D987', fontSize: 20, fontWeight: '900', letterSpacing: 1.1 }}>TALKZY GREEDY</Text><Text style={{ color: '#BBAA8A', fontSize: 9, letterSpacing: 1.2, marginTop: 3 }}>SELECT A GAME</Text></View>
               <TouchableOpacity onPress={() => setShowGreedyMenu(false)} accessibilityRole="button" accessibilityLabel="Close Greedy games" style={{ width: 36, height: 36, borderRadius: 12, borderWidth: 1, borderColor: '#8D7144', alignItems: 'center', justifyContent: 'center', backgroundColor: '#24182B' }}><Text style={{ color: '#F6D987', fontSize: 23, fontWeight: '700' }}>×</Text></TouchableOpacity>
             </View>
-            <Text style={{ color: '#C7B99F', fontSize: 10, marginBottom: 14 }}>Greedy games are being rebuilt. New games will appear here when ready.</Text>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingBottom: 4 }}>
               {[
-                { name: 'Royal Fruit Crown', mark: '👑', key: 'fruitcrown', available: true },
-                { name: 'Divine Jackpot', mark: '👑', key: 'divinejackpot', available: true },
-                { name: 'Lucky Elephant', mark: '🐘', key: 'elephant', available: true },
-                { name: 'Jungle Kingdom', mark: '🦁', key: 'jungle', available: true },
-                { name: 'Royal 77', mark: '77', key: 'royal77', available: true },
-                { name: 'Ruby Jackpot', mark: '💎', key: 'ruby', available: true },
-                { name: 'Billionaire 9', mark: '🎰', key: 'billionaire9', available: true },
-                { name: 'Lucky 777', mark: '777', key: 'lucky777', available: true },
-                { name: 'Rocket Rush', mark: '🚀', key: 'rocketrush', available: true },
-                { name: '3 Patti', mark: '🃏', key: 'threepatti', available: true }
+                { name: 'Royal Fruit Crown', key: 'fruitcrown', spriteCol: 0, spriteRow: 0, available: true },
+                { name: 'Divine Jackpot', key: 'divinejackpot', spriteCol: 1, spriteRow: 0, available: true },
+                { name: 'Lucky Elephant', key: 'elephant', spriteCol: 2, spriteRow: 0, available: true },
+                { name: 'Wild Kingdom', key: 'jungle', spriteCol: 3, spriteRow: 0, available: true },
+                { name: 'Royal 77', key: 'royal77', spriteCol: 4, spriteRow: 0, available: true },
+                { name: 'Ruby Jackpot', key: 'ruby', spriteCol: 0, spriteRow: 1, available: true },
+                { name: 'Lucky 777', key: 'lucky777', spriteCol: 1, spriteRow: 1, available: true },
+                { name: 'Crash Rocket', key: 'rocketrush', spriteCol: 2, spriteRow: 1, available: true },
+                { name: 'Billionaire 9 Treasury', key: 'billionaire9', spriteCol: 3, spriteRow: 1, available: true },
+                { name: '3 Patti', key: 'threepatti', spriteCol: 4, spriteRow: 1, available: true }
               ].map(game => (
                 <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => { if (game.available && game.key === 'fruitcrown') { setShowGreedyMenu(false); setShowRoyalFruitCrown(true); } else if (game.available && game.key === 'divinejackpot') { setShowGreedyMenu(false); setShowDivineJackpot(true); } else if (game.available && game.key === 'elephant') { setShowGreedyMenu(false); setShowLuckyElephant(true); } else if (game.available && game.key === 'jungle') { setShowGreedyMenu(false); setShowJungleKingdom(true); } else if (game.available && game.key === 'royal77') { setShowGreedyMenu(false); setShowRoyal77(true); } else if (game.available && game.key === 'ruby') { setShowGreedyMenu(false); setShowRubyJackpot(true); } else if (game.available && game.key === 'billionaire9') { setShowGreedyMenu(false); setShowBillionaire9(true); } else if (game.available && game.key === 'lucky777') { setShowGreedyMenu(false); setShowLucky777(true); } else if (game.available && game.key === 'rocketrush') { setShowGreedyMenu(false); setShowRocketRush(true); } else if (game.available && game.key === 'threepatti') { setShowGreedyMenu(false); setShowThreePatti(true); } }} style={{ width: '31.5%', minHeight: 100, marginBottom: 10, padding: 8, borderRadius: 14, borderWidth: 1.2, borderColor: game.available ? '#CBA85D' : '#574C43', backgroundColor: game.available ? '#21172A' : '#17131A', alignItems: 'center', justifyContent: 'center', opacity: game.available ? 1 : 0.58 }}>
-                  <View style={{ width: 48, height: 48, borderRadius: 14, borderWidth: 1.2, borderColor: game.available ? '#E5C577' : '#75685A', backgroundColor: '#100D16', alignItems: 'center', justifyContent: 'center', marginBottom: 7 }}><Text style={{ color: '#F4D27A', fontSize: game.key === 'royal77' ? 18 : 24, fontWeight: '900' }}>{game.mark}</Text></View>
+                  <View style={{ width: 48, height: 60, borderRadius: 10, borderWidth: 1.2, borderColor: game.available ? '#E5C577' : '#75685A', backgroundColor: '#100D16', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginBottom: 7 }}><Image source={require('./assets/greedy-dp-sprite.jpg')} resizeMode="stretch" style={{ position: 'absolute', width: 240, height: 120, left: -game.spriteCol * 48, top: -game.spriteRow * 60 }} /></View>
                   <Text numberOfLines={2} style={{ color: game.available ? '#F7EBD1' : '#A89B89', fontSize: 10, fontWeight: '900', textAlign: 'center' }}>{game.name}</Text>
                   {!game.available && <Text style={{ color: '#A89B89', fontSize: 7, marginTop: 3 }}>COMING SOON</Text>}
                 </TouchableOpacity>
