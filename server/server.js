@@ -3235,7 +3235,7 @@ app.get('/api/games/three-patti/state', userAuth, async (req, res) => {
   }
 });
 
-app.post('/api/games/three-patti/bet', userAuth, fruitBetLimiter, async (req, res) => {
+app.post('/api/games/three-patti/bet', userAuth, async (req, res) => {
   const seat = String(req.body?.seat || '');
   const amount = Number(req.body?.amount);
   const requestKey = String(req.body?.requestKey || '');
