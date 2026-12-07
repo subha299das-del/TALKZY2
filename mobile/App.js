@@ -5116,19 +5116,19 @@ function renderRoomInterior() {
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingBottom: 4 }}>
               {[
-                { name: 'Royal Fruit Crown', key: 'fruitcrown', spriteCol: 0, spriteRow: 0, available: true },
-                { name: 'Divine Jackpot', key: 'divinejackpot', spriteCol: 1, spriteRow: 0, available: true },
-                { name: 'Lucky Elephant', key: 'elephant', spriteCol: 2, spriteRow: 0, available: true },
-                { name: 'Wild Kingdom', key: 'jungle', spriteCol: 3, spriteRow: 0, available: true },
-                { name: 'Royal 77', key: 'royal77', spriteCol: 4, spriteRow: 0, available: true },
-                { name: 'Ruby Jackpot', key: 'ruby', spriteCol: 0, spriteRow: 1, available: true },
-                { name: 'Lucky 777', key: 'lucky777', spriteCol: 1, spriteRow: 1, available: true },
-                { name: 'Crash Rocket', key: 'rocketrush', spriteCol: 2, spriteRow: 1, available: true },
-                { name: 'Billionaire 9 Treasury', key: 'billionaire9', spriteCol: 3, spriteRow: 1, available: true },
-                { name: '3 Patti', key: 'threepatti', spriteCol: 4, spriteRow: 1, available: true }
+                { name: 'Royal Fruit Crown', key: 'fruitcrown', dp: require('./assets/Jackpot.png'), available: true },
+                { name: 'Divine Jackpot', key: 'divinejackpot', dp: require('./assets/Eagle.png'), available: true },
+                { name: 'Lucky Elephant', key: 'elephant', dp: require('./assets/baby elephant face.png'), available: true },
+                { name: 'Wild Kingdom', key: 'jungle', dp: require('./assets/jungle kingdom.png'), available: true },
+                { name: 'Royal 77', key: 'royal77', dp: require('./assets/77.png'), available: true },
+                { name: 'Ruby Jackpot', key: 'ruby', dp: require('./assets/diamond.png'), available: true },
+                { name: 'Lucky 777', key: 'lucky777', dp: require('./assets/777.png'), available: true },
+                { name: 'Crash Rocket', key: 'rocketrush', dp: require('./assets/bar 3.png'), available: true },
+                { name: 'Billionaire 9 Treasury', key: 'billionaire9', dp: require('./assets/Chest.png'), available: true },
+                { name: '3 Patti', key: 'threepatti', dp: require('./assets/A.png'), available: true }
               ].map(game => (
                 <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => { if (game.available && game.key === 'fruitcrown') { setShowGreedyMenu(false); setShowRoyalFruitCrown(true); } else if (game.available && game.key === 'divinejackpot') { setShowGreedyMenu(false); setShowDivineJackpot(true); } else if (game.available && game.key === 'elephant') { setShowGreedyMenu(false); setShowLuckyElephant(true); } else if (game.available && game.key === 'jungle') { setShowGreedyMenu(false); setShowJungleKingdom(true); } else if (game.available && game.key === 'royal77') { setShowGreedyMenu(false); setShowRoyal77(true); } else if (game.available && game.key === 'ruby') { setShowGreedyMenu(false); setShowRubyJackpot(true); } else if (game.available && game.key === 'billionaire9') { setShowGreedyMenu(false); setShowBillionaire9(true); } else if (game.available && game.key === 'lucky777') { setShowGreedyMenu(false); setShowLucky777(true); } else if (game.available && game.key === 'rocketrush') { setShowGreedyMenu(false); setShowRocketRush(true); } else if (game.available && game.key === 'threepatti') { setShowGreedyMenu(false); setShowThreePatti(true); } }} style={{ width: '31.5%', minHeight: 118, marginBottom: 10, padding: 8, borderRadius: 14, borderWidth: 1.2, borderColor: game.available ? '#CBA85D' : '#574C43', backgroundColor: game.available ? '#21172A' : '#17131A', alignItems: 'center', justifyContent: 'center', opacity: game.available ? 1 : 0.58 }}>
-                  <View style={{ width: 72, height: 72, aspectRatio: 1, borderRadius: 12, borderWidth: 1.4, borderColor: game.available ? '#E5C577' : '#75685A', backgroundColor: '#100D16', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}><Image source={require('./assets/greedy-dp-sprite.jpg')} resizeMode="stretch" style={{ position: 'absolute', width: 360, height: 144, transform: [{ translateX: -game.spriteCol * 72 }, { translateY: -game.spriteRow * 72 }] }} /></View>
+                  <View style={{ width: 72, height: 72, aspectRatio: 1, borderRadius: 12, borderWidth: 1.4, borderColor: game.available ? '#E5C577' : '#75685A', backgroundColor: '#100D16', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}><Image source={game.dp} resizeMode="contain" style={{ width: '100%', height: '100%' }} /></View>
                   <Text numberOfLines={2} style={{ color: game.available ? '#F7EBD1' : '#A89B89', fontSize: 11, fontWeight: '900', textAlign: 'center' }}>{game.name}</Text>
                   {!game.available && <Text style={{ color: '#A89B89', fontSize: 7, marginTop: 3 }}>COMING SOON</Text>}
                 </TouchableOpacity>
