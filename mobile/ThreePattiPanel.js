@@ -251,14 +251,12 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
         <View style={[styles.chair, spotlightSeat === seat && styles.chairSpotlight, isWinner && revealAnimationDone && styles.winnerChair]}>
           <Text style={styles.chairText}>{seat}</Text>
         </View>
-        <Text style={styles.betTotal}>My Bet  {fmt(Number(myBets[seat] || 0) + Number(pendingBySeat[seat] || 0))}</Text>
-        <Pressable
-          disabled={!bettingOpen}
-          onPress={() => placeBet(seat)}
-          style={({ pressed }) => [styles.betButton, !bettingOpen && styles.disabledButton, pressed && bettingOpen && styles.pressed]}
-        >
-          <Text style={styles.betButtonText}>BET AMOUNT</Text>
-        </Pressable>
+        <View style={styles.betTotalBox}>
+          <Text style={styles.potText}>Pot</Text>
+          <Text style={styles.potValue}>—</Text>
+          <View style={styles.betDivider} />
+          <Text style={styles.myBetText}>You: {fmt(Number(myBets[seat] || 0) + Number(pendingBySeat[seat] || 0))}</Text>
+        </View>
       </View>
     );
   };
@@ -295,13 +293,23 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
           <View style={styles.progressTrack}><View style={[styles.progressFill, { width: (Math.max(0, Math.min(1, secondsLeft / 30)) * 100) + '%' }]} /></View>
 
           <ScrollView style={styles.gameScroll} contentContainerStyle={styles.gameContent} bounces={false}>
-            <View style={styles.table}>
-              <Animated.View style={[styles.timerCircle, sirenActive && { borderColor: sirenBorder, backgroundColor: sirenFill, shadowColor: sirenBorder, shadowOpacity: 1, shadowRadius: sirenGlow, elevation: 18 }]}>
-                <Text style={styles.phase}>{String(phase).toUpperCase()}</Text>
-                <Text style={styles.timerText}>{phase === 'betting' ? secondsLeft : phase === 'revealing' ? '2.5' : phase === 'highlight' ? '1' : '—'}</Text>
-              </Animated.View>
-              <View style={styles.seats}>{SEATS.map(renderSeat)}</View>
+            <View style={styles.tableStage}>
+              <View style={styles.tableOuter}>
+                <View style={styles.tableInner}>
+                  <Animated.View style={[styles.timerCircle, sirenActive && { borderColor: sirenBorder, backgroundColor: sirenFill, shadowColor: sirenBorder, shadowOpacity: 1, shadowRadius: sirenGlow, elevation: 18 }]}>
+                    <Text style={styles.phase}>{String(phase).toUpperCase()}</Text>
+                    <Text style={styles.timerText}>{phase === 'betting' ? secondsLeft : phase === 'revealing' ? '2.5' : phase === 'highlight' ? '1' : '—'}</Text>
+                  </Animated.View>
+                  <View style={styles.seats}>{SEATS.map(renderSeat)}</View>
+                </View>
+              </View>
             </View>
+            <View style={styles.betActions}>{SEATS.map(seat => (
+              <Pressable key={seat} disabled={!bettingOpen} onPress={() => placeBet(seat)}
+                style={({ pressed }) => [styles.betButton, !bettingOpen && styles.disabledButton, pressed && bettingOpen && styles.pressed]}>
+                <Text style={styles.betButtonText}>BET AMOUNT</Text>
+              </Pressable>
+            ))}</View>
             <View style={styles.walletRow}>
               <View style={styles.walletBox}>
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.walletAmount}>🪙 {fmt(Math.max(0, Number((Number(state?.balance) > 0 || Number(balance) === 0) ? state?.balance : balance) - pendingTotal))}</Text>
@@ -416,12 +424,14 @@ const styles = StyleSheet.create({
   progressFill: { height: 4, backgroundColor: '#ffe45b' },
   gameScroll: { flex: 1 },
   gameContent: { flexGrow: 1, paddingBottom: 7 },
-  table: { minHeight: 220, flex: 1, marginHorizontal: -3, marginTop: 5, borderRadius: 100, borderWidth: 6, borderColor: '#130d22', backgroundColor: '#07835f', justifyContent: 'center', paddingTop: 56, paddingBottom: 8, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 8 },
-  timerCircle: { position: 'absolute', zIndex: 3, top: 3, alignSelf: 'center', width: 64, height: 64, borderRadius: 32, borderWidth: 4, borderColor: '#ffe45b', backgroundColor: '#55209b', alignItems: 'center', justifyContent: 'center' },
+  tableStage: { height: 218, marginTop: 18, marginHorizontal: -7, justifyContent: 'center' },
+  tableOuter: { flex: 1, borderRadius: 130, borderWidth: 8, borderColor: '#10131d', backgroundColor: '#022f2a', padding: 5, shadowColor: '#00ffd0', shadowOpacity: 0.35, shadowRadius: 12, elevation: 10 },
+  tableInner: { flex: 1, borderRadius: 120, borderWidth: 2, borderColor: '#20dca5', backgroundColor: '#07835f', justifyContent: 'flex-end', paddingTop: 42, paddingBottom: 7, overflow: 'visible' },
+  timerCircle: { position: 'absolute', zIndex: 3, top: -34, alignSelf: 'center', width: 68, height: 68, borderRadius: 34, borderWidth: 4, borderColor: '#ffe45b', backgroundColor: '#7b20a5', alignItems: 'center', justifyContent: 'center', shadowColor: '#ffe45b', shadowOpacity: 0.65, shadowRadius: 8, elevation: 12 },
   phase: { color: '#fff0b0', fontSize: 6, fontWeight: '900' },
-  timerText: { color: '#ffe68a', fontSize: 22, fontWeight: '900', lineHeight: 24 },
+  timerText: { color: '#ffe68a', fontSize: 25, fontWeight: '900', lineHeight: 27 },
   seats: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-end', flex: 1 },
-  seat: { width: '32%', alignItems: 'center', justifyContent: 'flex-end', minHeight: 150 },
+  seat: { width: '32%', alignItems: 'center', justifyContent: 'flex-end', minHeight: 145 },
   cards: { height: 69, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 3, borderRadius: 9, borderWidth: 2, borderColor: 'transparent', paddingHorizontal: 3 },
   seatSweep: { backgroundColor: 'rgba(255,235,75,0.10)', borderRadius: 12, shadowColor: '#fff36a', shadowOpacity: 1, shadowRadius: 14, elevation: 14 },
   seatSpotlight: { borderColor: '#fff36a', backgroundColor: 'rgba(255,235,75,0.30)', shadowColor: '#fff36a', shadowOpacity: 1, shadowRadius: 15, elevation: 15 },
@@ -435,8 +445,13 @@ const styles = StyleSheet.create({
   chair: { width: 48, height: 49, borderWidth: 4, borderColor: '#ff7ee5', borderRadius: 15, backgroundColor: '#a900ad', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   winnerChair: { borderColor: '#ffe45b', backgroundColor: '#a56a08' },
   chairText: { color: '#fff', fontSize: 22, fontWeight: '900' },
-  betTotal: { color: '#fff', backgroundColor: '#004b38', borderColor: '#6be3b7', borderWidth: 1, borderRadius: 6, paddingHorizontal: 3, paddingVertical: 4, width: '95%', textAlign: 'center', fontSize: 9 },
-  betButton: { width: '95%', marginTop: 4, paddingVertical: 7, borderRadius: 7, borderWidth: 2, borderColor: '#ffca3b', backgroundColor: '#b90032', alignItems: 'center' },
+  betTotalBox: { width: '95%', minHeight: 42, marginTop: 4, paddingHorizontal: 3, paddingVertical: 3, borderRadius: 7, borderWidth: 1, borderColor: '#6be3b7', backgroundColor: 'rgba(0,55,43,0.72)', alignItems: 'center', justifyContent: 'center' },
+  potText: { color: '#e5fff5', fontSize: 8 },
+  potValue: { color: '#fff', fontSize: 10, fontWeight: '900' },
+  betDivider: { width: '88%', height: 1, backgroundColor: 'rgba(160,255,220,0.35)', marginVertical: 2 },
+  myBetText: { color: '#fff', fontSize: 9, fontWeight: '700' },
+  betActions: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', marginHorizontal: 8, marginTop: 4, gap: 8 },
+  betButton: { flex: 1, paddingVertical: 8, borderRadius: 8, borderWidth: 2, borderColor: '#ffca3b', backgroundColor: '#c20b36', alignItems: 'center', shadowColor: '#ffca3b', shadowOpacity: 0.28, shadowRadius: 4, elevation: 3 },
   betButtonText: { color: '#fff', fontSize: 9, fontWeight: '900' },
   disabledButton: { opacity: 0.42 },
   pressed: { opacity: 0.7 },
