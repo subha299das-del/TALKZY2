@@ -92,26 +92,20 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
   }, [visible, roundKey, winningSeat, phase, hands]);
 
   const placeBet = useCallback(async seat => {
-    if (!bettingOpen || busy || !api) return;
-    setBusy(true);
+    if (!bettingOpen || !api) return;
     setError('');
+    const requestKey = '3p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12);
     try {
       await api('/api/games/three-patti/bet', {
         method: 'POST',
-        body: JSON.stringify({
-          seat,
-          amount: selectedChip,
-          requestKey: '3p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12)
-        })
+        body: JSON.stringify({ seat, amount: selectedChip, requestKey })
       });
       await loadState(false);
     } catch (e) {
       setError(e?.message || 'Bet could not be placed. Please try again.');
       await loadState(false);
-    } finally {
-      setBusy(false);
     }
-  }, [api, bettingOpen, busy, selectedChip, loadState]);
+  }, [api, bettingOpen, selectedChip, loadState]);
 
   const loadHistory = useCallback(async () => {
     if (!api) return;
@@ -151,11 +145,11 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
         </View>
         <Text style={styles.betTotal}>My Bet  {fmt(myBets[seat])}</Text>
         <Pressable
-          disabled={!bettingOpen || busy}
+          disabled={!bettingOpen}
           onPress={() => placeBet(seat)}
-          style={({ pressed }) => [styles.betButton, (!bettingOpen || busy) && styles.disabledButton, pressed && bettingOpen && styles.pressed]}
+          style={({ pressed }) => [styles.betButton, !bettingOpen && styles.disabledButton, pressed && bettingOpen && styles.pressed]}
         >
-          <Text style={styles.betButtonText}>{busy ? 'PLEASE WAIT' : 'BET AMOUNT'}</Text>
+          <Text style={styles.betButtonText}>BET AMOUNT</Text>
         </Pressable>
       </View>
     );
