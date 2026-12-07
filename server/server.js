@@ -3181,9 +3181,12 @@ app.get('/api/games/three-patti/state', userAuth, async (req, res) => {
       .gte('created_at', istMidnight);
     if (todayWinError) throw todayWinError;
     const todayWinning = (todayWinRows || []).reduce((sum, row) => sum + Number(row.amount || 0), 0);
-    const { data: myBets, error: betsError } = await supabase.from('talkzy_three_patti_bets')
-      .select('seat,amount').eq('round_id', round.id).eq('user_id', req.talkzyUser.id);
+    const [{ data: myBets, error: betsError }, { data: roundBets, error: roundBetsError }] = await Promise.all([
+      supabase.from('talkzy_three_patti_bets').select('seat,amount').eq('round_id', round.id).eq('user_id', req.talkzyUser.id),
+      supabase.from('talkzy_three_patti_bets').select('seat,amount').eq('round_id', round.id)
+    ]);
     if (betsError) throw betsError;
+    if (roundBetsError) throw roundBetsError;
     const { data: onlineRows, error: onlineError } = await supabase.from('talkzy_three_patti_presence')
       .select('user_id').gte('last_seen_at', new Date(Date.now() - 60000).toISOString());
     if (onlineError) throw onlineError;
@@ -3218,10 +3221,12 @@ app.get('/api/games/three-patti/state', userAuth, async (req, res) => {
       total_won: Math.round(total)
     }));
     const betsBySeat = { A: 0, B: 0, C: 0 };
+    const potBySeat = { A: 0, B: 0, C: 0 };
     for (const bet of myBets || []) betsBySeat[bet.seat] += Number(bet.amount || 0);
+    for (const bet of roundBets || []) potBySeat[bet.seat] += Number(bet.amount || 0);
     res.set('Cache-Control','no-store').json({
       round: clock, hands: ['highlight','result','completed'].includes(round.phase) ? round.hands : null, winning_seat: ['highlight','result','completed'].includes(round.phase) ? round.winning_seat : null,
-      balance: Number(wallet?.balance || 0), today_winning: todayWinning, my_bets: betsBySeat,
+      balance: Number(wallet?.balance || 0), today_winning: todayWinning, my_bets: betsBySeat, pot_by_seat: potBySeat,
       total_online: (onlineRows || []).length, hourly_winners: hourlyWinnersPayload
     });
   } catch (error) {
