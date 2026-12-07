@@ -1,4 +1,4 @@
-name: Build TALKZY Android APK
+name: Build TALKZY Android APK # retry after Maven Central 429 mirror-order fix
 
 on:
   workflow_dispatch:
