@@ -111,10 +111,10 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
   }, [api, loadState, onClose, sendToWeb]);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.38)', alignItems: 'center', justifyContent: 'center' }}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.38)', alignItems: 'center', justifyContent: 'flex-end' }}>
         <StatusBar barStyle="light-content" backgroundColor="#160c27" />
-        <View style={{ width: '96%', height: Dimensions.get('window').height * 0.70, overflow: 'hidden', borderRadius: 18, borderWidth: 1.5, borderColor: '#d9a84e', backgroundColor: '#160c27', elevation: 18 }}>
+        <View style={{ width: '96%', height: Dimensions.get('window').height * 0.70, overflow: 'hidden', borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderWidth: 1.5, borderColor: '#d9a84e', backgroundColor: '#160c27', elevation: 18 }}>
           <WebView ref={webRef} source={{ html: HTML }} originWhitelist={['*']} javaScriptEnabled domStorageEnabled scrollEnabled={false} bounces={false} onMessage={handleMessage} onLoadEnd={() => { setLoaded(true); if (lastStateRef.current) sendToWeb({ type: 'state', data: lastStateRef.current }); }} />
           {!loaded && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#160c27', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#ffe08a" /><Text style={{ color: '#fff', marginTop: 8 }}>Connecting to 3 Patti…</Text></View>}
           {!!error && <Text style={{ position: 'absolute', bottom: 2, left: 5, right: 5, color: '#ff9cae', fontSize: 10, textAlign: 'center' }}>{error}</Text>}
