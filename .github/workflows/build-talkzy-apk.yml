@@ -208,3 +208,5 @@ jobs:
           path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+# Rebuild includes square Greedy DP sprite cropping fix.
