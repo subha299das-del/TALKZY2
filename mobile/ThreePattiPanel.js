@@ -44,11 +44,25 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
   const [error, setError] = useState('');
   const lastStateRef = useRef(null);
   const busyRef = useRef(false);
+  const webReadyRef = useRef(false);
+  const pendingPayloadRef = useRef(null);
 
   const sendToWeb = useCallback((payload) => {
+    if (!webReadyRef.current || !webRef.current) {
+      pendingPayloadRef.current = payload;
+      return;
+    }
     const encoded = JSON.stringify(payload).replace(/</g, '\\u003c');
-    webRef.current?.injectJavaScript(`window.talkzyReceive && window.talkzyReceive(${encoded}); true;`);
+    webRef.current.injectJavaScript(`if (window.talkzyReceive) { window.talkzyReceive(${encoded}); } true;`);
   }, []);
+
+  const flushPendingToWeb = useCallback(() => {
+    webReadyRef.current = true;
+    const pending = pendingPayloadRef.current;
+    pendingPayloadRef.current = null;
+    if (pending) sendToWeb(pending);
+    else if (lastStateRef.current) sendToWeb({ type: 'state', data: lastStateRef.current });
+  }, [sendToWeb]);
 
   const loadState = useCallback(async () => {
     if (!api || busyRef.current) return;
@@ -67,7 +81,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
   }, [api, sendToWeb]);
 
   useEffect(() => {
-    if (!visible) { setLoaded(false); return; }
+    if (!visible) { setLoaded(false); webReadyRef.current = false; pendingPayloadRef.current = null; return; }
     loadState();
     const id = setInterval(loadState, 750);
     return () => clearInterval(id);
@@ -79,7 +93,8 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
     if (message.type === 'close') { onClose?.(); return; }
     if (message.type === 'ready') {
       setLoaded(true);
-      if (lastStateRef.current) sendToWeb({ type: 'state', data: lastStateRef.current });
+      flushPendingToWeb();
+      loadState();
       return;
     }
     if (message.type === 'bet') {
@@ -108,14 +123,14 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
         sendToWeb({ type: 'error', message: e?.message || 'History unavailable.' });
       }
     }
-  }, [api, loadState, onClose, sendToWeb]);
+  }, [api, flushPendingToWeb, loadState, onClose, sendToWeb]);
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.38)', alignItems: 'center', justifyContent: 'flex-end' }}>
         <StatusBar barStyle="light-content" backgroundColor="#160c27" />
         <View style={{ width: '96%', height: Dimensions.get('window').height * 0.70, overflow: 'hidden', borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderWidth: 1.5, borderColor: '#d9a84e', backgroundColor: '#160c27', elevation: 18 }}>
-          <WebView ref={webRef} source={{ html: HTML }} originWhitelist={['*']} javaScriptEnabled domStorageEnabled scrollEnabled={false} bounces={false} onMessage={handleMessage} onLoadEnd={() => { setLoaded(true); if (lastStateRef.current) sendToWeb({ type: 'state', data: lastStateRef.current }); }} />
+          <WebView ref={webRef} source={{ html: HTML }} originWhitelist={['*']} javaScriptEnabled domStorageEnabled scrollEnabled={false} bounces={false} onLoadEnd={() => { setLoaded(true); flushPendingToWeb(); loadState(); }} onMessage={handleMessage} onLoadEnd={() => { setLoaded(true); if (lastStateRef.current) sendToWeb({ type: 'state', data: lastStateRef.current }); }} />
           {!loaded && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#160c27', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#ffe08a" /><Text style={{ color: '#fff', marginTop: 8 }}>Connecting to 3 Patti…</Text></View>}
           {!!error && <Text style={{ position: 'absolute', bottom: 2, left: 5, right: 5, color: '#ff9cae', fontSize: 10, textAlign: 'center' }}>{error}</Text>}
         </View>
