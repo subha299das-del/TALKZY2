@@ -17,9 +17,9 @@ const suitLabel = suit => ({ 1: '♠', 2: '♥', 3: '♦', 4: '♣' }[Number(sui
 const cardLabel = card => rankLabel(card?.rank) + suitLabel(card?.suit);
 
 
-function RuleHand({ cards, label, caption, compact = false }) {
+function RuleHand({ cards, label, caption, compact = false, tiny = false }) {
   return (
-    <View style={[styles.ruleHand, compact && styles.ruleHandCompact]}>
+    <View style={[styles.ruleHand, compact && styles.ruleHandCompact, tiny && styles.ruleHandTiny]}>
       <View style={styles.ruleCards}>
         {cards.map(([rank, suit], index) => (
           <View key={index} style={styles.ruleCard}>
