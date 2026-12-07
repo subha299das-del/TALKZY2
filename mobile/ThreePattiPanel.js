@@ -1,140 +1,329 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, SafeAreaView, StatusBar, View, Text, Dimensions, ActivityIndicator } from 'react-native';
-import { WebView } from 'react-native-webview';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator, Dimensions, Modal, Pressable, SafeAreaView,
+  ScrollView, StatusBar, StyleSheet, Text, View
+} from 'react-native';
 
-// Uses the server-authoritative round result; no local result generation.
-const HTML = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#100a1d;color:#fff;font:14px Arial}button{font:inherit}.app{height:100%;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 80%,#45205d,#160c27 72%)}header{height:43px;display:flex;align-items:center;justify-content:space-between;padding:0 9px}.logo{font:bold 25px Georgia;color:#ffe08a;text-shadow:0 3px 8px #000}.sq{background:linear-gradient(#a9194d,#500b2c);border:1px solid #d77b9d;border-radius:7px;color:white;padding:6px 10px;font-size:17px}.top{padding:0 10px 4px}.today{display:inline-block;background:#190d2c;border:1px solid #65457c;border-radius:7px;padding:5px;font-size:11px}.today b{color:#ffe05d}.toplabel{text-align:center;font-size:11px;margin:3px}.winners{display:flex;justify-content:space-around;height:55px}.winner{text-align:center;font-size:9px;min-width:30%}.medal{width:37px;height:37px;border-radius:50%;padding:3px;background:conic-gradient(#ffd56d,#a54b1b,#fff0a5,#b46a25,#ffd56d);box-shadow:0 0 0 2px #ffe3a1;margin:auto}.avatar{height:100%;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#ffdf90,#b02d4b 60%,#321035);font-size:19px;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}.winner strong{display:block;background:linear-gradient(#ffb43f,#e75b18);padding:2px 7px;border-radius:3px;margin:2px auto}.online{text-align:right;color:#cdbbe3;font-size:10px}.timerbar{height:4px;background:#38234a;margin:0 10px 4px;border-radius:8px}.timerbar i{display:block;height:100%;background:#ffe45b;width:100%;transform-origin:left}.tablewrap{flex:1;min-height:190px;display:flex;align-items:center}.table{width:100%;height:100%;max-height:340px;min-height:210px;position:relative;border-radius:48%/23%;background:radial-gradient(ellipse,#12c18b,#07835f 55%,#004b3a);border:7px solid #130d22;box-shadow:inset 0 0 0 3px #38efbd,0 0 0 2px #9b59b5,0 10px 20px #000;margin:0 -5px}.center{position:absolute;top:7%;left:50%;transform:translateX(-50%);text-align:center;background:radial-gradient(circle,#8c35d8,#3b087d);border:4px solid #ffe45b;border-radius:50%;width:63px;height:63px;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:3;box-shadow:0 0 12px #ffe45b}.center b{color:#ffe68a;font-size:23px}.center small{font-size:8px}.seat{position:absolute;width:31%;height:94%;top:3%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:8px}.a{left:1%}.b{left:34.5%}.c{right:1%}.cards{height:61px;display:flex;justify-content:center;position:absolute;top:7px;perspective:400px}.card{height:54px;width:35px;margin:0 -5px;border:2px solid #f7d5dc;border-radius:5px;background:repeating-linear-gradient(45deg,#a51c42 0 5px,#d34b68 5px 8px);box-shadow:0 2px 5px #002c20;display:grid;place-items:center;font:bold 17px Georgia}.card.face{background:#fff;color:#111;animation:flip .4s}.card.red{color:#d21d37}.cards.loser{opacity:.24;filter:grayscale(1) brightness(.55);transform:scale(.94);transition:all .45s}.cards.winner{filter:drop-shadow(0 0 9px #ffe45b);transform:scale(1.08);transition:all .35s}.cards.winner:after{content:'WINNER';position:absolute;top:57px;left:50%;transform:translateX(-50%);background:linear-gradient(#ffe78a,#d58b17);color:#351300;font:bold 10px Arial;padding:3px 8px;border-radius:10px;white-space:nowrap}.chair{height:60px;width:60px;display:grid;place-items:center;margin-bottom:3px;position:relative}.chair div{width:50px;height:52px;border:4px solid #ff7ee5;border-radius:20px 20px 10px 10px;background:linear-gradient(135deg,#ff3bd1,#8c00ad 65%,#43005d);box-shadow:0 0 12px #ff5add}.b .chair div{border-color:#8deaff;background:linear-gradient(135deg,#31e8ff,#1768d8 65%,#12317a)}.c .chair div{border-color:#ffb58b;background:linear-gradient(135deg,#ff6683,#be143e 65%,#640c2e)}.chair b{position:absolute;font:bold 22px Georgia}.pot{font-size:10px;background:#004b38dd;border:1px solid #6be3b7;border-radius:7px;padding:4px;width:90%;text-align:center}.betbtn{margin-top:4px;background:linear-gradient(#ff5365,#a90028);border:2px solid #ffca3b;border-radius:7px;padding:6px 2px;width:90%;font-weight:bold;color:white;font-size:10px}.betbtn:disabled{opacity:.4}.controls{min-height:68px;background:linear-gradient(#2c1747,#160d27);border:1px solid #61427c;border-radius:13px 13px 0 0;margin:0 7px;padding:6px;display:flex;align-items:center;justify-content:space-between;gap:3px}.balance{background:#160d2b;border:1px solid #75528f;border-radius:8px;padding:7px 4px;font-size:10px;white-space:nowrap}.chips{display:flex;gap:3px}.chip{border:2px dashed #b9f9ff;border-radius:50%;width:36px;height:36px;display:grid;place-items:center;font-weight:bold;font-size:9px;color:white;padding:0}.chip.sel{outline:3px solid #ffe45b}.c100{background:#0878a5}.c1k{background:#168d38}.c10k{background:#0753ae}.c50k{background:#d45b12}.c100k{background:#a40028}.overlay{position:absolute;inset:0;background:#000c;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}.overlay.show{display:flex}.modal{width:100%;max-height:88%;overflow:auto;border:2px solid #d9a84e;border-radius:14px;background:linear-gradient(#32194d,#150d26);padding:14px;text-align:center}.modal h2{color:#ffe08a;margin:4px 0 10px}.action{border:1px solid #d7a84e;border-radius:7px;background:linear-gradient(#58306f,#27143c);color:white;padding:8px;font-weight:bold}.primary{background:linear-gradient(#ffcf59,#c46b15);color:#321600}.historyrow{font-size:11px;border-bottom:1px solid #6a4a7c;padding:7px 0;text-align:left}.error{color:#ff9cae;font-size:11px;text-align:center;padding:3px}@keyframes flip{from{transform:rotateY(90deg)}to{transform:rotateY(0)}}@media(max-height:650px){.winners{height:45px}.medal{width:31px;height:31px}.table{min-height:180px}.card{height:45px;width:30px}.controls{min-height:60px}.chip{width:31px;height:31px;font-size:8px}}
-</style></head><body><div class="app">
-<header><button class="sq" onclick="requestHistory()">▤</button><div class="logo">3 PATTI</div><button class="sq" onclick="showInfo('RULES','Automatic 3 Patti. Choose a chip, then tap seat A, B or C to place a bet. Betting closes after 30 seconds. All three hands reveal after 2.5 seconds. Exactly one seat wins. Payout is 2.9x.')">ⓘ</button><button class="sq" onclick="post({type:'close'})">×</button></header>
-<div class="top"><div class="today">🏆 Today’s Win <b id="today">0</b></div><div class="toplabel">TOP 3 BOOT LIST</div><div class="winners" id="winners"><div class="winner">Loading…</div></div><div class="online">● Online <span id="online">0</span></div></div>
-<div class="timerbar"><i id="bar"></i></div>
-<div class="tablewrap"><div class="table"><div class="center"><small id="phase">CONNECTING</small><b id="timer">--</b></div>
-<div class="seat a"><div class="cards" id="cardsA"><i class="card"></i><i class="card"></i><i class="card"></i></div><div class="chair"><div></div><b>A</b></div><div class="pot" id="potA">My Bet 0</div><button class="betbtn" id="betA" onclick="bet('A')">BET AMOUNT</button></div>
-<div class="seat b"><div class="cards" id="cardsB"><i class="card"></i><i class="card"></i><i class="card"></i></div><div class="chair"><div></div><b>B</b></div><div class="pot" id="potB">My Bet 0</div><button class="betbtn" id="betB" onclick="bet('B')">BET AMOUNT</button></div>
-<div class="seat c"><div class="cards" id="cardsC"><i class="card"></i><i class="card"></i><i class="card"></i></div><div class="chair"><div></div><b>C</b></div><div class="pot" id="potC">My Bet 0</div><button class="betbtn" id="betC" onclick="bet('C')">BET AMOUNT</button></div>
-</div></div>
-<div class="controls"><div class="balance">🪙 <b id="coins">--</b><br><small>My Coins</small></div><div class="chips"><button class="chip c100 sel" onclick="selectChip(100,this)">100</button><button class="chip c1k" onclick="selectChip(1000,this)">1K</button><button class="chip c10k" onclick="selectChip(10000,this)">10K</button><button class="chip c50k" onclick="selectChip(50000,this)">50K</button><button class="chip c100k" onclick="selectChip(100000,this)">100K</button></div></div>
-<div id="err" class="error"></div><div class="overlay" id="overlay"><div class="modal"><h2 id="modalTitle"></h2><div id="modalText"></div><br><button class="action primary" onclick="closeInfo()">CLOSE</button></div></div></div>
-<script>
-let chip=100,phase='connecting',currentRound=null,shownRound=null,shownWinner=null,currentHands=null,currentWinner=null,localTimer=null,popupTimer=null;
-const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString('en-IN');
-function post(o){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify(o))}
-function selectChip(n,el){chip=n;document.querySelectorAll('.chip').forEach(x=>x.classList.remove('sel'));el.classList.add('sel')}
-function bet(seat){if(phase!=='betting')return;post({type:'bet',seat,amount:chip})}
-function showInfo(t,m){$('modalTitle').textContent=t;$('modalText').textContent=m;$('overlay').classList.add('show')}
-function showHistory(rows){$('modalTitle').textContent='BET HISTORY';$('modalText').innerHTML=rows.length?rows.map(r=>{const round=r.talkzy_three_patti_rounds||{};return '<div class="historyrow">Round '+(round.daily_round_number||'-')+' · Seat '+r.seat+' · '+fmt(r.amount)+' · '+(round.winning_seat?'Winner '+round.winning_seat:'Pending')+'</div>'}).join(''):'No bets recorded yet.';$('overlay').classList.add('show')}
-function closeInfo(){$('overlay').classList.remove('show')}
-function requestHistory(){post({type:'history'})}
-function cardText(card){const ranks={14:'A',13:'K',12:'Q',11:'J'};const suits={1:'♠',2:'♥',3:'♦',4:'♣'};const r=Number(card.rank);return (ranks[r]||String(r))+(suits[Number(card.suit)]||'♠')}
-function renderHands(hands,winner){if(!hands)return;['A','B','C'].forEach(k=>{const list=hands[k]||[];$('cards'+k).innerHTML=list.map(c=>{const t=cardText(c),red=t.includes('♥')||t.includes('♦');return '<i class="card face '+(red?'red':'')+'">'+t+'</i>'}).join('');$('cards'+k).className='cards '+(winner?(k===winner?'winner':'loser'):'')})}
-function renderLeaders(items){$('winners').innerHTML='';const medals=['🥇','🥈','🥉'];for(let i=0;i<3;i++){const item=items&&items[i];const div=document.createElement('div');div.className='winner';if(item){const avatar=item.avatar_url?'<img src="'+String(item.avatar_url).replace(/"/g,'&quot;')+'">':medals[i];div.innerHTML='<div class="medal"><div class="avatar">'+avatar+'</div></div><strong>🔥 '+Number(item.consecutive_wins||0)+' WINS</strong>'+String(item.display_name||'Player').replace(/[<>&"]/g,'')}</div>'}else{div.innerHTML='<div class="medal"><div class="avatar">'+medals[i]+'</div></div><strong>TOP '+(i+1)+'</strong>—'}$('winners').appendChild(div)}}
-function renderState(data){const r=data.round||{};currentRound=r;phase=r.phase||'connecting';$('coins').textContent=fmt(data.balance);$('today').textContent=fmt(data.today_winning||0);$('online').textContent=fmt(data.total_online);renderLeaders(data.top_winners||[]);const my=data.my_bets||{};['A','B','C'].forEach(k=>{$('pot'+k).textContent='My Bet '+fmt(my[k]||0);$('bet'+k).disabled=phase!=='betting'});const start=Date.parse(r.started_at||'');let elapsed=Number.isFinite(start)?Math.max(0,(Date.now()-start)/1000):0;let left=Math.max(0,30-elapsed);$('timer').textContent=phase==='betting'?String(Math.ceil(left)):phase==='revealing'?'2.5':phase==='highlight'?'1':'0';$('phase').textContent=String(phase).toUpperCase();$('bar').style.transform='scaleX('+Math.max(0,Math.min(1,left/30))+')';
-const roundKey=String(r.round_id||r.daily_round_number||'');if(roundKey&&roundKey!==shownRound){shownRound=roundKey;shownWinner=null;if(popupTimer){clearTimeout(popupTimer);popupTimer=null}closeInfo();currentHands=null;currentWinner=null;['A','B','C'].forEach(k=>{$('cards'+k).className='cards';$('cards'+k).innerHTML='<i class="card"></i><i class="card"></i><i class="card"></i>'})}
-if(data.hands&&data.winning_seat){currentHands=data.hands;currentWinner=data.winning_seat;renderHands(data.hands,data.winning_seat)}}
-function localTick(){if(!currentRound)return;const start=Date.parse(currentRound.started_at||'');if(!Number.isFinite(start))return;const elapsed=Math.max(0,(Date.now()-start)/1000);if(phase==='betting'){$('timer').textContent=String(Math.ceil(Math.max(0,30-elapsed)));$('bar').style.transform='scaleX('+Math.max(0,Math.min(1,(30-elapsed)/30))+')'}const roundKey=String(currentRound.round_id||currentRound.daily_round_number||'');if(elapsed>=33.4&&currentWinner&&shownWinner!==roundKey){shownWinner=roundKey;showInfo('SEAT '+currentWinner+' WINS!','Winning hand: '+(currentHands[currentWinner]||[]).map(cardText).join(' ')+'\\nPayout: 2.9x');if(popupTimer)clearTimeout(popupTimer);popupTimer=setTimeout(()=>{if(shownWinner===roundKey)closeInfo()},5000)}}
-function receive(o){if(!o)return;if(o.type==='state')renderState(o.data);if(o.type==='error')$('err').textContent=o.message||'Could not connect.';if(o.type==='history')showHistory(o.rows||[]);if(o.type==='betResult'){$('err').textContent=o.message||'Bet placed';if(o.data)renderState(o.data)}}
-window.talkzyReceive=receive;setInterval(localTick,200);
-post({type:'ready'});
-</script></body></html>`;
+/*
+ * Native 3 Patti panel.
+ * This deliberately removes the WebView/HTML message bridge entirely.
+ * Round state, winning seat, hands, wallet balance and payouts remain server-authoritative.
+ */
+const CHIPS = [100, 1000, 10000, 50000, 100000];
+const SEATS = ['A', 'B', 'C'];
+const fmt = value => Number(value || 0).toLocaleString('en-IN');
+const rankLabel = rank => ({ 14: 'A', 13: 'K', 12: 'Q', 11: 'J' }[Number(rank)] || String(rank));
+const suitLabel = suit => ({ 1: '♠', 2: '♥', 3: '♦', 4: '♣' }[Number(suit)] || '♠');
+const cardLabel = card => rankLabel(card?.rank) + suitLabel(card?.suit);
 
 export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) {
-  const webRef = useRef(null);
-  const [loaded, setLoaded] = useState(false);
+  const [selectedChip, setSelectedChip] = useState(100);
+  const [state, setState] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const lastStateRef = useRef(null);
-  const busyRef = useRef(false);
-  const webReadyRef = useRef(false);
-  const pendingPayloadRef = useRef(null);
+  const [history, setHistory] = useState([]);
+  const [showHistory, setShowHistory] = useState(false);
+  const [showRules, setShowRules] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const [winnerPopup, setWinnerPopup] = useState(null);
+  const pollBusy = useRef(false);
+  const lastPopupRound = useRef(null);
+  const popupTimeout = useRef(null);
+  const mountedRef = useRef(false);
 
-  const sendToWeb = useCallback((payload) => {
-    if (!webReadyRef.current || !webRef.current) {
-      pendingPayloadRef.current = payload;
-      return;
-    }
-    const encoded = JSON.stringify(payload).replace(/</g, '\\u003c');
-    webRef.current.injectJavaScript(`if (window.talkzyReceive) { window.talkzyReceive(${encoded}); } true;`);
-  }, []);
-
-  const flushPendingToWeb = useCallback(() => {
-    webReadyRef.current = true;
-    const pending = pendingPayloadRef.current;
-    pendingPayloadRef.current = null;
-    if (pending) sendToWeb(pending);
-    else if (lastStateRef.current) sendToWeb({ type: 'state', data: lastStateRef.current });
-  }, [sendToWeb]);
-
-  const loadState = useCallback(async () => {
-    if (!api || busyRef.current) return;
-    busyRef.current = true;
+  const loadState = useCallback(async (showSpinner = false) => {
+    if (!api || pollBusy.current || !mountedRef.current) return;
+    pollBusy.current = true;
+    if (showSpinner) setLoading(true);
     try {
-      const data = await api('/api/games/three-patti/state');
-      lastStateRef.current = data;
-      setError('');
-      sendToWeb({ type: 'state', data });
+      const result = await api('/api/games/three-patti/state');
+      if (mountedRef.current) {
+        setState(result || null);
+        setError('');
+      }
     } catch (e) {
-      setError(e?.message || '3 Patti connection failed.');
-      sendToWeb({ type: 'error', message: e?.message || '3 Patti connection failed.' });
+      if (mountedRef.current) setError(e?.message || '3 Patti could not connect to the server.');
     } finally {
-      busyRef.current = false;
+      pollBusy.current = false;
+      if (mountedRef.current && showSpinner) setLoading(false);
     }
-  }, [api, sendToWeb]);
+  }, [api]);
 
   useEffect(() => {
-    if (!visible) { setLoaded(false); webReadyRef.current = false; pendingPayloadRef.current = null; return; }
-    loadState();
-    const id = setInterval(loadState, 750);
-    return () => clearInterval(id);
+    mountedRef.current = visible;
+    if (!visible) {
+      pollBusy.current = false;
+      setLoading(false);
+      setWinnerPopup(null);
+      if (popupTimeout.current) clearTimeout(popupTimeout.current);
+      popupTimeout.current = null;
+      return undefined;
+    }
+    loadState(true);
+    const poll = setInterval(() => loadState(false), 900);
+    const clock = setInterval(() => setNow(Date.now()), 200);
+    return () => {
+      mountedRef.current = false;
+      clearInterval(poll);
+      clearInterval(clock);
+      if (popupTimeout.current) clearTimeout(popupTimeout.current);
+    };
   }, [visible, loadState]);
 
-  const handleMessage = useCallback(async (event) => {
-    let message;
-    try { message = JSON.parse(event.nativeEvent.data); } catch { return; }
-    if (message.type === 'close') { onClose?.(); return; }
-    if (message.type === 'ready') {
-      setLoaded(true);
-      flushPendingToWeb();
-      loadState();
-      return;
+  const round = state?.round || null;
+  const phase = round?.phase || 'connecting';
+  const startMs = round?.started_at ? Date.parse(round.started_at) : NaN;
+  const elapsed = Number.isFinite(startMs) ? Math.max(0, (now - startMs) / 1000) : 0;
+  const secondsLeft = Math.max(0, Math.ceil(30 - elapsed));
+  const bettingOpen = phase === 'betting' && secondsLeft > 0;
+  const myBets = state?.my_bets || {};
+  const hands = state?.hands || null;
+  const winningSeat = state?.winning_seat || null;
+  const roundKey = String(round?.round_id || round?.id || round?.daily_round_number || '');
+
+  useEffect(() => {
+    if (!visible || !roundKey || !winningSeat || !['result', 'completed'].includes(phase)) return;
+    if (lastPopupRound.current === roundKey) return;
+    lastPopupRound.current = roundKey;
+    setWinnerPopup({ seat: winningSeat, hand: (hands?.[winningSeat] || []).map(cardLabel).join('  ') });
+    if (popupTimeout.current) clearTimeout(popupTimeout.current);
+    popupTimeout.current = setTimeout(() => setWinnerPopup(null), 5000);
+  }, [visible, roundKey, winningSeat, phase, hands]);
+
+  const placeBet = useCallback(async seat => {
+    if (!bettingOpen || busy || !api) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api('/api/games/three-patti/bet', {
+        method: 'POST',
+        body: JSON.stringify({
+          seat,
+          amount: selectedChip,
+          requestKey: '3p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12)
+        })
+      });
+      await loadState(false);
+    } catch (e) {
+      setError(e?.message || 'Bet could not be placed. Please try again.');
+      await loadState(false);
+    } finally {
+      setBusy(false);
     }
-    if (message.type === 'bet') {
-      try {
-        const data = await api('/api/games/three-patti/bet', {
-          method: 'POST',
-          body: JSON.stringify({
-            seat: message.seat,
-            amount: message.amount,
-            requestKey: '3p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12)
-          })
-        });
-        sendToWeb({ type: 'betResult', message: 'Bet placed successfully.', data: { ...lastStateRef.current, ...(data.state || {}), balance: data.balance ?? lastStateRef.current?.balance } });
-        await loadState();
-      } catch (e) {
-        sendToWeb({ type: 'error', message: e?.message || 'Bet could not be placed.' });
-        await loadState();
-      }
-      return;
+  }, [api, bettingOpen, busy, selectedChip, loadState]);
+
+  const loadHistory = useCallback(async () => {
+    if (!api) return;
+    setShowHistory(true);
+    try {
+      const result = await api('/api/games/three-patti/history?limit=50');
+      setHistory(Array.isArray(result?.history) ? result.history : []);
+    } catch (e) {
+      setError(e?.message || 'Could not load bet history.');
+      setHistory([]);
     }
-    if (message.type === 'history') {
-      try {
-        const data = await api('/api/games/three-patti/history?limit=50');
-        sendToWeb({ type: 'history', rows: data.history || [] });
-      } catch (e) {
-        sendToWeb({ type: 'error', message: e?.message || 'History unavailable.' });
-      }
-    }
-  }, [api, flushPendingToWeb, loadState, onClose, sendToWeb]);
+  }, [api]);
+
+  const leaders = useMemo(() => Array.isArray(state?.top_winners) ? state.top_winners.slice(0, 3) : [], [state?.top_winners]);
+  const modalHeight = Math.round(Dimensions.get('window').height * 0.70);
+
+  const renderSeat = seat => {
+    const cards = hands?.[seat] || [];
+    const isWinner = !!winningSeat && winningSeat === seat;
+    const isLoser = !!winningSeat && winningSeat !== seat;
+    return (
+      <View key={seat} style={styles.seat}>
+        <View style={styles.cards}>
+          {[0, 1, 2].map(index => {
+            const card = cards[index];
+            return (
+              <View key={index} style={[styles.card, card && styles.faceCard, isLoser && styles.dimCard, isWinner && styles.winningCard]}>
+                <Text style={[styles.cardText, card && (Number(card.suit) === 2 || Number(card.suit) === 3) && styles.redCardText]}>
+                  {card ? cardLabel(card) : '✦'}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+        <View style={[styles.chair, isWinner && styles.winnerChair]}>
+          <Text style={styles.chairText}>{seat}</Text>
+        </View>
+        <Text style={styles.betTotal}>My Bet  {fmt(myBets[seat])}</Text>
+        <Pressable
+          disabled={!bettingOpen || busy}
+          onPress={() => placeBet(seat)}
+          style={({ pressed }) => [styles.betButton, (!bettingOpen || busy) && styles.disabledButton, pressed && bettingOpen && styles.pressed]}
+        >
+          <Text style={styles.betButtonText}>{busy ? 'PLEASE WAIT' : 'BET AMOUNT'}</Text>
+        </Pressable>
+      </View>
+    );
+  };
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <SafeAreaView style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.38)', alignItems: 'center', justifyContent: 'flex-end' }}>
+      <SafeAreaView style={styles.backdrop}>
         <StatusBar barStyle="light-content" backgroundColor="#160c27" />
-        <View style={{ width: '96%', height: Dimensions.get('window').height * 0.70, overflow: 'hidden', borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderWidth: 1.5, borderColor: '#d9a84e', backgroundColor: '#160c27', elevation: 18 }}>
-          <WebView ref={webRef} source={{ html: HTML }} originWhitelist={['*']} javaScriptEnabled domStorageEnabled scrollEnabled={false} bounces={false} onLoadEnd={() => { setLoaded(true); flushPendingToWeb(); loadState(); }} onMessage={handleMessage} onError={(event) => { setError(event.nativeEvent?.description || '3 Patti panel failed to load.'); setLoaded(true); }} />
-          {!loaded && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#160c27', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#ffe08a" /><Text style={{ color: '#fff', marginTop: 8 }}>Connecting to 3 Patti…</Text></View>}
-          {!!error && <Text style={{ position: 'absolute', bottom: 2, left: 5, right: 5, color: '#ff9cae', fontSize: 10, textAlign: 'center' }}>{error}</Text>}
+        <View style={[styles.sheet, { height: modalHeight }]}>
+          <View style={styles.header}>
+            <Pressable onPress={loadHistory} style={styles.headerButton}><Text style={styles.headerButtonText}>▤</Text></Pressable>
+            <Text style={styles.logo}>3 PATTI</Text>
+            <Pressable onPress={() => setShowRules(true)} style={styles.headerButton}><Text style={styles.headerButtonText}>ⓘ</Text></Pressable>
+            <Pressable onPress={onClose} style={styles.headerButton}><Text style={styles.headerButtonText}>×</Text></Pressable>
+          </View>
+
+          <View style={styles.summary}>
+            <Text style={styles.today}>🏆 Today’s Win  <Text style={styles.gold}>{fmt(state?.today_winning || 0)}</Text></Text>
+            <Text style={styles.leaderTitle}>TOP 3 BOOT LIST</Text>
+            <View style={styles.leaders}>
+              {[0, 1, 2].map(index => {
+                const item = leaders[index];
+                return (
+                  <View key={index} style={styles.leader}>
+                    <View style={styles.medal}><Text style={styles.medalText}>{['🥇', '🥈', '🥉'][index]}</Text></View>
+                    <Text style={styles.streak}>{item ? '🔥 ' + fmt(item.consecutive_wins) + ' WINS' : 'TOP ' + (index + 1)}</Text>
+                    <Text numberOfLines={1} style={styles.leaderName}>{item?.display_name || '—'}</Text>
+                  </View>
+                );
+              })}
+            </View>
+            <Text style={styles.online}>● Online  {fmt(state?.total_online || 0)}</Text>
+          </View>
+
+          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: (Math.max(0, Math.min(1, secondsLeft / 30)) * 100) + '%' }]} /></View>
+
+          <ScrollView style={styles.gameScroll} contentContainerStyle={styles.gameContent} bounces={false}>
+            <View style={styles.table}>
+              <View style={styles.timerCircle}>
+                <Text style={styles.phase}>{String(phase).toUpperCase()}</Text>
+                <Text style={styles.timerText}>{phase === 'betting' ? secondsLeft : phase === 'revealing' ? '2.5' : phase === 'highlight' ? '1' : '—'}</Text>
+                <Text style={styles.roundText}>ROUND {round?.daily_round_number ?? '—'}</Text>
+              </View>
+              <View style={styles.seats}>{SEATS.map(renderSeat)}</View>
+            </View>
+            <View style={styles.walletRow}>
+              <View style={styles.walletBox}>
+                <Text style={styles.walletAmount}>🪙 {fmt(state?.balance ?? balance)}</Text>
+                <Text style={styles.walletLabel}>My Coins</Text>
+              </View>
+              <View style={styles.chips}>
+                {CHIPS.map(amount => (
+                  <Pressable key={amount} onPress={() => setSelectedChip(amount)} style={[styles.chip, styles['chip' + amount], selectedChip === amount && styles.selectedChip]}>
+                    <Text style={styles.chipText}>{amount >= 1000 ? (amount / 1000) + 'K' : amount}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+            <Text style={styles.hint}>{bettingOpen ? 'Select a chip, then tap seat A, B or C.' : 'Betting is closed. The next round starts automatically.'}</Text>
+            {!!error && <Text style={styles.error}>{error}</Text>}
+            {loading && !state && <View style={styles.loading}><ActivityIndicator color="#ffe08a" /><Text style={styles.loadingText}>Connecting to 3 Patti…</Text></View>}
+          </ScrollView>
+
+          {showHistory && (
+            <View style={styles.overlay}>
+              <View style={styles.dialog}>
+                <Text style={styles.dialogTitle}>BET HISTORY</Text>
+                <ScrollView style={{ maxHeight: 260 }}>
+                  {history.length ? history.map(row => {
+                    const related = row.talkzy_three_patti_rounds || {};
+                    return <Text key={row.id} style={styles.historyRow}>Round {related.daily_round_number || '—'} · Seat {row.seat} · {fmt(row.amount)} · {related.winning_seat ? 'Winner ' + related.winning_seat : 'Pending'}</Text>;
+                  }) : <Text style={styles.dialogBody}>No bets recorded yet.</Text>}
+                </ScrollView>
+                <Pressable onPress={() => setShowHistory(false)} style={styles.dialogButton}><Text style={styles.dialogButtonText}>CLOSE</Text></Pressable>
+              </View>
+            </View>
+          )}
+          {showRules && (
+            <View style={styles.overlay}>
+              <View style={styles.dialog}>
+                <Text style={styles.dialogTitle}>3 PATTI RULES</Text>
+                <Text style={styles.dialogBody}>Automatic 3 Patti. Choose a chip and tap seat A, B or C to place a bet. Betting closes after 30 seconds. The server reveals all three hands after 2.5 seconds. Exactly one seat wins each round. Winning payout is 2.9× the bet, including the returned stake. The next round starts automatically.</Text>
+                <Pressable onPress={() => setShowRules(false)} style={styles.dialogButton}><Text style={styles.dialogButtonText}>CLOSE</Text></Pressable>
+              </View>
+            </View>
+          )}
+          {!!winnerPopup && (
+            <View style={styles.overlay}>
+              <View style={styles.dialog}>
+                <Text style={styles.dialogTitle}>SEAT {winnerPopup.seat} WINS!</Text>
+                <Text style={styles.dialogBody}>{winnerPopup.hand}{'\n'}Payout: 2.9×</Text>
+                <Pressable onPress={() => setWinnerPopup(null)} style={styles.dialogButton}><Text style={styles.dialogButtonText}>CLOSE</Text></Pressable>
+              </View>
+            </View>
+          )}
         </View>
       </SafeAreaView>
     </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.42)', justifyContent: 'flex-end', alignItems: 'center' },
+  sheet: { width: '96%', overflow: 'hidden', borderTopLeftRadius: 18, borderTopRightRadius: 18, borderWidth: 1.5, borderColor: '#d9a84e', backgroundColor: '#160c27', elevation: 20 },
+  header: { height: 43, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, backgroundColor: '#1c102d' },
+  logo: { flex: 1, textAlign: 'center', color: '#ffe08a', fontSize: 23, fontWeight: '900', letterSpacing: 1.2 },
+  headerButton: { minWidth: 34, height: 32, borderRadius: 7, borderWidth: 1, borderColor: '#d77b9d', backgroundColor: '#681536', alignItems: 'center', justifyContent: 'center', marginHorizontal: 2 },
+  headerButtonText: { color: '#fff', fontSize: 18, fontWeight: '900' },
+  summary: { paddingHorizontal: 10, paddingTop: 4, paddingBottom: 2 },
+  today: { alignSelf: 'flex-start', color: '#fff', backgroundColor: '#241336', borderColor: '#65457c', borderWidth: 1, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 4, fontSize: 10, overflow: 'hidden' },
+  gold: { color: '#ffe05d', fontWeight: '900' },
+  leaderTitle: { color: '#ead7ff', textAlign: 'center', fontSize: 10, fontWeight: '900', marginTop: 3 },
+  leaders: { flexDirection: 'row', justifyContent: 'space-around', minHeight: 58 },
+  leader: { width: '32%', alignItems: 'center' },
+  medal: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#b36b2c', borderWidth: 2, borderColor: '#ffe3a1', alignItems: 'center', justifyContent: 'center' },
+  medalText: { fontSize: 19 },
+  streak: { color: '#311300', backgroundColor: '#ffb43f', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 1, marginTop: 1, fontSize: 8, fontWeight: '900' },
+  leaderName: { color: '#fff', fontSize: 9, maxWidth: '95%' },
+  online: { textAlign: 'right', color: '#cdbbe3', fontSize: 9, marginTop: -1 },
+  progressTrack: { height: 4, marginHorizontal: 10, backgroundColor: '#38234a', borderRadius: 5, overflow: 'hidden' },
+  progressFill: { height: 4, backgroundColor: '#ffe45b' },
+  gameScroll: { flex: 1 },
+  gameContent: { flexGrow: 1, paddingBottom: 7 },
+  table: { minHeight: 220, flex: 1, marginHorizontal: -3, marginTop: 5, borderRadius: 100, borderWidth: 6, borderColor: '#130d22', backgroundColor: '#07835f', justifyContent: 'center', paddingTop: 56, paddingBottom: 8, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 8 },
+  timerCircle: { position: 'absolute', zIndex: 3, top: 3, alignSelf: 'center', width: 64, height: 64, borderRadius: 32, borderWidth: 4, borderColor: '#ffe45b', backgroundColor: '#55209b', alignItems: 'center', justifyContent: 'center' },
+  phase: { color: '#fff0b0', fontSize: 6, fontWeight: '900' },
+  timerText: { color: '#ffe68a', fontSize: 22, fontWeight: '900', lineHeight: 24 },
+  roundText: { color: '#fff', fontSize: 6, fontWeight: '800' },
+  seats: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-end', flex: 1 },
+  seat: { width: '32%', alignItems: 'center', justifyContent: 'flex-end', minHeight: 150 },
+  cards: { height: 57, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 3 },
+  card: { width: 31, height: 48, marginHorizontal: -3, borderWidth: 1.5, borderColor: '#f7d5dc', borderRadius: 5, backgroundColor: '#a51c42', alignItems: 'center', justifyContent: 'center' },
+  faceCard: { backgroundColor: '#fff' },
+  dimCard: { opacity: 0.25 },
+  winningCard: { borderColor: '#ffe45b', borderWidth: 2 },
+  cardText: { color: '#17111c', fontSize: 13, fontWeight: '900' },
+  redCardText: { color: '#d21d37' },
+  chair: { width: 48, height: 49, borderWidth: 4, borderColor: '#ff7ee5', borderRadius: 15, backgroundColor: '#a900ad', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  winnerChair: { borderColor: '#ffe45b', backgroundColor: '#a56a08' },
+  chairText: { color: '#fff', fontSize: 22, fontWeight: '900' },
+  betTotal: { color: '#fff', backgroundColor: '#004b38', borderColor: '#6be3b7', borderWidth: 1, borderRadius: 6, paddingHorizontal: 3, paddingVertical: 4, width: '95%', textAlign: 'center', fontSize: 9 },
+  betButton: { width: '95%', marginTop: 4, paddingVertical: 7, borderRadius: 7, borderWidth: 2, borderColor: '#ffca3b', backgroundColor: '#b90032', alignItems: 'center' },
+  betButtonText: { color: '#fff', fontSize: 9, fontWeight: '900' },
+  disabledButton: { opacity: 0.42 },
+  pressed: { opacity: 0.7 },
+  walletRow: { minHeight: 61, marginHorizontal: 7, marginTop: 5, borderWidth: 1, borderColor: '#61427c', borderRadius: 12, backgroundColor: '#211333', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 5, gap: 3 },
+  walletBox: { minWidth: 73, padding: 5, borderWidth: 1, borderColor: '#75528f', borderRadius: 7, backgroundColor: '#160d2b' },
+  walletAmount: { color: '#ffe08a', fontSize: 10, fontWeight: '900' },
+  walletLabel: { color: '#fff', fontSize: 8 },
+  chips: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  chip: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderStyle: 'dashed', borderColor: '#b9f9ff', alignItems: 'center', justifyContent: 'center' },
+  chip100: { backgroundColor: '#0878a5' },
+  chip1000: { backgroundColor: '#168d38' },
+  chip10000: { backgroundColor: '#0753ae' },
+  chip50000: { backgroundColor: '#d45b12' },
+  chip100000: { backgroundColor: '#a40028' },
+  selectedChip: { borderColor: '#ffe45b', borderStyle: 'solid', borderWidth: 3, transform: [{ scale: 1.08 }] },
+  chipText: { color: '#fff', fontSize: 8, fontWeight: '900' },
+  hint: { color: '#d7c4ed', textAlign: 'center', fontSize: 9, paddingTop: 5 },
+  error: { color: '#ff9cae', textAlign: 'center', fontSize: 10, paddingHorizontal: 8, paddingVertical: 3 },
+  loading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 8 },
+  loadingText: { color: '#fff', fontSize: 10, marginLeft: 7 },
+  overlay: { ...StyleSheet.absoluteFillObject, zIndex: 20, backgroundColor: 'rgba(0,0,0,0.78)', alignItems: 'center', justifyContent: 'center', padding: 15 },
+  dialog: { width: '100%', maxHeight: '85%', padding: 14, borderRadius: 14, borderWidth: 2, borderColor: '#d9a84e', backgroundColor: '#241336' },
+  dialogTitle: { color: '#ffe08a', fontSize: 18, fontWeight: '900', textAlign: 'center', marginBottom: 10 },
+  dialogBody: { color: '#fff', fontSize: 12, lineHeight: 19, textAlign: 'center' },
+  historyRow: { color: '#fff', fontSize: 11, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: '#6a4a7c' },
+  dialogButton: { alignSelf: 'center', marginTop: 14, paddingHorizontal: 24, paddingVertical: 9, borderRadius: 7, backgroundColor: '#c87919', borderWidth: 1, borderColor: '#ffe08a' },
+  dialogButtonText: { color: '#301600', fontSize: 11, fontWeight: '900' }
+});
