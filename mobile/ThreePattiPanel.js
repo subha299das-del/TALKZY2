@@ -126,7 +126,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
   }, [api]);
 
   const leaders = useMemo(() => Array.isArray(state?.top_winners) ? state.top_winners.slice(0, 3) : [], [state?.top_winners]);
-  const modalHeight = Math.round(Dimensions.get('window').height * 0.70);
+  const modalHeight = Math.round(Dimensions.get('window').height * 0.70); // 70% of the visible app screen
 
   const renderSeat = seat => {
     const cards = hands?.[seat] || [];
@@ -260,7 +260,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.42)', justifyContent: 'flex-end', alignItems: 'center' },
-  sheet: { width: '96%', overflow: 'hidden', borderTopLeftRadius: 18, borderTopRightRadius: 18, borderWidth: 1.5, borderColor: '#d9a84e', backgroundColor: '#160c27', elevation: 20 },
+  sheet: { width: '100%', overflow: 'hidden', borderTopLeftRadius: 18, borderTopRightRadius: 18, borderWidth: 1.5, borderColor: '#d9a84e', backgroundColor: '#160c27', elevation: 20 },
   header: { height: 43, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, backgroundColor: '#1c102d' },
   logo: { flex: 1, textAlign: 'center', color: '#ffe08a', fontSize: 23, fontWeight: '900', letterSpacing: 1.2 },
   headerButton: { minWidth: 34, height: 32, borderRadius: 7, borderWidth: 1, borderColor: '#d77b9d', backgroundColor: '#681536', alignItems: 'center', justifyContent: 'center', marginHorizontal: 2 },
