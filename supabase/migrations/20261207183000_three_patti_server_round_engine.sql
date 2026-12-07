@@ -34,6 +34,40 @@ alter table public.talkzy_three_patti_presence enable row level security;
 revoke all on public.talkzy_three_patti_rounds,public.talkzy_three_patti_bets,public.talkzy_three_patti_presence from public,anon,authenticated;
 grant all on public.talkzy_three_patti_rounds,public.talkzy_three_patti_bets,public.talkzy_three_patti_presence to service_role;
 
+create or replace function public.talkzy_three_patti_hand_score(p_hand jsonb)
+returns numeric[] language plpgsql immutable set search_path='' as $$
+declare
+  v_ranks integer[];
+  v_suits integer[];
+  v_distinct integer;
+  v_flush boolean;
+  v_straight boolean;
+  v_high integer;
+  v_pair integer;
+  v_trip integer;
+  v_kicker integer;
+begin
+  select array_agg((card->>'rank')::integer order by (card->>'rank')::integer desc),
+         array_agg((card->>'suit')::integer order by (card->>'rank')::integer desc)
+    into v_ranks,v_suits from jsonb_array_elements(p_hand) card;
+  if coalesce(array_length(v_ranks,1),0)<>3 then raise exception 'INVALID_HAND'; end if;
+  select count(distinct x) into v_distinct from unnest(v_ranks) x;
+  v_flush := v_suits[1]=v_suits[2] and v_suits[2]=v_suits[3];
+  v_straight := v_distinct=3 and (v_ranks[1]-v_ranks[3]=2 or v_ranks=ARRAY[14,3,2]);
+  v_high := case when v_ranks=ARRAY[14,3,2] then 3 else v_ranks[1] end;
+  if v_distinct=1 then return ARRAY[6,v_ranks[1]]::numeric[]; end if;
+  if v_straight and v_flush then return ARRAY[5,v_high]::numeric[]; end if;
+  if v_straight then return ARRAY[4,v_high]::numeric[]; end if;
+  if v_flush then return ARRAY[3,v_ranks[1],v_ranks[2],v_ranks[3]]::numeric[]; end if;
+  if v_ranks[1]=v_ranks[2] then v_pair:=v_ranks[1];v_kicker:=v_ranks[3];
+  elsif v_ranks[2]=v_ranks[3] then v_pair:=v_ranks[2];v_kicker:=v_ranks[1];
+  else v_pair:=null; end if;
+  if v_pair is not null then return ARRAY[2,v_pair,v_kicker]::numeric[]; end if;
+  return ARRAY[1,v_ranks[1],v_ranks[2],v_ranks[3]]::numeric[];
+end $$;
+revoke all on function public.talkzy_three_patti_hand_score(jsonb) from public,anon,authenticated;
+grant execute on function public.talkzy_three_patti_hand_score(jsonb) to service_role;
+
 create or replace function public.talkzy_three_patti_advance(p_user_id uuid default null)
 returns jsonb language plpgsql set search_path='' as $$
 declare
@@ -70,13 +104,21 @@ begin
     update public.talkzy_three_patti_rounds set phase='revealing' where id=r.id returning * into r;
   end if;
   if v_elapsed>=32.5 and r.phase='revealing' then
-    -- Server deals three independent hands, then selects exactly one unique winning seat.
-    v_hands := jsonb_build_object(
-      'A',jsonb_build_array(floor(random()*13)::int+1,floor(random()*4)::int+1,floor(random()*13)::int+1),
-      'B',jsonb_build_array(floor(random()*13)::int+1,floor(random()*4)::int+1,floor(random()*13)::int+1),
-      'C',jsonb_build_array(floor(random()*13)::int+1,floor(random()*4)::int+1,floor(random()*13)::int+1)
-    );
-    v_winner := (array['A','B','C'])[1+floor(random()*3)::int];
+    with shuffled as (
+      select row_number() over(order by gen_random_uuid()) as pos, rank, suit
+      from generate_series(2,14) as ranks(rank)
+      cross join generate_series(1,4) as suits(suit)
+    ), dealt as (
+      select case when pos<=3 then 'A' when pos<=6 then 'B' else 'C' end as seat,
+        (pos-1)%3 as card_pos, jsonb_build_object('rank',rank,'suit',suit) as card
+      from shuffled where pos<=9
+    ), hands as (
+      select seat,jsonb_agg(card order by card_pos) as hand from dealt group by seat
+    ), scored as (
+      select seat,hand,public.talkzy_three_patti_hand_score(hand) as score from hands
+    )
+    select jsonb_object_agg(seat,hand),(array_agg(seat order by score desc,seat))[1]
+      into v_hands,v_winner from scored;
     update public.talkzy_three_patti_rounds set phase='highlight',hands=v_hands,winning_seat=v_winner
       where id=r.id returning * into r;
   end if;
