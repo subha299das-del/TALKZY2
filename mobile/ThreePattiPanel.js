@@ -27,6 +27,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
   const [showHistory, setShowHistory] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const sirenAnim = useRef(new Animated.Value(0)).current;
   const [winnerPopup, setWinnerPopup] = useState(null);
   const [spotlightSeat, setSpotlightSeat] = useState(null);
   const [revealedCardCount, setRevealedCardCount] = useState(0);
@@ -89,6 +90,31 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
   const elapsed = Number.isFinite(startMs) ? Math.max(0, (now - startMs) / 1000) : 0;
   const secondsLeft = Math.max(0, Math.ceil(30 - elapsed));
   const bettingOpen = phase === 'betting' && secondsLeft > 0;
+
+  const sirenActive = visible && phase !== 'betting' && phase !== 'connecting';
+  useEffect(() => {
+    if (!sirenActive) {
+      sirenAnim.stopAnimation();
+      sirenAnim.setValue(0);
+      return undefined;
+    }
+    const siren = Animated.loop(
+      Animated.sequence([
+        Animated.timing(sirenAnim, { toValue: 1, duration: 240, useNativeDriver: false }),
+        Animated.timing(sirenAnim, { toValue: 0, duration: 240, useNativeDriver: false })
+      ])
+    );
+    siren.start();
+    return () => {
+      siren.stop();
+      sirenAnim.stopAnimation();
+      sirenAnim.setValue(0);
+    };
+  }, [sirenActive, sirenAnim]);
+
+  const sirenBorder = sirenAnim.interpolate({ inputRange: [0, 1], outputRange: ['#ff2020', '#168bff'] });
+  const sirenFill = sirenAnim.interpolate({ inputRange: [0, 1], outputRange: ['#641018', '#082d68'] });
+  const sirenGlow = sirenAnim.interpolate({ inputRange: [0, 1], outputRange: [8, 22] });
   const pendingBySeat = pendingBets.reduce((totals, item) => ({ ...totals, [item.seat]: (totals[item.seat] || 0) + item.amount }), {});
   const pendingTotal = pendingBets.reduce((total, item) => total + item.amount, 0);
   const myBets = state?.my_bets || {};
@@ -252,10 +278,10 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
 
           <ScrollView style={styles.gameScroll} contentContainerStyle={styles.gameContent} bounces={false}>
             <View style={styles.table}>
-              <View style={styles.timerCircle}>
+              <Animated.View style={[styles.timerCircle, sirenActive && { borderColor: sirenBorder, backgroundColor: sirenFill, shadowColor: sirenBorder, shadowOpacity: 1, shadowRadius: sirenGlow, elevation: 18 }]}>
                 <Text style={styles.phase}>{String(phase).toUpperCase()}</Text>
                 <Text style={styles.timerText}>{phase === 'betting' ? secondsLeft : phase === 'revealing' ? '2.5' : phase === 'highlight' ? '1' : '—'}</Text>
-              </View>
+              </Animated.View>
               <View style={styles.seats}>{SEATS.map(renderSeat)}</View>
             </View>
             <View style={styles.walletRow}>
