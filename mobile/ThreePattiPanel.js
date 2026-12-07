@@ -107,9 +107,12 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
         method: 'POST',
         body: JSON.stringify({ seat, amount, requestKey })
       });
-      // Remove the optimistic overlay after server acceptance; the next state poll supplies the canonical totals.
+      // Fetch canonical wallet and per-seat totals before removing the instant on-screen overlay.
+      try {
+        const latest = await api('/api/games/three-patti/state');
+        if (mountedRef.current && latest) setState(latest);
+      } catch (_) {}
       setPendingBets(current => current.filter(item => item.id !== optimisticId));
-      loadState(false);
     } catch (e) {
       setPendingBets(current => current.filter(item => item.id !== optimisticId));
       setError(e?.message || 'Bet could not be placed. Please try again.');
