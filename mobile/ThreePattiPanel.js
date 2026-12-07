@@ -18,6 +18,7 @@ const cardLabel = card => rankLabel(card?.rank) + suitLabel(card?.suit);
 
 export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) {
   const [selectedChip, setSelectedChip] = useState(100);
+  const [pendingBets, setPendingBets] = useState([]);
   const [state, setState] = useState(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -77,6 +78,8 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
   const elapsed = Number.isFinite(startMs) ? Math.max(0, (now - startMs) / 1000) : 0;
   const secondsLeft = Math.max(0, Math.ceil(30 - elapsed));
   const bettingOpen = phase === 'betting' && secondsLeft > 0;
+  const pendingBySeat = pendingBets.reduce((totals, item) => ({ ...totals, [item.seat]: (totals[item.seat] || 0) + item.amount }), {});
+  const pendingTotal = pendingBets.reduce((total, item) => total + item.amount, 0);
   const myBets = state?.my_bets || {};
   const hands = state?.hands || null;
   const winningSeat = state?.winning_seat || null;
@@ -93,17 +96,28 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
 
   const placeBet = useCallback(async seat => {
     if (!bettingOpen || !api) return;
-    setError('');
+    const amount = selectedChip;
+    const optimisticId = 'pending-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
     const requestKey = '3p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12);
+    // Reflect the stake instantly; the server remains authoritative and a rejected bet is rolled back.
+    setPendingBets(current => [...current, { id: optimisticId, seat, amount }]);
+    setError('');
     try {
-      await api('/api/games/three-patti/bet', {
+      const result = await api('/api/games/three-patti/bet', {
         method: 'POST',
-        body: JSON.stringify({ seat, amount: selectedChip, requestKey })
+        body: JSON.stringify({ seat, amount, requestKey })
       });
-      await loadState(false);
+      setState(current => current ? {
+        ...current,
+        balance: Number.isFinite(Number(result?.balance)) ? Number(result.balance) : Math.max(0, Number(current.balance || 0) - amount),
+        my_bets: { ...(current.my_bets || {}), [seat]: Number(current.my_bets?.[seat] || 0) + amount }
+      } : current);
+      setPendingBets(current => current.filter(item => item.id !== optimisticId));
+      loadState(false);
     } catch (e) {
+      setPendingBets(current => current.filter(item => item.id !== optimisticId));
       setError(e?.message || 'Bet could not be placed. Please try again.');
-      await loadState(false);
+      loadState(false);
     }
   }, [api, bettingOpen, selectedChip, loadState]);
 
@@ -143,7 +157,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
         <View style={[styles.chair, isWinner && styles.winnerChair]}>
           <Text style={styles.chairText}>{seat}</Text>
         </View>
-        <Text style={styles.betTotal}>My Bet  {fmt(myBets[seat])}</Text>
+        <Text style={styles.betTotal}>My Bet  {fmt(Number(myBets[seat] || 0) + Number(pendingBySeat[seat] || 0))}</Text>
         <Pressable
           disabled={!bettingOpen}
           onPress={() => placeBet(seat)}
@@ -198,7 +212,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
             </View>
             <View style={styles.walletRow}>
               <View style={styles.walletBox}>
-                <Text style={styles.walletAmount}>🪙 {fmt(state?.balance ?? balance)}</Text>
+                <Text style={styles.walletAmount}>🪙 {fmt(Math.max(0, Number(state?.balance ?? balance) - pendingTotal))}</Text>
                 <Text style={styles.walletLabel}>My Coins</Text>
               </View>
               <View style={styles.chips}>
