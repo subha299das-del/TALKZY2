@@ -3188,46 +3188,41 @@ app.get('/api/games/three-patti/state', userAuth, async (req, res) => {
       .select('user_id').gte('last_seen_at', new Date(Date.now() - 60000).toISOString());
     if (onlineError) throw onlineError;
 
-    const { data: recentRounds, error: recentError } = await supabase.from('talkzy_three_patti_rounds')
-      .select('id,winning_seat').eq('game_day', round.game_day).eq('phase', 'completed')
-      .order('daily_round_number', { ascending: false }).limit(50);
-    if (recentError) throw recentError;
-    const roundIds = (recentRounds || []).map(item => item.id);
-    const { data: recentBets, error: recentBetsError } = roundIds.length
-      ? await supabase.from('talkzy_three_patti_bets').select('round_id,user_id,seat,amount').in('round_id', roundIds)
-      : { data: [], error: null };
-    if (recentBetsError) throw recentBetsError;
-    const leaders = new Map();
-    for (const completed of recentRounds || []) {
-      const winners = new Map();
-      for (const bet of (recentBets || []).filter(item => item.round_id === completed.id && item.seat === completed.winning_seat)) {
-        winners.set(bet.user_id, (winners.get(bet.user_id) || 0) + Number(bet.amount || 0) * 2.9);
-      }
-      for (const [userId, payout] of winners) {
-        const current = leaders.get(userId) || { streak: 0, winnings: 0, active: true };
-        if (current.active) { current.streak += 1; current.winnings += payout; leaders.set(userId, current); }
-      }
-      for (const [userId, current] of leaders) if (!winners.has(userId)) current.active = false;
+    // Hourly leaderboard: total winning credits in the current India Standard Time clock-hour.
+    const istParts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', hourCycle: 'h23'
+    }).formatToParts(new Date());
+    const istPart = type => istParts.find(part => part.type === type)?.value;
+    const istHourStart = new Date(`${istPart('year')}-${istPart('month')}-${istPart('day')}T${istPart('hour')}:00:00+05:30`).toISOString();
+    const { data: hourlyWinRows, error: hourlyWinError } = await supabase.from('talkzy_coin_ledger')
+      .select('user_id,amount').eq('event_type', 'three_patti_win').gte('created_at', istHourStart);
+    if (hourlyWinError) throw hourlyWinError;
+    const hourlyTotals = new Map();
+    for (const row of hourlyWinRows || []) {
+      hourlyTotals.set(row.user_id, (hourlyTotals.get(row.user_id) || 0) + Number(row.amount || 0));
     }
-    const top = [...leaders.entries()].filter(([, item]) => item.streak > 0)
-      .sort((a,b) => b[1].streak - a[1].streak || b[1].winnings - a[1].winnings).slice(0,3);
-    const ids = top.map(([id]) => id);
-    const { data: profiles, error: profilesError } = ids.length
-      ? await supabase.from('talkzy_profiles').select('id,display_name,avatar_url').in('id', ids)
+    const hourlyTop = [...hourlyTotals.entries()]
+      .filter(([, total]) => total > 0)
+      .sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const hourlyIds = hourlyTop.map(([id]) => id);
+    const { data: hourlyProfiles, error: hourlyProfilesError } = hourlyIds.length
+      ? await supabase.from('talkzy_profiles').select('id,display_name,avatar_url').in('id', hourlyIds)
       : { data: [], error: null };
-    if (profilesError) throw profilesError;
-    const profileMap = new Map((profiles || []).map(item => [item.id,item]));
-    const leadersPayload = top.map(([userId, item]) => ({
-      user_id: userId, display_name: profileMap.get(userId)?.display_name || 'Player',
-      avatar_url: profileMap.get(userId)?.avatar_url || null,
-      consecutive_wins: item.streak, winnings: Math.round(item.winnings)
+    if (hourlyProfilesError) throw hourlyProfilesError;
+    const hourlyProfileMap = new Map((hourlyProfiles || []).map(item => [item.id, item]));
+    const hourlyWinnersPayload = hourlyTop.map(([userId, total]) => ({
+      user_id: userId,
+      display_name: hourlyProfileMap.get(userId)?.display_name || 'Player',
+      avatar_url: hourlyProfileMap.get(userId)?.avatar_url || null,
+      total_won: Math.round(total)
     }));
     const betsBySeat = { A: 0, B: 0, C: 0 };
     for (const bet of myBets || []) betsBySeat[bet.seat] += Number(bet.amount || 0);
     res.set('Cache-Control','no-store').json({
       round: clock, hands: ['highlight','result','completed'].includes(round.phase) ? round.hands : null, winning_seat: ['highlight','result','completed'].includes(round.phase) ? round.winning_seat : null,
       balance: Number(wallet?.balance || 0), today_winning: todayWinning, my_bets: betsBySeat,
-      total_online: (onlineRows || []).length, top_winners: leadersPayload
+      total_online: (onlineRows || []).length, hourly_winners: hourlyWinnersPayload
     });
   } catch (error) {
     console.error('3 Patti state error:', error.message);
