@@ -93,11 +93,12 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
   const pendingTotal = pendingBets.reduce((total, item) => total + item.amount, 0);
   const myBets = state?.my_bets || {};
   const hands = state?.hands || null;
+  const hasHands = !!hands;
   const winningSeat = state?.winning_seat || null;
   const roundKey = String(round?.round_id || round?.id || round?.daily_round_number || '');
 
   useEffect(() => {
-    if (!visible || !roundKey || !hands || phase === 'betting' || phase === 'connecting') return;
+    if (!visible || !roundKey || !hasHands || phase === 'betting' || phase === 'connecting') return;
     if (animationRound.current === roundKey) return;
     animationRound.current = roundKey;
     setSpotlightSeat(null);
@@ -124,7 +125,9 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
       animationTimers.current.forEach(clearTimeout);
       animationTimers.current = [];
     };
-  }, [visible, roundKey, phase, hands]);
+  }, [visible, roundKey, phase, hasHands]);
+
+  const winnerHand = (hands?.[winningSeat] || []).map(cardLabel).join('  ');
 
   useEffect(() => {
     if (!visible || !roundKey || !winningSeat || !revealAnimationDone || !['result', 'completed'].includes(phase)) return;
@@ -132,12 +135,12 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
     lastPopupRound.current = roundKey;
     // Allow the two losing seats to dim before displaying the winner popup.
     const timer = setTimeout(() => {
-      setWinnerPopup({ seat: winningSeat, hand: (hands?.[winningSeat] || []).map(cardLabel).join('  ') });
+      setWinnerPopup({ seat: winningSeat, hand: winnerHand });
       if (popupTimeout.current) clearTimeout(popupTimeout.current);
       popupTimeout.current = setTimeout(() => setWinnerPopup(null), 5000);
     }, 350);
     return () => clearTimeout(timer);
-  }, [visible, roundKey, winningSeat, phase, hands, revealAnimationDone]);
+  }, [visible, roundKey, winningSeat, phase, winnerHand, revealAnimationDone]);
 
   const placeBet = useCallback(async seat => {
     if (!bettingOpen || !api) return;
