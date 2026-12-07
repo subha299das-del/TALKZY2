@@ -1,65 +1,58 @@
-// Route Maven Central artifacts through Google's mirror first.
-// Keep Maven Central as a fallback for artifacts not yet mirrored, and keep
-// the Gradle Plugin Portal available for plugin markers and portal-only plugins.
-
-def central = ~/^https:\/\/(repo\.maven\.apache\.org|repo1\.maven\.org)\/maven2\/?/
+// Route Maven Central artifacts through Google's mirror before any repository
+// (especially Gradle Plugin Portal, which redirects some artifacts to Maven Central).
 def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
-def fallbackName = 'mavenCentralBehindGoogleMirror'
+def fallbackName = 'mavenCentralFallback'
 
-def addFallback = { repositories ->
-    if (repositories.findByName(fallbackName) == null) {
+def ensureMirrorFirst = { repositories ->
+    def mirrorRepo = repositories.findByName('googleMavenCentralMirror')
+    if (mirrorRepo == null) {
+        repositories.maven {
+            name = 'googleMavenCentralMirror'
+            url = mirror
+        }
+    }
+    def fallback = repositories.findByName(fallbackName)
+    if (fallback == null) {
         repositories.maven {
             name = fallbackName
             url = 'https://repo.maven.apache.org/maven2/'
         }
     }
-}
-
-def routeCentralThroughMirror = { repositories ->
-    def hasFallback = repositories.findByName(fallbackName) != null
-    repositories.all { repository ->
-        if (repository.name == fallbackName) {
-            return
-        }
-        if (repository instanceof MavenArtifactRepository) {
-            def currentUrl = repository.url.toString()
-            if (currentUrl ==~ central) {
-                repository.url = currentUrl.replaceFirst(central, mirror)
-                if (!hasFallback) {
-                    hasFallback = true
-                    addFallback(repositories)
-                }
-            }
-        }
-        // Keep the fallback last if repositories are added later.
-        def fallback = repositories.findByName(fallbackName)
-        if (hasFallback && fallback != null && !repositories.last().is(fallback)) {
-            repositories.remove(fallback)
-            repositories.add(fallback)
-        }
+    def first = repositories.findByName('googleMavenCentralMirror')
+    if (first != null && !repositories.first().is(first)) {
+        repositories.remove(first)
+        repositories.addFirst(first)
+    }
+    def last = repositories.findByName(fallbackName)
+    if (last != null && !repositories.last().is(last)) {
+        repositories.remove(last)
+        repositories.add(last)
     }
 }
 
 gradle.beforeSettings { settings ->
-    routeCentralThroughMirror(settings.buildscript.repositories)
-    routeCentralThroughMirror(settings.pluginManagement.repositories)
-    routeCentralThroughMirror(settings.dependencyResolutionManagement.repositories)
+    ensureMirrorFirst(settings.buildscript.repositories)
+    ensureMirrorFirst(settings.pluginManagement.repositories)
+    ensureMirrorFirst(settings.dependencyResolutionManagement.repositories)
 }
 
 gradle.settingsEvaluated { settings ->
-    // The Plugin Portal redirects artifacts it does not host to Maven Central.
-    // Put the mirror and Central fallback before the portal when no plugin
-    // repositories were declared, while retaining the portal for plugin markers.
-    if (settings.pluginManagement.repositories.isEmpty()) {
-        settings.pluginManagement.repositories {
-            maven { url = mirror }
-            addFallback(delegate)
-            gradlePluginPortal()
-        }
+    // Rebuild plugin repositories in a deterministic order: Central mirror,
+    // Google Maven, then Plugin Portal for marker artifacts only.
+    def pluginRepos = settings.pluginManagement.repositories
+    def portalPresent = pluginRepos.any { it.name.toLowerCase().contains('gradle plugin') || it.url?.toString()?.contains('plugins.gradle.org') }
+    pluginRepos.clear()
+    pluginRepos.maven {
+        name = 'googleMavenCentralMirror'
+        url = mirror
+    }
+    pluginRepos.google()
+    if (portalPresent || true) {
+        pluginRepos.gradlePluginPortal()
     }
 }
 
 allprojects { project ->
-    routeCentralThroughMirror(project.buildscript.repositories)
-    routeCentralThroughMirror(project.repositories)
+    ensureMirrorFirst(project.buildscript.repositories)
+    ensureMirrorFirst(project.repositories)
 }
