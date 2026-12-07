@@ -233,6 +233,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
 
           <View style={styles.summary}>
             <Text style={styles.today}>🏆 Today’s Win  <Text style={styles.gold}>{fmt(state?.today_winning || 0)}</Text></Text>
+            <Text style={styles.roundHeader}>ROUND {round?.daily_round_number ?? '—'}</Text>
             <View style={styles.leaders}>
               {leaders.map(item => (
                 <View key={item.user_id} style={styles.leader}>
@@ -254,7 +255,6 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
               <View style={styles.timerCircle}>
                 <Text style={styles.phase}>{String(phase).toUpperCase()}</Text>
                 <Text style={styles.timerText}>{phase === 'betting' ? secondsLeft : phase === 'revealing' ? '2.5' : phase === 'highlight' ? '1' : '—'}</Text>
-                <Text style={styles.roundText}>ROUND {round?.daily_round_number ?? '—'}</Text>
               </View>
               <View style={styles.seats}>{SEATS.map(renderSeat)}</View>
             </View>
@@ -324,6 +324,7 @@ const styles = StyleSheet.create({
   summary: { paddingHorizontal: 10, paddingTop: 4, paddingBottom: 2 },
   today: { alignSelf: 'flex-start', color: '#fff', backgroundColor: '#241336', borderColor: '#65457c', borderWidth: 1, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 4, fontSize: 10, overflow: 'hidden' },
   gold: { color: '#ffe05d', fontWeight: '900' },
+  roundHeader: { alignSelf: 'center', color: '#ffe45b', fontSize: 12, fontWeight: '900', marginTop: 2, marginBottom: 1 },
   leaders: { flexDirection: 'row', justifyContent: 'space-around', minHeight: 70 },
   leader: { width: '32%', alignItems: 'center', paddingVertical: 2 },
   leaderAvatar: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: '#ffe08a', backgroundColor: '#39234d' },
@@ -340,7 +341,6 @@ const styles = StyleSheet.create({
   timerCircle: { position: 'absolute', zIndex: 3, top: 3, alignSelf: 'center', width: 64, height: 64, borderRadius: 32, borderWidth: 4, borderColor: '#ffe45b', backgroundColor: '#55209b', alignItems: 'center', justifyContent: 'center' },
   phase: { color: '#fff0b0', fontSize: 6, fontWeight: '900' },
   timerText: { color: '#ffe68a', fontSize: 22, fontWeight: '900', lineHeight: 24 },
-  roundText: { color: '#fff', fontSize: 6, fontWeight: '800' },
   seats: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-end', flex: 1 },
   seat: { width: '32%', alignItems: 'center', justifyContent: 'flex-end', minHeight: 150 },
   cards: { height: 69, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 3, borderRadius: 9, borderWidth: 2, borderColor: 'transparent', paddingHorizontal: 3 },
