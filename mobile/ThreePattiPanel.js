@@ -16,6 +16,24 @@ const rankLabel = rank => ({ 14: 'A', 13: 'K', 12: 'Q', 11: 'J' }[Number(rank)] 
 const suitLabel = suit => ({ 1: '♠', 2: '♥', 3: '♦', 4: '♣' }[Number(suit)] || '♠');
 const cardLabel = card => rankLabel(card?.rank) + suitLabel(card?.suit);
 
+
+function RuleHand({ cards, label, caption, compact = false }) {
+  return (
+    <View style={[styles.ruleHand, compact && styles.ruleHandCompact]}>
+      <View style={styles.ruleCards}>
+        {cards.map(([rank, suit], index) => (
+          <View key={index} style={styles.ruleCard}>
+            <Text style={[styles.ruleCardRank, (suit === '♥' || suit === '♦') && styles.ruleRed]}>{rank}</Text>
+            <Text style={[styles.ruleCardSuit, (suit === '♥' || suit === '♦') && styles.ruleRed]}>{suit}</Text>
+          </View>
+        ))}
+      </View>
+      {!!label && <View style={styles.ruleRibbon}><Text numberOfLines={1} style={styles.ruleRibbonText}>{label}</Text></View>}
+      {!!caption && <Text style={styles.ruleCaption}>{caption}</Text>}
+    </View>
+  );
+}
+
 export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) {
   const [selectedChip, setSelectedChip] = useState(100);
   const [pendingBets, setPendingBets] = useState([]);
@@ -317,12 +335,47 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
             </View>
           )}
           {showRules && (
-            <View style={styles.overlay}>
-              <View style={styles.dialog}>
-                <Text style={styles.dialogTitle}>3 PATTI RULES</Text>
-                <Text style={styles.dialogBody}>Automatic 3 Patti. Choose a chip and tap seat A, B or C to place a bet. Betting closes after 30 seconds. The server reveals all three hands after 2.5 seconds. Exactly one seat wins each round. Winning payout is 2.9× the bet, including the returned stake. The next round starts automatically.</Text>
-                <Pressable onPress={() => setShowRules(false)} style={styles.dialogButton}><Text style={styles.dialogButtonText}>CLOSE</Text></Pressable>
+            <View style={styles.rulesScreen}>
+              <View style={styles.rulesHeader}>
+                <Pressable onPress={() => setShowRules(false)} style={styles.rulesBack}>
+                  <Text style={styles.rulesBackText}>‹</Text>
+                </Pressable>
+                <Text style={styles.rulesHeaderTitle}>Rules</Text>
+                <View style={styles.rulesBackSpacer} />
               </View>
+              <ScrollView style={styles.rulesScroll} contentContainerStyle={styles.rulesContent} showsVerticalScrollIndicator={false}>
+                <Text style={styles.rulesIntro}>1. A, B and C will each get 3 cards. The biggest hand is the winner and win 2.9x your chaal.</Text>
+
+                <Text style={styles.rulesSectionTitle}>2. Hand Ranking.</Text>
+                <View style={styles.ruleHandsGrid}>
+                  <RuleHand label="Trail" caption="3 same rank cards" cards={[['A','♦'],['A','♣'],['A','♠']]} />
+                  <RuleHand label="Straight Flush" caption="3 consecutive cards of same suit" cards={[['A','♠'],['K','♠'],['Q','♠']]} />
+                  <RuleHand label="Flush" caption="3 cards of the same suit" cards={[['A','♠'],['K','♠'],['J','♠']]} />
+                  <RuleHand label="Straight" caption="Consecutive but not same suit" cards={[['A','♣'],['K','♥'],['Q','♠']]} />
+                  <RuleHand label="Pair" caption="2 same rank cards" cards={[['A','♥'],['A','♣'],['K','♥']]} />
+                  <RuleHand label="High Card" caption="Not sequence/same suit/same rank" cards={[['A','♠'],['K','♠'],['J','♦']]} />
+                </View>
+
+                <Text style={styles.rulesParagraph}>3. when in same hand, winner is decided by biggest value. A&gt; K&gt;Q&gt;&gt;10&gt;...&gt;3&gt;2</Text>
+                <View style={styles.rulesCompareRow}>
+                  <RuleHand compact cards={[['A','♣'],['K','♣'],['Q','♣']]} />
+                  <Text style={styles.rulesGreater}>&gt;</Text>
+                  <RuleHand compact cards={[['4','♠'],['3','♣'],['2','♠']]} />
+                </View>
+
+                <Text style={styles.rulesParagraph}>4.When in same hand and value, winner is decided by suit: ♠ &gt; ♥ &gt; ♣ &gt; ♦</Text>
+                <View style={styles.rulesSuitRow}>
+                  <RuleHand compact cards={[['A','♠'],['K','♠'],['Q','♠']]} />
+                  <Text style={styles.rulesGreater}>&gt;</Text>
+                  <RuleHand compact cards={[['A','♥'],['K','♥'],['Q','♥']]} />
+                  <Text style={styles.rulesGreater}>&gt;</Text>
+                  <RuleHand compact cards={[['A','♣'],['K','♣'],['Q','♣']]} />
+                  <Text style={styles.rulesGreater}>&gt;</Text>
+                  <RuleHand compact cards={[['A','♦'],['K','♦'],['J','♦']]} />
+                </View>
+
+                <Text style={styles.rulesIntro}>5.This game has nothing to do with Google orApple Inc.(AAPL).</Text>
+              </ScrollView>
             </View>
           )}
           {!!winnerPopup && (
@@ -404,6 +457,33 @@ const styles = StyleSheet.create({
   error: { color: '#ff9cae', textAlign: 'center', fontSize: 10, paddingHorizontal: 8, paddingVertical: 3 },
   loading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 8 },
   loadingText: { color: '#fff', fontSize: 10, marginLeft: 7 },
+  rulesScreen: { ...StyleSheet.absoluteFillObject, zIndex: 30, backgroundColor: '#fff' },
+  rulesHeader: { height: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, backgroundColor: '#1b1b1b' },
+  rulesBack: { width: 42, height: 48, justifyContent: 'center' },
+  rulesBackText: { color: '#fff', fontSize: 42, lineHeight: 46, fontWeight: '300' },
+  rulesBackSpacer: { width: 42 },
+  rulesHeaderTitle: { color: '#fff', fontSize: 20, fontWeight: '700' },
+  rulesScroll: { flex: 1, backgroundColor: '#fff' },
+  rulesContent: { paddingHorizontal: 15, paddingTop: 20, paddingBottom: 28 },
+  rulesIntro: { color: '#222', fontSize: 14, lineHeight: 19, fontWeight: '700', marginBottom: 24 },
+  rulesSectionTitle: { color: '#222', fontSize: 14, lineHeight: 19, fontWeight: '700', marginBottom: 10 },
+  ruleHandsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 26 },
+  ruleHand: { width: '32%', alignItems: 'center', marginBottom: 18 },
+  ruleCards: { height: 57, width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'stretch', borderWidth: 2, borderColor: '#bd914e', borderRadius: 8, padding: 3, backgroundColor: '#fff' },
+  ruleCard: { flex: 1, borderRightWidth: 1, borderRightColor: '#ddd', paddingLeft: 2, paddingTop: 1 },
+  ruleCardRank: { color: '#151515', fontSize: 19, lineHeight: 21, fontWeight: '700' },
+  ruleCardSuit: { color: '#151515', fontSize: 17, lineHeight: 18, fontWeight: '700' },
+  ruleRed: { color: '#d51f32' },
+  ruleRibbon: { marginTop: -20, width: '100%', minHeight: 20, paddingHorizontal: 2, justifyContent: 'center', alignItems: 'center', backgroundColor: '#c91d2d', borderTopWidth: 2, borderBottomWidth: 2, borderColor: '#e8a74b', transform: [{ skewY: '-2deg' }] },
+  ruleRibbonText: { color: '#ffe45b', fontSize: 10, lineHeight: 14, fontWeight: '800' },
+  ruleCaption: { color: '#555', fontSize: 11, lineHeight: 15, textAlign: 'center', marginTop: 8, minHeight: 32 },
+  rulesParagraph: { color: '#222', fontSize: 14, lineHeight: 19, fontWeight: '700', marginTop: 10, marginBottom: 12 },
+  rulesCompareRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 28 },
+  rulesGreater: { color: '#222', fontSize: 26, fontWeight: '500' },
+  ruleHandCompact: { width: 106, marginBottom: 0 },
+  ruleHandCompact: { width: 106, marginBottom: 0 },
+  rulesSuitRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28 },
+  rulesSuitRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28 },
   overlay: { ...StyleSheet.absoluteFillObject, zIndex: 20, backgroundColor: 'rgba(0,0,0,0.78)', alignItems: 'center', justifyContent: 'center', padding: 15 },
   dialog: { width: '100%', maxHeight: '85%', padding: 14, borderRadius: 14, borderWidth: 2, borderColor: '#d9a84e', backgroundColor: '#241336' },
   dialogTitle: { color: '#ffe08a', fontSize: 18, fontWeight: '900', textAlign: 'center', marginBottom: 10 },
