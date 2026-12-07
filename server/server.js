@@ -3275,6 +3275,27 @@ app.get('/api/games/three-patti/history', userAuth, async (req, res) => {
   }
 });
 
+/* 3 Patti autonomous round driver. The DB function safely catches up missed phases. */
+let threePattiDriverBusy = false;
+async function advanceThreePattiClock() {
+  if (threePattiDriverBusy) return;
+  threePattiDriverBusy = true;
+  try {
+    const { error } = await supabase.rpc('talkzy_three_patti_advance', { p_user_id: null });
+    if (error) throw error;
+  } catch (error) {
+    console.error('3 Patti clock driver error:', error.message);
+  } finally {
+    threePattiDriverBusy = false;
+  }
+}
+function startThreePattiClockDriver() {
+  if (globalThis.__talkzyThreePattiDriverStarted) return;
+  globalThis.__talkzyThreePattiDriverStarted = true;
+  advanceThreePattiClock();
+  setInterval(advanceThreePattiClock, 1000);
+}
+
 /* Crash Rocket autonomous round driver. All crash points are generated server-side with crypto RNG. */
 const CRASH_ROCKET_GROWTH_PER_SECOND = 1.06;
 async function advanceCrashRocketRound() {
@@ -3477,6 +3498,7 @@ app.use((error, req, res, next) => {
 if (require.main === module) {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`TALKZY owner backend listening on port ${PORT}`);
+    startThreePattiClockDriver();
   });
 }
 
