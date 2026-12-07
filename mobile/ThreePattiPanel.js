@@ -188,7 +188,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
     const isWinner = !!winningSeat && winningSeat === seat;
     const isLoser = !!winningSeat && winningSeat !== seat;
     return (
-      <View key={seat} style={styles.seat}>
+      <View key={seat} style={[styles.seat, spotlightSeat === seat && styles.seatSweep]}>
         <View style={[styles.cards, spotlightSeat === seat && styles.seatSpotlight]}>
           {[0, 1, 2].map(index => {
             const card = cards[index];
@@ -204,7 +204,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
             );
           })}
         </View>
-        <View style={[styles.chair, isWinner && styles.winnerChair]}>
+        <View style={[styles.chair, spotlightSeat === seat && styles.chairSpotlight, isWinner && revealAnimationDone && styles.winnerChair]}>
           <Text style={styles.chairText}>{seat}</Text>
         </View>
         <Text style={styles.betTotal}>My Bet  {fmt(Number(myBets[seat] || 0) + Number(pendingBySeat[seat] || 0))}</Text>
@@ -344,7 +344,9 @@ const styles = StyleSheet.create({
   seats: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-end', flex: 1 },
   seat: { width: '32%', alignItems: 'center', justifyContent: 'flex-end', minHeight: 150 },
   cards: { height: 57, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 3, borderRadius: 9, borderWidth: 2, borderColor: 'transparent', paddingHorizontal: 3 },
-  seatSpotlight: { borderColor: '#fff36a', backgroundColor: 'rgba(255,235,75,0.24)', shadowColor: '#fff36a', shadowOpacity: 1, shadowRadius: 12, elevation: 12 },
+  seatSweep: { backgroundColor: 'rgba(255,235,75,0.10)', borderRadius: 12, shadowColor: '#fff36a', shadowOpacity: 1, shadowRadius: 14, elevation: 14 },
+  seatSpotlight: { borderColor: '#fff36a', backgroundColor: 'rgba(255,235,75,0.30)', shadowColor: '#fff36a', shadowOpacity: 1, shadowRadius: 15, elevation: 15 },
+  chairSpotlight: { borderColor: '#fff36a', backgroundColor: '#e6a91b', shadowColor: '#fff36a', shadowOpacity: 1, shadowRadius: 14, elevation: 14, transform: [{ scale: 1.12 }] },
   card: { width: 31, height: 48, marginHorizontal: -3, borderWidth: 1.5, borderColor: '#f7d5dc', borderRadius: 5, backgroundColor: '#a51c42', alignItems: 'center', justifyContent: 'center' },
   faceCard: { backgroundColor: '#fff' },
   dimCard: { opacity: 0.25 },
