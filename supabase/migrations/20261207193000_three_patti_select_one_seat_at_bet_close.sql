@@ -60,7 +60,7 @@ declare
       and (select count(*) from (
         select seat,public.talkzy_three_patti_hand_score(hand) as score
         from jsonb_each(v_hands) e(seat,hand)
-      ) s where s.score = public.talkzy_three_patti_hand_score(v_hinner))=1 then
+      ) s where s.score = public.talkzy_three_patti_hand_score(v_winner))=1 then
         exit;
       end if;
       v_hands := null;
