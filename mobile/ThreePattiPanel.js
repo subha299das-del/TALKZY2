@@ -253,7 +253,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
         </View>
         <View style={styles.betTotalBox}>
           <Text style={styles.potText}>Pot</Text>
-          <Text style={styles.potValue}>—</Text>
+          <Text style={styles.potValue}>{fmt(state?.pot_by_seat?.[seat] || 0)}</Text>
           <View style={styles.betDivider} />
           <Text style={styles.myBetText}>You: {fmt(Number(myBets[seat] || 0) + Number(pendingBySeat[seat] || 0))}</Text>
         </View>
