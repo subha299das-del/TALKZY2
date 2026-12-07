@@ -3162,6 +3162,112 @@ app.patch('/api/rooms/:roomId/mic-seats/mute', userAuth, async (req, res) => {
 
 
 
+
+/* 3 Patti: server-authoritative automatic rounds, bets, live presence and streak leaders. */
+app.get('/api/games/three-patti/state', userAuth, async (req, res) => {
+  try {
+    const { data: clock, error: clockError } = await supabase.rpc('talkzy_three_patti_advance', { p_user_id: req.talkzyUser.id });
+    if (clockError) throw clockError;
+    const [{ data: round, error: roundError }, { data: wallet, error: walletError }] = await Promise.all([
+      supabase.from('talkzy_three_patti_rounds').select('*').eq('id', clock.round_id).single(),
+      supabase.from('talkzy_wallets').select('balance').eq('user_id', req.talkzyUser.id).maybeSingle()
+    ]);
+    if (roundError) throw roundError;
+    if (walletError) throw walletError;
+    const { data: myBets, error: betsError } = await supabase.from('talkzy_three_patti_bets')
+      .select('seat,amount').eq('round_id', round.id).eq('user_id', req.talkzyUser.id);
+    if (betsError) throw betsError;
+    const { data: onlineRows, error: onlineError } = await supabase.from('talkzy_three_patti_presence')
+      .select('user_id').gte('last_seen_at', new Date(Date.now() - 60000).toISOString());
+    if (onlineError) throw onlineError;
+
+    const { data: recentRounds, error: recentError } = await supabase.from('talkzy_three_patti_rounds')
+      .select('id,winning_seat').eq('game_day', round.game_day).eq('phase', 'completed')
+      .order('daily_round_number', { ascending: false }).limit(50);
+    if (recentError) throw recentError;
+    const roundIds = (recentRounds || []).map(item => item.id);
+    const { data: recentBets, error: recentBetsError } = roundIds.length
+      ? await supabase.from('talkzy_three_patti_bets').select('round_id,user_id,seat,amount').in('round_id', roundIds)
+      : { data: [], error: null };
+    if (recentBetsError) throw recentBetsError;
+    const leaders = new Map();
+    for (const completed of recentRounds || []) {
+      const winners = new Map();
+      for (const bet of (recentBets || []).filter(item => item.round_id === completed.id && item.seat === completed.winning_seat)) {
+        winners.set(bet.user_id, (winners.get(bet.user_id) || 0) + Number(bet.amount || 0) * 2.9);
+      }
+      for (const [userId, payout] of winners) {
+        const current = leaders.get(userId) || { streak: 0, winnings: 0, active: true };
+        if (current.active) { current.streak += 1; current.winnings += payout; leaders.set(userId, current); }
+      }
+      for (const [userId, current] of leaders) if (!winners.has(userId)) current.active = false;
+    }
+    const top = [...leaders.entries()].filter(([, item]) => item.streak > 0)
+      .sort((a,b) => b[1].streak - a[1].streak || b[1].winnings - a[1].winnings).slice(0,3);
+    const ids = top.map(([id]) => id);
+    const { data: profiles, error: profilesError } = ids.length
+      ? await supabase.from('talkzy_profiles').select('id,display_name,avatar_url').in('id', ids)
+      : { data: [], error: null };
+    if (profilesError) throw profilesError;
+    const profileMap = new Map((profiles || []).map(item => [item.id,item]));
+    const leadersPayload = top.map(([userId, item]) => ({
+      user_id: userId, display_name: profileMap.get(userId)?.display_name || 'Player',
+      avatar_url: profileMap.get(userId)?.avatar_url || null,
+      consecutive_wins: item.streak, winnings: Math.round(item.winnings)
+    }));
+    const betsBySeat = { A: 0, B: 0, C: 0 };
+    for (const bet of myBets || []) betsBySeat[bet.seat] += Number(bet.amount || 0);
+    res.set('Cache-Control','no-store').json({
+      round: clock, hands: round.hands, winning_seat: round.winning_seat,
+      balance: Number(wallet?.balance || 0), my_bets: betsBySeat,
+      total_online: (onlineRows || []).length, top_winners: leadersPayload
+    });
+  } catch (error) {
+    console.error('3 Patti state error:', error.message);
+    res.status(503).json({ error: '3 Patti is temporarily unavailable.' });
+  }
+});
+
+app.post('/api/games/three-patti/bet', userAuth, fruitBetLimiter, async (req, res) => {
+  const seat = String(req.body?.seat || '');
+  const amount = Number(req.body?.amount);
+  const requestKey = String(req.body?.requestKey || '');
+  if (!['A','B','C'].includes(seat) || ![100,1000,10000,50000,100000].includes(amount)
+    || requestKey.length < 12 || requestKey.length > 120) {
+    return res.status(400).json({ error: 'Choose a valid seat and chip amount.' });
+  }
+  try {
+    const { data, error } = await supabase.rpc('talkzy_three_patti_place_bet', {
+      p_user_id: req.talkzyUser.id, p_seat: seat, p_amount: amount, p_request_key: requestKey
+    });
+    if (error) {
+      const message = String(error.message || '');
+      if (/INSUFFICIENT_COINS/i.test(message)) return res.status(409).json({ error: 'Not enough coins in your main balance.' });
+      if (/BETTING_CLOSED/i.test(message)) return res.status(409).json({ error: 'Betting is closed. Wait for the next round.' });
+      if (/INVALID_BET/i.test(message)) return res.status(400).json({ error: 'Invalid 3 Patti bet.' });
+      throw error;
+    }
+    res.set('Cache-Control','no-store').json(data || {});
+  } catch (error) {
+    console.error('3 Patti bet error:', error.message);
+    res.status(503).json({ error: 'Your 3 Patti bet could not be processed. Please retry.' });
+  }
+});
+
+app.get('/api/games/three-patti/history', userAuth, async (req, res) => {
+  try {
+    const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit,10) || 30,100));
+    const { data, error } = await supabase.from('talkzy_three_patti_bets')
+      .select('id,seat,amount,created_at,talkzy_three_patti_rounds(daily_round_number,game_day,winning_seat,phase)')
+      .eq('user_id',req.talkzyUser.id).order('created_at',{ascending:false}).limit(limit);
+    if (error) throw error;
+    res.set('Cache-Control','no-store').json({ history: data || [] });
+  } catch (error) {
+    console.error('3 Patti history error:', error.message);
+    res.status(503).json({ error: 'Could not load 3 Patti history.' });
+  }
+});
+
 /* Crash Rocket autonomous round driver. All crash points are generated server-side with crypto RNG. */
 const CRASH_ROCKET_GROWTH_PER_SECOND = 1.06;
 async function advanceCrashRocketRound() {
