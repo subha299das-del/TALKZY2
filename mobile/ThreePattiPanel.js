@@ -137,7 +137,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
     const timer = setTimeout(() => {
       setWinnerPopup({ seat: winningSeat, hand: winnerHand });
       if (popupTimeout.current) clearTimeout(popupTimeout.current);
-      popupTimeout.current = setTimeout(() => setWinnerPopup(null), 5000);
+      popupTimeout.current = setTimeout(() => setWinnerPopup(null), 3000);
     }, 350);
     return () => clearTimeout(timer);
   }, [visible, roundKey, winningSeat, phase, winnerHand, revealAnimationDone]);
@@ -304,7 +304,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
               <View style={styles.dialog}>
                 <Text style={styles.dialogTitle}>SEAT {winnerPopup.seat} WINS!</Text>
                 <Text style={styles.dialogBody}>{winnerPopup.hand}{'\n'}Payout: 2.9×</Text>
-                <Pressable onPress={() => setWinnerPopup(null)} style={styles.dialogButton}><Text style={styles.dialogButtonText}>CLOSE</Text></Pressable>
+
               </View>
             </View>
           )}
