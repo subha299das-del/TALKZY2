@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Dimensions, Image, Modal, Pressable, SafeAreaView,
+  ActivityIndicator, Animated, Dimensions, Image, Modal, Pressable, SafeAreaView,
   ScrollView, StatusBar, StyleSheet, Text, View
 } from 'react-native';
 
@@ -28,6 +28,11 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
   const [showRules, setShowRules] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [winnerPopup, setWinnerPopup] = useState(null);
+  const [spotlightSeat, setSpotlightSeat] = useState(null);
+  const [revealedCardCount, setRevealedCardCount] = useState(0);
+  const [revealAnimationDone, setRevealAnimationDone] = useState(false);
+  const animationRound = useRef(null);
+  const animationTimers = useRef([]);
   const pollBusy = useRef(false);
   const lastPopupRound = useRef(null);
   const popupTimeout = useRef(null);
@@ -57,6 +62,12 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
       pollBusy.current = false;
       setLoading(false);
       setWinnerPopup(null);
+      setSpotlightSeat(null);
+      setRevealedCardCount(0);
+      setRevealAnimationDone(false);
+      animationRound.current = null;
+      animationTimers.current.forEach(clearTimeout);
+      animationTimers.current = [];
       if (popupTimeout.current) clearTimeout(popupTimeout.current);
       popupTimeout.current = null;
       return undefined;
@@ -86,13 +97,47 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
   const roundKey = String(round?.round_id || round?.id || round?.daily_round_number || '');
 
   useEffect(() => {
-    if (!visible || !roundKey || !winningSeat || !['result', 'completed'].includes(phase)) return;
+    if (!visible || !roundKey || !hands || phase === 'betting' || phase === 'connecting') return;
+    if (animationRound.current === roundKey) return;
+    animationRound.current = roundKey;
+    setSpotlightSeat(null);
+    setRevealedCardCount(0);
+    setRevealAnimationDone(false);
+    animationTimers.current.forEach(clearTimeout);
+    animationTimers.current = [];
+
+    // Sweep a bright highlight across A, B and C, then reveal all nine cards in order.
+    SEATS.forEach((seat, index) => {
+      animationTimers.current.push(setTimeout(() => setSpotlightSeat(seat), index * 280));
+    });
+    animationTimers.current.push(setTimeout(() => setSpotlightSeat(null), 840));
+    for (let cardIndex = 0; cardIndex < 9; cardIndex += 1) {
+      animationTimers.current.push(setTimeout(() => setRevealedCardCount(cardIndex + 1), 900 + cardIndex * 155));
+    }
+    animationTimers.current.push(setTimeout(() => {
+      setRevealedCardCount(9);
+      setSpotlightSeat(null);
+      setRevealAnimationDone(true);
+    }, 900 + 9 * 155 + 80));
+
+    return () => {
+      animationTimers.current.forEach(clearTimeout);
+      animationTimers.current = [];
+    };
+  }, [visible, roundKey, phase, hands]);
+
+  useEffect(() => {
+    if (!visible || !roundKey || !winningSeat || !revealAnimationDone || !['result', 'completed'].includes(phase)) return;
     if (lastPopupRound.current === roundKey) return;
     lastPopupRound.current = roundKey;
-    setWinnerPopup({ seat: winningSeat, hand: (hands?.[winningSeat] || []).map(cardLabel).join('  ') });
-    if (popupTimeout.current) clearTimeout(popupTimeout.current);
-    popupTimeout.current = setTimeout(() => setWinnerPopup(null), 5000);
-  }, [visible, roundKey, winningSeat, phase, hands]);
+    // Allow the two losing seats to dim before displaying the winner popup.
+    const timer = setTimeout(() => {
+      setWinnerPopup({ seat: winningSeat, hand: (hands?.[winningSeat] || []).map(cardLabel).join('  ') });
+      if (popupTimeout.current) clearTimeout(popupTimeout.current);
+      popupTimeout.current = setTimeout(() => setWinnerPopup(null), 5000);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [visible, roundKey, winningSeat, phase, hands, revealAnimationDone]);
 
   const placeBet = useCallback(async seat => {
     if (!bettingOpen || !api) return;
@@ -141,13 +186,16 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
     const isLoser = !!winningSeat && winningSeat !== seat;
     return (
       <View key={seat} style={styles.seat}>
-        <View style={styles.cards}>
+        <View style={[styles.cards, spotlightSeat === seat && styles.seatSpotlight]}>
           {[0, 1, 2].map(index => {
             const card = cards[index];
+            const globalCardIndex = SEATS.indexOf(seat) * 3 + index;
+            const isRevealed = globalCardIndex < revealedCardCount;
+            const shouldDim = revealAnimationDone && !!winningSeat && winningSeat !== seat;
             return (
-              <View key={index} style={[styles.card, card && styles.faceCard, isLoser && styles.dimCard, isWinner && styles.winningCard]}>
-                <Text style={[styles.cardText, card && (Number(card.suit) === 2 || Number(card.suit) === 3) && styles.redCardText]}>
-                  {card ? cardLabel(card) : '✦'}
+              <View key={index} style={[styles.card, isRevealed && card && styles.faceCard, shouldDim && styles.dimCard, revealAnimationDone && isWinner && styles.winningCard]}>
+                <Text style={[styles.cardText, isRevealed && card && (Number(card.suit) === 2 || Number(card.suit) === 3) && styles.redCardText]}>
+                  {isRevealed && card ? cardLabel(card) : '✦'}
                 </Text>
               </View>
             );
@@ -292,7 +340,8 @@ const styles = StyleSheet.create({
   roundText: { color: '#fff', fontSize: 6, fontWeight: '800' },
   seats: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-end', flex: 1 },
   seat: { width: '32%', alignItems: 'center', justifyContent: 'flex-end', minHeight: 150 },
-  cards: { height: 57, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 3 },
+  cards: { height: 57, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 3, borderRadius: 9, borderWidth: 2, borderColor: 'transparent', paddingHorizontal: 3 },
+  seatSpotlight: { borderColor: '#fff36a', backgroundColor: 'rgba(255,235,75,0.24)', shadowColor: '#fff36a', shadowOpacity: 1, shadowRadius: 12, elevation: 12 },
   card: { width: 31, height: 48, marginHorizontal: -3, borderWidth: 1.5, borderColor: '#f7d5dc', borderRadius: 5, backgroundColor: '#a51c42', alignItems: 'center', justifyContent: 'center' },
   faceCard: { backgroundColor: '#fff' },
   dimCard: { opacity: 0.25 },
