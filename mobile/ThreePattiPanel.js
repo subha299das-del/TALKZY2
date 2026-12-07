@@ -357,21 +357,21 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
                 <Text style={styles.rulesSectionTitle}>2. Hand Ranking.</Text>
                 <View style={styles.ruleHandsGrid}>
                   <RuleHand label="Trail" caption="3 same rank cards" cards={[['A','♦'],['A','♣'],['A','♠']]} />
-                  <RuleHand label="Straight Flush" caption="3 consecutive cards of same suit" cards={[['A','♠'],['K','♠'],['Q','♠']]} />
-                  <RuleHand label="Flush" caption="3 cards of the same suit" cards={[['A','♠'],['K','♠'],['J','♠']]} />
-                  <RuleHand label="Straight" caption="Consecutive but not same suit" cards={[['A','♣'],['K','♥'],['Q','♠']]} />
+                  <RuleHand label="Pure Sequence" caption="3 consecutive cards of same suit" cards={[['A','♠'],['K','♠'],['Q','♠']]} />
+                  <RuleHand label="Color" caption="3 cards of the same suit" cards={[['A','♠'],['K','♠'],['J','♠']]} />
+                  <RuleHand label="Sequence" caption="Consecutive cards of different suits" cards={[['A','♣'],['K','♥'],['Q','♠']]} />
                   <RuleHand label="Pair" caption="2 same rank cards" cards={[['A','♥'],['A','♣'],['K','♥']]} />
                   <RuleHand label="High Card" caption="Not sequence/same suit/same rank" cards={[['A','♠'],['K','♠'],['J','♦']]} />
                 </View>
 
-                <Text style={styles.rulesParagraph}>3. when in same hand, winner is decided by biggest value. A&gt; K&gt;Q&gt;&gt;10&gt;...&gt;3&gt;2</Text>
+                <Text style={styles.rulesParagraph}>3. When hands have the same ranking, the highest card value wins: A &gt; K &gt; Q &gt; J &gt; 10 &gt; 9 &gt; ... &gt; 3 &gt; 2</Text>
                 <View style={styles.rulesCompareRow}>
                   <RuleHand compact cards={[['A','♣'],['K','♣'],['Q','♣']]} />
                   <Text style={styles.rulesGreater}>&gt;</Text>
                   <RuleHand compact cards={[['4','♠'],['3','♣'],['2','♠']]} />
                 </View>
 
-                <Text style={styles.rulesParagraph}>4.When in same hand and value, winner is decided by suit: ♠ &gt; ♥ &gt; ♣ &gt; ♦</Text>
+                <Text style={styles.rulesParagraph}>4. When hands have the same ranking and card values, the suit order decides the winner: ♠ &gt; ♥ &gt; ♣ &gt; ♦</Text>
                 <View style={styles.rulesSuitRow}>
                   <RuleHand compact cards={[['A','♠'],['K','♠'],['Q','♠']]} />
                   <Text style={styles.rulesGreater}>&gt;</Text>
@@ -382,7 +382,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
                   <RuleHand compact cards={[['A','♦'],['K','♦'],['J','♦']]} />
                 </View>
 
-                <Text style={styles.rulesIntro}>5.This game has nothing to do with Google orApple Inc.(AAPL).</Text>
+                <Text style={styles.rulesIntro}>5. This game has nothing to do with Google or Apple Inc. (AAPL).</Text>
               </ScrollView>
             </View>
           )}
