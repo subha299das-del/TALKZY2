@@ -46,6 +46,7 @@ import ThreePattiPanel from './ThreePattiPanel';
 
 WebBrowser.maybeCompleteAuthSession();
 const MIC_ON_ICON = require('./assets/mic_on.png');
+const TREASURE_ROCKET_IMAGES = [null, require('./assets/rocket 1.png'), require('./assets/rocket 2.png'), require('./assets/rocket 3.png'), require('./assets/rocket 4.png'), require('./assets/rocket 5.png')];
 const MIC_REACTION_FACE_LABELS = ["Welcome", "Thanks", "Like", "Happy", "Gosh", "Wronged", "Nausea", "Left kiss", "Right kiss", "Money face", "Party", "Fear", "Silence", "Cry", "Naughty", "Sweat", "LOL", "Cool", "Angry"];
 
 function MicReactionSticker({ emoji, size = 48, direction }) {
@@ -1661,6 +1662,16 @@ const [showThreePatti, setShowThreePatti] = useState(false);
 const [showRoomGamePanel, setShowRoomGamePanel] = useState(false);
 const [showRocketPanel, setShowRocketPanel] = useState(false);
 const [treasureLevel, setTreasureLevel] = useState(1);
+const treasureRocketFlight = useRef(new Animated.Value(0)).current;
+useEffect(() => {
+  if (!showRocketPanel) { treasureRocketFlight.setValue(0); return undefined; }
+  const flight = Animated.loop(Animated.sequence([
+    Animated.timing(treasureRocketFlight, { toValue: 1, duration: 2300, useNativeDriver: true }),
+    Animated.timing(treasureRocketFlight, { toValue: 0, duration: 0, useNativeDriver: true })
+  ]));
+  flight.start();
+  return () => flight.stop();
+}, [showRocketPanel, treasureLevel, treasureRocketFlight]);
 const [treasureRewardTab, setTreasureRewardTab] = useState('TOP 1');
 const [showTreasureRules, setShowTreasureRules] = useState(false);
 const [showRoomShortcutsPage, setShowRoomShortcutsPage] = useState(false);
@@ -4955,31 +4966,15 @@ function renderRoomInterior() {
               <View style={{ position:'absolute',width:220,height:220,borderRadius:110,borderWidth:1,borderColor:'rgba(232,197,126,0.18)',backgroundColor:'rgba(169,126,64,0.035)' }} />
               <Text style={{ color:'#D8BD83',fontSize:9,fontWeight:'900',letterSpacing:2.4 }}>THE ROCKET COLLECTION</Text>
               <Text style={{ color:'#F6EBD7',fontSize:16,fontWeight:'900',letterSpacing:1,marginTop:4 }}>LEVEL {treasureLevel}</Text>
-              <View style={{ width:'100%',height:190,alignItems:'center',justifyContent:'center',flexDirection:'row' }}>
-                {(treasureLevel===1
-                  ? [{w:48,h:126,accent:'#65D58A',main:true}]
-                  : treasureLevel===2
-                    ? [{w:34,h:112,accent:'#9B70E8'},{w:47,h:145,accent:'#C4A0FF',main:true},{w:34,h:112,accent:'#9B70E8'}]
-                    : treasureLevel===3
-                      ? [{w:36,h:116,accent:'#D95763'},{w:48,h:146,accent:'#F27B83',main:true},{w:36,h:116,accent:'#D95763'}]
-                      : treasureLevel===4
-                        ? [{w:60,h:166,accent:'#69B9F0',main:true,shuttle:true}]
-                        : [{w:35,h:112,accent:'#C49B4F'},{w:56,h:142,accent:'#E7C16C',main:true,shuttle:true},{w:35,h:112,accent:'#C49B4F'}]
-                ).map((item,i)=>(
-                  <View key={i} style={{ width:item.w+8,height:item.h+18,marginHorizontal:1,alignItems:'center',justifyContent:'flex-end' }}>
-                    {item.shuttle && <View style={{ position:'absolute',bottom:20,width:item.w+30,height:24,backgroundColor:'#B9C7D9',borderWidth:1,borderColor:'#F3DDA9',borderRadius:8,transform:[{skewX:'-10deg'}] }} />}
-                    <View style={{ position:'absolute',top:0,width:0,height:0,borderLeftWidth:item.w*0.48,borderRightWidth:item.w*0.48,borderBottomWidth:30,borderLeftColor:'transparent',borderRightColor:'transparent',borderBottomColor:item.main?'#F0E9DF':'#D5D5DF' }} />
-                    <View style={{ width:item.w,height:item.h-16,backgroundColor:item.main?'#E7E7EC':'#C9CED8',borderRadius:item.w/2,borderWidth:1.5,borderColor:'#FFF4D9',alignItems:'center',justifyContent:'center',overflow:'hidden' }}>
-                      <View style={{ position:'absolute',top:17,width:'100%',height:8,backgroundColor:item.accent }} />
-                      <View style={{ width:item.w*0.42,height:item.w*0.42,borderRadius:item.w,backgroundColor:'#17243A',borderWidth:3,borderColor:item.accent,marginTop:5 }} />
-                      <View style={{ position:'absolute',bottom:22,width:'72%',height:7,borderRadius:3,backgroundColor:item.accent }} />
-                      <View style={{ position:'absolute',left:4,top:42,width:3,height:item.h*0.35,backgroundColor:'rgba(255,255,255,0.52)',borderRadius:2 }} />
-                    </View>
-                    <View style={{ position:'absolute',bottom:8,left:0,width:13,height:28,backgroundColor:item.accent,borderBottomLeftRadius:5,transform:[{skewY:'-25deg'}] }} />
-                    <View style={{ position:'absolute',bottom:8,right:0,width:13,height:28,backgroundColor:item.accent,borderBottomRightRadius:5,transform:[{skewY:'25deg'}] }} />
-                    <View style={{ position:'absolute',bottom:-2,width:item.main?18:12,height:20,backgroundColor:item.accent,borderRadius:12,opacity:0.65 }} />
-                  </View>
-                ))}
+              <View style={{ width:'100%',height:190,alignItems:'center',justifyContent:'center',overflow:'hidden',borderRadius:18,backgroundColor:'#0A1730',marginTop:8 }}>
+                <View style={{ position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#10264A',opacity:0.72 }} />
+                {Array.from({length:18},(_,i)=><View key={'treasure-star-'+i} style={{position:'absolute',left:((i*47+13)%97)+'%',top:((i*31+7)%91)+'%',width:i%4===0?3:2,height:i%4===0?3:2,borderRadius:3,backgroundColor:i%3===0?'#FFE6A6':'#D7E9FF',opacity:0.45+(i%4)*0.12}} />)}
+                <View style={{position:'absolute',width:180,height:180,borderRadius:90,borderWidth:1,borderColor:'rgba(150,195,255,0.16)'}} />
+                <View style={{position:'absolute',width:132,height:132,borderRadius:66,borderWidth:1,borderColor:'rgba(150,195,255,0.12)'}} />
+                <Animated.View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center',transform:[{translateY:treasureRocketFlight.interpolate({inputRange:[0,1],outputRange:[58,-58]})},{translateX:treasureRocketFlight.interpolate({inputRange:[0,0.5,1],outputRange:[-9,8,-5]})},{scale:treasureRocketFlight.interpolate({inputRange:[0,0.5,1],outputRange:[0.88,1.03,0.94]})}]}}>
+                  <Image source={TREASURE_ROCKET_IMAGES[treasureLevel]} resizeMode="contain" style={{width:treasureLevel===4?184:164,height:178}} />
+                </Animated.View>
+                <View style={{position:'absolute',bottom:11,width:82,height:9,borderRadius:20,backgroundColor:'#77C9FF',opacity:0.18}} />
               </View>
               <Text style={{ color:'#F3E5C9',fontSize:15,fontWeight:'900',letterSpacing:1.15,marginTop:1 }}>
                 {['','EMERALD IGNITION','PURPLE BOOSTER','CRIMSON CLUSTER','SAPPHIRE SHUTTLE','ROYAL ORBITER'][treasureLevel]}
@@ -5116,16 +5111,16 @@ function renderRoomInterior() {
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingBottom: 4 }}>
               {[
-                { name: 'Royal Fruit Crown', key: 'fruitcrown', dp: require('./assets/Jackpot.png'), available: true },
-                { name: 'Divine Jackpot', key: 'divinejackpot', dp: require('./assets/Eagle.png'), available: true },
-                { name: 'Lucky Elephant', key: 'elephant', dp: require('./assets/baby elephant face.png'), available: true },
-                { name: 'Wild Kingdom', key: 'jungle', dp: require('./assets/jungle kingdom.png'), available: true },
-                { name: 'Royal 77', key: 'royal77', dp: require('./assets/77.png'), available: true },
-                { name: 'Ruby Jackpot', key: 'ruby', dp: require('./assets/diamond.png'), available: true },
-                { name: 'Lucky 777', key: 'lucky777', dp: require('./assets/777.png'), available: true },
-                { name: 'Crash Rocket', key: 'rocketrush', dp: require('./assets/bar 3.png'), available: true },
-                { name: 'Billionaire 9 Treasury', key: 'billionaire9', dp: require('./assets/Chest.png'), available: true },
-                { name: '3 Patti', key: 'threepatti', dp: require('./assets/A.png'), available: true }
+                { name: 'Royal Fruit Crown', key: 'fruitcrown', dp: require('./assets/royal fruit.png'), available: true },
+                { name: 'Divine Jackpot', key: 'divinejackpot', dp: require('./assets/divine jackpot.png'), available: true },
+                { name: 'Lucky Elephant', key: 'elephant', dp: require('./assets/lucky elephant.png'), available: true },
+                { name: 'Wild Kingdom', key: 'jungle', dp: require('./assets/wild kingdom.png'), available: true },
+                { name: 'Royal 77', key: 'royal77', dp: require('./assets/royal.77.png'), available: true },
+                { name: 'Ruby Jackpot', key: 'ruby', dp: require('./assets/ruby jackpot.png'), available: true },
+                { name: 'Lucky 777', key: 'lucky777', dp: require('./assets/lucky 777.png'), available: true },
+                { name: 'Crash Rocket', key: 'rocketrush', dp: require('./assets/crush rocket.png'), available: true },
+                { name: 'Billionaire 9 Treasury', key: 'billionaire9', dp: require('./assets/billionaire 9.png'), available: true },
+                { name: '3 Patti', key: 'threepatti', dp: require('./assets/3 patti.png'), available: true }
               ].map(game => (
                 <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => { if (game.available && game.key === 'fruitcrown') { setShowGreedyMenu(false); setShowRoyalFruitCrown(true); } else if (game.available && game.key === 'divinejackpot') { setShowGreedyMenu(false); setShowDivineJackpot(true); } else if (game.available && game.key === 'elephant') { setShowGreedyMenu(false); setShowLuckyElephant(true); } else if (game.available && game.key === 'jungle') { setShowGreedyMenu(false); setShowJungleKingdom(true); } else if (game.available && game.key === 'royal77') { setShowGreedyMenu(false); setShowRoyal77(true); } else if (game.available && game.key === 'ruby') { setShowGreedyMenu(false); setShowRubyJackpot(true); } else if (game.available && game.key === 'billionaire9') { setShowGreedyMenu(false); setShowBillionaire9(true); } else if (game.available && game.key === 'lucky777') { setShowGreedyMenu(false); setShowLucky777(true); } else if (game.available && game.key === 'rocketrush') { setShowGreedyMenu(false); setShowRocketRush(true); } else if (game.available && game.key === 'threepatti') { setShowGreedyMenu(false); setShowThreePatti(true); } }} style={{ width: '31.5%', minHeight: 118, marginBottom: 10, padding: 8, borderRadius: 14, borderWidth: 1.2, borderColor: game.available ? '#CBA85D' : '#574C43', backgroundColor: game.available ? '#21172A' : '#17131A', alignItems: 'center', justifyContent: 'center', opacity: game.available ? 1 : 0.58 }}>
                   <View style={{ width: 72, height: 72, aspectRatio: 1, borderRadius: 12, borderWidth: 1.4, borderColor: game.available ? '#E5C577' : '#75685A', backgroundColor: '#100D16', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}><Image source={game.dp} resizeMode="contain" style={{ width: '100%', height: '100%' }} /></View>
