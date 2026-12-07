@@ -211,7 +211,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
             </View>
             <View style={styles.walletRow}>
               <View style={styles.walletBox}>
-                <Text style={styles.walletAmount}>🪙 {fmt(Math.max(0, Number(state?.balance ?? balance) - pendingTotal))}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.walletAmount}>🪙 {fmt(Math.max(0, Number((Number(state?.balance) > 0 || Number(balance) === 0) ? state?.balance : balance) - pendingTotal))}</Text>
                 <Text style={styles.walletLabel}>My Coins</Text>
               </View>
               <View style={styles.chips}>
@@ -310,9 +310,9 @@ const styles = StyleSheet.create({
   disabledButton: { opacity: 0.42 },
   pressed: { opacity: 0.7 },
   walletRow: { minHeight: 61, marginHorizontal: 7, marginTop: 5, borderWidth: 1, borderColor: '#61427c', borderRadius: 12, backgroundColor: '#211333', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 5, gap: 3 },
-  walletBox: { minWidth: 73, padding: 5, borderWidth: 1, borderColor: '#75528f', borderRadius: 7, backgroundColor: '#160d2b' },
-  walletAmount: { color: '#ffe08a', fontSize: 10, fontWeight: '900' },
-  walletLabel: { color: '#fff', fontSize: 8 },
+  walletBox: { minWidth: 112, maxWidth: 150, flexShrink: 1, paddingHorizontal: 8, paddingVertical: 7, borderWidth: 1, borderColor: '#75528f', borderRadius: 7, backgroundColor: '#160d2b' },
+  walletAmount: { color: '#ffe08a', fontSize: 14, fontWeight: '900', includeFontPadding: true },
+  walletLabel: { color: '#fff', fontSize: 10, fontWeight: '700' },
   chips: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   chip: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderStyle: 'dashed', borderColor: '#b9f9ff', alignItems: 'center', justifyContent: 'center' },
   chip100: { backgroundColor: '#0878a5' },
