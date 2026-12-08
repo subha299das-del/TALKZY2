@@ -73,6 +73,17 @@ create table if not exists public.talkzy_room_support_payouts (
   unique(room_id,week_start,user_id,payout_role)
 );
 
+create table if not exists public.talkzy_room_support_reward_rules (
+  trophy_min bigint primary key,
+  owner_reward bigint not null,
+  admin_total bigint not null,
+  suggested_admin_min integer not null,
+  suggested_admin_max integer not null,
+  admin_reward_low bigint not null default 0,
+  admin_reward_high bigint not null default 0,
+  admin_low_quantity integer not null default 0,
+  admin_high_quantity integer not null default 0
+);
 alter table public.talkzy_room_coin_rules enable row level security;
 alter table public.talkzy_room_support_reward_rules enable row level security;
 alter table public.talkzy_room_coin_weekly enable row level security;
