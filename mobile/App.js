@@ -5745,10 +5745,10 @@ function renderRoomInterior() {
     flexDirection: 'row',
     alignItems: 'center',
     minWidth: '100%',
-    paddingHorizontal: 12,
-    paddingTop: 9,
-    paddingBottom: Platform.OS === 'android' ? 40 : 12,
-    columnGap: 9
+    paddingHorizontal: 8,
+    paddingTop: 5,
+    paddingBottom: Platform.OS === 'android' ? 24 : 8,
+    columnGap: 6
   }}
 >
   {/* CHAT ENTRY — one slot: message bar off-mic, compact chat icon on-mic. Both open the same focused composer. */}
@@ -5758,7 +5758,7 @@ function renderRoomInterior() {
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel="Open room chat composer"
-      style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 90, maxWidth: 150, height: 40, marginRight: 2, backgroundColor: '#0B2B43', borderRadius: 20, paddingHorizontal: 13, borderWidth: 1.2, borderColor: '#3D9BB8' }}
+      style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 82, maxWidth: 135, height: 34, marginRight: 2, backgroundColor: '#0B2B43', borderRadius: 20, paddingHorizontal: 10, borderWidth: 1.2, borderColor: '#3D9BB8' }}
     >
       <Text style={{ color: '#B9C8D5', fontSize: 12, flex: 1 }}>Message...</Text>
       <Text style={{ color: '#AFA0D8', fontSize: 17 }}>✎</Text>
@@ -5769,9 +5769,9 @@ function renderRoomInterior() {
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel="Open room chat composer"
-      style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}
+      style={{ width: 38, height: 38, borderRadius: 15, backgroundColor: '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}
     >
-      <Text style={{ fontSize: 21 }}>💬</Text>
+      <Text style={{ fontSize: 18 }}>💬</Text>
     </TouchableOpacity>
   )}
 
@@ -5853,8 +5853,8 @@ function renderRoomInterior() {
     <Image
   source={isMicMuted ? MIC_OFF_ICON : MIC_ON_ICON}
   style={{
-    width: 22,
-    height: 22,
+    width: 19,
+    height: 19,
     resizeMode: 'contain'
   }}
 />
@@ -5863,8 +5863,8 @@ function renderRoomInterior() {
 
   {/* MIC EMOJI REACTIONS — visible only while seated on mic */}
 {isOnMic && (
-  <TouchableOpacity onPress={() => setShowMicEmojiPicker(true)} style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: showMicEmojiPicker ? '#145C79' : '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}>
-    <Text style={{ fontSize: 21 }}>😊</Text>
+  <TouchableOpacity onPress={() => setShowMicEmojiPicker(true)} style={{ width: 38, height: 38, borderRadius: 15, backgroundColor: showMicEmojiPicker ? '#145C79' : '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}>
+    <Text style={{ fontSize: 18 }}>😊</Text>
   </TouchableOpacity>
 )}
 
@@ -5886,7 +5886,7 @@ function renderRoomInterior() {
       elevation: 4
     }}
   >
-    <Text style={{ fontSize: 19 }}>
+    <Text style={{ fontSize: 17 }}>
       {isRoomSpeakerOn ? '🔊' : '🔇'}
     </Text>
   </TouchableOpacity>
@@ -5909,7 +5909,7 @@ function renderRoomInterior() {
       elevation: 4
     }}
   >
-    <Text style={{ fontSize: 19 }}>🔔</Text>
+    <Text style={{ fontSize: 17 }}>🔔</Text>
   </TouchableOpacity>
 
   {/* FOUR-SQUARE TOOLS */}
@@ -5933,7 +5933,7 @@ function renderRoomInterior() {
       elevation: 4
     }}
   >
-    <Text style={{ fontSize: 19 }}>⊞</Text>
+    <Text style={{ fontSize: 17 }}>⊞</Text>
   </TouchableOpacity>
 
   {/* GIFT — horizontal chat bar shortcut */}
@@ -5964,7 +5964,7 @@ function renderRoomInterior() {
       elevation: 4
     }}
   >
-    <Text style={{ fontSize: 20 }}>🎁</Text>
+    <Text style={{ fontSize: 18 }}>🎁</Text>
   </TouchableOpacity>
 
 </ScrollView>
@@ -8548,9 +8548,9 @@ function renderEvents() {
         style={{
           flexDirection: 'row',
           backgroundColor: '#0D1326',
-          paddingTop: 4,
-          paddingBottom: Platform.OS === 'android' ? 12 : 5,
-          paddingHorizontal: 5
+          paddingTop: 9,
+          paddingBottom: Platform.OS === 'android' ? 28 : 10,
+          paddingHorizontal: 7
         }}
       >
         {tabs.map(tab => {
@@ -8563,13 +8563,13 @@ function renderEvents() {
               style={{
                 flex: 1,
                 alignItems: 'center', justifyContent: 'center',
-                paddingVertical: 4, marginHorizontal: 1, borderRadius: 11,
+                paddingVertical: 7, marginHorizontal: 2, borderRadius: 15,
                 backgroundColor: active ? 'rgba(147,102,255,0.16)' : 'transparent',
                 borderWidth: 1,
                 borderColor: active ? 'rgba(147,102,255,0.30)' : 'transparent'
               }}
             >
-              <Text style={{ fontSize: 17, opacity: active ? 1 : 0.72 }}>
+              <Text style={{ fontSize: 20, opacity: active ? 1 : 0.72 }}>
                 {tab.icon}
               </Text>
 
@@ -8577,13 +8577,13 @@ function renderEvents() {
                 style={{
                   color: active ? '#D9CBFF' : '#8793B2',
                   fontWeight: active ? '900' : '700',
-                  fontSize: 9, marginTop: 2, letterSpacing: 0.1
+                  fontSize: 10, marginTop: 4, letterSpacing: 0.2
                 }}
               >
                 {tab.name}
               </Text>
-              {active && <View style={{ width: 10, height: 2, borderRadius: 2,
-                backgroundColor: C.teal, marginTop: 2 }} />}
+              {active && <View style={{ width: 13, height: 3, borderRadius: 2,
+                backgroundColor: C.teal, marginTop: 4 }} />}
             </TouchableOpacity>
           );
         })}
