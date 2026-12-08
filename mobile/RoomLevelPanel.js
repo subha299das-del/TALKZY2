@@ -72,13 +72,17 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
             <View style={{ alignItems: 'center', paddingTop: 8 }}>
               <Text style={{ color: active.glow, fontSize: 27, fontWeight: '900', letterSpacing: 2, textShadowColor: active.color, textShadowRadius: 12 }}>LV.{selectedLevel}</Text>
             </View>
-            <View style={{ height: 46, marginTop: 4, justifyContent: 'center' }}>
-              <View style={{ position: 'absolute', left: 0, right: 0, top: 23, height: 2, backgroundColor: '#B9A17A', opacity: 0.75, transform: [{ rotate: '0deg' }] }} />
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 }}>
-                <TouchableOpacity onPress={() => move(-1)} disabled={selectedLevel === 1} style={{ alignItems: 'center' }}><Text style={{ color: '#C6B89E', fontSize: 14 }}>{selectedLevel > 1 ? 'Lv.' + (selectedLevel - 1) : ''}</Text><View style={{ width: 13, height: 13, borderRadius: 7, backgroundColor: '#BFA36C', marginTop: 2 }} /></TouchableOpacity>
-                <View style={{ width: 17, height: 17, borderRadius: 10, backgroundColor: '#FFF0B6', borderWidth: 3, borderColor: '#C89B4E', shadowColor: '#FFD77D', shadowOpacity: 1, shadowRadius: 9, elevation: 8 }} />
-                <TouchableOpacity onPress={() => move(1)} disabled={selectedLevel === 6} style={{ alignItems: 'center' }}><Text style={{ color: '#C6B89E', fontSize: 14 }}>{selectedLevel < 6 ? 'Lv.' + (selectedLevel + 1) : ''}</Text><View style={{ width: 13, height: 13, borderRadius: 7, backgroundColor: '#BFA36C', marginTop: 2 }} /></TouchableOpacity>
-              </View>
+            <View style={{ height: 54, marginTop: 1, position: 'relative' }}>
+              <View style={{ position: 'absolute', left: 25, right: 25, top: 11, height: 40, borderTopWidth: 2, borderTopColor: '#B9A17A', borderTopLeftRadius: 150, borderTopRightRadius: 150, opacity: 0.85 }} />
+              <TouchableOpacity onPress={() => move(-1)} disabled={selectedLevel === 1} style={{ position: 'absolute', left: 10, top: 22, alignItems: 'center' }}>
+                <Text style={{ color: '#C6B89E', fontSize: 14 }}>{selectedLevel > 1 ? 'Lv.' + (selectedLevel - 1) : ''}</Text>
+                <View style={{ width: 13, height: 13, borderRadius: 7, backgroundColor: '#BFA36C', marginTop: 2 }} />
+              </TouchableOpacity>
+              <View style={{ position: 'absolute', top: 4, alignSelf: 'center', width: 17, height: 17, borderRadius: 10, backgroundColor: '#FFF0B6', borderWidth: 3, borderColor: '#C89B4E', shadowColor: '#FFD77D', shadowOpacity: 1, shadowRadius: 9, elevation: 8 }} />
+              <TouchableOpacity onPress={() => move(1)} disabled={selectedLevel === 6} style={{ position: 'absolute', right: 10, top: 22, alignItems: 'center' }}>
+                <Text style={{ color: '#C6B89E', fontSize: 14 }}>{selectedLevel < 6 ? 'Lv.' + (selectedLevel + 1) : ''}</Text>
+                <View style={{ width: 13, height: 13, borderRadius: 7, backgroundColor: '#BFA36C', marginTop: 2 }} />
+              </TouchableOpacity>
             </View>
 
             <View style={{ alignItems: 'center', paddingTop: 2 }}>
@@ -115,10 +119,6 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
                   </View>;
                 })}
               </View>
-            </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 24, marginTop: 16 }}>
-              <TouchableOpacity onPress={() => move(-1)} disabled={selectedLevel === 1} style={{ paddingVertical: 10, paddingHorizontal: 20, borderRadius: 20, backgroundColor: '#33271B', opacity: selectedLevel === 1 ? 0.35 : 1 }}><Text style={{ color: '#FFE4A1', fontWeight: '800' }}>‹ Previous</Text></TouchableOpacity>
-              <TouchableOpacity onPress={() => move(1)} disabled={selectedLevel === 6} style={{ paddingVertical: 10, paddingHorizontal: 20, borderRadius: 20, backgroundColor: '#33271B', opacity: selectedLevel === 6 ? 0.35 : 1 }}><Text style={{ color: '#FFE4A1', fontWeight: '800' }}>Next ›</Text></TouchableOpacity>
             </View>
           </ScrollView>
         </View>
