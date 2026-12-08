@@ -2641,7 +2641,8 @@ async function roomCoinSummary(room) {
   const weekStart = roomWeekStartGmt3(now);
   const lastWeekStart = new Date(weekStart.getTime() - 7 * 86400000);
   const tomorrow = new Date(now); tomorrow.setUTCHours(0,0,0,0); tomorrow.setUTCDate(tomorrow.getUTCDate()+1);
-  const todayStart = new Date(tomorrow.getTime()-86400000);
+  const localShift = new Date(now.getTime()+3*60*60*1000); localShift.setUTCHours(0,0,0,0);
+  const todayStart = new Date(localShift.getTime()-3*60*60*1000);
   const [weekTrophy,todayTrophy,lastWeekTrophy,rules,claim] = await Promise.all([
     roomGiftTotals(room.id,weekStart,null),
     roomGiftTotals(room.id,todayStart,null),
@@ -2710,7 +2711,7 @@ app.post('/api/rooms/:roomId/support/register', userAuth, async (req,res)=>{
     const {count,error:countError}=await supabase.from('talkzy_room_support_candidates').select('id',{count:'exact',head:true}).eq('room_id',room.id).eq('active',true);
     if(countError)throw countError;
     if(count>=20) return res.status(409).json({error:'This room already has the maximum of 20 candidates.'});
-    const {data,error}=await supabase.from('talkzy_room_support_candidates').insert({room_id:room.id,user_id:req.talkzyUser.id,candidate_role:isOwner?'owner':'admin'}).select('id').single();
+    const {data,error}=await supabase.from('talkzy_room_support_candidates').upsert({room_id:room.id,user_id:req.talkzyUser.id,candidate_role:isOwner?'owner':'admin',active:true},{onConflict:'room_id,user_id'}).select('id').single();
     if(error&&error.code==='23505') return res.status(409).json({error:'You are already registered in a room. Quit that registration first.'});
     if(error)throw error;
     res.json({success:true,candidate:data});
