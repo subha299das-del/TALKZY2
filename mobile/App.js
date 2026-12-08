@@ -1205,7 +1205,7 @@ useEffect(() => {
       setScreen('main');
       return true;
     }
-    if (screen === 'roomCoins' || screen === 'roomSupport') { setScreen('roomSettings'); return true; }
+    if (screen === 'roomCoins' || screen === 'roomSupport') { setScreen('main'); setActiveTab('Me'); return true; }
     if (screen === 'roomSettings') {
       setScreen(roomSettingsReturnScreen || 'main');
       return true;
@@ -6455,10 +6455,6 @@ function renderRoomInterior() {
           </RoomSettingCard>
           </>}
 
-          {!roomSettingsAdminMode && <RoomSettingCard icon="🪙" title="2. Room Rewards" subtitle="View room trophies and weekly coin rewards">
-            <RoomSettingRow icon="🪙" title="Room Coins" hint="Room trophy, reward ratio and weekly limits" onPress={() => { setRoomRewardsPage('coins'); setScreen('roomCoins'); }} />
-            <RoomSettingRow icon="🌟" title="Room Support" hint="Register room owner and admins for weekly support rewards" onPress={() => { setRoomRewardsPage('support'); setScreen('roomSupport'); }} />
-          </RoomSettingCard>}
           <RoomSettingCard icon="🛡️" title={roomSettingsAdminMode ? "Room Chat Moderation" : "3. Room Management"} subtitle={roomSettingsAdminMode ? "Chat-ban or restore members and current visitors" : "Manage trusted people and room access"}>
             {!roomSettingsAdminMode && <RoomSettingRow icon="👑" title="Room Administrator List" hint="View and manage room administrators" onPress={() => loadRoomSettingsSubpage('admins')} />}
             {!roomSettingsAdminMode && <RoomSettingRow icon="🚫" title="Kick List" hint="View members removed from this room" onPress={() => loadRoomSettingsSubpage('kicklist')} />}
@@ -8553,6 +8549,35 @@ function renderEvents() {
           <Text style={{ color: C.text, marginTop: 5 }}>
             {profile?.date_of_birth || dateOfBirth || '-'}
           </Text>
+        </Card>
+
+        <SectionTitle>Room Rewards</SectionTitle>
+        <Card>
+          <Text style={{ color: C.muted, fontSize: 12, marginBottom: 12 }}>
+            Room Coins and Room Support are available here in your profile menu.
+          </Text>
+          <Button
+            title="🪙 Room Coins"
+            secondary
+            onPress={() => {
+              const ownRoom = myRooms.find(room => room?.owner_id === session?.user?.id);
+              if (!ownRoom) return Alert.alert('Room required', 'Create your own room first to view its Room Coins.');
+              setSelectedRoom(ownRoom);
+              setRoomRewardsPage('coins');
+              setScreen('roomCoins');
+            }}
+          />
+          <Button
+            title="🌟 Room Support"
+            secondary
+            onPress={() => {
+              const ownRoom = myRooms.find(room => room?.owner_id === session?.user?.id);
+              if (!ownRoom) return Alert.alert('Room required', 'Create your own room first to manage Room Support.');
+              setSelectedRoom(ownRoom);
+              setRoomRewardsPage('support');
+              setScreen('roomSupport');
+            }}
+          />
         </Card>
 
         <Button
@@ -11934,7 +11959,7 @@ function renderMainContent() {
   if (screen === 'roomCoins' || screen === 'roomSupport') {
     return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0, paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
       <StatusBar barStyle="light-content" />
-      <RoomRewards api={api} roomId={selectedRoom?.id} page={screen === 'roomCoins' ? 'coins' : 'support'} onBack={() => setScreen('roomSettings')} />
+      <RoomRewards api={api} roomId={selectedRoom?.id} page={screen === 'roomCoins' ? 'coins' : 'support'} onBack={() => { setScreen('main'); setActiveTab('Me'); }} />
     </SafeAreaView>;
   }
 
