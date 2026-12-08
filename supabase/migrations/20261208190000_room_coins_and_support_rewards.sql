@@ -231,7 +231,7 @@ do $schedule$
 begin
   if exists(select 1 from pg_extension where extname='pg_cron') then
     perform cron.schedule('talkzy-room-support-weekly','0 21 * * 0',
-      $select public.talkzy_room_support_distribute();$);
+      $$select public.talkzy_room_support_distribute();$$);
   end if;
 exception when others then
   raise notice 'Could not schedule Room Support weekly job: %',sqlerrm;
