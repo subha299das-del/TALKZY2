@@ -127,7 +127,7 @@ grant select on public.talkzy_room_support_reward_rules to authenticated;
 -- Atomically pay the room owner's weekly Room Coins. The weekly cap applies to
 -- the full trophy-based reward, and a room can claim only once per week.
 create or replace function public.talkzy_room_coin_claim(p_room_id uuid,p_user_id uuid)
-returns jsonb language plpgsql security invoker set search_path=public,pg_temp as $
+returns jsonb language plpgsql security invoker set search_path=public,pg_temp as $$
 declare
   v_room public.talkzy_rooms;
   v_now timestamptz:=now();
@@ -168,7 +168,7 @@ grant execute on function public.talkzy_room_coin_claim(uuid,uuid) to service_ro
 
 -- Weekly support distribution: Monday 00:00 in GMT+3 (Sunday 21:00 UTC).
 create or replace function public.talkzy_room_support_distribute()
-returns integer language plpgsql security invoker set search_path=public,pg_temp as $
+returns integer language plpgsql security invoker set search_path=public,pg_temp as $$
 declare
   v_this_week date:=date_trunc('week',(now() at time zone 'Etc/GMT-3'))::date;
   v_week date:=v_this_week-7;
