@@ -1191,6 +1191,7 @@ useEffect(() => {
       setScreen('main');
       return true;
     }
+    if (screen === 'roomCoins' || screen === 'roomSupport') { setScreen('roomSettings'); return true; }
     if (screen === 'roomSettings') {
       setScreen(roomSettingsReturnScreen || 'main');
       return true;
@@ -6450,7 +6451,7 @@ function renderRoomInterior() {
             <RoomSettingRow icon="👥" title={roomSettingsAdminMode ? "Manage Room Chat" : "Manage Room Members"} hint={roomSettingsAdminMode ? "Chat-ban or unban a member or visitor" : "Promote members or add administrators"} onPress={() => loadRoomSettingsSubpage('members')} />
           </RoomSettingCard>
 
-          <RoomSettingCard icon="🎮" title="3. Tools Game Settings" subtitle="Choose who can start each normal room game">
+          <RoomSettingCard icon="🎮" title="4. Tools Game Settings" subtitle="Choose who can start each normal room game">
             <TouchableOpacity key="Ludo" onPress={() => setRoomGamePermissionPopup("Ludo")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
               <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Ludo</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
