@@ -5862,7 +5862,7 @@ function renderRoomInterior() {
 
   {/* MIC EMOJI REACTIONS — visible only while seated on mic */}
 {isOnMic && (
-  <TouchableOpacity onPress={() => setShowMicEmojiPicker(true)} style={{ width: 32, height: 32, borderRadius: 11, backgroundColor: showMicEmojiPicker ? '#145C79' : '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}>
+  <TouchableOpacity onPress={() => setShowMicEmojiPicker(true)} style={{ width: 66, height: 66, borderRadius: 33, backgroundColor: showMicEmojiPicker ? '#145C79' : '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}>
     <Text style={{ fontSize: 31 }}>😊</Text>
   </TouchableOpacity>
 )}
@@ -5894,9 +5894,9 @@ function renderRoomInterior() {
   <TouchableOpacity
     onPress={() => setShowRoomMessageMenu(true)}
     style={{
-      width: 44,
-      height: 44,
-      borderRadius: 15,
+      width: 66,
+      height: 66,
+      borderRadius: 33,
       backgroundColor: '#0B2B43',
       borderWidth: 1.2,
       borderColor: '#3D9BB8',
