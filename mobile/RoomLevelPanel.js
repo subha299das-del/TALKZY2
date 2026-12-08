@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, ScrollView, StatusBar, Dimensions, Alert } from 'react-native';
+import { Modal, View, Text, TouchableOpacity, ScrollView, StatusBar, Dimensions } from 'react-native';
 
 const LEVELS = [
   { level: 1, name: 'Bronze Room', color: '#B96818', glow: '#FFD36B', mark: 'Ⅰ' },
@@ -25,6 +25,7 @@ const fmt = value => Number(value || 0).toLocaleString('en-IN');
 export default function RoomLevelPanel({ visible, room, client, api, onClose }) {
   const [liveRoom, setLiveRoom] = useState(room || {});
   const [selectedLevel, setSelectedLevel] = useState(1);
+  const [showRules, setShowRules] = useState(false);
   useEffect(() => { const level = Math.max(0, Math.min(6, Number(room?.room_level ?? room?.level ?? 0) || 0)); setLiveRoom(room || {}); setSelectedLevel(level || 1); }, [room?.id]);
   useEffect(() => {
     if (!visible || !room?.id || !client) return undefined;
@@ -67,7 +68,7 @@ export default function RoomLevelPanel({ visible, room, client, api, onClose }) 
           <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, backgroundColor: 'rgba(28,23,18,0.78)' }}>
             <TouchableOpacity onPress={onClose} style={{ width: 42, height: 42, justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 31 }}>‹</Text></TouchableOpacity>
             <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '900' }}>Room Level</Text>
-            <TouchableOpacity onPress={() => Alert.alert('Room Level Rules', 'There are 6 room levels. Every 10 coins gifted in this room earns 1 EXP; coin amounts are accumulated until each complete 10 coins earns 1 EXP. Each unlocked level is valid for 30 days. Reaching a higher level upgrades the room immediately, resets EXP to 0 and starts a new 30-day period. At expiry, a room that has requalified for its current level keeps it; otherwise it falls back to Level 1. All gifts sent in the room contribute, regardless of whether the sender is the owner, an admin, a member or a visitor.') } style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 22, borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 15, width: 27, height: 27, textAlign: 'center', fontWeight: '800' }}>?</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setShowRules(true)} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 22, borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 15, width: 27, height: 27, textAlign: 'center', fontWeight: '800' }}>?</Text></TouchableOpacity>
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 28 }}>
@@ -98,12 +99,8 @@ export default function RoomLevelPanel({ visible, room, client, api, onClose }) 
 
             <View style={{ paddingHorizontal: 18, marginTop: 22 }}>
               <Text style={{ textAlign: 'center', color: '#FFFFFF', fontSize: 15 }}>
-                <Text style={{ color: '#FFE26D', fontWeight: '900' }}>{selectedLevel === 6 ? 'MAX LEVEL' : fmt(required)}</Text> {selectedLevel === 6 ? 'maximum room level reached' : 'total EXP required to reach this level'}
+                <Text style={{ color: '#FFE26D', fontWeight: '900' }}>{fmt(required)}</Text> EXP required to unlock this level
               </Text>
-              <View style={{ height: 7, borderRadius: 6, backgroundColor: '#382D24', marginTop: 10, overflow: 'hidden' }}>
-                <View style={{ width: (progress * 100) + '%', height: 7, borderRadius: 6, backgroundColor: active.glow }} />
-              </View>
-              <Text style={{ textAlign: 'center', color: '#BFAE96', fontSize: 11, marginTop: 5 }}>{isCurrent ? fmt(roomExp) + ' EXP earned · ' + fmt(remaining) + ' EXP to retain this level' : currentLevel === 0 && selectedLevel === 1 ? fmt(roomExp) + ' EXP earned · ' + fmt(remaining) + ' EXP to unlock' : currentLevel === 1 && selectedLevel === 1 ? 'Minimum room tier · 30-day validity' : selectedLevel > currentLevel ? fmt(roomExp) + ' EXP earned · ' + fmt(remaining) + ' EXP to unlock' : 'Level preview'}</Text>\n              {isCurrent && expiresAt ? <Text style={{ textAlign: 'center', color: '#D9C7A9', fontSize: 11, marginTop: 5 }}>Valid until {expiresAt.toLocaleDateString('en-IN')}</Text> : null}\n              {isCurrent && expiresAt ? <Text style={{ textAlign: 'center', color: '#D9C7A9', fontSize: 11, marginTop: 5 }}>Valid until {expiresAt.toLocaleDateString('en-IN')}</Text> : null}
             </View>
 
             <View style={{ marginHorizontal: 16, marginTop: 18, borderWidth: 1.3, borderColor: '#9A8566', borderRadius: 19, backgroundColor: 'rgba(24,18,16,0.94)', paddingHorizontal: 13, paddingTop: 15, paddingBottom: 20 }}>
@@ -130,6 +127,24 @@ export default function RoomLevelPanel({ visible, room, client, api, onClose }) 
           </ScrollView>
         </View>
       </View>
+      <Modal visible={showRules} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setShowRules(false)}>
+        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+          <View style={{ height: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: '#E8E8E8' }}>
+            <TouchableOpacity onPress={() => setShowRules(false)} style={{ width: 42, height: 42, justifyContent: 'center' }}><Text style={{ color: '#111111', fontSize: 30 }}>‹</Text></TouchableOpacity>
+            <Text numberOfLines={1} style={{ color: '#111111', fontSize: 17, fontWeight: '800' }}>Room level description</Text>
+            <View style={{ width: 42 }} />
+          </View>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 22, paddingBottom: 36 }}>
+            <Text style={{ color: '#111111', fontSize: 20, fontWeight: '900', marginBottom: 16 }}>1. Room Level</Text>
+            <Text style={{ color: '#252525', fontSize: 16, lineHeight: 27, marginBottom: 30 }}>The room level is divided into 6 levels. The room level is determined by the room level EXP within 30 days of validity. 1 EXP will be obtained for every 10 coins given in the room. Less than 10 coins will not be counted.</Text>
+            <Text style={{ color: '#111111', fontSize: 20, fontWeight: '900', marginBottom: 16 }}>2. Level Validity</Text>
+            <Text style={{ color: '#252525', fontSize: 16, lineHeight: 27, marginBottom: 18 }}>Each level is valid for 30 days. Within 30 days, if your room level EXP meets higher level requirements, the room level will be upgraded immediately and the new level will be valid for 30 days. The room EXP will be reset to 0.</Text>
+            <Text style={{ color: '#252525', fontSize: 16, lineHeight: 27, marginBottom: 30 }}>During the valid period, if the EXP meets the required conditions to retain the level, the room level will be retained in the next cycle; otherwise, it will be reduced to Level 1.</Text>
+            <Text style={{ color: '#111111', fontSize: 20, fontWeight: '900', marginBottom: 16 }}>3. Room Level EXP</Text>
+            <Text style={{ color: '#252525', fontSize: 16, lineHeight: 27 }}>All gift-giving activity in the room is counted. 1 EXP is obtained for every 10 coins given in the room. Any amount below 10 coins is not counted. Gifts sent by the room owner, admins, members and visitors all contribute to the same room total.</Text>
+          </ScrollView>
+        </View>
+      </Modal>
     </Modal>
   );
 }
