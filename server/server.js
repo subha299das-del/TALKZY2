@@ -1863,6 +1863,32 @@ app.get('/api/rooms/followed', userAuth, async (req, res) => {
 });
 
 
+// Return the signed-in user's independent membership and follow state for a room.
+app.get('/api/rooms/:roomId/relationship', userAuth, async (req, res) => {
+  try {
+    const room = await requireRoom(req, res);
+    if (!room) return;
+    if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
+    const userId = req.talkzyUser.id;
+    const [isMember, isAdmin, followResult] = await Promise.all([
+      isRoomMember(room.id, userId),
+      isRoomAdmin(room.id, userId),
+      supabase.from('talkzy_room_follows').select('room_id')
+        .eq('room_id', room.id).eq('user_id', userId).maybeSingle()
+    ]);
+    if (followResult.error) throw followResult.error;
+    res.set('Cache-Control', 'no-store').json({
+      isOwner: room.owner_id === userId,
+      isMember: isMember || isAdmin,
+      isAdmin,
+      isFollowing: Boolean(followResult.data)
+    });
+  } catch (error) {
+    console.error('Could not load room relationship:', error.message);
+    res.status(500).json({ error: 'Could not load room relationship.' });
+  }
+});
+
 // =========================================
 // FOLLOW A ROOM
 // =========================================
@@ -2487,14 +2513,8 @@ app.get('/api/rooms/:roomId/members', userAuth, async (req, res) => {
   });
     }
 
-    const userId = req.talkzyUser.id;
-    const allowed = await canManageRoom(room, userId) ||
-      await isRoomMember(room.id, userId);
-
-    if (!allowed) {
-      return res.status(403).json({ error: 'Join the room to view its members.' });
-    }
-
+    // Room membership is publicly viewable from the Room Details popup.
+    // Only authenticated users can reach this endpoint because userAuth is required.
     const { data, error } = await supabase
       .from('talkzy_room_members')
       .select('user_id, role, joined_at')
