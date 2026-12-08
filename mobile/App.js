@@ -5142,8 +5142,12 @@ function renderRoomInterior() {
                       } else if (tool.title === 'Music') {
                         setShowMusicPanel(true);
                       } else if (tool.title === 'Theme') {
-                        setRoomThemePage('catalog');
-                        setShowRoomThemeMenu(true);
+                        if (Number(selectedRoom?.room_level ?? 0) < 3) {
+                          Alert.alert('Room Theme Locked', 'Reach Platinum Room (LV.3) to unlock the Room Theme benefit.');
+                        } else {
+                          setRoomThemePage('catalog');
+                          setShowRoomThemeMenu(true);
+                        }
                       } else if (tool.title === 'Lucky Number' || tool.title === 'Dice') {
                         if (!isOnMic || myMicSeat == null) {
                           Alert.alert('Sit on a mic first!', 'Please sit on a microphone before playing.');
