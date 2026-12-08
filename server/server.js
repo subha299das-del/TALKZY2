@@ -2693,13 +2693,13 @@ app.get('/api/rooms/:roomId/support', userAuth, async (req,res)=>{
     const room=await requireRoom(req,res); if(!room)return;
     if(!(await canEnterRoom(room,req.talkzyUser.id))) return res.status(403).json({error:'Enter this room to view Room Support.'});
     const summary=await roomCoinSummary(room);
-    const [{data:candidates,error:candidateError},{data:profiles,error:profileError},{data:rules,error:ruleError}]=await Promise.all([
+    const [{data:candidateRows,error:candidateError},{data:profiles,error:profileError},{data:rules,error:ruleError}]=await Promise.all([
       supabase.from('talkzy_room_support_candidates').select('user_id,candidate_role,registered_at').eq('room_id',room.id).eq('active',true).order('registered_at',{ascending:true}),
       supabase.from('talkzy_profiles').select('id,display_name,avatar_url,talkzy_id'),
       supabase.from('talkzy_room_support_reward_rules').select('*').order('trophy_min',{ascending:true})
     ]);
     if(candidateError)throw candidateError;if(profileError)throw profileError;if(ruleError)throw ruleError;
-    const candidates=(candidates||[]).map(x=>({...x,...((profiles||[]).find(p=>p.id===x.user_id)||{})}));
+    const candidates=(candidateRows||[]).map(x=>({...x,...((profiles||[]).find(p=>p.id===x.user_id)||{})}));
     const {data:ownCandidate,error:ownError}=await supabase.from('talkzy_room_support_candidates').select('id').eq('user_id',req.talkzyUser.id).eq('active',true).maybeSingle();
     if(ownError)throw ownError;
     res.set('Cache-Control','no-store').json({...summary,candidates,registered:!!ownCandidate,me:req.talkzyUser.id,rewardRules:rules||[]});
