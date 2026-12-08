@@ -727,14 +727,7 @@ const [touristsSendText, setTouristsSendText] = useState(true);
 const [touristsSendPic, setTouristsSendPic] = useState(false);
 const [roomGameStartPermissions, setRoomGameStartPermissions] = useState({"29":"owner_admins_only","Ludo":"owner_admins_only","Carrom":"owner_admins_only","Playcards – Breez":"owner_admins_only","UNO":"owner_admins_only","Monster Crush":"owner_admins_only","Truth and Dare":"owner_admins_only","Snakes and Ladders":"owner_admins_only","Jackaroo":"owner_admins_only","Brainstorm":"owner_admins_only"});
 const [roomGamePermissionPopup, setRoomGamePermissionPopup] = useState(null);
-useEffect(() => {
-  if (screen !== 'roomInterior' || !selectedRoom?.id) return;
-  let cancelled = false;
-  api(`/api/rooms/${selectedRoom.id}/game-permissions`).then(result => {
-    if (!cancelled) setRoomGameStartPermissions({ ...{"29":"owner_admins_only","Ludo":"owner_admins_only","Carrom":"owner_admins_only","Playcards – Breez":"owner_admins_only","UNO":"owner_admins_only","Monster Crush":"owner_admins_only","Truth and Dare":"owner_admins_only","Snakes and Ladders":"owner_admins_only","Jackaroo":"owner_admins_only","Brainstorm":"owner_admins_only"}, ...(result.game_start_permissions || {}) });
-  }).catch(error => console.log('Room game permissions:', error.message));
-  return () => { cancelled = true; };
-}, [screen, selectedRoom?.id]);
+
 const [roomSettingSaving, setRoomSettingSaving] = useState(false);
 const [roomSettingsSubpage, setRoomSettingsSubpage] = useState(null);
 const [roomSettingsAdminMode, setRoomSettingsAdminMode] = useState(false);
@@ -878,6 +871,15 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
   const [loadingRooms, setLoadingRooms] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState(null);
   const selectedRoomIdRef = useRef(null);
+
+  useEffect(() => {
+  if (screen !== 'roomInterior' || !selectedRoom?.id) return;
+  let cancelled = false;
+  api(`/api/rooms/${selectedRoom.id}/game-permissions`).then(result => {
+    if (!cancelled) setRoomGameStartPermissions({ ...{"29":"owner_admins_only","Ludo":"owner_admins_only","Carrom":"owner_admins_only","Playcards – Breez":"owner_admins_only","UNO":"owner_admins_only","Monster Crush":"owner_admins_only","Truth and Dare":"owner_admins_only","Snakes and Ladders":"owner_admins_only","Jackaroo":"owner_admins_only","Brainstorm":"owner_admins_only"}, ...(result.game_start_permissions || {}) });
+  }).catch(error => console.log('Room game permissions:', error.message));
+  return () => { cancelled = true; };
+}, [screen, selectedRoom?.id]);
   selectedRoomIdRef.current = selectedRoom?.id || null;
   const roomDetailsIdRef = useRef(null);
   roomDetailsIdRef.current = roomDetails?.id || null;
