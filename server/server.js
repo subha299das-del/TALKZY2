@@ -2620,6 +2620,113 @@ app.get('/api/rooms/:roomId/members', userAuth, async (req, res) => {
 // ROOM CREATOR SETTINGS, ADMIN/KICK LISTS AND ROOM ACTIVITIES
 // =========================================
 
+
+function roomWeekStartGmt3(now = new Date()) {
+  const shifted = new Date(now.getTime() + 3 * 60 * 60 * 1000);
+  const day = shifted.getUTCDay();
+  shifted.setUTCDate(shifted.getUTCDate() - ((day + 6) % 7));
+  shifted.setUTCHours(0, 0, 0, 0);
+  return new Date(shifted.getTime() - 3 * 60 * 60 * 1000);
+}
+async function roomGiftTotals(roomId, from, to) {
+  let query = supabase.from('talkzy_room_gift_transactions')
+    .select('total_coins,created_at').eq('room_id', roomId).gte('created_at', from.toISOString());
+  if (to) query = query.lt('created_at', to.toISOString());
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data || []).reduce((sum, row) => sum + Number(row.total_coins || 0), 0);
+}
+async function roomCoinSummary(room) {
+  const now = new Date();
+  const weekStart = roomWeekStartGmt3(now);
+  const lastWeekStart = new Date(weekStart.getTime() - 7 * 86400000);
+  const tomorrow = new Date(now); tomorrow.setUTCHours(0,0,0,0); tomorrow.setUTCDate(tomorrow.getUTCDate()+1);
+  const todayStart = new Date(tomorrow.getTime()-86400000);
+  const [weekTrophy,todayTrophy,lastWeekTrophy,rules,claim] = await Promise.all([
+    roomGiftTotals(room.id,weekStart,null),
+    roomGiftTotals(room.id,todayStart,null),
+    roomGiftTotals(room.id,lastWeekStart,weekStart),
+    supabase.from('talkzy_room_coin_rules').select('*').order('trophy_min',{ascending:true}),
+    supabase.from('talkzy_room_coin_ledger').select('reward_coins').eq('room_id',room.id).eq('week_start',weekStart.toISOString().slice(0,10)).maybeSingle()
+  ]);
+  if (rules.error) throw rules.error;
+  if (claim.error) throw claim.error;
+  const rows=rules.data||[];
+  const rule=rows.filter(x=>Number(x.trophy_min)<=weekTrophy).slice(-1)[0]||{reward_ratio:0.05,weekly_limit:3000000};
+  const ratio=Number(rule.reward_ratio);
+  const totalReward=Math.min(Math.floor(weekTrophy*ratio),Number(rule.weekly_limit));
+  const todayReward=Math.min(Math.floor(todayTrophy*ratio),Number(rule.weekly_limit));
+  const lastRule=rows.filter(x=>Number(x.trophy_min)<=lastWeekTrophy).slice(-1)[0]||{reward_ratio:0.05,weekly_limit:3000000};
+  const lastWeekReward=Math.min(Math.floor(lastWeekTrophy*Number(lastRule.reward_ratio)),Number(lastRule.weekly_limit));
+  return {weekStart:weekStart.toISOString().slice(0,10),roomTrophy:weekTrophy,ratio:Math.round(ratio*100),claimable:Math.max(0,totalReward-Number(claim.data?.reward_coins||0)),todayReward,weekReward:totalReward,lastWeekReward,weeklyLimit:Number(rule.weekly_limit)};
+}
+
+app.get('/api/rooms/:roomId/coins', userAuth, async (req,res)=>{
+  try {
+    const room=await requireRoom(req,res); if(!room)return;
+    if(!(await canEnterRoom(room,req.talkzyUser.id))) return res.status(403).json({error:'Enter this room to view its rewards.'});
+    const summary=await roomCoinSummary(room);
+    res.set('Cache-Control','no-store').json(summary);
+  } catch(error){ console.error('Room coin summary failed:',error.message); res.status(500).json({error:'Could not load room rewards.'}); }
+});
+
+app.post('/api/rooms/:roomId/coins/claim', userAuth, async (req,res)=>{
+  try {
+    const room=await requireRoom(req,res); if(!room)return;
+    if(room.owner_id!==req.talkzyUser.id) return res.status(403).json({error:'Only the room owner can collect Room Coins.'});
+    const {data,error}=await supabase.rpc('talkzy_room_coin_claim',{p_room_id:room.id,p_user_id:req.talkzyUser.id});
+    if(error) throw error;
+    res.set('Cache-Control','no-store').json(data);
+  } catch(error){ console.error('Room coin claim failed:',error.message); res.status(400).json({error:error.message||'Could not collect Room Coins.'}); }
+});
+
+app.get('/api/rooms/:roomId/support', userAuth, async (req,res)=>{
+  try {
+    const room=await requireRoom(req,res); if(!room)return;
+    if(!(await canEnterRoom(room,req.talkzyUser.id))) return res.status(403).json({error:'Enter this room to view Room Support.'});
+    const summary=await roomCoinSummary(room);
+    const [{data:candidates,error:candidateError},{data:profiles,error:profileError},{data:rules,error:ruleError}]=await Promise.all([
+      supabase.from('talkzy_room_support_candidates').select('user_id,candidate_role,registered_at').eq('room_id',room.id).eq('active',true).order('registered_at',{ascending:true}),
+      supabase.from('talkzy_profiles').select('id,display_name,avatar_url,talkzy_id'),
+      supabase.from('talkzy_room_support_reward_rules').select('*').order('trophy_min',{ascending:true})
+    ]);
+    if(candidateError)throw candidateError;if(profileError)throw profileError;if(ruleError)throw ruleError;
+    const candidates=(candidates||[]).map(x=>({...x,...((profiles||[]).find(p=>p.id===x.user_id)||{})}));
+    const {data:ownCandidate,error:ownError}=await supabase.from('talkzy_room_support_candidates').select('id').eq('user_id',req.talkzyUser.id).eq('active',true).maybeSingle();
+    if(ownError)throw ownError;
+    res.set('Cache-Control','no-store').json({...summary,candidates,registered:!!ownCandidate,me:req.talkzyUser.id,rewardRules:rules||[]});
+  } catch(error){console.error('Room support summary failed:',error.message);res.status(500).json({error:'Could not load Room Support.'});}
+});
+
+app.post('/api/rooms/:roomId/support/register', userAuth, async (req,res)=>{
+  try {
+    const room=await requireRoom(req,res); if(!room)return;
+    if(!(await canEnterRoom(room,req.talkzyUser.id))) return res.status(403).json({error:'Enter this room before registering.'});
+    const isOwner=room.owner_id===req.talkzyUser.id;
+    const isAdmin=await isRoomAdmin(room.id,req.talkzyUser.id);
+    if(!isOwner&&!isAdmin) return res.status(403).json({error:'Only this room owner or an admin can register.'});
+    const summary=await roomCoinSummary(room);
+    if(summary.roomTrophy<200000) return res.status(400).json({error:'Registration requires at least 200,000 weekly room trophies.'});
+    const {count,error:countError}=await supabase.from('talkzy_room_support_candidates').select('id',{count:'exact',head:true}).eq('room_id',room.id).eq('active',true);
+    if(countError)throw countError;
+    if(count>=20) return res.status(409).json({error:'This room already has the maximum of 20 candidates.'});
+    const {data,error}=await supabase.from('talkzy_room_support_candidates').insert({room_id:room.id,user_id:req.talkzyUser.id,candidate_role:isOwner?'owner':'admin'}).select('id').single();
+    if(error&&error.code==='23505') return res.status(409).json({error:'You are already registered in a room. Quit that registration first.'});
+    if(error)throw error;
+    res.json({success:true,candidate:data});
+  } catch(error){console.error('Room support registration failed:',error.message);res.status(400).json({error:error.message||'Could not register.'});}
+});
+
+app.post('/api/rooms/:roomId/support/quit', userAuth, async (req,res)=>{
+  try {
+    const room=await requireRoom(req,res); if(!room)return;
+    const {data,error}=await supabase.from('talkzy_room_support_candidates').update({active:false}).eq('room_id',room.id).eq('user_id',req.talkzyUser.id).eq('active',true).select('id');
+    if(error)throw error;
+    if(!data?.length) return res.status(404).json({error:'You are not registered in this room.'});
+    res.json({success:true});
+  } catch(error){console.error('Room support quit failed:',error.message);res.status(400).json({error:error.message||'Could not quit registration.'});}
+});
+
 app.get('/api/rooms/:roomId/settings', userAuth, async (req, res) => {
   try {
     const room = await requireRoom(req, res);
