@@ -12438,13 +12438,14 @@ if (screen === 'profile' || profileIncomplete) {
                   .filter(member => !member.is_visitor && (!memberSearch.trim() || String(member.talkzy_id || '').toLowerCase().includes(memberSearch.trim().toLowerCase())))
                   .map(member => (
                     <View key={member.user_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-                      {member.avatar_url ? <Image source={{ uri: member.avatar_url }} style={{ width: 40, height: 40, borderRadius: 20, marginRight: 8 }} /> : <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.panel2, marginRight: 8, alignItems: 'center', justifyContent: 'center' }}><Text>👤</Text></View>}
-                      <View style={{ minWidth: 58, marginRight: 9, paddingHorizontal: 7, paddingVertical: 4, borderRadius: 6, backgroundColor: (member.user_id === roomDetails?.owner_id) ? 'rgba(255,210,122,0.16)' : member.is_admin ? 'rgba(147,102,255,0.18)' : 'rgba(156,169,201,0.12)', borderWidth: 1, borderColor: (member.user_id === roomDetails?.owner_id) ? C.gold : member.is_admin ? C.accent : C.line, alignItems: 'center' }}>
-                        <Text style={{ color: (member.user_id === roomDetails?.owner_id) ? C.gold : member.is_admin ? '#C7B5FF' : C.muted, fontSize: 9, fontWeight: '900', letterSpacing: 0.35 }}>{member.user_id === roomDetails?.owner_id ? 'OWNER' : member.is_admin ? 'ADMIN' : 'MEMBER'}</Text>
-                      </View>
+                      {member.avatar_url ? <Image source={{ uri: member.avatar_url }} style={{ width: 44, height: 44, borderRadius: 22, marginRight: 10 }} /> : <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.panel2, marginRight: 10, alignItems: 'center', justifyContent: 'center' }}><Text>👤</Text></View>}
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: C.text, fontSize: 13, fontWeight: '800' }}>{member.display_name || 'TALKZY User'}</Text>
-                        <Text style={{ color: C.muted, fontSize: 10, marginTop: 2 }}>TALKZY ID: {member.talkzy_id || '—'}</Text>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 5 }}>
+                          {['SVIP', 'CP Level', 'Level', 'Batch', 'Medals'].map(label => (
+                            <Text key={label} style={{ color: C.muted, fontSize: 9, marginRight: 9, marginBottom: 3 }}>{label}: —</Text>
+                          ))}
+                        </View>
                       </View>
                     </View>
                   ))}
