@@ -63,9 +63,9 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
           </View>
 
           <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, backgroundColor: 'rgba(28,23,18,0.78)' }}>
-            <TouchableOpacity onPress={onClose} style={{ width: 42, height: 42, justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 31 }}>‹</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close Room Level" onPress={onClose} style={{ width: 42, height: 42, justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 31 }}>‹</Text></TouchableOpacity>
             <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '900' }}>Room Level</Text>
-            <TouchableOpacity onPress={() => setShowRules(true)} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 22, borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 15, width: 27, height: 27, textAlign: 'center', fontWeight: '800' }}>?</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Room level description" onPress={() => setShowRules(true)} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 22, borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 15, width: 27, height: 27, textAlign: 'center', fontWeight: '800' }}>?</Text></TouchableOpacity>
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 28 }}>
