@@ -1825,6 +1825,8 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
     setSelectedRoom(null);
     setRoomDetails(null);
     setRoomRelationship({ isOwner: false, isMember: false, isAdmin: false, isFollowing: false });
+    setRoomRelationshipLoading(false);
+    setRoomActionLoading(false);
     setRoomDetailsVisible(false);
     setRoomDetailMembers([]);
     setJoiningRoom(false);
@@ -12317,7 +12319,7 @@ if (screen === 'profile' || profileIncomplete) {
                 ) : (
                   <View style={{ marginTop: 16, gap: 10 }}>
                     <TouchableOpacity
-                      disabled={roomActionLoading || roomRelationshipLoading}
+                      disabled={roomActionLoading || roomRelationshipLoading || joiningRoom}
                       onPress={() => roomRelationship.isMember || roomRelationship.isAdmin
                         ? unjoinRoomFromDetails(roomDetails)
                         : joinRoomFromDetails(roomDetails)}
@@ -12325,11 +12327,11 @@ if (screen === 'profile' || profileIncomplete) {
                       style={{ minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: roomRelationship.isMember || roomRelationship.isAdmin ? '#5A2636' : '#276B58', opacity: roomActionLoading || roomRelationshipLoading ? 0.65 : 1 }}
                     >
                       <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>
-                        {roomActionLoading ? 'Please wait…' : roomRelationshipLoading ? 'Loading…' : roomRelationship.isMember || roomRelationship.isAdmin ? 'Unjoin' : 'Join'}
+                        {roomActionLoading || joiningRoom ? 'Please wait…' : roomRelationshipLoading ? 'Loading…' : roomRelationship.isMember || roomRelationship.isAdmin ? 'Unjoin' : 'Join'}
                       </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      disabled={roomActionLoading || roomRelationshipLoading}
+                      disabled={roomActionLoading || roomRelationshipLoading || joiningRoom}
                       onPress={() => toggleRoomDetailsFollow(roomDetails)}
                       activeOpacity={0.85}
                       style={{ minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#34466F', opacity: roomActionLoading || roomRelationshipLoading ? 0.65 : 1 }}
