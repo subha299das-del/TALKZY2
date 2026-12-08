@@ -6461,12 +6461,12 @@ function renderRoomInterior() {
             <RoomSettingRow icon="👥" title={roomSettingsAdminMode ? "Manage Room Chat" : "Manage Room Members"} hint={roomSettingsAdminMode ? "Chat-ban or unban a member or visitor" : "Promote members or add administrators"} onPress={() => loadRoomSettingsSubpage('members')} />
           </RoomSettingCard>
 
-          {!roomSettingsAdminMode && <RoomSettingCard icon="🪙" title="5. Room Rewards" subtitle="View your room coin earnings and manage room support">
+          {!roomSettingsAdminMode && <RoomSettingCard icon="🪙" title="4. Room Rewards" subtitle="View your room coin earnings and manage room support">
             <RoomSettingRow icon="🪙" title="Room Coins" hint="View room coin earnings and weekly limits" onPress={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('coins'); setScreen('roomCoins'); }} />
             <RoomSettingRow icon="🌟" title="Room Support" hint="Manage room support rewards" onPress={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('support'); setScreen('roomSupport'); }} />
           </RoomSettingCard>}
 
-          <RoomSettingCard icon="🎮" title="4. Tools Game Settings" subtitle="Choose who can start each normal room game">
+          <RoomSettingCard icon="🎮" title="5. Tools Game Settings" subtitle="Choose who can start each normal room game">
             <TouchableOpacity key="Ludo" onPress={() => setRoomGamePermissionPopup("Ludo")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
               <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Ludo</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
