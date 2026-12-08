@@ -1,23 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, ScrollView, StatusBar, Dimensions } from 'react-native';
+import { Modal, View, Text, TouchableOpacity, ScrollView, StatusBar, Dimensions, Alert } from 'react-native';
 
 const LEVELS = [
-  { level: 1, name: 'Bronze Room', color: '#D98A35', glow: '#FFCB65', mark: 'Ⅰ', threshold: 1266945 },
-  { level: 2, name: 'Silver Room', color: '#AEB9C8', glow: '#F1F5FF', mark: 'Ⅱ' },
-  { level: 3, name: 'Gold Room', color: '#DDAA36', glow: '#FFE58A', mark: 'Ⅲ' },
-  { level: 4, name: 'Diamond Room', color: '#51BFEA', glow: '#B8F4FF', mark: 'Ⅳ' },
-  { level: 5, name: 'Honor Room', color: '#A34CFF', glow: '#E4B7FF', mark: 'Ⅴ', threshold: 1199766945 },
-  { level: 6, name: 'Legend Room', color: '#D8B66B', glow: '#FFF0B0', mark: 'Ⅵ' }
+  { level: 1, name: 'Bronze Room', color: '#B96818', glow: '#FFD36B', mark: 'Ⅰ' },
+  { level: 2, name: 'Silver Room', color: '#176BBE', glow: '#B8E8FF', mark: 'Ⅱ' },
+  { level: 3, name: 'Platinum Room', color: '#078C43', glow: '#B5FF9B', mark: 'Ⅲ' },
+  { level: 4, name: 'Diamond Room', color: '#2446C7', glow: '#D6E9FF', mark: 'Ⅳ' },
+  { level: 5, name: 'Honor Room', color: '#7515B9', glow: '#E8B6FF', mark: 'Ⅴ' },
+  { level: 6, name: 'Legend Room', color: '#B71F24', glow: '#FFE49A', mark: 'Ⅵ' }
 ];
 
-const LEVEL_THRESHOLDS = [0, 1266945, 12669450, 126694500, 1199766945, 9999766945];
+const LEVEL_THRESHOLDS = [0, 1266945, 14766945, 44766945, 299766945, 1199766945, 2999766945];
 const BENEFITS = [
   ['🏅', 'Room medal', 1],
   ['🎖️', 'Level tags', 2],
   ['🌟', 'Room theme', 3],
-  ['👕', 'Exclusive outfit', 4],
-  ['✉️', 'Gift privilege', 5],
-  ['👑', 'Room decoration', 6]
+  ['👕', 'Outfit reward', 4],
+  ['💌', 'Gift privilege', 5],
+  ['🏆', 'Room honor', 6]
 ];
 
 const fmt = value => Number(value || 0).toLocaleString('en-IN');
@@ -35,11 +35,11 @@ export default function RoomLevelPanel({ visible, room, client, onClose }) {
     };
     load();
     const channel = client.channel('room-level-' + room.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'talkzy_rooms', filter: 'id=eq.' + room.id }, payload => {
-      if (active && payload.new) { setLiveRoom(previous => ({ ...previous, ...payload.new })); setSelectedLevel(Math.max(1, Math.min(6, Number(payload.new.room_level || 1)))); }
+      if (active && payload.new) { setLiveRoom(previous => ({ ...previous, ...payload.new })); setSelectedLevel(Math.max(1, Math.min(6, Number(payload.new.room_level || 0) || 1))); }
     }).subscribe();
     return () => { active = false; client.removeChannel(channel); };
   }, [visible, room?.id, client]);
-  const currentLevel = Math.max(1, Math.min(6, Number(liveRoom?.room_level ?? liveRoom?.level ?? 1) || 1));
+  const currentLevel = Math.max(0, Math.min(6, Number(liveRoom?.room_level ?? liveRoom?.level ?? 0) || 0));
   const active = LEVELS[selectedLevel - 1] || LEVELS[0];
   const roomExp = Number(liveRoom?.room_exp ?? 0) || 0;
   const required = LEVEL_THRESHOLDS[selectedLevel] || 0;
@@ -64,7 +64,7 @@ export default function RoomLevelPanel({ visible, room, client, onClose }) {
           <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, backgroundColor: 'rgba(28,23,18,0.78)' }}>
             <TouchableOpacity onPress={onClose} style={{ width: 42, height: 42, justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 31 }}>‹</Text></TouchableOpacity>
             <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '900' }}>Room Level</Text>
-            <TouchableOpacity onPress={() => {}} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 22, borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 15, width: 27, height: 27, textAlign: 'center', fontWeight: '800' }}>?</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => Alert.alert('Room Level Rules', 'There are 6 room levels. Every 10 coins gifted in this room earns 1 EXP; a remainder below 10 coins is carried until it reaches 10. Each unlocked level is valid for 30 days. Reaching a higher level upgrades the room immediately, resets EXP to 0 and starts a new 30-day period. At expiry, a room that has requalified for its current level keeps it; otherwise it falls back to Level 1. All gifts sent in the room contribute, regardless of whether the sender is the owner, an admin, a member or a visitor.') } style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 22, borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 15, width: 27, height: 27, textAlign: 'center', fontWeight: '800' }}>?</Text></TouchableOpacity>
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 28 }}>
@@ -100,7 +100,7 @@ export default function RoomLevelPanel({ visible, room, client, onClose }) {
               <View style={{ height: 7, borderRadius: 6, backgroundColor: '#382D24', marginTop: 10, overflow: 'hidden' }}>
                 <View style={{ width: (progress * 100) + '%', height: 7, borderRadius: 6, backgroundColor: active.glow }} />
               </View>
-              <Text style={{ textAlign: 'center', color: '#BFAE96', fontSize: 11, marginTop: 5 }}>{isCurrent ? fmt(roomExp) + ' EXP earned · ' + fmt(remaining) + ' EXP to next level' : 'Preview · ' + fmt(roomExp) + ' total room EXP'}</Text>
+              <Text style={{ textAlign: 'center', color: '#BFAE96', fontSize: 11, marginTop: 5 }}>{isCurrent ? fmt(roomExp) + ' EXP earned · ' + fmt(remaining) + ' EXP to retain this level' : currentLevel === 0 && selectedLevel === 1 ? fmt(roomExp) + ' EXP earned · ' + fmt(remaining) + ' EXP to unlock' : selectedLevel > currentLevel ? fmt(roomExp) + ' EXP earned · ' + fmt(remaining) + ' EXP to unlock' : 'Level preview'}</Text>\n              {isCurrent && expiresAt ? <Text style={{ textAlign: 'center', color: '#D9C7A9', fontSize: 11, marginTop: 5 }}>Valid until {expiresAt.toLocaleDateString('en-IN')}</Text> : null}
             </View>
 
             <View style={{ marginHorizontal: 16, marginTop: 18, borderWidth: 1.3, borderColor: '#9A8566', borderRadius: 19, backgroundColor: 'rgba(24,18,16,0.94)', paddingHorizontal: 13, paddingTop: 15, paddingBottom: 20 }}>
