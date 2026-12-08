@@ -1,5 +1,44 @@
-drop policy if exists "talkzy_room_games_send" on realtime.messages;
+create schema if not exists private;
+grant usage on schema private to authenticated;
 
+create or replace function private.talkzy_can_start_room_game(p_room_id uuid, p_game_name text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.talkzy_rooms r
+    where r.id = p_room_id
+      and r.status = 'active'
+      and p_game_name = any (array['Ludo','Carrom','Playcards – Breez','UNO','Monster Crush','Truth and Dare','Snakes and Ladders','Jackaroo','Brainstorm','29']::text[])
+      and (
+        r.owner_id = (select auth.uid())
+        or exists (
+          select 1 from public.talkzy_room_admins a
+          where a.room_id = r.id and a.user_id = (select auth.uid())
+        )
+        or (
+          exists (
+            select 1 from public.talkzy_room_members m
+            where m.room_id = r.id and m.user_id = (select auth.uid())
+          )
+          and coalesce((
+            select s.game_start_permissions ->> p_game_name
+            from public.talkzy_room_settings s
+            where s.room_id = r.id
+          ), 'owner_admins_only') = 'all_members'
+        )
+      )
+  );
+$$;
+
+revoke all on function private.talkzy_can_start_room_game(uuid, text) from public, anon;
+grant execute on function private.talkzy_can_start_room_game(uuid, text) to authenticated;
+
+drop policy if exists "talkzy_room_games_send" on realtime.messages;
 create policy "talkzy_room_games_send"
 on realtime.messages
 for insert
@@ -44,11 +83,12 @@ with check (
         select 1
         from public.talkzy_rooms r
         where r.id::text = substring(realtime.topic() from length('room-games-') + 1)
-          and (
-            r.owner_id = (select auth.uid())
-            or exists (
-              select 1 from public.talkzy_room_admins a
-              where a.room_id = r.id and a.user_id = (select auth.uid())
+          and private.talkzy_can_start_room_game(
+            r.id,
+            coalesce(
+              realtime.messages.payload ->> 'gameName',
+              realtime.messages.payload ->> 'selected',
+              realtime.messages.payload -> 'snapshot' ->> 'name'
             )
           )
       )
