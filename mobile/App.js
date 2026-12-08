@@ -12490,7 +12490,7 @@ if (screen === 'profile' || profileIncomplete) {
                       <TouchableOpacity
                         onPress={() => {
                           setRoomDetailsVisible(false);
-                          openRoomSettings(roomDetails);
+                          openRoomSettings(roomDetails, true);
                         }}
                         activeOpacity={0.85}
                         style={{ minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#5B45C7' }}
