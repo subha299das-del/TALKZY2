@@ -30,6 +30,7 @@ import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
 import RoomRewards from './RoomRewards';
+import RoomLevelPanel from './RoomLevelPanel';
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -1718,6 +1719,7 @@ const youtubeLoadedVideoRef = useRef(null);
 const youtubePanelDismissedRef = useRef(false);
 const youtubeLastPositionWriteRef = useRef(0);
  const [showRoomInfo, setShowRoomInfo] = useState(false);
+const [showRoomLevel, setShowRoomLevel] = useState(false);
 const [showRoomGiftPanel, setShowRoomGiftPanel] = useState(false);
 const [selectedRoomGift, setSelectedRoomGift] = useState('Rose');
 const [roomGiftCategory, setRoomGiftCategory] = useState('Popular');
@@ -4103,6 +4105,7 @@ function renderRoomInterior() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, minHeight: 0 }}>
+      <RoomLevelPanel key={selectedRoom?.id || selectedRoom?.room_talkzy_id || 'active-room'} visible={showRoomLevel} room={selectedRoom} onClose={() => setShowRoomLevel(false)} />
       {!roomThemePreviewUri && (
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#061522', overflow: 'hidden' }}>
           {/* Layered ambient lighting creates a full-screen voice lounge rather than a flat black panel. */}
@@ -4222,15 +4225,9 @@ function renderRoomInterior() {
     Room ID: {selectedRoom.room_talkzy_id || '—'}
   </Text>
 
-  <Text
-    style={{
-      color: C.muted,
-      fontSize: 11,
-      marginTop: 2
-    }}
-  >
-    Room Level: Not available
-  </Text>
+  <TouchableOpacity onPress={() => setShowRoomLevel(true)} activeOpacity={0.8} style={{ alignSelf: 'flex-start', marginTop: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, borderWidth: 1, borderColor: '#B88B45', backgroundColor: 'rgba(70,43,14,0.65)' }}>
+    <Text style={{ color: '#FFE1A0', fontSize: 11, fontWeight: '900' }}>LV.{Number(selectedRoom.room_level ?? selectedRoom.level ?? 1) || 1}  Room Level ›</Text>
+  </TouchableOpacity>
 </View>
 
         {/* TOP-RIGHT ROOM ACTIONS + LIVE USERS PREVIEW */}
