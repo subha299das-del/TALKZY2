@@ -31,10 +31,12 @@ export default function RoomLevelPanel({ visible, room, client, api, onClose }) 
     if (!visible || !room?.id || !client) return undefined;
     let active = true;
     const load = async () => {
-      let data = null;
-      if (typeof api === 'function') data = await api('/api/rooms/' + room.id + '/level');
-      if (!data) { const result = await client.from('talkzy_rooms').select('id,room_level,room_exp,room_exp_coin_remainder,room_level_expires_at,room_level_cycle_started_at,room_level_updated_at').eq('id', room.id).maybeSingle(); data = result.data; }
-      if (data && active) { setLiveRoom(previous => ({ ...previous, ...data })); setSelectedLevel(Math.max(1, Math.min(6, Number(data.room_level || 0) || 1))); }
+      try {
+        let data = null;
+        if (typeof api === 'function') data = await api('/api/rooms/' + room.id + '/level');
+        if (!data) { const result = await client.from('talkzy_rooms').select('id,room_level,room_exp,room_exp_coin_remainder,room_level_expires_at,room_level_cycle_started_at,room_level_updated_at').eq('id', room.id).maybeSingle(); data = result.data; }
+        if (data && active) { setLiveRoom(previous => ({ ...previous, ...data })); setSelectedLevel(Math.max(1, Math.min(6, Number(data.room_level || 0) || 1))); }
+      } catch (error) { console.log('Room level load:', error.message); }
     };
     load();
     const channel = client.channel('room-level-' + room.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'talkzy_rooms', filter: 'id=eq.' + room.id }, payload => {
@@ -44,12 +46,7 @@ export default function RoomLevelPanel({ visible, room, client, api, onClose }) 
   }, [visible, room?.id, client, api]);
   const currentLevel = Math.max(0, Math.min(6, Number(liveRoom?.room_level ?? liveRoom?.level ?? 0) || 0));
   const active = LEVELS[selectedLevel - 1] || LEVELS[0];
-  const roomExp = Number(liveRoom?.room_exp ?? 0) || 0;
   const required = LEVEL_THRESHOLDS[selectedLevel] || 0;
-  const remaining = Math.max(0, required - roomExp);
-  const isCurrent = selectedLevel === currentLevel && currentLevel > 0;
-  const expiresAt = liveRoom?.room_level_expires_at ? new Date(liveRoom.room_level_expires_at) : null;
-  const progress = required > 0 ? Math.max(0, Math.min(1, roomExp / required)) : 1;
   const { width, height } = Dimensions.get('window');
 
   const move = delta => setSelectedLevel(value => Math.max(1, Math.min(6, value + delta)));
