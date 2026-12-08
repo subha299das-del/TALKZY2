@@ -4960,14 +4960,13 @@ function renderRoomInterior() {
             </TouchableOpacity>
           </View>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom:16 }}>
-            <View style={{ borderRadius:23,backgroundColor:'#171025',borderWidth:1.5,borderColor:'#A9864D',alignItems:'center',padding:15,paddingTop:19,overflow:'hidden' }}>
+            <View style={{ alignItems:'center',padding:15,paddingTop:19 }}>
               <View style={{ position:'absolute',top:-55,width:250,height:250,borderRadius:125,borderWidth:1,borderColor:'rgba(211,177,112,0.20)' }} />
               <View style={{ position:'absolute',top:-28,width:195,height:195,borderRadius:98,borderWidth:1,borderColor:'rgba(211,177,112,0.12)' }} />
               <View style={{ position:'absolute',width:220,height:220,borderRadius:110,borderWidth:1,borderColor:'rgba(232,197,126,0.18)',backgroundColor:'rgba(169,126,64,0.035)' }} />
               <Text style={{ color:'#D8BD83',fontSize:9,fontWeight:'900',letterSpacing:2.4 }}>THE ROCKET COLLECTION</Text>
               <Text style={{ color:'#F6EBD7',fontSize:16,fontWeight:'900',letterSpacing:1,marginTop:4 }}>LEVEL {treasureLevel}</Text>
-              <View style={{ width:'100%',height:190,alignItems:'center',justifyContent:'center',overflow:'hidden',borderRadius:18,backgroundColor:'#0A1730',marginTop:8 }}>
-                <View style={{ position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#10264A',opacity:0.72 }} />
+              <View style={{ width:'100%',height:190,alignItems:'center',justifyContent:'center',marginTop:8 }}>
                 {Array.from({length:18},(_,i)=><View key={'treasure-star-'+i} style={{position:'absolute',left:((i*47+13)%97)+'%',top:((i*31+7)%91)+'%',width:i%4===0?3:2,height:i%4===0?3:2,borderRadius:3,backgroundColor:i%3===0?'#FFE6A6':'#D7E9FF',opacity:0.45+(i%4)*0.12}} />)}
                 <View style={{position:'absolute',width:180,height:180,borderRadius:90,borderWidth:1,borderColor:'rgba(150,195,255,0.16)'}} />
                 <View style={{position:'absolute',width:132,height:132,borderRadius:66,borderWidth:1,borderColor:'rgba(150,195,255,0.12)'}} />
