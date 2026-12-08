@@ -4235,7 +4235,7 @@ function renderRoomInterior() {
   </Text>
 
   <TouchableOpacity onPress={() => setShowRoomLevel(true)} activeOpacity={0.8} style={{ alignSelf: 'flex-start', marginTop: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, borderWidth: 1, borderColor: '#B88B45', backgroundColor: 'rgba(70,43,14,0.65)' }}>
-    <Text style={{ color: '#FFE1A0', fontSize: 11, fontWeight: '900' }}>LV.{Number(selectedRoom.room_level ?? selectedRoom.level ?? 1) || 1}  Room Level ›</Text>
+    <Text style={{ color: '#FFE1A0', fontSize: 11, fontWeight: '900' }}>LV.{Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0}  Room Level ›</Text>
   </TouchableOpacity>
 </View>
 
