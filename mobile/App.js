@@ -786,6 +786,9 @@ const hotEventsScrollRef = useRef(null);
  const [roomDetailsVisible, setRoomDetailsVisible] = useState(false);
 const [roomDetailsTab, setRoomDetailsTab] = useState('Information');
 const [roomDetails, setRoomDetails] = useState(null);
+const [roomRelationship, setRoomRelationship] = useState({ isOwner: false, isMember: false, isAdmin: false, isFollowing: false });
+const [roomRelationshipLoading, setRoomRelationshipLoading] = useState(false);
+const [roomActionLoading, setRoomActionLoading] = useState(false);
 const [memberSearch, setMemberSearch] = useState('');
  const [roomDetailMembers, setRoomDetailMembers] = useState([]);
  const [loadingRoomDetailMembers, setLoadingRoomDetailMembers] = useState(false);
@@ -1821,6 +1824,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
     setRoomCreationEligibilityLoaded(false);
     setSelectedRoom(null);
     setRoomDetails(null);
+    setRoomRelationship({ isOwner: false, isMember: false, isAdmin: false, isFollowing: false });
     setRoomDetailsVisible(false);
     setRoomDetailMembers([]);
     setJoiningRoom(false);
@@ -2659,23 +2663,84 @@ async function openRoomDetails(room) {
   setRoomDetailsTab('Information');
   setMemberSearch('');
   setRoomDetailMembers([]);
+  setRoomRelationship({ isOwner: room?.owner_id === session?.user?.id, isMember: false, isAdmin: false, isFollowing: false });
   setRoomDetailsVisible(true);
-  if (isRoomTourist || !session?.access_token || !room?.id) return;
+  if (!session?.access_token || !room?.id) return;
   const userId = session.user.id;
+  setRoomRelationshipLoading(true);
   setLoadingRoomDetailMembers(true);
   try {
-    const result = await api(`/api/rooms/${room.id}/members`, {
-      headers: { Authorization: `Bearer ${session.access_token}` }
-    });
+    const [relationshipResult, membersResult] = await Promise.all([
+      api(`/api/rooms/${room.id}/relationship`),
+      api(`/api/rooms/${room.id}/members`)
+    ]);
     if (roomDetailsLoadVersionRef.current !== requestVersion ||
         roomDetailsIdRef.current !== room.id || activeUserIdRef.current !== userId) return;
-    setRoomDetailMembers(Array.isArray(result.members) ? result.members : []);
+    setRoomRelationship(relationshipResult || { isOwner: false, isMember: false, isAdmin: false, isFollowing: false });
+    setRoomDetailMembers(Array.isArray(membersResult.members) ? membersResult.members : []);
   } catch (error) {
-    if (roomDetailsLoadVersionRef.current === requestVersion && roomDetailsIdRef.current === room.id) {
-      Alert.alert('Room Members', error.message || 'Could not load room members.');
+    if (roomDetailsLoadVersionRef.current === requestVersion &&
+        roomDetailsIdRef.current === room.id && activeUserIdRef.current === userId) {
+      console.log('Room details relationship/members:', error.message);
     }
   } finally {
-    if (roomDetailsLoadVersionRef.current === requestVersion) setLoadingRoomDetailMembers(false);
+    if (roomDetailsLoadVersionRef.current === requestVersion) {
+      setRoomRelationshipLoading(false);
+      setLoadingRoomDetailMembers(false);
+    }
+  }
+}
+
+async function joinRoomFromDetails(room) {
+  if (!room?.id || roomActionLoading) return;
+  if (room.room_type === 'locked') {
+    setJoinTargetRoom(room);
+    setJoinMode('member');
+    setJoinPassword('');
+    setShowJoinPassword(true);
+    return;
+  }
+  await submitRoomJoin(room, '');
+  setRoomRelationship(current => ({ ...current, isOwner: false, isMember: true, isAdmin: false }));
+  const members = await api(`/api/rooms/${room.id}/members`).catch(() => null);
+  if (members?.members) setRoomDetailMembers(members.members);
+}
+
+async function unjoinRoomFromDetails(room) {
+  if (!room?.id || roomActionLoading) return;
+  Alert.alert('Unjoin room?', `You will be removed from ${room.room_name || 'this room'} and must join again to become a member.`, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Unjoin', style: 'destructive', onPress: async () => {
+      try {
+        setRoomActionLoading(true);
+        const result = await api(`/api/rooms/${room.id}/leave`, { method: 'POST' });
+        await Promise.all([loadJoinedRooms(), loadFollowedRooms()]);
+        setRoomRelationship(current => ({ ...current, isMember: false, isAdmin: false }));
+        setRoomDetailMembers(current => current.filter(member => member.user_id !== session?.user?.id));
+        setRoomDetailsVisible(false);
+        if (selectedRoom?.id === room.id) exitCurrentRoom(true, result?.clearedAt);
+        Alert.alert('Room unjoined', 'You have been removed from this room. Your Follow status is unchanged.');
+      } catch (error) {
+        Alert.alert('Could not unjoin', error.message || 'Could not leave this room.');
+      } finally {
+        setRoomActionLoading(false);
+      }
+    }}
+  ]);
+}
+
+async function toggleRoomDetailsFollow(room) {
+  if (!room?.id || !session?.access_token || roomActionLoading) return;
+  const nextFollowing = !roomRelationship.isFollowing;
+  try {
+    setRoomActionLoading(true);
+    await api(`/api/rooms/${room.id}/follow`, { method: nextFollowing ? 'POST' : 'DELETE' });
+    setRoomRelationship(current => ({ ...current, isFollowing: nextFollowing }));
+    await loadFollowedRooms();
+  } catch (error) {
+    Alert.alert(nextFollowing ? 'Could not follow' : 'Could not unfollow', error.message || 'Please try again.');
+  } finally {
+    setRoomActionLoading(false);
   }
 }
  
@@ -2967,6 +3032,7 @@ async function toggleFollowRoom(room) {
       if (!isCurrentUserRequest()) return;
       await loadJoinedRooms();
       if (!isCurrentUserRequest()) return;
+      if (roomDetailsIdRef.current === room.id) setRoomRelationship(current => ({ ...current, isOwner: false, isMember: true, isAdmin: false }));
       setIsRoomTourist(false);
       setShowJoinPassword(false); setJoinPassword(''); setJoinTargetRoom(null);
       Alert.alert('Success', `You have joined ${room.room_name} as a member.`);
@@ -12230,10 +12296,9 @@ if (screen === 'profile' || profileIncomplete) {
                   </Text>
                 </View>
 
-                {roomDetails.owner_id === session?.user?.id && (
+                {roomDetails.owner_id === session?.user?.id ? (
                   <TouchableOpacity
-                    onPress={(event) => {
-                      event.stopPropagation?.();
+                    onPress={() => {
                       setRoomDetailsVisible(false);
                       openRoomSettings(roomDetails);
                     }}
@@ -12242,6 +12307,31 @@ if (screen === 'profile' || profileIncomplete) {
                   >
                     <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>⚙️  Settings</Text>
                   </TouchableOpacity>
+                ) : (
+                  <View style={{ marginTop: 16, gap: 10 }}>
+                    <TouchableOpacity
+                      disabled={roomActionLoading || roomRelationshipLoading}
+                      onPress={() => roomRelationship.isMember || roomRelationship.isAdmin
+                        ? unjoinRoomFromDetails(roomDetails)
+                        : joinRoomFromDetails(roomDetails)}
+                      activeOpacity={0.85}
+                      style={{ minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: roomRelationship.isMember || roomRelationship.isAdmin ? '#5A2636' : '#276B58', opacity: roomActionLoading || roomRelationshipLoading ? 0.65 : 1 }}
+                    >
+                      <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>
+                        {roomActionLoading ? 'Please wait…' : roomRelationshipLoading ? 'Loading…' : roomRelationship.isMember || roomRelationship.isAdmin ? 'Unjoin' : 'Join'}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      disabled={roomActionLoading || roomRelationshipLoading}
+                      onPress={() => toggleRoomDetailsFollow(roomDetails)}
+                      activeOpacity={0.85}
+                      style={{ minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#34466F', opacity: roomActionLoading || roomRelationshipLoading ? 0.65 : 1 }}
+                    >
+                      <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>
+                        {roomRelationshipLoading ? 'Loading…' : roomRelationship.isFollowing ? 'Unfollow' : 'Follow'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
                 )}
               </View>
             )}
@@ -12461,7 +12551,7 @@ if (screen === 'profile' || profileIncomplete) {
           </SafeAreaView>
   );
 
-  function exitCurrentRoom() {
+  function exitCurrentRoom(skipServerCleanup = false, leaveClearedAt = null) {
     const roomId = selectedRoom?.id || null;
     const userId = session?.user?.id || 'unknown';
 
@@ -12523,7 +12613,7 @@ if (screen === 'profile' || profileIncomplete) {
 
     // Durable chat cutoff + server leave are best-effort background cleanup.
     if (roomId) {
-      const cutoff = Date.now();
+      const cutoff = Math.max(Date.now(), leaveClearedAt ? new Date(leaveClearedAt).getTime() || 0 : 0);
       roomChatLocalCutoffRef.current[roomId] = cutoff;
       const cutoffKey = `talkzy-room-chat-cutoff:${userId}:${roomId}`;
 
@@ -12534,19 +12624,21 @@ if (screen === 'profile' || profileIncomplete) {
           console.log('Room exit cutoff save error:', error?.message || error);
         }
 
-        try {
-          await waitForMicSeatActions();
-          const response = await api(`/api/rooms/${roomId}/presence/leave`, { method: 'POST' });
-          const serverCutoff = response?.clearedAt ? new Date(response.clearedAt).getTime() : 0;
-          const finalCutoff = Math.max(cutoff, serverCutoff || 0);
-          roomChatLocalCutoffRef.current[roomId] = finalCutoff;
+        if (!skipServerCleanup) {
           try {
-            await AsyncStorage.setItem(cutoffKey, String(finalCutoff));
+            await waitForMicSeatActions();
+            const response = await api(`/api/rooms/${roomId}/presence/leave`, { method: 'POST' });
+            const serverCutoff = response?.clearedAt ? new Date(response.clearedAt).getTime() : 0;
+            const finalCutoff = Math.max(cutoff, serverCutoff || 0);
+            roomChatLocalCutoffRef.current[roomId] = finalCutoff;
+            try {
+              await AsyncStorage.setItem(cutoffKey, String(finalCutoff));
+            } catch (error) {
+              console.log('Room exit cutoff update error:', error?.message || error);
+            }
           } catch (error) {
-            console.log('Room exit cutoff update error:', error?.message || error);
+            console.log('Room exit server cleanup error:', error?.message || error);
           }
-        } catch (error) {
-          console.log('Room exit server cleanup error:', error?.message || error);
         }
       })();
 
