@@ -8831,7 +8831,7 @@ function renderEvents() {
               style={{
                 flex: 1,
                 alignItems: 'center', justifyContent: 'center',
-                paddingVertical: 7, marginHorizontal: 2, borderRadius: 15,
+                paddingVertical: 7, marginHorizontal: 6, borderRadius: 15,
                 backgroundColor: active ? 'rgba(147,102,255,0.16)' : 'transparent',
                 borderWidth: 1,
                 borderColor: active ? 'rgba(147,102,255,0.30)' : 'transparent'
