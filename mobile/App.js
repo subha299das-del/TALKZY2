@@ -644,7 +644,7 @@ function RoyalGameArtwork({ art }) {
   );
 }
 
-function RoomSettingCard({ icon, title, subtitle, children }) ({ icon, title, subtitle, children }) => (
+const RoomSettingCard = ({ icon, title, subtitle, children }) => (
   <View style={{ backgroundColor: '#121B2C', borderRadius: 18, borderWidth: 1, borderColor: '#273650', padding: 16, marginBottom: 14 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: children ? 14 : 0 }}>
       <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: '#28234B', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
@@ -659,7 +659,7 @@ function RoomSettingCard({ icon, title, subtitle, children }) ({ icon, title, su
   </View>
 );
 
-function RoomSettingRow({ icon, title, hint, onPress }) ({ icon, title, hint, onPress }) => (
+const RoomSettingRow = ({ icon, title, hint, onPress }) => (
   <TouchableOpacity onPress={onPress} activeOpacity={0.75} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderTopWidth: 1, borderTopColor: '#26334A' }}>
     <Text style={{ width: 30, fontSize: 17 }}>{icon}</Text>
     <View style={{ flex: 1 }}>
@@ -670,7 +670,7 @@ function RoomSettingRow({ icon, title, hint, onPress }) ({ icon, title, hint, on
   </TouchableOpacity>
 );
 
-function RoomApprovalRow({ title, subtitle, value, onChange }) ({ title, subtitle, value, onChange }) => (
+const RoomApprovalRow = ({ title, subtitle, value, onChange }) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderTopWidth: 1, borderTopColor: '#26334A' }}>
     <View style={{ flex: 1, paddingRight: 10 }}>
       <Text style={{ color: C.text, fontSize: 13, fontWeight: '800' }}>{title}</Text>
