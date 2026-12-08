@@ -2885,7 +2885,7 @@ app.patch('/api/rooms/:roomId/activities/:activityId', userAuth, async (req, res
       .select('*').eq('id', req.params.activityId).eq('room_id', room.id).maybeSingle();
     if (readError) throw readError;
     if (!existing) return res.status(404).json({ error: 'Room activity not found.' });
-    if (existing.status !== 'draft') return res.status(409).json({ error: 'Published activities are locked. Their poster cannot be changed.' });
+    if (existing.status !== 'draft' && (existing.status !== 'published' || (existing.starts_at && Date.parse(existing.starts_at) <= Date.now()))) return res.status(409).json({ error: 'Activities cannot be edited after they start.' });
     const patch = {};
     if (req.body?.title !== undefined) {
       patch.title = String(req.body.title).trim();
