@@ -12358,6 +12358,18 @@ if (screen === 'profile' || profileIncomplete) {
                   </TouchableOpacity>
                 ) : (
                   <View style={{ marginTop: 16, gap: 10 }}>
+                    {roomRelationship.isAdmin && (
+                      <TouchableOpacity
+                        onPress={() => {
+                          setRoomDetailsVisible(false);
+                          openRoomSettings(roomDetails);
+                        }}
+                        activeOpacity={0.85}
+                        style={{ minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#5B45C7' }}
+                      >
+                        <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>🛡️  Admin Room Management</Text>
+                      </TouchableOpacity>
+                    )}
                     <TouchableOpacity
                       disabled={roomActionLoading || roomRelationshipLoading || joiningRoom}
                       onPress={() => roomRelationship.isMember || roomRelationship.isAdmin
