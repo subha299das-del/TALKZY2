@@ -12974,7 +12974,7 @@ if (screen === 'profile' || profileIncomplete) {
       });
       await api(`/api/rooms/${selectedRoom.id}/activities/${created.activity.id}/publish`, { method: 'POST' });
       setShowRoomActivityComposer(false); setRoomActivityTitle(''); setRoomActivityDescription(''); setRoomActivityPoster(null);
-      await loadRoomActivities(selectedRoom.id);
+      await loadRoomActivities(activityRoomId);
       Alert.alert('Published', 'Your room activity is now visible to room members. Its poster is locked.');
     } catch (e) { Alert.alert('Activity error', e.message); }
     finally { setRoomActivitySaving(false); }
@@ -13020,23 +13020,25 @@ if (screen === 'profile' || profileIncomplete) {
     ]);
   }
   async function openRoomActivityDetails(activity) {
-    if (!selectedRoom?.id || !activity?.id) return;
+    const activityRoomId = selectedRoom?.id || roomDetails?.id;
+    if (!activityRoomId || !activity?.id) return;
     setRoomActivityDetails(activity); setRoomActivityDetailsData(null);
     setRoomActivityDetailsVisible(true); setRoomActivityDetailsLoading(true);
     try {
-      const result = await api(`/api/rooms/${selectedRoom.id}/activities/${activity.id}/details`);
+      const result = await api(`/api/rooms/${activityRoomId}/activities/${activity.id}/details`);
       setRoomActivityDetailsData(result);
     } catch (error) { Alert.alert('Activity', error.message || 'Could not load activity details.'); }
     finally { setRoomActivityDetailsLoading(false); }
   }
 
   async function endRoomActivity(activityId) {
-    if (!selectedRoom?.id || !activityId) return;
+    const activityRoomId = selectedRoom?.id || roomDetails?.id;
+    if (!activityRoomId || !activityId) return;
     Alert.alert('End activity?', 'This activity can only be ended before its scheduled start.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'End activity', style: 'destructive', onPress: async () => {
         try {
-          await api(`/api/rooms/${selectedRoom.id}/activities/${activityId}/end`, { method: 'POST' });
+          await api(`/api/rooms/${activityRoomId}/activities/${activityId}/end`, { method: 'POST' });
           setRoomActivityDetailsVisible(false); await loadRoomActivities(selectedRoom.id);
         } catch (error) { Alert.alert('Activity', error.message); }
       }}
