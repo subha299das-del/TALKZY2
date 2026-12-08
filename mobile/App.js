@@ -5951,9 +5951,9 @@ function renderRoomInterior() {
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel="Open room chat composer"
-      style={{ width: 66, height: 66, borderRadius: 33, marginRight: 0, backgroundColor: '#0B2B43', alignItems: 'center', justifyContent: 'center', borderWidth: 1.2, borderColor: '#3D9BB8' }}
+      style={{ width: 32, height: 32, borderRadius: 16, marginRight: 0, backgroundColor: '#0B2B43', alignItems: 'center', justifyContent: 'center', borderWidth: 1.2, borderColor: '#3D9BB8' }}
     >
-      <Text style={{ fontSize: 31 }}>💬</Text>
+      <Text style={{ fontSize: 15 }}>💬</Text>
     </TouchableOpacity>
   ) : (
     <TouchableOpacity
@@ -5961,9 +5961,9 @@ function renderRoomInterior() {
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel="Open room chat composer"
-      style={{ width: 66, height: 66, borderRadius: 33, backgroundColor: '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}
+      style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}
     >
-      <Text style={{ fontSize: 31 }}>💬</Text>
+      <Text style={{ fontSize: 15 }}>💬</Text>
     </TouchableOpacity>
   )}
 
@@ -6028,9 +6028,9 @@ function renderRoomInterior() {
       }
     }}
     style={{
-      width: 66,
-      height: 66,
-      borderRadius: 33,
+      width: 32,
+      height: 32,
+      borderRadius: 16,
       backgroundColor: isMicMuted ? '#24465A' : '#8A3048',
       borderWidth: 1.2,
       borderColor: isMicMuted ? '#69CBE6' : '#F18AA2',
@@ -6045,8 +6045,8 @@ function renderRoomInterior() {
     <Image
   source={isMicMuted ? MIC_OFF_ICON : MIC_ON_ICON}
   style={{
-    width: 30,
-    height: 30,
+    width: 15,
+    height: 15,
     resizeMode: 'contain'
   }}
 />
@@ -6055,8 +6055,8 @@ function renderRoomInterior() {
 
   {/* MIC EMOJI REACTIONS — visible only while seated on mic */}
 {isOnMic && (
-  <TouchableOpacity onPress={() => setShowMicEmojiPicker(true)} style={{ width: 66, height: 66, borderRadius: 33, backgroundColor: showMicEmojiPicker ? '#145C79' : '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}>
-    <Text style={{ fontSize: 31 }}>😊</Text>
+  <TouchableOpacity onPress={() => setShowMicEmojiPicker(true)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: showMicEmojiPicker ? '#145C79' : '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}>
+    <Text style={{ fontSize: 15 }}>😊</Text>
   </TouchableOpacity>
 )}
 
@@ -6064,9 +6064,9 @@ function renderRoomInterior() {
   <TouchableOpacity
     onPress={() => setIsRoomSpeakerOn(!isRoomSpeakerOn)}
     style={{
-      width: 66,
-      height: 66,
-      borderRadius: 33,
+      width: 32,
+      height: 32,
+      borderRadius: 16,
       backgroundColor: '#0B2B43',
       borderWidth: 1.2,
       borderColor: '#3D9BB8',
@@ -6078,7 +6078,7 @@ function renderRoomInterior() {
       elevation: 4
     }}
   >
-    <Text style={{ fontSize: 31 }}>
+    <Text style={{ fontSize: 15 }}>
       {isRoomSpeakerOn ? '🔊' : '🔇'}
     </Text>
   </TouchableOpacity>
@@ -6087,9 +6087,9 @@ function renderRoomInterior() {
   <TouchableOpacity
     onPress={() => setShowRoomMessageMenu(true)}
     style={{
-      width: 66,
-      height: 66,
-      borderRadius: 33,
+      width: 32,
+      height: 32,
+      borderRadius: 16,
       backgroundColor: '#0B2B43',
       borderWidth: 1.2,
       borderColor: '#3D9BB8',
@@ -6101,7 +6101,7 @@ function renderRoomInterior() {
       elevation: 4
     }}
   >
-    <Text style={{ fontSize: 31 }}>🔔</Text>
+    <Text style={{ fontSize: 15 }}>🔔</Text>
   </TouchableOpacity>
 
   {/* FOUR-SQUARE TOOLS */}
@@ -6111,9 +6111,9 @@ function renderRoomInterior() {
       setShowRoomGiftPanel(false);
     }}
     style={{
-      width: 66,
-      height: 66,
-      borderRadius: 33,
+      width: 32,
+      height: 32,
+      borderRadius: 16,
       backgroundColor: '#0B2B43',
       borderWidth: 1.2,
       borderColor: '#3D9BB8',
@@ -6125,7 +6125,7 @@ function renderRoomInterior() {
       elevation: 4
     }}
   >
-    <Text style={{ fontSize: 31 }}>⊞</Text>
+    <Text style={{ fontSize: 15 }}>⊞</Text>
   </TouchableOpacity>
 
   {/* GIFT — horizontal chat bar shortcut */}
@@ -6141,9 +6141,9 @@ function renderRoomInterior() {
       setShowRoomGiftPanel(value => !value);
     }}
     style={{
-      width: 74,
-      height: 74,
-      borderRadius: 37,
+      width: 34,
+      height: 34,
+      borderRadius: 17,
       marginLeft: 0,
       backgroundColor: '#0B2B43',
       borderWidth: 1.2,
@@ -6156,7 +6156,7 @@ function renderRoomInterior() {
       elevation: 4
     }}
   >
-    <Text style={{ fontSize: 34 }}>🎁</Text>
+    <Text style={{ fontSize: 16 }}>🎁</Text>
   </TouchableOpacity>
 
 </ScrollView>
