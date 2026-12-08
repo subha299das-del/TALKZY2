@@ -25,7 +25,7 @@ const fmt = value => Number(value || 0).toLocaleString('en-IN');
 export default function RoomLevelPanel({ visible, room, client, onClose }) {
   const [liveRoom, setLiveRoom] = useState(room || {});
   const [selectedLevel, setSelectedLevel] = useState(1);
-  useEffect(() => { setLiveRoom(room || {}); setSelectedLevel(Math.max(1, Math.min(6, Number(room?.room_level ?? room?.level ?? 1) || 1))); }, [room?.id]);
+  useEffect(() => { const level = Math.max(0, Math.min(6, Number(room?.room_level ?? room?.level ?? 0) || 0)); setLiveRoom(room || {}); setSelectedLevel(level || 1); }, [room?.id]);
   useEffect(() => {
     if (!visible || !room?.id || !client) return undefined;
     let active = true;
@@ -54,7 +54,7 @@ export default function RoomLevelPanel({ visible, room, client, onClose }) {
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <StatusBar barStyle="light-content" backgroundColor="#080609" />
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.62)' }}>
-        <View style={{ height: Math.min(height * 0.91, 820), backgroundColor: '#090708', borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: '#72502A' }}>
+        <View style={{ height: Math.min(height * 0.80, 820), backgroundColor: '#090708', borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: '#72502A' }}>
           <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '65%', backgroundColor: '#100C0B' }}>
             <View style={{ position: 'absolute', top: 0, left: -80, width: width * 0.65, height: 190, borderRadius: 150, backgroundColor: 'rgba(151,75,18,0.22)' }} />
             <View style={{ position: 'absolute', top: 0, right: -90, width: width * 0.7, height: 190, borderRadius: 150, backgroundColor: 'rgba(42,104,37,0.20)' }} />
@@ -100,7 +100,7 @@ export default function RoomLevelPanel({ visible, room, client, onClose }) {
               <View style={{ height: 7, borderRadius: 6, backgroundColor: '#382D24', marginTop: 10, overflow: 'hidden' }}>
                 <View style={{ width: (progress * 100) + '%', height: 7, borderRadius: 6, backgroundColor: active.glow }} />
               </View>
-              <Text style={{ textAlign: 'center', color: '#BFAE96', fontSize: 11, marginTop: 5 }}>{isCurrent ? fmt(roomExp) + ' EXP earned · ' + fmt(remaining) + ' EXP to retain this level' : currentLevel === 0 && selectedLevel === 1 ? fmt(roomExp) + ' EXP earned · ' + fmt(remaining) + ' EXP to unlock' : selectedLevel > currentLevel ? fmt(roomExp) + ' EXP earned · ' + fmt(remaining) + ' EXP to unlock' : 'Level preview'}</Text>\n              {isCurrent && expiresAt ? <Text style={{ textAlign: 'center', color: '#D9C7A9', fontSize: 11, marginTop: 5 }}>Valid until {expiresAt.toLocaleDateString('en-IN')}</Text> : null}
+              <Text style={{ textAlign: 'center', color: '#BFAE96', fontSize: 11, marginTop: 5 }}>{isCurrent ? fmt(roomExp) + ' EXP earned · ' + fmt(remaining) + ' EXP to retain this level' : currentLevel === 0 && selectedLevel === 1 ? fmt(roomExp) + ' EXP earned · ' + fmt(remaining) + ' EXP to unlock' : selectedLevel > currentLevel ? fmt(roomExp) + ' EXP earned · ' + fmt(remaining) + ' EXP to unlock' : 'Level preview'}</Text>\n              {isCurrent && expiresAt ? <Text style={{ textAlign: 'center', color: '#D9C7A9', fontSize: 11, marginTop: 5 }}>Valid until {expiresAt.toLocaleDateString('en-IN')}</Text> : null}\n              {isCurrent && expiresAt ? <Text style={{ textAlign: 'center', color: '#D9C7A9', fontSize: 11, marginTop: 5 }}>Valid until {expiresAt.toLocaleDateString('en-IN')}</Text> : null}
             </View>
 
             <View style={{ marginHorizontal: 16, marginTop: 18, borderWidth: 1.3, borderColor: '#9A8566', borderRadius: 19, backgroundColor: 'rgba(24,18,16,0.94)', paddingHorizontal: 13, paddingTop: 15, paddingBottom: 20 }}>
