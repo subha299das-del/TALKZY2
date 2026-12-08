@@ -2626,17 +2626,33 @@ app.get('/api/rooms/:roomId/settings', userAuth, async (req, res) => {
     if (!room) return;
     if (room.owner_id !== req.talkzyUser.id) return res.status(403).json({ error: 'Only the room creator can view these settings.' });
     const { data, error } = await supabase.from('talkzy_room_settings')
-      .select('tourists_on_mic, tourists_send_text, tourists_send_pic, updated_at')
+      .select('tourists_on_mic, tourists_send_text, tourists_send_pic, game_start_permissions, updated_at')
       .eq('room_id', room.id).maybeSingle();
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json({
       room: { id: room.id, room_name: room.room_name, description: room.description,
         room_dp_url: room.room_dp_url, room_type: room.room_type },
-      settings: data || { tourists_on_mic: true, tourists_send_text: true, tourists_send_pic: false }
+      settings: data || { tourists_on_mic: true, tourists_send_text: true, tourists_send_pic: false, game_start_permissions: {"29":"owner_admins_only","Ludo":"owner_admins_only","Carrom":"owner_admins_only","Playcards – Breez":"owner_admins_only","UNO":"owner_admins_only","Monster Crush":"owner_admins_only","Truth and Dare":"owner_admins_only","Snakes and Ladders":"owner_admins_only","Jackaroo":"owner_admins_only","Brainstorm":"owner_admins_only"} }
     });
   } catch (error) {
     console.error('Could not load room settings:', error.message);
     res.status(500).json({ error: 'Could not load room settings.' });
+  }
+});
+
+app.get('/api/rooms/:roomId/game-permissions', userAuth, async (req, res) => {
+  try {
+    const room = await requireRoom(req, res);
+    if (!room) return;
+    if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
+    if (!(await canEnterRoom(room, req.talkzyUser.id))) return res.status(403).json({ error: 'Enter the room to view game permissions.' });
+    const { data, error } = await supabase.from('talkzy_room_settings')
+      .select('game_start_permissions').eq('room_id', room.id).maybeSingle();
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ game_start_permissions: data?.game_start_permissions || {"29":"owner_admins_only","Ludo":"owner_admins_only","Carrom":"owner_admins_only","Playcards – Breez":"owner_admins_only","UNO":"owner_admins_only","Monster Crush":"owner_admins_only","Truth and Dare":"owner_admins_only","Snakes and Ladders":"owner_admins_only","Jackaroo":"owner_admins_only","Brainstorm":"owner_admins_only"} });
+  } catch (error) {
+    console.error('Could not load room game permissions:', error.message);
+    res.status(500).json({ error: 'Could not load room game permissions.' });
   }
 });
 
@@ -2696,6 +2712,19 @@ app.patch('/api/rooms/:roomId/settings', userAuth, async (req, res) => {
     }
     if (body.roomType !== undefined || writePassword) patch.room_type = nextType;
 
+    let gameStartPermissions = null;
+    if (body.gameStartPermissions !== undefined) {
+      const allowedGames = ["Ludo","Carrom","Playcards – Breez","UNO","Monster Crush","Truth and Dare","Snakes and Ladders","Jackaroo","Brainstorm","29"];
+      const input = body.gameStartPermissions;
+      if (!input || typeof input !== 'object' || Array.isArray(input)) return res.status(400).json({ error: 'Game permissions must be an object.' });
+      gameStartPermissions = {};
+      for (const game of allowedGames) {
+        const value = input[game];
+        if (value !== 'all_members' && value !== 'owner_admins_only') return res.status(400).json({ error: 'Choose a valid permission for ' + game + '.' });
+        gameStartPermissions[game] = value;
+      }
+    }
+
     const approval = {};
     for (const [key, column] of [
       ['touristsOnMic', 'tourists_on_mic'],
@@ -2724,7 +2753,16 @@ app.patch('/api/rooms/:roomId/settings', userAuth, async (req, res) => {
       if (/Invalid|Unsupported|password/i.test(error.message || '')) return res.status(400).json({ error: error.message });
       throw error;
     }
-    res.set('Cache-Control', 'no-store').json({ room: data?.room || room, settings: data?.settings || null });
+    if (gameStartPermissions) {
+      const { error: permissionError } = await supabase.from('talkzy_room_settings')
+        .update({ game_start_permissions: gameStartPermissions }).eq('room_id', room.id);
+      if (permissionError) throw permissionError;
+    }
+    const { data: savedSettings, error: savedSettingsError } = await supabase.from('talkzy_room_settings')
+      .select('tourists_on_mic, tourists_send_text, tourists_send_pic, game_start_permissions, updated_at')
+      .eq('room_id', room.id).maybeSingle();
+    if (savedSettingsError) throw savedSettingsError;
+    res.set('Cache-Control', 'no-store').json({ room: data?.room || room, settings: savedSettings || data?.settings || null });
   } catch (error) {
     console.error('Could not save room settings:', error.message);
     res.status(500).json({ error: 'Could not save room settings.' });
