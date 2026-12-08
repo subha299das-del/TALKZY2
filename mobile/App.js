@@ -4786,6 +4786,39 @@ function renderRoomInterior() {
         <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#342818', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 23, color: '#E8C982' }}>♬</Text></View>
         <View style={{ flex: 1 }}><Text style={{ color: '#F5F6FF', fontWeight: '900', fontSize: 14 }}>Take the mic</Text><Text style={{ color: '#D9C18F', fontSize: 11, marginTop: 2 }}>Join this seat or leave it if it's yours</Text></View>
       </TouchableOpacity>
+      {micSeats.some(item => item.seat_number === micControlSeat) ? (
+      <TouchableOpacity onPress={() => {
+        const actionRoomId = selectedRoom?.id;
+        const actionUserId = session?.user?.id;
+        if (!actionRoomId || !actionUserId) return;
+        const actionVersion = ++micSeatActionVersionRef.current;
+        const isCurrentAction = () =>
+          actionVersion === micSeatActionVersionRef.current &&
+          activeAuthUserIdRef.current === actionUserId &&
+          roomChatActiveRoomIdRef.current === actionRoomId;
+        Alert.alert('Remove from microphone?', 'This person will leave the mic seat but will remain in the room.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Remove', style: 'destructive', onPress: async () => {
+            try {
+              await api(`/api/rooms/${actionRoomId}/mic-seats/${micControlSeat}/control`, {
+                method: 'PATCH', body: JSON.stringify({ action: 'remove_occupant' })
+              });
+              if (!isCurrentAction()) return;
+              await loadRoomMicSeats(actionRoomId);
+              if (isCurrentAction()) setShowMicControlPopup(false);
+            } catch (e) { if (isCurrentAction()) Alert.alert('Remove failed', e.message); }
+          }}
+        ]);
+      }} style={{ flexDirection: 'row', alignItems: 'center', padding: 13, borderRadius: 15, backgroundColor: '#351A22', borderWidth: 1, borderColor: '#E46B79', marginBottom: 9 }}>
+        <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#51232D', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
+          <Text style={{ color: '#FF9AA5', fontSize: 24, fontWeight: '900' }}>↘</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: '#F5F6FF', fontWeight: '900', fontSize: 14 }}>Remove user from mic</Text>
+          <Text style={{ color: '#F0A7B0', fontSize: 11, marginTop: 2 }}>Unseat them without removing them from the room</Text>
+        </View>
+      </TouchableOpacity>
+      ) : null}
       <TouchableOpacity onPress={async () => {
         const actionRoomId = selectedRoom?.id;
         const actionUserId = session?.user?.id;
