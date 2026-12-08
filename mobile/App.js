@@ -877,11 +877,18 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
 
   useEffect(() => {
     if (!selectedRoom?.id || screen !== 'roomInterior') return undefined;
+    let active = true;
+    supabase.rpc('talkzy_room_level_process_expiry', { p_room_id: selectedRoom.id }).then(({ data, error }) => {
+      if (!error && active && data) {
+        const levelState = Array.isArray(data) ? data[0] : data;
+        if (levelState) setSelectedRoom(previous => previous?.id === selectedRoom.id ? { ...previous, ...levelState } : previous);
+      }
+    }).catch(error => console.log('Room level expiry:', error.message));
     const channel = supabase.channel('room-level-header-' + selectedRoom.id)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'talkzy_rooms', filter: 'id=eq.' + selectedRoom.id }, payload => {
-        if (payload.new) setSelectedRoom(previous => previous?.id === payload.new.id ? { ...previous, ...payload.new } : previous);
+        if (active && payload.new) setSelectedRoom(previous => previous?.id === payload.new.id ? { ...previous, ...payload.new } : previous);
       }).subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => { active = false; supabase.removeChannel(channel); };
   }, [selectedRoom?.id, screen]);
 
   useEffect(() => {
