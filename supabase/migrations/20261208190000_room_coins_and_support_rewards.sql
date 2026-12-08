@@ -174,9 +174,9 @@ declare
   v_admin_reward bigint;
   v_owner_balance bigint;
   v_admin_balance bigint;
+  v_owner_id uuid;
   v_paid integer:=0;
 begin
-  if coalesce(auth.jwt()->>'role','') <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED' using errcode='42501'; end if;
   for r in select distinct room_id from public.talkzy_room_support_candidates where active=true loop
     select coalesce(sum(total_coins),0) into v_trophy from public.talkzy_room_gift_transactions
       where room_id=r.room_id and created_at >= (v_week::timestamp at time zone 'Etc/GMT-3')
@@ -188,14 +188,14 @@ begin
     if not found then continue; end if;
     if exists(select 1 from public.talkzy_room_support_weeks where room_id=r.room_id and week_start=v_week and distributed_at is not null) then continue; end if;
     select count(*) into v_admin_count from public.talkzy_room_support_candidates where room_id=r.room_id and active=true and candidate_role='admin';
-    select owner_id into c from public.talkzy_rooms where id=r.room_id and status='active';
-    if c.owner_id is not null then
-      insert into public.talkzy_wallets(user_id,balance) values(c.owner_id,0) on conflict(user_id) do nothing;
-      update public.talkzy_wallets set balance=balance+v_rule.owner_reward,updated_at=now() where user_id=c.owner_id returning balance into v_owner_balance;
+    select owner_id into v_owner_id from public.talkzy_rooms where id=r.room_id and status='active';
+    if v_owner_id is not null then
+      insert into public.talkzy_wallets(user_id,balance) values(v_owner_id,0) on conflict(user_id) do nothing;
+      update public.talkzy_wallets set balance=balance+v_rule.owner_reward,updated_at=now() where user_id=v_owner_id returning balance into v_owner_balance;
       insert into public.talkzy_room_support_payouts(room_id,week_start,user_id,payout_role,amount)
-        values(r.room_id,v_week,c.owner_id,'owner',v_rule.owner_reward) on conflict do nothing;
+        values(r.room_id,v_week,v_owner_id,'owner',v_rule.owner_reward) on conflict do nothing;
       insert into public.talkzy_coin_ledger(user_id,amount,balance_after,event_type,reference_id,note)
-        values(c.owner_id,v_rule.owner_reward,v_owner_balance,'room_support_owner_reward',null,'Weekly Room Support owner reward');
+        values(v_owner_id,v_rule.owner_reward,v_owner_balance,'room_support_owner_reward',null,'Weekly Room Support owner reward');
       v_paid:=v_paid+1;
     end if;
     if v_admin_count>0 then
@@ -221,12 +221,12 @@ end $$;
 revoke all on function public.talkzy_room_support_distribute() from public,anon,authenticated;
 grant execute on function public.talkzy_room_support_distribute() to service_role;
 
-do $$
+do $schedule$
 begin
   if exists(select 1 from pg_extension where extname='pg_cron') then
     perform cron.schedule('talkzy-room-support-weekly','0 21 * * 0',
-      $$select public.talkzy_room_support_distribute();$$);
+      $select public.talkzy_room_support_distribute();$);
   end if;
 exception when others then
   raise notice 'Could not schedule Room Support weekly job: %',sqlerrm;
-end $$;
+end $schedule$;
