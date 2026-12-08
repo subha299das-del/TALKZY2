@@ -1669,6 +1669,7 @@ const [showLuckyElephant, setShowLuckyElephant] = useState(false);
 const [showJungleKingdom, setShowJungleKingdom] = useState(false);
 const [showRocketRush, setShowRocketRush] = useState(false);
 const [showThreePatti, setShowThreePatti] = useState(false);
+const greedyPanelVisible = showGreedyMenu || showRoyalFruitCrown || showDivineJackpot || showRoyal77 || showLucky777 || showRubyJackpot || showBillionaire9 || showLuckyElephant || showJungleKingdom || showRocketRush || showThreePatti;
 
 const [showRoomGamePanel, setShowRoomGamePanel] = useState(false);
 const [showRocketPanel, setShowRocketPanel] = useState(false);
@@ -5310,7 +5311,7 @@ function renderRoomInterior() {
       <ThreePattiPanel visible={showThreePatti} onClose={() => setShowThreePatti(false)} balance={walletBalance} api={api} />
       <LuckyElephantPanel visible={showLuckyElephant && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowLuckyElephant(false)} api={api} />
       <JungleKingdomPanel visible={showJungleKingdom && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowJungleKingdom(false)} api={api} />
-      <RoomGames visible={showRoomGamePanel && screen === 'roomInterior' && !!selectedRoom} initialGameName={gameToOpenInRoom} onInitialGameOpened={() => setGameToOpenInRoom(null)} onClose={() => setShowRoomGamePanel(false)} onGameAvailable={() => setShowRoomGamePanel(true)} roomId={selectedRoom?.id} creatorName={profile?.display_name || displayName || session?.user?.user_metadata?.full_name || 'Player'} userId={session?.user?.id} supabase={supabase} isAuthorisedStarter={selectedRoom?.owner_id===session?.user?.id || roomPresence.some(person=>person.user_id===session?.user?.id && person.presence_role==='admin')} hasRoomSeat={micSeats.some(seat=>seat.user_id===session?.user?.id)} roomMembers={roomPresence} selfProfile={profile} />
+      <RoomGames visible={showRoomGamePanel && screen === 'roomInterior' && !!selectedRoom} initialGameName={gameToOpenInRoom} onInitialGameOpened={() => setGameToOpenInRoom(null)} onClose={() => setShowRoomGamePanel(false)} onGameAvailable={() => setShowRoomGamePanel(true)} suppressRoomGameScreen={greedyPanelVisible} roomId={selectedRoom?.id} creatorName={profile?.display_name || displayName || session?.user?.user_metadata?.full_name || 'Player'} userId={session?.user?.id} supabase={supabase} isAuthorisedStarter={selectedRoom?.owner_id===session?.user?.id || roomPresence.some(person=>person.user_id===session?.user?.id && person.presence_role==='admin')} hasRoomSeat={micSeats.some(seat=>seat.user_id===session?.user?.id)} roomMembers={roomPresence} selfProfile={profile} />
 
 
       <Modal visible={showGreedyMenu && screen === 'roomInterior' && !!selectedRoom} transparent animationType="fade" onRequestClose={() => setShowGreedyMenu(false)}>
