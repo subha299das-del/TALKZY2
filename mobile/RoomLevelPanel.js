@@ -15,7 +15,7 @@ const BENEFITS = [
   ['🏅', 'Room medal', 1],
   ['🎖️', 'Level tags', 1],
   ['🌟', 'Room theme', 1],
-  ['👕', null, 3],
+  ['👕', null, 2],
   ['💌', null, 3],
   ['🏆', null, 5]
 ];
