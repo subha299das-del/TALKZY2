@@ -2916,7 +2916,7 @@ app.patch('/api/rooms/:roomId/activities/:activityId', userAuth, async (req, res
     if (error) throw error;
     res.json({ activity: data });
   } catch (error) {
-    if (/PUBLISHED_POSTER_LOCKED/.test(error.message || '')) return res.status(409).json({ error: 'A published activity poster cannot be changed.' });
+    if (/PUBLISHED_POSTER_LOCKED|ROOM_ACTIVITY_STARTED_LOCKED|ROOM_ACTIVITY_FINAL_LOCKED/.test(error.message || '')) return res.status(409).json({ error: 'This activity is locked and cannot be changed after it starts or finishes.' });
     console.error('Could not update room activity:', error.message);
     res.status(500).json({ error: 'Could not update room activity.' });
   }
