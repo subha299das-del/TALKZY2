@@ -210,3 +210,5 @@ jobs:
           retention-days: 14
 
 # Rebuild includes square Greedy DP sprite cropping fix.
+
+# Includes Room Information Activity details, owner controls, invites and event contributions.
