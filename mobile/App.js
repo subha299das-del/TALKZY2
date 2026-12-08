@@ -6373,7 +6373,7 @@ function renderRoomInterior() {
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>Room Setting</Text>
-            <Text style={{ color: C.muted, fontSize: 11, marginTop: 2 }}>Manage your room your way</Text>
+            <Text style={{ color: C.muted, fontSize: 11, marginTop: 2 }}>{roomSettingsAdminMode ? 'Moderate room chat without changing room membership' : 'Manage your room your way'}</Text>
           </View>
           <View style={{ backgroundColor: '#29234B', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 20 }}>
             <Text style={{ color: '#C8BFFF', fontSize: 10, fontWeight: '900' }}>{roomSettingsAdminMode ? 'ADMIN' : 'OWNER'}</Text>
@@ -6384,7 +6384,7 @@ function renderRoomInterior() {
           <View style={{ borderRadius: 20, padding: 17, marginBottom: 17, backgroundColor: '#211D42', borderWidth: 1, borderColor: '#5546A1' }}>
             <Text style={{ color: '#C8BFFF', fontSize: 10, fontWeight: '900', letterSpacing: 1.5 }}>ROOM CONTROL CENTRE</Text>
             <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900', marginTop: 7 }}>{roomSettingName || selectedRoom.room_name || selectedRoom.name || 'Your Room'}</Text>
-            <Text style={{ color: '#B9B4D8', fontSize: 12, marginTop: 5 }}>Personalise details, manage members and control room access.</Text>
+            <Text style={{ color: '#B9B4D8', fontSize: 12, marginTop: 5 }}>{roomSettingsAdminMode ? 'Manage chat access for members and visitors in this room.' : 'Personalise details, manage members and control room access.'}</Text>
           </View>
 
           {!roomSettingsAdminMode && <>
@@ -6470,13 +6470,13 @@ function renderRoomInterior() {
             <View style={{ height: '78%', backgroundColor: C.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 14 }}>
                 <TouchableOpacity onPress={() => setRoomSettingsSubpage(null)} style={{ padding: 8, marginRight: 8 }}><Text style={{ color: C.text, fontSize: 24 }}>‹</Text></TouchableOpacity>
-                <Text style={{ color: C.text, fontSize: 18, fontWeight: '900', flex: 1 }}>{roomSettingsSubpage === 'admins' ? 'Room Administrator List' : roomSettingsSubpage === 'kicklist' ? 'Kick List' : 'Room Members'}</Text>
+                <Text style={{ color: C.text, fontSize: 18, fontWeight: '900', flex: 1 }}>{roomSettingsSubpage === 'admins' ? 'Room Administrator List' : roomSettingsSubpage === 'kicklist' ? 'Kick List' : (roomSettingsAdminMode ? 'Room Chat Moderation' : 'Room Members')}</Text>
               </View>
               <ScrollView>
                 {(roomSettingsSubpage === 'admins' ? roomSettingAdmins : roomSettingsSubpage === 'kicklist' ? roomSettingKicked : roomSettingMembers).map(item => (
                   <View key={item.user_id} style={{ flexDirection: 'row', alignItems: 'center', padding: 10, borderBottomWidth: 1, borderColor: C.line }}>
                     {item.avatar_url ? <Image source={{ uri: item.avatar_url }} style={{ width: 42, height: 42, borderRadius: 21, marginRight: 10 }} /> : <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.panel2, marginRight: 10, alignItems: 'center', justifyContent: 'center' }}><Text>👤</Text></View>}
-                    <View style={{ flex: 1 }}><Text style={{ color: C.text, fontWeight: '800' }}>{item.display_name || 'TALKZY User'}</Text><Text style={{ color: C.muted, fontSize: 11 }}>TALKZY ID: {item.talkzy_id || '—'}</Text></View>
+                    <View style={{ flex: 1 }}><Text style={{ color: C.text, fontWeight: '800' }}>{item.display_name || 'TALKZY User'}</Text><Text style={{ color: C.muted, fontSize: 11 }}>TALKZY ID: {item.talkzy_id || '—'} · {item.is_visitor ? 'VISITOR' : 'MEMBER'}{item.is_chat_banned ? ' · CHAT BANNED' : ''}</Text></View>
                     {roomSettingsSubpage === 'admins' && <TouchableOpacity onPress={() => removeRoomAdmin(item.user_id)}><Text style={{ color: C.danger, fontWeight: '800' }}>Remove</Text></TouchableOpacity>}
                     {roomSettingsSubpage === 'kicklist' && <TouchableOpacity onPress={() => unkickRoomMember(item.user_id)}><Text style={{ color: '#65D6A5', fontWeight: '800' }}>Unblock</Text></TouchableOpacity>}
                     {roomSettingsSubpage === 'members' && <View style={{ alignItems: 'flex-end' }}>
@@ -6492,7 +6492,7 @@ function renderRoomInterior() {
             </View>
           </View>
         </Modal>
-          <Text style={{ color: '#71809A', fontSize: 10, textAlign: 'center', marginTop: 2 }}>Room controls are reserved for the room creator.</Text>
+          <Text style={{ color: '#71809A', fontSize: 10, textAlign: 'center', marginTop: 2 }}>{roomSettingsAdminMode ? 'Admin actions are limited to room moderation. Room settings remain owner-only.' : 'Room settings are reserved for the room creator.'}</Text>
         </ScrollView>
       </View>
     );
