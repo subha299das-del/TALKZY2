@@ -111,7 +111,7 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around' }}>
                 {BENEFITS.map(([icon, label, unlockLevel]) => {
                   const unlocked = selectedLevel >= unlockLevel;
-                  return <View key={label} style={{ width: '31%', minHeight: 130, alignItems: 'center', paddingTop: 10, opacity: unlocked ? 1 : 0.42 }}>
+                  return <View key={icon} style={{ width: '31%', minHeight: 130, alignItems: 'center', paddingTop: 10, opacity: unlocked ? 1 : 0.42 }}>
                     <View style={{ width: 82, height: 82, borderRadius: 19, borderWidth: 1, borderColor: unlocked ? '#D8B66B' : '#655B50', backgroundColor: unlocked ? '#46351F' : '#24201C', alignItems: 'center', justifyContent: 'center' }}>
                       <Text style={{ fontSize: 39 }}>{icon}</Text>
                     </View>
