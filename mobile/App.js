@@ -1648,6 +1648,11 @@ const [selectedRoomGift, setSelectedRoomGift] = useState('Rose');
 const [roomGiftCategory, setRoomGiftCategory] = useState('Popular');
 const [roomGiftQuantity, setRoomGiftQuantity] = useState('1');
 const [showRoomGiftQuantityOptions, setShowRoomGiftQuantityOptions] = useState(false);
+const [roomGiftSending, setRoomGiftSending] = useState(false);
+const [roomTreasureProgress, setRoomTreasureProgress] = useState(null);
+const [roomTreasureLaunch, setRoomTreasureLaunch] = useState(null);
+const roomTreasureFlight = useRef(new Animated.Value(0)).current;
+const roomTreasureLaunchSeen = useRef(new Set());
 const [showGreedyMenu, setShowGreedyMenu] = useState(false);
 const [showRoyalFruitCrown, setShowRoyalFruitCrown] = useState(false);
 const [showDivineJackpot, setShowDivineJackpot] = useState(false);
@@ -1663,6 +1668,75 @@ const [showThreePatti, setShowThreePatti] = useState(false);
 const [showRoomGamePanel, setShowRoomGamePanel] = useState(false);
 const [showRocketPanel, setShowRocketPanel] = useState(false);
 const [treasureLevel, setTreasureLevel] = useState(1);
+useEffect(() => {
+  const roomId = selectedRoom?.id;
+  if (!roomId || !session?.user?.id) { setRoomTreasureProgress(null); setRoomTreasureLaunch(null); return; }
+  let active = true;
+  const loadTreasure = async () => {
+    try {
+      const data = await api('/api/rooms/' + roomId + '/treasure');
+      if (!active || selectedRoomIdRef.current !== roomId) return;
+      setRoomTreasureProgress(data);
+      setTreasureLevel(Number(data?.current_level || 1));
+    } catch (error) {
+      if (active) console.log('Room Treasure state:', error.message);
+    }
+  };
+  loadTreasure();
+  const channel = supabase.channel('room-treasure-' + roomId)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_room_treasure_progress', filter: 'room_id=eq.' + roomId }, loadTreasure)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talkzy_room_treasure_launches', filter: 'room_id=eq.' + roomId }, payload => {
+      const launch = payload?.new;
+      if (!launch || launch.room_id !== roomId) return;
+      const sequenceKey = String(launch.day_ist) + ':' + String(launch.launch_sequence);
+      if (roomTreasureLaunchSeen.current.has(sequenceKey)) return;
+      roomTreasureLaunchSeen.current.add(sequenceKey);
+      setRoomTreasureLaunch({ level: Number(launch.level), sequence: sequenceKey });
+      loadTreasure();
+    })
+    .subscribe();
+  return () => { active = false; supabase.removeChannel(channel); };
+}, [selectedRoom?.id, session?.user?.id]);
+
+useEffect(() => {
+  if (!roomTreasureLaunch) return undefined;
+  roomTreasureFlight.setValue(0);
+  const flight = Animated.timing(roomTreasureFlight, { toValue: 1, duration: 2600, easing: Easing.in(Easing.cubic), useNativeDriver: true });
+  flight.start(({ finished }) => {
+    if (finished) setRoomTreasureLaunch(null);
+  });
+  return () => flight.stop();
+}, [roomTreasureLaunch?.sequence, roomTreasureFlight]);
+
+async function sendRoomGift() {
+  if (roomGiftSending) return;
+  if (!selectedRoom?.id || !session?.user?.id) return Alert.alert('Room required', 'Enter a room before sending a gift.');
+  const quantity = Number(roomGiftQuantity);
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 7777) return Alert.alert('Invalid quantity', 'Choose a valid gift quantity.');
+  setRoomGiftSending(true);
+  try {
+    const result = await api('/api/rooms/' + selectedRoom.id + '/gifts', {
+      method: 'POST',
+      body: JSON.stringify({ gift_name: selectedRoomGift, quantity })
+    });
+    setWalletBalance(Number(result?.balance ?? walletBalance - quantity * 20));
+    setRoomTreasureProgress(current => ({
+      ...(current || {}),
+      current_level: Number(result?.current_level || current?.current_level || 1),
+      level_progress: Number(result?.level_progress || 0),
+      daily_gift_total: Number(result?.daily_gift_total || 0),
+      target: Number(result?.target || current?.target || 5000000),
+      launch_sequence: Number(result?.launch_sequence || 0)
+    }));
+    setShowRoomGiftPanel(false);
+    Alert.alert('Gift sent', selectedRoomGift + ' × ' + quantity + ' sent. ' + (quantity * 20).toLocaleString() + ' coins deducted.');
+  } catch (error) {
+    Alert.alert('Could not send gift', error?.message || 'Please try again.');
+  } finally {
+    setRoomGiftSending(false);
+  }
+}
+
 const treasureRocketFlight = useRef(new Animated.Value(0)).current;
 useEffect(() => {
   if (!showRocketPanel) { treasureRocketFlight.setValue(0); return undefined; }
@@ -4754,6 +4828,7 @@ function renderRoomInterior() {
                           <Text style={{ fontSize: 25 }}>{gift.icon}</Text>
                         </View>
                         <Text numberOfLines={1} style={{ color: '#E9E8F2', fontSize: 10, fontWeight: '700' }}>{gift.name}</Text>
+                        <Text style={{ color: '#D9A83C', fontSize: 9, fontWeight: '800', marginTop: 2 }}>20 coins</Text>
                       </TouchableOpacity>
                     ))}
                   </View>
@@ -4780,8 +4855,8 @@ function renderRoomInterior() {
                     <Text style={{ color: '#A7A7B0', fontSize: 12 }}>⌃</Text>
                   </TouchableOpacity>
                 </View>
-                <TouchableOpacity onPress={() => Alert.alert('Gifting', 'Gift sending will be enabled when the gifting transaction system is implemented.')} accessibilityRole="button" accessibilityLabel="Send selected gift" style={{ backgroundColor: '#D9A83C', borderRadius: 8, paddingHorizontal: 18, paddingVertical: 9 }}>
-                  <Text style={{ color: '#171717', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 }}>SEND</Text>
+                <TouchableOpacity onPress={sendRoomGift} disabled={roomGiftSending} accessibilityRole="button" accessibilityLabel="Send selected gift" style={{ backgroundColor: roomGiftSending ? '#806B3D' : '#D9A83C', borderRadius: 8, paddingHorizontal: 18, paddingVertical: 9, opacity: roomGiftSending ? 0.65 : 1 }}>
+                  <Text style={{ color: '#171717', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 }}>{roomGiftSending ? 'SENDING…' : 'SEND'}</Text>
                 </TouchableOpacity>
               </View>
               </>
@@ -4952,6 +5027,15 @@ function renderRoomInterior() {
       </Modal>
 
 
+      {roomTreasureLaunch && screen === 'roomInterior' && selectedRoom && (
+        <View pointerEvents="none" style={{ position:'absolute',left:0,right:0,top:0,bottom:0,zIndex:120,elevation:120,alignItems:'center',justifyContent:'center',backgroundColor:'rgba(4,5,14,0.34)' }}>
+          <Animated.View style={{ position:'absolute',width:'82%',height:'60%',alignItems:'center',justifyContent:'center',transform:[{translateY:roomTreasureFlight.interpolate({inputRange:[0,1],outputRange:[Dimensions.get('window').height*0.55,-Dimensions.get('window').height*1.1]})},{scale:roomTreasureFlight.interpolate({inputRange:[0,0.25,1],outputRange:[0.48,1,0.92]})}],opacity:roomTreasureFlight.interpolate({inputRange:[0,0.78,1],outputRange:[1,1,0]}) }}>
+            <Image source={TREASURE_ROCKET_IMAGES[roomTreasureLaunch.level]} resizeMode="contain" style={{ width:'100%',height:'100%' }} />
+          </Animated.View>
+          <Animated.View style={{ position:'absolute',bottom:20,width:180,height:90,borderRadius:90,backgroundColor:'rgba(205,213,228,0.22)',opacity:roomTreasureFlight.interpolate({inputRange:[0,0.2,0.8,1],outputRange:[0,0.8,0.35,0] }),transform:[{scale:roomTreasureFlight.interpolate({inputRange:[0,1],outputRange:[0.4,2.8]})}] }} />
+        </View>
+      )}
+
       {showRocketPanel && screen === 'roomInterior' && selectedRoom && (
         <View style={{ position:'absolute', left:8, right:8, top:44, bottom:70, backgroundColor:'#0D0918', borderRadius:28, padding:16, borderWidth:2, borderColor:'#D8B66D', zIndex:46, elevation:34 }}>
           <View pointerEvents="none" style={{ position:'absolute',top:6,left:6,right:6,bottom:6,borderRadius:23,borderWidth:1,borderColor:'rgba(239,207,137,0.28)' }} />
@@ -4988,11 +5072,11 @@ function renderRoomInterior() {
               </Text>
               <View style={{ width:'100%',marginTop:14,paddingHorizontal:4 }}>
                 <View style={{ flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:7 }}>
-                  <Text style={{ color:'#E7C16C',fontSize:15,fontWeight:'900' }}>0%</Text>
+                  <Text style={{ color:'#E7C16C',fontSize:15,fontWeight:'900' }}>{Math.min(100,Math.floor((Number(roomTreasureProgress?.level_progress || 0) / Math.max(1,Number(roomTreasureProgress?.target || 5000000))) * 100))}%</Text>
                   <Text style={{ color:'#D6A94F',fontSize:10,fontWeight:'800' }}>DAILY PROGRESS</Text>
                 </View>
                 <View style={{ height:13,width:'100%',borderRadius:10,backgroundColor:'#30243E',borderWidth:1,borderColor:'#80643C',overflow:'hidden' }}>
-                  <View style={{ height:'100%',width:'0%',borderRadius:10,backgroundColor:'#D6A94F' }} />
+                  <View style={{ height:'100%',width:(Math.min(100,(Number(roomTreasureProgress?.level_progress || 0) / Math.max(1,Number(roomTreasureProgress?.target || 5000000))) * 100))+'%',borderRadius:10,backgroundColor:'#D6A94F' }} />
                 </View>
               </View>
             </View>
