@@ -12457,22 +12457,26 @@ if (screen === 'profile' || profileIncomplete) {
             {/* ACTIVITY TAB */}
             {roomDetailsTab === 'Activity' && (
               <View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                  <Text style={{ color: C.text, fontWeight: '900', fontSize: 16 }}>Room Activities</Text>
-
-                  <TouchableOpacity onPress={() => loadRoomActivities(roomDetails?.id)}><Text style={{ color: C.accent, fontWeight: '800' }}>Refresh</Text></TouchableOpacity>
-                </View>
                 {loadingRoomActivities ? <ActivityIndicator color={C.accent} /> :
-                  roomActivities.length === 0 ? <Text style={{ color: C.muted, marginTop: 8 }}>No published room activities yet.</Text> :
-                  roomActivities.map(activity => (
-                    <View key={activity.id} style={{ backgroundColor: C.panel2, borderRadius: 13, padding: 12, marginBottom: 10 }}>
-                      {activity.poster_url ? <Image source={{ uri: activity.poster_url }} style={{ width: '100%', height: 145, borderRadius: 10, marginBottom: 9 }} resizeMode="cover" /> : null}
-                      <Text style={{ color: C.text, fontWeight: '900', fontSize: 14 }}>{activity.title}</Text>
-                      {!!activity.description && <Text style={{ color: C.muted, fontSize: 12, marginTop: 5 }}>{activity.description}</Text>}
-                      <Text style={{ color: C.gold, fontSize: 10, fontWeight: '800', marginTop: 8 }}>{String(activity.status || '').toUpperCase()}</Text>
-                      {roomDetails?.owner_id === session?.user?.id && activity.status === 'published' && <TouchableOpacity onPress={() => completeRoomActivity(activity.id)} style={{ marginTop: 10, backgroundColor: '#244E43', borderRadius: 9, padding: 9, alignItems: 'center' }}><Text style={{ color: '#9CF0C9', fontSize: 11, fontWeight: '900' }}>Mark as completed</Text></TouchableOpacity>}
+                  roomActivities.length === 0 ? <Text style={{ color: C.muted, marginTop: 8 }}>No published room activities yet.</Text> : (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                      {roomActivities.map(activity => {
+                        const activityDate = activity.starts_at || activity.published_at || activity.created_at;
+                        const displayDate = activityDate && !Number.isNaN(Date.parse(activityDate))
+                          ? new Date(activityDate).toLocaleDateString()
+                          : '';
+                        return (
+                          <View key={activity.id} style={{ width: '48%', backgroundColor: C.panel2, borderRadius: 12, padding: 8, marginBottom: 12 }}>
+                            {activity.poster_url
+                              ? <Image source={{ uri: activity.poster_url }} style={{ width: '100%', aspectRatio: 1, borderRadius: 9 }} resizeMode="cover" />
+                              : <View style={{ width: '100%', aspectRatio: 1, borderRadius: 9, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 34 }}>🎉</Text></View>}
+                            {!!displayDate && <Text style={{ color: C.muted, fontSize: 10, marginTop: 7 }}>{displayDate}</Text>}
+                            <Text numberOfLines={2} style={{ color: C.text, fontWeight: '900', fontSize: 12, marginTop: 4 }}>{activity.title}</Text>
+                          </View>
+                        );
+                      })}
                     </View>
-                  ))}
+                  )}
               </View>
             )}
           </>
