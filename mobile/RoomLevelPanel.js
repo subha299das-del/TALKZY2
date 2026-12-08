@@ -22,7 +22,7 @@ const BENEFITS = [
 
 const fmt = value => Number(value || 0).toLocaleString('en-IN');
 
-export default function RoomLevelPanel({ visible, room, client, onClose }) {
+export default function RoomLevelPanel({ visible, room, client, api, onClose }) {
   const [liveRoom, setLiveRoom] = useState(room || {});
   const [selectedLevel, setSelectedLevel] = useState(1);
   useEffect(() => { const level = Math.max(0, Math.min(6, Number(room?.room_level ?? room?.level ?? 0) || 0)); setLiveRoom(room || {}); setSelectedLevel(level || 1); }, [room?.id]);
@@ -30,16 +30,17 @@ export default function RoomLevelPanel({ visible, room, client, onClose }) {
     if (!visible || !room?.id || !client) return undefined;
     let active = true;
     const load = async () => {
-      await client.rpc('talkzy_room_level_process_expiry', { p_room_id: room.id });
-      const { data, error } = await client.from('talkzy_rooms').select('id,room_level,room_exp,room_exp_coin_remainder,room_level_expires_at,room_level_cycle_started_at,room_level_updated_at').eq('id', room.id).maybeSingle();
-      if (!error && data && active) { setLiveRoom(previous => ({ ...previous, ...data })); setSelectedLevel(Math.max(1, Math.min(6, Number(data.room_level || 0) || 1))); }
+      let data = null;
+      if (typeof api === 'function') data = await api('/api/rooms/' + room.id + '/level');
+      if (!data) { const result = await client.from('talkzy_rooms').select('id,room_level,room_exp,room_exp_coin_remainder,room_level_expires_at,room_level_cycle_started_at,room_level_updated_at').eq('id', room.id).maybeSingle(); data = result.data; }
+      if (data && active) { setLiveRoom(previous => ({ ...previous, ...data })); setSelectedLevel(Math.max(1, Math.min(6, Number(data.room_level || 0) || 1))); }
     };
     load();
     const channel = client.channel('room-level-' + room.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'talkzy_rooms', filter: 'id=eq.' + room.id }, payload => {
       if (active && payload.new) { setLiveRoom(previous => ({ ...previous, ...payload.new })); setSelectedLevel(Math.max(1, Math.min(6, Number(payload.new.room_level || 0) || 1))); }
     }).subscribe();
     return () => { active = false; client.removeChannel(channel); };
-  }, [visible, room?.id, client]);
+  }, [visible, room?.id, client, api]);
   const currentLevel = Math.max(0, Math.min(6, Number(liveRoom?.room_level ?? liveRoom?.level ?? 0) || 0));
   const active = LEVELS[selectedLevel - 1] || LEVELS[0];
   const roomExp = Number(liveRoom?.room_exp ?? 0) || 0;
