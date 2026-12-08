@@ -38,7 +38,19 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
   useEffect(()=>{load();},[load]);
   const action=async(path)=>{
     setBusy(true);
-    try { await api(path,{method:'POST',body:JSON.stringify({})}); await load(); Alert.alert('TALKZY', 'Your request was processed.'); }
+    try {
+      const result=await api(path,{method:'POST',body:JSON.stringify({})});
+      await load();
+      if (path.endsWith('/coins/claim')) {
+        const received=Number(result?.reward_coins || 0);
+        Alert.alert(
+          'Room Coins Received!',
+          fmt(received) + ' coins have been successfully added to your main account balance.'
+        );
+      } else {
+        Alert.alert('TALKZY', 'Your request was processed.');
+      }
+    }
     catch(e){Alert.alert('TALKZY',e.message);}
     finally{setBusy(false);}
   };
