@@ -691,6 +691,10 @@ const [roomSettingAdmins, setRoomSettingAdmins] = useState([]);
 const [roomSettingKicked, setRoomSettingKicked] = useState([]);
 const [roomSettingMembers, setRoomSettingMembers] = useState([]);
 const [roomActivities, setRoomActivities] = useState([]);
+const [roomActivityDetailsVisible, setRoomActivityDetailsVisible] = useState(false);
+const [roomActivityDetails, setRoomActivityDetails] = useState(null);
+const [roomActivityDetailsLoading, setRoomActivityDetailsLoading] = useState(false);
+const [roomActivityDetailsData, setRoomActivityDetailsData] = useState(null);
 const [loadingRoomActivities, setLoadingRoomActivities] = useState(false);
 const [showRoomActivityComposer, setShowRoomActivityComposer] = useState(false);
 const [roomActivityTitle, setRoomActivityTitle] = useState('');
@@ -12466,13 +12470,13 @@ if (screen === 'profile' || profileIncomplete) {
                           ? new Date(activityDate).toLocaleDateString()
                           : '';
                         return (
-                          <View key={activity.id} style={{ width: '48%', backgroundColor: C.panel2, borderRadius: 12, padding: 8, marginBottom: 12 }}>
+                          <TouchableOpacity key={activity.id} activeOpacity={0.85} onPress={() => openRoomActivityDetails(activity)} style={{ width: '48%', backgroundColor: C.panel2, borderRadius: 12, padding: 8, marginBottom: 12 }}>
                             {activity.poster_url
                               ? <Image source={{ uri: activity.poster_url }} style={{ width: '100%', aspectRatio: 1, borderRadius: 9 }} resizeMode="cover" />
                               : <View style={{ width: '100%', aspectRatio: 1, borderRadius: 9, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 34 }}>🎉</Text></View>}
                             {!!displayDate && <Text style={{ color: C.muted, fontSize: 10, marginTop: 7 }}>{displayDate}</Text>}
                             <Text numberOfLines={2} style={{ color: C.text, fontWeight: '900', fontSize: 12, marginTop: 4 }}>{activity.title}</Text>
-                          </View>
+                          </TouchableOpacity>
                         );
                       })}
                     </View>
@@ -12486,6 +12490,52 @@ if (screen === 'profile' || profileIncomplete) {
   </View>
 </Modal>
                    
+
+      <Modal visible={roomActivityDetailsVisible} transparent animationType="slide" onRequestClose={() => setRoomActivityDetailsVisible(false)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', justifyContent: 'flex-end' }}>
+          <View style={{ height: '92%', backgroundColor: C.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: C.line }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', padding: 15, borderBottomWidth: 1, borderBottomColor: C.line }}>
+              <TouchableOpacity onPress={() => setRoomActivityDetailsVisible(false)} style={{ paddingRight: 14 }}><Text style={{ color: C.text, fontSize: 24 }}>‹</Text></TouchableOpacity>
+              <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>Activity details</Text>
+            </View>
+            {roomActivityDetailsLoading ? <ActivityIndicator color={C.accent} style={{ marginTop: 30 }} /> : (
+              <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28 }}>
+                {roomActivityDetails?.poster_url ? <Image source={{ uri: roomActivityDetails.poster_url }} style={{ width: '100%', height: 190, borderRadius: 15 }} resizeMode="cover" /> : <View style={{ height: 150, borderRadius: 15, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 52 }}>🎉</Text></View>}
+                <Text style={{ color: C.text, fontSize: 21, fontWeight: '900', marginTop: 15 }}>{roomActivityDetails?.title || 'Activity'}</Text>
+                {!!roomActivityDetails?.description && <Text style={{ color: C.muted, fontSize: 13, lineHeight: 20, marginTop: 9 }}>{roomActivityDetails.description}</Text>}
+                <View style={{ backgroundColor: C.panel, borderRadius: 14, padding: 13, marginTop: 14 }}>
+                  <Text style={{ color: C.gold, fontWeight: '900', fontSize: 12 }}>EVENT DATE & TIME</Text>
+                  <Text style={{ color: C.text, marginTop: 6 }}>{roomActivityDetails?.starts_at ? new Date(roomActivityDetails.starts_at).toLocaleString() : 'Not scheduled'}</Text>
+                  {!!roomActivityDetails?.ends_at && <Text style={{ color: C.muted, marginTop: 4 }}>Ends: {new Date(roomActivityDetails.ends_at).toLocaleString()}</Text>}
+                </View>
+                <View style={{ backgroundColor: C.panel, borderRadius: 14, padding: 13, marginTop: 12 }}>
+                  <Text style={{ color: C.text, fontWeight: '900' }}>Hosting Room</Text>
+                  <Text style={{ color: C.muted, marginTop: 5 }}>{roomActivityDetailsData?.hosting_room?.room_name || selectedRoom?.room_name || 'Room'}</Text>
+                  <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>Room ID: {roomActivityDetailsData?.hosting_room?.room_number || selectedRoom?.room_number || '—'}</Text>
+                  <TouchableOpacity onPress={() => { setRoomActivityDetailsVisible(false); setRoomDetailsVisible(false); }} style={{ alignSelf: 'flex-start', backgroundColor: C.accent, borderRadius: 10, paddingHorizontal: 20, paddingVertical: 9, marginTop: 10 }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>GO</Text></TouchableOpacity>
+                </View>
+                <Text style={{ color: C.text, fontSize: 15, fontWeight: '900', marginTop: 18 }}>Invited Guests ({roomActivityDetailsData?.invited_guests?.length || 0})</Text>
+                {(roomActivityDetailsData?.invited_guests || []).length ? roomActivityDetailsData.invited_guests.map(guest => (
+                  <View key={guest.user_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8 }}>
+                    {guest.avatar_url ? <Image source={{ uri: guest.avatar_url }} style={{ width: 34, height: 34, borderRadius: 17 }} /> : <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.panel2 }} />}
+                    <View style={{ marginLeft: 10, flex: 1 }}><Text style={{ color: C.text, fontWeight: '800' }}>{guest.display_name || 'User'}</Text><Text style={{ color: C.muted, fontSize: 10 }}>TALKZY ID: {guest.talkzy_id || '—'}</Text></View>
+                  </View>
+                )) : <Text style={{ color: C.muted, marginTop: 7 }}>No guests invited yet.</Text>}
+                <Text style={{ color: C.text, fontSize: 15, fontWeight: '900', marginTop: 18 }}>Activity Ranking</Text>
+                {(roomActivityDetailsData?.ranking || []).length ? roomActivityDetailsData.ranking.map(person => (
+                  <View key={person.user_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.line }}>
+                    <Text style={{ color: C.gold, width: 25, fontWeight: '900' }}>#{person.rank}</Text>
+                    {person.avatar_url ? <Image source={{ uri: person.avatar_url }} style={{ width: 36, height: 36, borderRadius: 18 }} /> : <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: C.panel2 }} />}
+                    <View style={{ marginLeft: 9, flex: 1 }}><Text style={{ color: C.text, fontWeight: '800' }}>{person.display_name}</Text><Text style={{ color: C.muted, fontSize: 10 }}>TALKZY ID: {person.talkzy_id || '—'}</Text></View>
+                    <Text style={{ color: C.gold, fontWeight: '900' }}>{Number(person.total_coins || 0).toLocaleString()} 🪙</Text>
+                  </View>
+                )) : <Text style={{ color: C.muted, marginTop: 7 }}>No event contributions yet.</Text>}
+                {roomActivityDetailsData?.can_end && <TouchableOpacity onPress={() => endRoomActivity(roomActivityDetails?.id)} style={{ backgroundColor: '#54233A', borderColor: C.danger, borderWidth: 1, borderRadius: 13, padding: 14, alignItems: 'center', marginTop: 22 }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>End</Text></TouchableOpacity>}
+              </ScrollView>
+            )}
+          </View>
+        </View>
+      </Modal>
 
       <Modal
   visible={showCreateRoomPasswordPopup}
@@ -12969,7 +13019,31 @@ if (screen === 'profile' || profileIncomplete) {
       }}
     ]);
   }
-  async function completeRoomActivity(activityId) {
+  async function openRoomActivityDetails(activity) {
+    if (!selectedRoom?.id || !activity?.id) return;
+    setRoomActivityDetails(activity); setRoomActivityDetailsData(null);
+    setRoomActivityDetailsVisible(true); setRoomActivityDetailsLoading(true);
+    try {
+      const result = await api(`/api/rooms/${selectedRoom.id}/activities/${activity.id}/details`);
+      setRoomActivityDetailsData(result);
+    } catch (error) { Alert.alert('Activity', error.message || 'Could not load activity details.'); }
+    finally { setRoomActivityDetailsLoading(false); }
+  }
+
+  async function endRoomActivity(activityId) {
+    if (!selectedRoom?.id || !activityId) return;
+    Alert.alert('End activity?', 'This activity can only be ended before its scheduled start.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'End activity', style: 'destructive', onPress: async () => {
+        try {
+          await api(`/api/rooms/${selectedRoom.id}/activities/${activityId}/end`, { method: 'POST' });
+          setRoomActivityDetailsVisible(false); await loadRoomActivities(selectedRoom.id);
+        } catch (error) { Alert.alert('Activity', error.message); }
+      }}
+    ]);
+  }
+
+async function completeRoomActivity(activityId) {
     try {
       await api(`/api/rooms/${selectedRoom.id}/activities/${activityId}/complete`, { method: 'POST' });
       await loadRoomActivities(selectedRoom.id);
