@@ -1762,7 +1762,7 @@ app.post('/api/rooms/:roomId/messages', userAuth, roomMessageLimiter, async (req
     });
     if (error) {
       if (/NOT_IN_ROOM/.test(error.message || '')) return res.status(403).json({ error: 'Enter the room first.' });
-      if (/CHAT_BANNED|42501/.test(error.message || '')) return res.status(403).json({ error: 'You are chat-banned in this room. You can still stay in the room and use voice features.' });
+      if (/CHAT_BANNED/.test(error.message || '')) return res.status(403).json({ error: 'You are chat-banned in this room. You can still stay in the room and use voice features.' });
       if (/TOURIST_TEXT_DISABLED/.test(error.message || '')) return res.status(403).json({ error: 'The room owner has disabled text messages for tourists.' });
       if (/TOURIST_IMAGE_DISABLED/.test(error.message || '')) return res.status(403).json({ error: 'The room owner has disabled picture sharing for tourists.' });
       if (/ROOM_CLOSED/.test(error.message || '')) return res.status(409).json({ error: 'This room is closed.' });
