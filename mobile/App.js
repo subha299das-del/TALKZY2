@@ -6461,6 +6461,11 @@ function renderRoomInterior() {
             <RoomSettingRow icon="👥" title={roomSettingsAdminMode ? "Manage Room Chat" : "Manage Room Members"} hint={roomSettingsAdminMode ? "Chat-ban or unban a member or visitor" : "Promote members or add administrators"} onPress={() => loadRoomSettingsSubpage('members')} />
           </RoomSettingCard>
 
+          {!roomSettingsAdminMode && <RoomSettingCard icon="🪙" title="5. Room Rewards" subtitle="View your room coin earnings and manage room support">
+            <RoomSettingRow icon="🪙" title="Room Coins" hint="View room coin earnings and weekly limits" onPress={() => { setRoomRewardsPage('coins'); setScreen('roomCoins'); }} />
+            <RoomSettingRow icon="🌟" title="Room Support" hint="Manage room support rewards" onPress={() => { setRoomRewardsPage('support'); setScreen('roomSupport'); }} />
+          </RoomSettingCard>}
+
           <RoomSettingCard icon="🎮" title="4. Tools Game Settings" subtitle="Choose who can start each normal room game">
             <TouchableOpacity key="Ludo" onPress={() => setRoomGamePermissionPopup("Ludo")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
               <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Ludo</Text>
@@ -8549,35 +8554,6 @@ function renderEvents() {
           <Text style={{ color: C.text, marginTop: 5 }}>
             {profile?.date_of_birth || dateOfBirth || '-'}
           </Text>
-        </Card>
-
-        <SectionTitle>Room Rewards</SectionTitle>
-        <Card>
-          <Text style={{ color: C.muted, fontSize: 12, marginBottom: 12 }}>
-            Room Coins and Room Support are available here in your profile menu.
-          </Text>
-          <Button
-            title="🪙 Room Coins"
-            secondary
-            onPress={() => {
-              const ownRoom = myRooms.find(room => room?.owner_id === session?.user?.id);
-              if (!ownRoom) return Alert.alert('Room required', 'Create your own room first to view its Room Coins.');
-              setSelectedRoom(ownRoom);
-              setRoomRewardsPage('coins');
-              setScreen('roomCoins');
-            }}
-          />
-          <Button
-            title="🌟 Room Support"
-            secondary
-            onPress={() => {
-              const ownRoom = myRooms.find(room => room?.owner_id === session?.user?.id);
-              if (!ownRoom) return Alert.alert('Room required', 'Create your own room first to manage Room Support.');
-              setSelectedRoom(ownRoom);
-              setRoomRewardsPage('support');
-              setScreen('roomSupport');
-            }}
-          />
         </Card>
 
         <Button
