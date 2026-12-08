@@ -221,6 +221,14 @@ const roomEntryLimiter = rateLimit({
   message: { error: 'Too many room entry/password attempts. Wait 15 minutes and try again.' }
 });
 
+const roomGiftLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: 'You are sending gifts too quickly. Please wait a moment.' }
+});
+
 const roomMessageLimiter = rateLimit({
   windowMs: 60 * 1000,
   limit: 20,
@@ -445,6 +453,56 @@ async function clearUserRoomChat(roomId, userId) {
   if (error) throw error;
 }
 
+
+// Shared room gifts and daily IST Treasure rocket progression.
+app.get('/api/rooms/:roomId/treasure', userAuth, async (req, res) => {
+  try {
+    const room = await requireRoom(req, res);
+    if (!room) return;
+    if (!(await canEnterRoom(room, req.talkzyUser.id))) {
+      return res.status(403).json({ error: 'Enter the room to view its Treasure progress.' });
+    }
+    const { data, error } = await supabase.rpc('talkzy_room_treasure_get_state', { p_room_id: room.id });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json(data || {});
+  } catch (error) {
+    console.error('Could not load room Treasure progress:', error.message);
+    res.status(500).json({ error: 'Could not load this room’s Treasure progress.' });
+  }
+});
+
+app.post('/api/rooms/:roomId/gifts', userAuth, roomGiftLimiter, async (req, res) => {
+  try {
+    const room = await requireRoom(req, res);
+    if (!room) return;
+    const userId = req.talkzyUser.id;
+    if (!(await canEnterRoom(room, userId))) {
+      return res.status(403).json({ error: 'Enter the room before sending a gift.' });
+    }
+    const giftName = String(req.body?.gift_name || '');
+    const quantity = Number(req.body?.quantity);
+    const allowedGifts = ['Rose','Heart','Diamond','Cake','Guitar','Crown','Car','Gift Box'];
+    if (!allowedGifts.includes(giftName) || !Number.isInteger(quantity) || quantity < 1 || quantity > 7777) {
+      return res.status(400).json({ error: 'Choose a valid gift and quantity.' });
+    }
+    const { data, error } = await supabase.rpc('talkzy_room_gift_send', {
+      p_room_id: room.id,
+      p_user_id: userId,
+      p_gift_name: giftName,
+      p_quantity: quantity
+    });
+    if (error) {
+      if (/INSUFFICIENT_COINS/i.test(error.message || '')) return res.status(409).json({ error: 'Insufficient coins.' });
+      if (/ROOM_UNAVAILABLE/i.test(error.message || '')) return res.status(409).json({ error: 'This room is no longer available.' });
+      if (/INVALID_GIFT/i.test(error.message || '')) return res.status(400).json({ error: 'Invalid gift selection.' });
+      throw error;
+    }
+    res.set('Cache-Control', 'no-store').json(data || {});
+  } catch (error) {
+    console.error('Could not send room gift:', error.message);
+    res.status(500).json({ error: 'Could not send this gift. Your wallet was not charged.' });
+  }
+});
 
 // Lucky Elephant account summary: authenticated user's main wallet and today's game winnings (IST).
 app.get('/api/games/lucky-elephant/wallet-summary', userAuth, async (req, res) => {
