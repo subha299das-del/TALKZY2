@@ -2702,7 +2702,7 @@ app.get('/api/rooms/:roomId/support', userAuth, async (req,res)=>{
     const candidates=(candidateRows||[]).map(x=>({...x,...((profiles||[]).find(p=>p.id===x.user_id)||{})}));
     const {data:ownCandidate,error:ownError}=await supabase.from('talkzy_room_support_candidates').select('id').eq('user_id',req.talkzyUser.id).eq('active',true).maybeSingle();
     if(ownError)throw ownError;
-    res.set('Cache-Control','no-store').json({...summary,candidates,registered:!!ownCandidate,me:req.talkzyUser.id,rewardRules:rules||[]});
+    res.set('Cache-Control','no-store').json({...summary,candidates,registered:!!ownCandidate,me:req.talkzyUser.id,isOwner:room.owner_id===req.talkzyUser.id,rewardRules:rules||[]});
   } catch(error){console.error('Room support summary failed:',error.message);res.status(500).json({error:'Could not load Room Support.'});}
 });
 
@@ -2723,6 +2723,18 @@ app.post('/api/rooms/:roomId/support/register', userAuth, async (req,res)=>{
     if(error)throw error;
     res.json({success:true,candidate:data});
   } catch(error){console.error('Room support registration failed:',error.message);res.status(400).json({error:error.message||'Could not register.'});}
+});
+
+app.delete('/api/rooms/:roomId/support/candidates/:candidateId', userAuth, async (req,res)=>{
+  try {
+    const room=await requireRoom(req,res); if(!room)return;
+    if(room.owner_id!==req.talkzyUser.id) return res.status(403).json({error:'Only the room owner can edit the support candidate list.'});
+    const {data,error}=await supabase.from('talkzy_room_support_candidates')
+      .update({active:false}).eq('id',req.params.candidateId).eq('room_id',room.id).eq('candidate_role','admin').eq('active',true).select('id');
+    if(error)throw error;
+    if(!data?.length)return res.status(404).json({error:'Active admin candidate not found.'});
+    res.json({success:true});
+  } catch(error){console.error('Room support candidate removal failed:',error.message);res.status(400).json({error:error.message||'Could not remove candidate.'});}
 });
 
 app.post('/api/rooms/:roomId/support/quit', userAuth, async (req,res)=>{
