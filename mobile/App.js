@@ -12974,7 +12974,7 @@ if (screen === 'profile' || profileIncomplete) {
       });
       await api(`/api/rooms/${selectedRoom.id}/activities/${created.activity.id}/publish`, { method: 'POST' });
       setShowRoomActivityComposer(false); setRoomActivityTitle(''); setRoomActivityDescription(''); setRoomActivityPoster(null);
-      await loadRoomActivities(activityRoomId);
+      await loadRoomActivities(selectedRoom.id);
       Alert.alert('Published', 'Your room activity is now visible to room members. Its poster is locked.');
     } catch (e) { Alert.alert('Activity error', e.message); }
     finally { setRoomActivitySaving(false); }
@@ -13039,7 +13039,7 @@ if (screen === 'profile' || profileIncomplete) {
       { text: 'End activity', style: 'destructive', onPress: async () => {
         try {
           await api(`/api/rooms/${activityRoomId}/activities/${activityId}/end`, { method: 'POST' });
-          setRoomActivityDetailsVisible(false); await loadRoomActivities(selectedRoom.id);
+          setRoomActivityDetailsVisible(false); await loadRoomActivities(activityRoomId);
         } catch (error) { Alert.alert('Activity', error.message); }
       }}
     ]);
