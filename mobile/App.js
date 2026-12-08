@@ -685,6 +685,7 @@ const [touristsSendText, setTouristsSendText] = useState(true);
 const [touristsSendPic, setTouristsSendPic] = useState(false);
 const [roomSettingSaving, setRoomSettingSaving] = useState(false);
 const [roomSettingsSubpage, setRoomSettingsSubpage] = useState(null);
+const [roomSettingsAdminMode, setRoomSettingsAdminMode] = useState(false);
 const [roomSettingsReturnScreen, setRoomSettingsReturnScreen] = useState('main');
 const [roomSettingAdmins, setRoomSettingAdmins] = useState([]);
 const [roomSettingKicked, setRoomSettingKicked] = useState([]);
@@ -6375,7 +6376,7 @@ function renderRoomInterior() {
             <Text style={{ color: C.muted, fontSize: 11, marginTop: 2 }}>Manage your room your way</Text>
           </View>
           <View style={{ backgroundColor: '#29234B', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 20 }}>
-            <Text style={{ color: '#C8BFFF', fontSize: 10, fontWeight: '900' }}>OWNER</Text>
+            <Text style={{ color: '#C8BFFF', fontSize: 10, fontWeight: '900' }}>{roomSettingsAdminMode ? 'ADMIN' : 'OWNER'}</Text>
           </View>
         </View>
 
@@ -6386,6 +6387,7 @@ function renderRoomInterior() {
             <Text style={{ color: '#B9B4D8', fontSize: 12, marginTop: 5 }}>Personalise details, manage members and control room access.</Text>
           </View>
 
+          {!roomSettingsAdminMode && <>
           <SettingCard icon="🏠" title="1. Room Information" subtitle="Update the identity and details of your room">
             <TouchableOpacity onPress={chooseRoomDp} activeOpacity={0.8} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: 1, borderTopColor: '#26334A' }}>
               {roomSettingDp || selectedRoom.room_dp_url ? <Image source={{ uri: roomSettingDp || selectedRoom.room_dp_url }} style={{ width: 48, height: 48, borderRadius: 14, marginRight: 12 }} /> : <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: '#29344A', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 22 }}>📷</Text></View>}
@@ -6408,25 +6410,28 @@ function renderRoomInterior() {
               <Text style={{ color: C.muted, fontSize: 20 }}>›</Text>
             </TouchableOpacity>
           </SettingCard>
+          </>}
 
-          <SettingCard icon="🛡️" title="2. Room Management" subtitle="Manage trusted people and room access">
-            <SettingRow icon="👑" title="Room Administrator List" hint="View and manage room administrators" onPress={() => loadRoomSettingsSubpage('admins')} />
-            <SettingRow icon="🚫" title="Kick List" hint="View members removed from this room" onPress={() => loadRoomSettingsSubpage('kicklist')} />
-            <SettingRow icon="👥" title="Manage Room Members" hint="Promote members or add administrators" onPress={() => loadRoomSettingsSubpage('members')} />
+          <SettingCard icon="🛡️" title={roomSettingsAdminMode ? "Room Chat Moderation" : "2. Room Management"} subtitle={roomSettingsAdminMode ? "Chat-ban or restore members and current visitors" : "Manage trusted people and room access"}>
+            {!roomSettingsAdminMode && <SettingRow icon="👑" title="Room Administrator List" hint="View and manage room administrators" onPress={() => loadRoomSettingsSubpage('admins')} />}
+            {!roomSettingsAdminMode && <SettingRow icon="🚫" title="Kick List" hint="View members removed from this room" onPress={() => loadRoomSettingsSubpage('kicklist')} />}
+            <SettingRow icon="👥" title={roomSettingsAdminMode ? "Manage Room Chat" : "Manage Room Members"} hint={roomSettingsAdminMode ? "Chat-ban or unban a member or visitor" : "Promote members or add administrators"} onPress={() => loadRoomSettingsSubpage('members')} />
           </SettingCard>
 
           <SettingCard icon="🎮" title="3. Tools Game Settings" subtitle="More room tools and game controls">
             <View style={{ minHeight: 32 }} />
           </SettingCard>
 
+          {!roomSettingsAdminMode && <>
           <SettingCard icon="🔐" title="4. Room Approval" subtitle="Choose what visitors are allowed to do">
             <ApprovalRow title="Tourists on mic" subtitle="Allow visitors to take a microphone seat" value={touristsOnMic} onChange={setTouristsOnMic} />
             <ApprovalRow title="Tourists send text" subtitle="Allow visitors to send chat messages" value={touristsSendText} onChange={setTouristsSendText} />
             <ApprovalRow title="Tourists send pic" subtitle="Allow visitors to share pictures in chat" value={touristsSendPic} onChange={setTouristsSendPic} />
           </SettingCard>
-          <TouchableOpacity onPress={saveRoomSettings} disabled={roomSettingSaving} style={{ backgroundColor: '#7657F6', padding: 15, borderRadius: 14, alignItems: 'center', marginBottom: 14 }}>
+          </>}
+          {!roomSettingsAdminMode && <TouchableOpacity onPress={saveRoomSettings} disabled={roomSettingSaving} style={{ backgroundColor: '#7657F6', padding: 15, borderRadius: 14, alignItems: 'center', marginBottom: 14 }}>
             <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{roomSettingSaving ? 'Saving...' : 'Save Room Settings'}</Text>
-          </TouchableOpacity>
+          </TouchableOpacity>}
         <Modal visible={showRoomActivityComposer} transparent animationType="slide" onRequestClose={() => setShowRoomActivityComposer(false)}>
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', justifyContent: 'center', padding: 18 }}>
             <View style={{ backgroundColor: C.panel, borderRadius: 20, padding: 18, borderWidth: 1, borderColor: C.line }}>
@@ -6475,7 +6480,7 @@ function renderRoomInterior() {
                     {roomSettingsSubpage === 'admins' && <TouchableOpacity onPress={() => removeRoomAdmin(item.user_id)}><Text style={{ color: C.danger, fontWeight: '800' }}>Remove</Text></TouchableOpacity>}
                     {roomSettingsSubpage === 'kicklist' && <TouchableOpacity onPress={() => unkickRoomMember(item.user_id)}><Text style={{ color: '#65D6A5', fontWeight: '800' }}>Unblock</Text></TouchableOpacity>}
                     {roomSettingsSubpage === 'members' && <View style={{ alignItems: 'flex-end' }}>
-                      {!item.is_admin && <TouchableOpacity onPress={() => addRoomAdmin(item.user_id)}><Text style={{ color: '#65D6A5', fontWeight: '800', marginBottom: 8 }}>Make Admin</Text></TouchableOpacity>}
+                      {!roomSettingsAdminMode && !item.is_admin && !item.is_visitor && <TouchableOpacity onPress={() => addRoomAdmin(item.user_id)}><Text style={{ color: '#65D6A5', fontWeight: '800', marginBottom: 8 }}>Make Admin</Text></TouchableOpacity>}
                       <TouchableOpacity onPress={() => toggleRoomChatBan(item)}><Text style={{ color: item.is_chat_banned ? '#65D6A5' : '#F0B45B', fontWeight: '800', marginBottom: 8 }}>{item.is_chat_banned ? 'Remove Chat Ban' : 'Chat Ban'}</Text></TouchableOpacity>
                       <TouchableOpacity onPress={() => kickRoomMember(item.user_id)}><Text style={{ color: C.danger, fontWeight: '800' }}>Kick</Text></TouchableOpacity>
                     </View>}
@@ -12698,9 +12703,19 @@ if (screen === 'profile' || profileIncomplete) {
   }
 
   async function openRoomSettings(room) {
-    if (!room?.id || room.owner_id !== session?.user?.id) {
-      return Alert.alert('Room Settings', 'Only the original creator of this room can open these settings.');
+    if (!room?.id || !session?.user?.id) return;
+    const isOwner = room.owner_id === session.user.id;
+    let isAdmin = false;
+    if (!isOwner) {
+      try {
+        const relationship = await api(`/api/rooms/${room.id}/relationship`);
+        isAdmin = relationship?.isAdmin === true;
+      } catch {}
     }
+    if (!isOwner && !isAdmin) {
+      return Alert.alert('Room Management', 'Only this room’s owner or current administrators can open room management.');
+    }
+    setRoomSettingsAdminMode(!isOwner);
     const requestVersion = ++roomSettingsLoadVersionRef.current;
     const requestUserId = session.user.id;
     const isCurrentRequest = () =>
@@ -12728,6 +12743,17 @@ if (screen === 'profile' || profileIncomplete) {
     setTouristsSendText(true);
     setTouristsSendPic(false);
     setScreen('roomSettings');
+    if (!isOwner) {
+      try {
+        const result = await api(`/api/rooms/${room.id}/members`);
+        if (roomSettingsLoadVersionRef.current !== requestVersion) return;
+        setRoomSettingMembers(result.members || []);
+        setRoomSettingsSubpage('members');
+      } catch (e) {
+        Alert.alert('Room Management', e.message || 'Could not load room members.');
+      }
+      return;
+    }
 
     try {
       const result = await api(`/api/rooms/${room.id}/settings`);
