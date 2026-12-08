@@ -1683,6 +1683,9 @@ useEffect(() => {
     }
   };
   loadTreasure();
+  const istNow = new Date(Date.now() + 330 * 60 * 1000);
+  const nextIstMidnightUtc = Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate() + 1) - 330 * 60 * 1000;
+  const resetTimer = setTimeout(loadTreasure, Math.max(1000, nextIstMidnightUtc - Date.now() + 500));
   const channel = supabase.channel('room-treasure-' + roomId)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_room_treasure_progress', filter: 'room_id=eq.' + roomId }, loadTreasure)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talkzy_room_treasure_launches', filter: 'room_id=eq.' + roomId }, payload => {
@@ -1695,7 +1698,7 @@ useEffect(() => {
       loadTreasure();
     })
     .subscribe();
-  return () => { active = false; supabase.removeChannel(channel); };
+  return () => { active = false; clearTimeout(resetTimer); supabase.removeChannel(channel); };
 }, [selectedRoom?.id, session?.user?.id]);
 
 useEffect(() => {
