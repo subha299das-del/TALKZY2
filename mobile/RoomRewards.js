@@ -80,7 +80,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
         <Text style={{color:'#FFF',fontSize:16,fontWeight:'900'}}>This week's room trophies</Text>
         <Text style={{color:'#FFD66E',fontSize:25,fontWeight:'900',marginTop:6}}>{fmt(data?.roomTrophy)}</Text>
         <Text style={{color:'#C5CAD8',fontSize:11,marginTop:4}}>Registration minimum: 200,000</Text>
-        <TouchableOpacity disabled={busy || data?.registered || data?.roomTrophy<200000} onPress={()=>action('/api/rooms/'+roomId+'/support/register')} style={{backgroundColor:'#F5D05E',padding:14,borderRadius:28,alignItems:'center',marginTop:14,opacity:(data?.registered||data?.roomTrophy<200000)?.45:1}}><Text style={{color:'#642C00',fontWeight:'900',fontSize:16}}>{data?.registered?'Registered':'Register'}</Text></TouchableOpacity>
+        <TouchableOpacity disabled={busy || data?.registered || data?.roomTrophy<200000} onPress={()=>action('/api/rooms/'+roomId+'/support/register')} style={{backgroundColor:'#F5D05E',padding:14,borderRadius:28,alignItems:'center',marginTop:14,opacity:(data?.registered || Number(data?.roomTrophy||0)<200000) ? 0.45 : 1}}><Text style={{color:'#642C00',fontWeight:'900',fontSize:16}}>{data?.registered?'Registered':'Register'}</Text></TouchableOpacity>
       </View>
       <View style={card}>
         <Text style={{color:'#FFF',fontSize:15,fontWeight:'900',marginBottom:10}}>My List · Registered candidates</Text>
@@ -88,7 +88,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
       </View>
       <View style={card}>
         <Text style={{color:'#FFF',fontSize:15,fontWeight:'900',marginBottom:10}}>Room Reward</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator><View style={{minWidth:590}}><View style={{flexDirection:'row',backgroundColor:'#7628B9'}}>{['Weekly Trophy','Owner Reward','Admin Total','Suggested Admins','Each Admin Reward'].map(x=><Text style={{...th,flex:1.15}}>{x}</Text>)}</View>{supportRows.map((r,i)=><View key={i} style={{flexDirection:'row',backgroundColor:'#4B1689'}}>{r.map((v,k)=><Text key={k} style={{...td,color:'#FFF',flex:1.15}}>{v}</Text>)}</View>)}</View></ScrollView>
+        <ScrollView horizontal showsHorizontalScrollIndicator><View style={{minWidth:590}}><View style={{flexDirection:'row',backgroundColor:'#7628B9'}}>{['Weekly Trophy','Owner Reward','Admin Total','Suggested Admins','Each Admin Reward'].map(x=><Text key={x} style={{...th,flex:1.15}}>{x}</Text>)}</View>{supportRows.map((r,i)=><View key={i} style={{flexDirection:'row',backgroundColor:'#4B1689'}}>{r.map((v,k)=><Text key={k} style={{...td,color:'#FFF',flex:1.15}}>{v}</Text>)}</View>)}</View></ScrollView>
       </View>
       <View style={card}><Text style={{color:'#FFF',fontWeight:'900'}}>Important rules</Text><Text style={{color:'#D5D8E4',fontSize:12,lineHeight:20,marginTop:7}}>• Maximum 20 candidates per room.{"\n"}• A candidate can register in only one room.{"\n"}• Registration requires at least 200K weekly room trophies only.{"\n"}• Rewards are distributed Monday 00:00 GMT+3 when weekly trophy requirements are met.</Text></View>
     </>}
