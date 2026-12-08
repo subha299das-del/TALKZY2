@@ -8548,9 +8548,9 @@ function renderEvents() {
         style={{
           flexDirection: 'row',
           backgroundColor: '#0D1326',
-          paddingTop: 9,
-          paddingBottom: Platform.OS === 'android' ? 28 : 10,
-          paddingHorizontal: 7
+          paddingTop: 4,
+          paddingBottom: Platform.OS === 'android' ? 12 : 5,
+          paddingHorizontal: 5
         }}
       >
         {tabs.map(tab => {
@@ -8563,13 +8563,13 @@ function renderEvents() {
               style={{
                 flex: 1,
                 alignItems: 'center', justifyContent: 'center',
-                paddingVertical: 7, marginHorizontal: 2, borderRadius: 15,
+                paddingVertical: 4, marginHorizontal: 1, borderRadius: 11,
                 backgroundColor: active ? 'rgba(147,102,255,0.16)' : 'transparent',
                 borderWidth: 1,
                 borderColor: active ? 'rgba(147,102,255,0.30)' : 'transparent'
               }}
             >
-              <Text style={{ fontSize: 20, opacity: active ? 1 : 0.72 }}>
+              <Text style={{ fontSize: 17, opacity: active ? 1 : 0.72 }}>
                 {tab.icon}
               </Text>
 
@@ -8577,13 +8577,13 @@ function renderEvents() {
                 style={{
                   color: active ? '#D9CBFF' : '#8793B2',
                   fontWeight: active ? '900' : '700',
-                  fontSize: 10, marginTop: 4, letterSpacing: 0.2
+                  fontSize: 9, marginTop: 2, letterSpacing: 0.1
                 }}
               >
                 {tab.name}
               </Text>
-              {active && <View style={{ width: 13, height: 3, borderRadius: 2,
-                backgroundColor: C.teal, marginTop: 4 }} />}
+              {active && <View style={{ width: 10, height: 2, borderRadius: 2,
+                backgroundColor: C.teal, marginTop: 2 }} />}
             </TouchableOpacity>
           );
         })}
