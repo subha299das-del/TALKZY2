@@ -1,0 +1,1 @@
+drop function if exists public.talkzy_room_level_process_expiry(uuid);
