@@ -56,7 +56,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
         <Text style={{color:'#D2C6FF',fontSize:12}}>Room reward · reward ratio {data?.ratio ?? 5}%</Text>
         <View style={{flexDirection:'row',alignItems:'center',marginTop:8}}>
           <Text style={{color:'#FFF',fontSize:28,fontWeight:'900',flex:1}}>{fmt(data?.claimable)} 🪙</Text>
-          <TouchableOpacity disabled={busy || !(data?.claimable>0)} onPress={()=>action('/api/rooms/'+roomId+'/coins/claim')} style={{backgroundColor:'#E9E9F0',paddingHorizontal:28,paddingVertical:11,borderRadius:25,opacity:data?.claimable>0?1:.45}}><Text style={{color:'#242438',fontWeight:'900'}}>Get</Text></TouchableOpacity>
+          <TouchableOpacity disabled={busy || !data?.isOwner || !(data?.claimable>0)} onPress={()=>action('/api/rooms/'+roomId+'/coins/claim')} style={{backgroundColor:'#E9E9F0',paddingHorizontal:28,paddingVertical:11,borderRadius:25,opacity:data?.isOwner && data?.claimable>0?1:.45}}><Text style={{color:'#242438',fontWeight:'900'}}>Get</Text></TouchableOpacity>
         </View>
         <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:18}}>
           {[['Today',data?.todayReward],['This Week',data?.weekReward],['Last Week',data?.lastWeekReward]].map(x=><View key={x[0]} style={{alignItems:'center',flex:1}}><Text style={{color:'#AEB2C4',fontSize:11}}>{x[0]} reward</Text><Text style={{color:'#FFF',fontWeight:'800',marginTop:5}}>{fmt(x[1])}</Text></View>)}
