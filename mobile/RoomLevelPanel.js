@@ -43,7 +43,7 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
       if (active && payload.new) { setLiveRoom(previous => ({ ...previous, ...payload.new })); setSelectedLevel(Math.max(1, Math.min(6, Number(payload.new.room_level || 0) || 1))); if (typeof onRoomUpdated === 'function') onRoomUpdated(payload.new); }
     }).subscribe();
     return () => { active = false; client.removeChannel(channel); };
-  }, [visible, room?.id, client, api, onRoomUpdated]);
+  }, [visible, room?.id, client, api]);
   const currentLevel = Math.max(0, Math.min(6, Number(liveRoom?.room_level ?? liveRoom?.level ?? 0) || 0));
   const active = LEVELS[selectedLevel - 1] || LEVELS[0];
   const required = LEVEL_THRESHOLDS[selectedLevel] || 0;
