@@ -22,7 +22,7 @@ const BENEFITS = [
 
 const fmt = value => Number(value || 0).toLocaleString('en-IN');
 
-export default function RoomLevelPanel({ visible, room, client, api, onClose }) {
+export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdated, onClose }) {
   const [liveRoom, setLiveRoom] = useState(room || {});
   const [selectedLevel, setSelectedLevel] = useState(1);
   const [showRules, setShowRules] = useState(false);
@@ -35,15 +35,15 @@ export default function RoomLevelPanel({ visible, room, client, api, onClose }) 
         let data = null;
         if (typeof api === 'function') data = await api('/api/rooms/' + room.id + '/level');
         if (!data) { const result = await client.from('talkzy_rooms').select('id,room_level,room_exp,room_exp_coin_remainder,room_level_expires_at,room_level_cycle_started_at,room_level_updated_at').eq('id', room.id).maybeSingle(); data = result.data; }
-        if (data && active) { setLiveRoom(previous => ({ ...previous, ...data })); setSelectedLevel(Math.max(1, Math.min(6, Number(data.room_level || 0) || 1))); }
+        if (data && active) { setLiveRoom(previous => ({ ...previous, ...data })); setSelectedLevel(Math.max(1, Math.min(6, Number(data.room_level || 0) || 1))); if (typeof onRoomUpdated === 'function') onRoomUpdated(data); }
       } catch (error) { console.log('Room level load:', error.message); }
     };
     load();
     const channel = client.channel('room-level-' + room.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'talkzy_rooms', filter: 'id=eq.' + room.id }, payload => {
-      if (active && payload.new) { setLiveRoom(previous => ({ ...previous, ...payload.new })); setSelectedLevel(Math.max(1, Math.min(6, Number(payload.new.room_level || 0) || 1))); }
+      if (active && payload.new) { setLiveRoom(previous => ({ ...previous, ...payload.new })); setSelectedLevel(Math.max(1, Math.min(6, Number(payload.new.room_level || 0) || 1))); if (typeof onRoomUpdated === 'function') onRoomUpdated(payload.new); }
     }).subscribe();
     return () => { active = false; client.removeChannel(channel); };
-  }, [visible, room?.id, client, api]);
+  }, [visible, room?.id, client, api, onRoomUpdated]);
   const currentLevel = Math.max(0, Math.min(6, Number(liveRoom?.room_level ?? liveRoom?.level ?? 0) || 0));
   const active = LEVELS[selectedLevel - 1] || LEVELS[0];
   const required = LEVEL_THRESHOLDS[selectedLevel] || 0;
