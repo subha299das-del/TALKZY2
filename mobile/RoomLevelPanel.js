@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal, View, Text, TouchableOpacity, ScrollView, StatusBar, Dimensions } from 'react-native';
 
 const LEVELS = [
@@ -7,28 +7,45 @@ const LEVELS = [
   { level: 3, name: 'Gold Room', color: '#DDAA36', glow: '#FFE58A', mark: 'Ⅲ' },
   { level: 4, name: 'Diamond Room', color: '#51BFEA', glow: '#B8F4FF', mark: 'Ⅳ' },
   { level: 5, name: 'Honor Room', color: '#A34CFF', glow: '#E4B7FF', mark: 'Ⅴ', threshold: 1199766945 },
-  { level: 6, name: 'Room Level 6', color: '#D8B66B', glow: '#FFF0B0', mark: 'Ⅵ' }
+  { level: 6, name: 'Legend Room', color: '#D8B66B', glow: '#FFF0B0', mark: 'Ⅵ' }
 ];
 
+const LEVEL_THRESHOLDS = [0, 1266945, 12669450, 126694500, 1199766945, 9999766945];
 const BENEFITS = [
-  ['🏅', 'Room medal'],
-  ['🎖️', 'Level tags'],
-  ['🌟', 'Room theme'],
-  ['👕', 'Exclusive outfit'],
-  ['✉️', 'Gift privilege'],
-  ['👑', 'Room decoration']
+  ['🏅', 'Room medal', 1],
+  ['🎖️', 'Level tags', 2],
+  ['🌟', 'Room theme', 3],
+  ['👕', 'Exclusive outfit', 4],
+  ['✉️', 'Gift privilege', 5],
+  ['👑', 'Room decoration', 6]
 ];
 
 const fmt = value => Number(value || 0).toLocaleString('en-IN');
 
-export default function RoomLevelPanel({ visible, room, onClose }) {
-  const initialLevel = Math.max(1, Math.min(6, Number(room?.room_level ?? room?.level ?? 1) || 1));
-  const [selectedLevel, setSelectedLevel] = useState(initialLevel);
+export default function RoomLevelPanel({ visible, room, client, onClose }) {
+  const [liveRoom, setLiveRoom] = useState(room || {});
+  const [selectedLevel, setSelectedLevel] = useState(1);
+  useEffect(() => { setLiveRoom(room || {}); setSelectedLevel(Math.max(1, Math.min(6, Number(room?.room_level ?? room?.level ?? 1) || 1))); }, [room?.id]);
+  useEffect(() => {
+    if (!visible || !room?.id || !client) return undefined;
+    let active = true;
+    const load = async () => {
+      const { data, error } = await client.from('talkzy_rooms').select('id,room_level,room_exp,room_level_updated_at').eq('id', room.id).maybeSingle();
+      if (!error && data && active) { setLiveRoom(previous => ({ ...previous, ...data })); setSelectedLevel(Math.max(1, Math.min(6, Number(data.room_level || 1)))); }
+    };
+    load();
+    const channel = client.channel('room-level-' + room.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'talkzy_rooms', filter: 'id=eq.' + room.id }, payload => {
+      if (active && payload.new) { setLiveRoom(previous => ({ ...previous, ...payload.new })); setSelectedLevel(Math.max(1, Math.min(6, Number(payload.new.room_level || 1)))); }
+    }).subscribe();
+    return () => { active = false; client.removeChannel(channel); };
+  }, [visible, room?.id, client]);
+  const currentLevel = Math.max(1, Math.min(6, Number(liveRoom?.room_level ?? liveRoom?.level ?? 1) || 1));
   const active = LEVELS[selectedLevel - 1] || LEVELS[0];
-  const roomExp = Number(room?.room_exp ?? room?.exp ?? room?.total_exp ?? 0) || 0;
-  const required = Number(room?.next_level_exp ?? room?.exp_required ?? active.threshold ?? 0) || 0;
-  const isCurrent = selectedLevel === initialLevel;
-  const progress = required > 0 ? Math.max(0, Math.min(1, roomExp / required)) : 0;
+  const roomExp = Number(liveRoom?.room_exp ?? 0) || 0;
+  const required = LEVEL_THRESHOLDS[selectedLevel] || 0;
+  const remaining = Math.max(0, required - roomExp);
+  const isCurrent = selectedLevel === currentLevel;
+  const progress = required > 0 ? Math.max(0, Math.min(1, roomExp / required)) : 1;
   const { width, height } = Dimensions.get('window');
 
   const move = delta => setSelectedLevel(value => Math.max(1, Math.min(6, value + delta)));
@@ -78,12 +95,12 @@ export default function RoomLevelPanel({ visible, room, onClose }) {
 
             <View style={{ paddingHorizontal: 18, marginTop: 22 }}>
               <Text style={{ textAlign: 'center', color: '#FFFFFF', fontSize: 15 }}>
-                <Text style={{ color: '#FFE26D', fontWeight: '900' }}>{fmt(required)}</Text> EXP required to unlock this level
+                <Text style={{ color: '#FFE26D', fontWeight: '900' }}>{selectedLevel === 6 ? 'MAX LEVEL' : fmt(required)}</Text> {selectedLevel === 6 ? 'maximum room level reached' : 'total EXP required to reach this level'}
               </Text>
               <View style={{ height: 7, borderRadius: 6, backgroundColor: '#382D24', marginTop: 10, overflow: 'hidden' }}>
                 <View style={{ width: (progress * 100) + '%', height: 7, borderRadius: 6, backgroundColor: active.glow }} />
               </View>
-              <Text style={{ textAlign: 'center', color: '#BFAE96', fontSize: 11, marginTop: 5 }}>{isCurrent ? fmt(roomExp) + ' EXP earned by this room' : 'Previewing level benefits'}</Text>
+              <Text style={{ textAlign: 'center', color: '#BFAE96', fontSize: 11, marginTop: 5 }}>{isCurrent ? fmt(roomExp) + ' EXP earned · ' + fmt(remaining) + ' EXP to next level' : 'Preview · ' + fmt(roomExp) + ' total room EXP'}</Text>
             </View>
 
             <View style={{ marginHorizontal: 16, marginTop: 18, borderWidth: 1.3, borderColor: '#9A8566', borderRadius: 19, backgroundColor: 'rgba(24,18,16,0.94)', paddingHorizontal: 13, paddingTop: 15, paddingBottom: 20 }}>
@@ -91,14 +108,16 @@ export default function RoomLevelPanel({ visible, room, onClose }) {
                 <Text style={{ color: '#FFE7A4', fontSize: 19, fontWeight: '800' }}>Level Benefits</Text>
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around' }}>
-                {BENEFITS.map(([icon, label]) => (
-                  <View key={label} style={{ width: '31%', minHeight: 130, alignItems: 'center', paddingTop: 10 }}>
-                    <View style={{ width: 82, height: 82, borderRadius: 19, borderWidth: 1, borderColor: '#7F6C4C', backgroundColor: '#332B22', alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ fontSize: 39 }}>{icon}</Text>
+                {BENEFITS.map(([icon, label, unlockLevel]) => {
+                  const unlocked = currentLevel >= unlockLevel;
+                  return <View key={label} style={{ width: '31%', minHeight: 130, alignItems: 'center', paddingTop: 10, opacity: unlocked ? 1 : 0.42 }}>
+                    <View style={{ width: 82, height: 82, borderRadius: 19, borderWidth: 1, borderColor: unlocked ? '#D8B66B' : '#655B50', backgroundColor: unlocked ? '#46351F' : '#24201C', alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ fontSize: 39 }}>{unlocked ? icon : '🔒'}</Text>
                     </View>
                     <Text style={{ color: '#F4EBDC', fontSize: 13, textAlign: 'center', marginTop: 9 }}>{label}</Text>
-                  </View>
-                ))}
+                    <Text style={{ color: unlocked ? '#E8C77E' : '#A69A88', fontSize: 10, marginTop: 3 }}>{unlocked ? 'UNLOCKED' : 'LV.' + unlockLevel}</Text>
+                  </View>;
+                })}
               </View>
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 24, marginTop: 16 }}>
