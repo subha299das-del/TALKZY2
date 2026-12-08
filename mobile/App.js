@@ -5515,7 +5515,7 @@ function renderRoomInterior() {
       {/* Minimized music is rendered in the mic section, directly below its final right-side seat. */}
 
 {/* RIGHT-SIDE ROOM NAVIGATION: large standalone icons, no tiles or labels */}
-<View style={{ position: 'absolute', right: 7, bottom: Platform.OS === 'android' ? 92 : 70, zIndex: 20, elevation: 8, alignItems: 'center', gap: 10, flexDirection: 'column' }}>
+<View style={{ position: 'absolute', right: 7, bottom: Platform.OS === 'android' ? 92 : 70, zIndex: 20, elevation: 8, alignItems: 'center', gap: 8, flexDirection: 'column' }}>
   <TouchableOpacity
     accessibilityRole="button"
     accessibilityLabel="Open Hot Events"
@@ -5525,9 +5525,9 @@ function renderRoomInterior() {
       setShowHotEventsPopup(true);
       if (!loadingOfficialEvents) loadOfficialEvents();
     }}
-    style={{ width: 62, height: 62, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 90, height: 90, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Text style={{ fontSize: 42, includeFontPadding: false }}>🔥</Text>
+    <Text style={{ fontSize: 68, includeFontPadding: false }}>🔥</Text>
   </TouchableOpacity>
 
   <TouchableOpacity
@@ -5538,15 +5538,15 @@ function renderRoomInterior() {
       setShowRocketPanel(false); setShowHotEventsPopup(false);
       setShowGreedyMenu(true);
     }}
-    style={{ width: 62, height: 62, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 90, height: 90, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <View style={{ width: 48, height: 46, alignItems: 'center', justifyContent: 'flex-end' }}>
-      <View style={{ position: 'absolute', top: 1, width: 44, height: 13, borderRadius: 8, backgroundColor: '#F0C96B', borderWidth: 1.5, borderColor: '#FFF0B8' }} />
-      <View style={{ position: 'absolute', top: 12, width: 44, height: 31, borderRadius: 7, backgroundColor: '#A96827', borderWidth: 2, borderColor: '#F5D987', alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: 11, height: 13, borderRadius: 3, backgroundColor: '#F9E4A1', borderWidth: 1.5, borderColor: '#7A4B1C' }} />
+    <View style={{ width: 70, height: 66, alignItems: 'center', justifyContent: 'flex-end' }}>
+      <View style={{ position: 'absolute', top: 1, width: 64, height: 19, borderRadius: 8, backgroundColor: '#F0C96B', borderWidth: 1.5, borderColor: '#FFF0B8' }} />
+      <View style={{ position: 'absolute', top: 12, width: 64, height: 45, borderRadius: 7, backgroundColor: '#A96827', borderWidth: 2, borderColor: '#F5D987', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 16, height: 19, borderRadius: 3, backgroundColor: '#F9E4A1', borderWidth: 1.5, borderColor: '#7A4B1C' }} />
       </View>
-      <View style={{ position: 'absolute', top: 14, bottom: 3, left: 10, width: 2, backgroundColor: '#E8B85C' }} />
-      <View style={{ position: 'absolute', top: 14, bottom: 3, right: 10, width: 2, backgroundColor: '#E8B85C' }} />
+      <View style={{ position: 'absolute', top: 20, bottom: 4, left: 14, width: 2, backgroundColor: '#E8B85C' }} />
+      <View style={{ position: 'absolute', top: 20, bottom: 4, right: 14, width: 2, backgroundColor: '#E8B85C' }} />
     </View>
   </TouchableOpacity>
 
@@ -5557,9 +5557,9 @@ function renderRoomInterior() {
       setShowRoomGiftPanel(false); setShowRoomTools(false);
       setShowRocketPanel(false); setShowHotEventsPopup(false); setShowRoomGamePanel(true);
     }}
-    style={{ width: 62, height: 62, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 90, height: 90, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Text style={{ fontSize: 40, includeFontPadding: false }}>🎮</Text>
+    <Text style={{ fontSize: 66, includeFontPadding: false }}>🎮</Text>
   </TouchableOpacity>
 
   <TouchableOpacity
@@ -5570,9 +5570,9 @@ function renderRoomInterior() {
       setShowRoomGamePanel(false); setShowRocketPanel(false); setShowHotEventsPopup(false);
       setShowRocketPanel(true);
     }}
-    style={{ width: 62, height: 66, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 90, height: 94, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Image source={TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]} resizeMode="contain" style={{ width: 58, height: 64 }} />
+    <Image source={TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]} resizeMode="contain" style={{ width: 84, height: 90 }} />
   </TouchableOpacity>
 </View>
 
@@ -5745,10 +5745,10 @@ function renderRoomInterior() {
     flexDirection: 'row',
     alignItems: 'center',
     minWidth: '100%',
-    paddingHorizontal: 6,
-    paddingTop: 2,
-    paddingBottom: Platform.OS === 'android' ? 18 : 5,
-    columnGap: 4
+    paddingHorizontal: 8,
+    paddingTop: 4,
+    paddingBottom: Platform.OS === 'android' ? 14 : 6,
+    columnGap: 10
   }}
 >
   {/* CHAT ENTRY — one slot: message bar off-mic, compact chat icon on-mic. Both open the same focused composer. */}
@@ -5758,10 +5758,9 @@ function renderRoomInterior() {
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel="Open room chat composer"
-      style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 72, maxWidth: 120, height: 27, marginRight: 1, backgroundColor: '#0B2B43', borderRadius: 16, paddingHorizontal: 8, borderWidth: 1.2, borderColor: '#3D9BB8' }}
+      style={{ width: 66, height: 66, borderRadius: 33, marginRight: 0, backgroundColor: '#0B2B43', alignItems: 'center', justifyContent: 'center', borderWidth: 1.2, borderColor: '#3D9BB8' }}
     >
-      <Text style={{ color: '#B9C8D5', fontSize: 10, flex: 1 }}>Message...</Text>
-      <Text style={{ color: '#AFA0D8', fontSize: 14 }}>✎</Text>
+      <Text style={{ fontSize: 31 }}>💬</Text>
     </TouchableOpacity>
   ) : (
     <TouchableOpacity
@@ -5769,9 +5768,9 @@ function renderRoomInterior() {
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel="Open room chat composer"
-      style={{ width: 32, height: 32, borderRadius: 11, backgroundColor: '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}
+      style={{ width: 66, height: 66, borderRadius: 33, backgroundColor: '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}
     >
-      <Text style={{ fontSize: 15 }}>💬</Text>
+      <Text style={{ fontSize: 31 }}>💬</Text>
     </TouchableOpacity>
   )}
 
@@ -5836,9 +5835,9 @@ function renderRoomInterior() {
       }
     }}
     style={{
-      width: 32,
-      height: 32,
-      borderRadius: 11,
+      width: 66,
+      height: 66,
+      borderRadius: 33,
       backgroundColor: isMicMuted ? '#24465A' : '#8A3048',
       borderWidth: 1.2,
       borderColor: isMicMuted ? '#69CBE6' : '#F18AA2',
@@ -5853,8 +5852,8 @@ function renderRoomInterior() {
     <Image
   source={isMicMuted ? MIC_OFF_ICON : MIC_ON_ICON}
   style={{
-    width: 15,
-    height: 15,
+    width: 30,
+    height: 30,
     resizeMode: 'contain'
   }}
 />
@@ -5864,7 +5863,7 @@ function renderRoomInterior() {
   {/* MIC EMOJI REACTIONS — visible only while seated on mic */}
 {isOnMic && (
   <TouchableOpacity onPress={() => setShowMicEmojiPicker(true)} style={{ width: 32, height: 32, borderRadius: 11, backgroundColor: showMicEmojiPicker ? '#145C79' : '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}>
-    <Text style={{ fontSize: 14 }}>😊</Text>
+    <Text style={{ fontSize: 31 }}>😊</Text>
   </TouchableOpacity>
 )}
 
@@ -5872,9 +5871,9 @@ function renderRoomInterior() {
   <TouchableOpacity
     onPress={() => setIsRoomSpeakerOn(!isRoomSpeakerOn)}
     style={{
-      width: 44,
-      height: 44,
-      borderRadius: 15,
+      width: 66,
+      height: 66,
+      borderRadius: 33,
       backgroundColor: '#0B2B43',
       borderWidth: 1.2,
       borderColor: '#3D9BB8',
@@ -5886,7 +5885,7 @@ function renderRoomInterior() {
       elevation: 4
     }}
   >
-    <Text style={{ fontSize: 14 }}>
+    <Text style={{ fontSize: 31 }}>
       {isRoomSpeakerOn ? '🔊' : '🔇'}
     </Text>
   </TouchableOpacity>
@@ -5909,7 +5908,7 @@ function renderRoomInterior() {
       elevation: 4
     }}
   >
-    <Text style={{ fontSize: 14 }}>🔔</Text>
+    <Text style={{ fontSize: 31 }}>🔔</Text>
   </TouchableOpacity>
 
   {/* FOUR-SQUARE TOOLS */}
@@ -5933,7 +5932,7 @@ function renderRoomInterior() {
       elevation: 4
     }}
   >
-    <Text style={{ fontSize: 14 }}>⊞</Text>
+    <Text style={{ fontSize: 31 }}>⊞</Text>
   </TouchableOpacity>
 
   {/* GIFT — horizontal chat bar shortcut */}
@@ -5949,10 +5948,10 @@ function renderRoomInterior() {
       setShowRoomGiftPanel(value => !value);
     }}
     style={{
-      width: 32,
-      height: 32,
-      borderRadius: 11,
-      marginLeft: 1,
+      width: 74,
+      height: 74,
+      borderRadius: 37,
+      marginLeft: 0,
       backgroundColor: '#0B2B43',
       borderWidth: 1.2,
       borderColor: '#75DDF2',
@@ -5964,7 +5963,7 @@ function renderRoomInterior() {
       elevation: 4
     }}
   >
-    <Text style={{ fontSize: 15 }}>🎁</Text>
+    <Text style={{ fontSize: 34 }}>🎁</Text>
   </TouchableOpacity>
 
 </ScrollView>
