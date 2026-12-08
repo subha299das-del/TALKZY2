@@ -8885,39 +8885,8 @@ function renderEvents() {
   // =========================================
 
   function renderMainHeader() {
-    return (
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'flex-end',
-          paddingVertical: 10,
-          marginBottom: 12
-        }}
-      >
-        <TouchableOpacity
-          onPress={() => setActiveTab('Me')}
-          style={{
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: '#151D35',
-            padding: 7,
-            borderRadius: 25,
-            borderWidth: 1,
-            borderColor: '#303D60'
-          }}
-        >
-          {profile?.avatar_url ? (
-            <Image
-              source={{ uri: profile.avatar_url }}
-              style={{ width: 30, height: 30, borderRadius: 15 }}
-            />
-          ) : (
-            <Text style={{ fontSize: 23 }}>👤</Text>
-          )}
-        </TouchableOpacity>
-      </View>
-    );
+    // The top-right profile shortcut is intentionally removed.
+    return null;
   }
 
   // =========================================
