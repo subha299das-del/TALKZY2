@@ -4105,7 +4105,7 @@ function renderRoomInterior() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, minHeight: 0 }}>
-      <RoomLevelPanel key={selectedRoom?.id || selectedRoom?.room_talkzy_id || 'active-room'} visible={showRoomLevel} room={selectedRoom} onClose={() => setShowRoomLevel(false)} />
+      <RoomLevelPanel key={selectedRoom?.id || selectedRoom?.room_talkzy_id || 'active-room'} visible={showRoomLevel} room={selectedRoom} client={supabase} onClose={() => setShowRoomLevel(false)} />
       {!roomThemePreviewUri && (
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#061522', overflow: 'hidden' }}>
           {/* Layered ambient lighting creates a full-screen voice lounge rather than a flat black panel. */}
