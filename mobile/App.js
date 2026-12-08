@@ -30,7 +30,7 @@ import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
 import RoomRewards from './RoomRewards';
-import RoomLevelPanel from './RoomLevelPanel';
+import RoomLevelPanel from './RoomLevelPanel'; // Shared live room EXP and level progression
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -874,6 +874,15 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
   const [loadingRooms, setLoadingRooms] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState(null);
   const selectedRoomIdRef = useRef(null);
+
+  useEffect(() => {
+    if (!selectedRoom?.id || screen !== 'roomInterior') return undefined;
+    const channel = supabase.channel('room-level-header-' + selectedRoom.id)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'talkzy_rooms', filter: 'id=eq.' + selectedRoom.id }, payload => {
+        if (payload.new) setSelectedRoom(previous => previous?.id === payload.new.id ? { ...previous, ...payload.new } : previous);
+      }).subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [selectedRoom?.id, screen]);
 
   useEffect(() => {
   if (screen !== 'roomInterior' || !selectedRoom?.id) return;
