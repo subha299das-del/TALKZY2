@@ -96,17 +96,17 @@ create table if not exists public.talkzy_room_support_reward_rules (
   suggested_admin_max integer not null
 );
 insert into public.talkzy_room_support_reward_rules values
- (200000,7000,16000,2,2),
+ (200000,7000,16000,2,4),
  (1000000,40000,80000,2,4),
- (4000000,200000,240000,2,4),
- (10000000,500000,640000,2,8),
- (30000000,1500000,1800000,2,8),
- (60000000,1800000,3000000,2,8),
- (100000000,2000000,6000000,2,8),
- (200000000,4000000,7000000,2,8),
- (400000000,6000000,10000000,2,8),
- (600000000,7500000,15000000,2,8),
- (1000000000,10000000,20000000,2,8)
+ (4000000,200000,240000,3,6),
+ (10000000,500000,640000,4,8),
+ (30000000,1500000,1800000,6,12),
+ (60000000,1800000,3000000,6,15),
+ (100000000,2000000,6000000,10,20),
+ (200000000,4000000,7000000,10,20),
+ (400000000,6000000,10000000,10,20),
+ (600000000,7500000,15000000,10,20),
+ (1000000000,10000000,20000000,10,20)
 on conflict(trophy_min) do update set owner_reward=excluded.owner_reward,admin_total=excluded.admin_total,
  suggested_admin_min=excluded.suggested_admin_min,suggested_admin_max=excluded.suggested_admin_max;
 grant select on public.talkzy_room_support_reward_rules to authenticated;
