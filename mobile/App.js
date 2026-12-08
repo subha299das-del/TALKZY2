@@ -6156,7 +6156,7 @@ function renderRoomInterior() {
       elevation: 4
     }}
   >
-    <Text style={{ fontSize: 16 }}>🎁</Text>
+    <Text style={{ fontSize: 15, lineHeight: 18 }}>🎁</Text>
   </TouchableOpacity>
 
 </ScrollView>
