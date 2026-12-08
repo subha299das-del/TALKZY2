@@ -4966,12 +4966,12 @@ function renderRoomInterior() {
               <View style={{ position:'absolute',width:220,height:220,borderRadius:110,borderWidth:1,borderColor:'rgba(232,197,126,0.18)',backgroundColor:'rgba(169,126,64,0.035)' }} />
               <Text style={{ color:'#D8BD83',fontSize:9,fontWeight:'900',letterSpacing:2.4 }}>THE ROCKET COLLECTION</Text>
               <Text style={{ color:'#F6EBD7',fontSize:16,fontWeight:'900',letterSpacing:1,marginTop:4 }}>LEVEL {treasureLevel}</Text>
-              <View style={{ width:'100%',height:190,alignItems:'center',justifyContent:'center',marginTop:8 }}>
+              <View style={{ width:'100%',height:250,alignItems:'center',justifyContent:'center',marginTop:8 }}>
                 {Array.from({length:18},(_,i)=><View key={'treasure-star-'+i} style={{position:'absolute',left:((i*47+13)%97)+'%',top:((i*31+7)%91)+'%',width:i%4===0?3:2,height:i%4===0?3:2,borderRadius:3,backgroundColor:i%3===0?'#FFE6A6':'#D7E9FF',opacity:0.45+(i%4)*0.12}} />)}
                 <View style={{position:'absolute',width:180,height:180,borderRadius:90,borderWidth:1,borderColor:'rgba(150,195,255,0.16)'}} />
                 <View style={{position:'absolute',width:132,height:132,borderRadius:66,borderWidth:1,borderColor:'rgba(150,195,255,0.12)'}} />
-                <Animated.View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center',transform:[{translateY:treasureRocketFlight.interpolate({inputRange:[0,1],outputRange:[58,-58]})},{translateX:treasureRocketFlight.interpolate({inputRange:[0,0.5,1],outputRange:[-9,8,-5]})},{scale:treasureRocketFlight.interpolate({inputRange:[0,0.5,1],outputRange:[0.88,1.03,0.94]})}]}}>
-                  <Image source={TREASURE_ROCKET_IMAGES[treasureLevel]} resizeMode="contain" style={{width:treasureLevel===4?184:164,height:178}} />
+                <Animated.View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center',transform:[{translateY:treasureRocketFlight.interpolate({inputRange:[0,1],outputRange:[58,-58]})},{translateX:treasureRocketFlight.interpolate({inputRange:[0,0.5,1],outputRange:[-9,8,-5]})},{scale:treasureRocketFlight.interpolate({inputRange:[0,0.5,1],outputRange:[0.94,1.08,1.00]})}]}}>
+                  <Image source={TREASURE_ROCKET_IMAGES[treasureLevel]} resizeMode="contain" style={{width:treasureLevel===4?250:225,height:245}} />
                 </Animated.View>
                 <View style={{position:'absolute',bottom:11,width:82,height:9,borderRadius:20,backgroundColor:'#77C9FF',opacity:0.18}} />
               </View>
