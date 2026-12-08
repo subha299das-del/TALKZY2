@@ -6476,6 +6476,7 @@ function renderRoomInterior() {
                     {roomSettingsSubpage === 'kicklist' && <TouchableOpacity onPress={() => unkickRoomMember(item.user_id)}><Text style={{ color: '#65D6A5', fontWeight: '800' }}>Unblock</Text></TouchableOpacity>}
                     {roomSettingsSubpage === 'members' && <View style={{ alignItems: 'flex-end' }}>
                       {!item.is_admin && <TouchableOpacity onPress={() => addRoomAdmin(item.user_id)}><Text style={{ color: '#65D6A5', fontWeight: '800', marginBottom: 8 }}>Make Admin</Text></TouchableOpacity>}
+                      <TouchableOpacity onPress={() => toggleRoomChatBan(item)}><Text style={{ color: item.is_chat_banned ? '#65D6A5' : '#F0B45B', fontWeight: '800', marginBottom: 8 }}>{item.is_chat_banned ? 'Remove Chat Ban' : 'Chat Ban'}</Text></TouchableOpacity>
                       <TouchableOpacity onPress={() => kickRoomMember(item.user_id)}><Text style={{ color: C.danger, fontWeight: '800' }}>Kick</Text></TouchableOpacity>
                     </View>}
                   </View>
@@ -12866,6 +12867,28 @@ if (screen === 'profile' || profileIncomplete) {
   async function unkickRoomMember(userId) {
     try { await api(`/api/rooms/${selectedRoom.id}/kicklist/${userId}`, { method: 'DELETE' }); setRoomSettingKicked(items => items.filter(x => x.user_id !== userId)); }
     catch (e) { Alert.alert('Kick List', e.message); }
+  }
+  async function toggleRoomChatBan(item) {
+    if (!selectedRoom?.id || !item?.user_id || item.is_admin) return;
+    const nextBanned = !item.is_chat_banned;
+    const action = async () => {
+      try {
+        await api(`/api/rooms/${selectedRoom.id}/chat-bans/${item.user_id}`, {
+          method: nextBanned ? 'POST' : 'DELETE'
+        });
+        setRoomSettingMembers(items => items.map(row => row.user_id === item.user_id
+          ? { ...row, is_chat_banned: nextBanned } : row));
+        Alert.alert(nextBanned ? 'Room chat banned' : 'Chat ban removed',
+          nextBanned
+            ? 'This user can remain in the room and use voice/music, but cannot send messages in this room.'
+            : 'This user can send messages in this room again.');
+      } catch (e) { Alert.alert('Room Chat Moderation', e.message || 'Could not update chat ban.'); }
+    };
+    Alert.alert(nextBanned ? 'Chat-ban this user?' : 'Remove chat ban?',
+      nextBanned
+        ? 'They will stay in the room and keep voice/mic access, but cannot send room chat messages.'
+        : 'They will be able to send room chat messages again.',
+      [{ text: 'Cancel', style: 'cancel' }, { text: nextBanned ? 'Chat Ban' : 'Unban', style: nextBanned ? 'destructive' : 'default', onPress: action }]);
   }
   async function kickRoomMember(userId) {
     Alert.alert('Kick member?', 'This member will be removed and blocked from rejoining until unblocked from the Kick List.', [
