@@ -12571,13 +12571,6 @@ if (screen === 'profile' || profileIncomplete) {
                       {member.avatar_url ? <Image source={{ uri: member.avatar_url }} style={{ width: 44, height: 44, borderRadius: 22, marginRight: 10 }} /> : <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.panel2, marginRight: 10, alignItems: 'center', justifyContent: 'center' }}><Text>👤</Text></View>}
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: C.text, fontSize: 13, fontWeight: '800' }}>{member.display_name || 'TALKZY User'}</Text>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', marginTop: 5 }}>
-                          {[0, 1, 2, 3, 4].map(slot => (
-                            <View key={slot} style={{ minWidth: 25, height: 18, marginRight: 7, paddingHorizontal: 5, borderRadius: 5, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center' }}>
-                              <Text style={{ color: C.muted, fontSize: 10, fontWeight: '800' }}>—</Text>
-                            </View>
-                          ))}
-                        </View>
                       </View>
                     </View>
                   ))}
