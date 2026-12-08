@@ -2829,10 +2829,14 @@ app.get('/api/rooms/:roomId/activities', userAuth, async (req, res) => {
     const member = owner || await isRoomMember(room.id, req.talkzyUser.id);
     const tourist = !member && await isRoomVisitor(room.id, req.talkzyUser.id);
     if (!member && !tourist) return res.status(403).json({ error: 'Enter the room to view its activities.' });
-    let query = supabase.from('talkzy_room_activities')
+    // Room Information shows only owner-created activities that have been
+    // published (upcoming/ongoing) or completed (past). Drafts stay private.
+    const query = supabase.from('talkzy_room_activities')
       .select('id, room_id, created_by, title, description, poster_url, starts_at, ends_at, status, published_at, created_at')
-      .eq('room_id', room.id).order('starts_at', { ascending: true, nullsFirst: false });
-    if (!owner) query = query.in('status', ['published','completed']);
+      .eq('room_id', room.id)
+      .eq('created_by', room.owner_id)
+      .in('status', ['published', 'completed'])
+      .order('starts_at', { ascending: true, nullsFirst: false });
     const { data, error } = await query;
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json({ activities: data || [] });
