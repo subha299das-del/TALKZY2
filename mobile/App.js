@@ -5720,7 +5720,7 @@ function renderRoomInterior() {
     }}
     style={{ width: 90, height: 90, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Text style={{ fontSize: 68, includeFontPadding: false }}>🔥</Text>
+    <Text style={{ fontSize: 40, includeFontPadding: false }}>🔥</Text>
   </TouchableOpacity>
 
   <TouchableOpacity
@@ -5733,13 +5733,13 @@ function renderRoomInterior() {
     }}
     style={{ width: 90, height: 90, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <View style={{ width: 70, height: 66, alignItems: 'center', justifyContent: 'flex-end' }}>
-      <View style={{ position: 'absolute', top: 1, width: 64, height: 19, borderRadius: 8, backgroundColor: '#F0C96B', borderWidth: 1.5, borderColor: '#FFF0B8' }} />
-      <View style={{ position: 'absolute', top: 12, width: 64, height: 45, borderRadius: 7, backgroundColor: '#A96827', borderWidth: 2, borderColor: '#F5D987', alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: 16, height: 19, borderRadius: 3, backgroundColor: '#F9E4A1', borderWidth: 1.5, borderColor: '#7A4B1C' }} />
+    <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'flex-end' }}>
+      <View style={{ position: 'absolute', top: 1, width: 37, height: 11, borderRadius: 5, backgroundColor: '#F0C96B', borderWidth: 1.2, borderColor: '#FFF0B8' }} />
+      <View style={{ position: 'absolute', top: 8, width: 37, height: 27, borderRadius: 5, backgroundColor: '#A96827', borderWidth: 1.4, borderColor: '#F5D987', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 10, height: 12, borderRadius: 2, backgroundColor: '#F9E4A1', borderWidth: 1, borderColor: '#7A4B1C' }} />
       </View>
-      <View style={{ position: 'absolute', top: 20, bottom: 4, left: 14, width: 2, backgroundColor: '#E8B85C' }} />
-      <View style={{ position: 'absolute', top: 20, bottom: 4, right: 14, width: 2, backgroundColor: '#E8B85C' }} />
+      <View style={{ position: 'absolute', top: 15, bottom: 2, left: 8, width: 1.5, backgroundColor: '#E8B85C' }} />
+      <View style={{ position: 'absolute', top: 15, bottom: 2, right: 8, width: 1.5, backgroundColor: '#E8B85C' }} />
     </View>
   </TouchableOpacity>
 
@@ -5752,7 +5752,7 @@ function renderRoomInterior() {
     }}
     style={{ width: 90, height: 90, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Text style={{ fontSize: 66, includeFontPadding: false }}>🎮</Text>
+    <Text style={{ fontSize: 40, includeFontPadding: false }}>🎮</Text>
   </TouchableOpacity>
 
   <TouchableOpacity
