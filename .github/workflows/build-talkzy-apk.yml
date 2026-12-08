@@ -9,7 +9,7 @@ on:
       - '.github/workflows/build-talkzy-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: talkzy-main-apk
@@ -24,6 +24,20 @@ jobs:
         uses: actions/checkout@v5
         with:
           ref: main
+
+      - name: Remove checkerboard backgrounds from all six animated room badges
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python .github/scripts/remove_badge_checkerboard.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet -- mobile/assets/level-*.gif; then
+            git add mobile/assets/level-*.gif
+            git commit -m "Remove checkerboard backgrounds from animated room badges"
+            git push origin HEAD:main
+          else
+            echo "Animated room badge GIFs already have transparent backgrounds."
+          fi
 
       - name: Validate required Supabase app secrets
         env:
