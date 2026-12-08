@@ -2754,6 +2754,14 @@ app.patch('/api/rooms/:roomId/settings', userAuth, async (req, res) => {
       throw error;
     }
     if (gameStartPermissions) {
+      const { error: seedError } = await supabase.from('talkzy_room_settings').upsert({
+        room_id: room.id,
+        tourists_on_mic: true,
+        tourists_send_text: true,
+        tourists_send_pic: false,
+        game_start_permissions: gameStartPermissions
+      }, { onConflict: 'room_id', ignoreDuplicates: true });
+      if (seedError) throw seedError;
       const { error: permissionError } = await supabase.from('talkzy_room_settings')
         .update({ game_start_permissions: gameStartPermissions }).eq('room_id', room.id);
       if (permissionError) throw permissionError;
