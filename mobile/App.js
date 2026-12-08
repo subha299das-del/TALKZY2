@@ -5953,7 +5953,7 @@ function renderRoomInterior() {
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel="Write a room message"
-      style={{ flex: 1, minWidth: 110, height: 36, borderRadius: 18, marginRight: 8, paddingHorizontal: 12, backgroundColor: '#0B2B43', alignItems: 'center', flexDirection: 'row', borderWidth: 1.2, borderColor: '#3D9BB8' }}
+      style={{ width: '48%', flexGrow: 0, flexShrink: 1, minWidth: 110, height: 36, borderRadius: 18, marginRight: 8, paddingHorizontal: 12, backgroundColor: '#0B2B43', alignItems: 'center', flexDirection: 'row', borderWidth: 1.2, borderColor: '#3D9BB8' }}
     >
       <Text style={{ fontSize: 15, marginRight: 8 }}>💬</Text>
       <Text numberOfLines={1} style={{ color: '#B9DCEB', fontSize: 11, flexShrink: 1 }}>Write a message...</Text>
