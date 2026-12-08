@@ -734,6 +734,7 @@ const [roomSettingSaving, setRoomSettingSaving] = useState(false);
 const [roomSettingsSubpage, setRoomSettingsSubpage] = useState(null);
 const [roomSettingsAdminMode, setRoomSettingsAdminMode] = useState(false);
 const [roomSettingsReturnScreen, setRoomSettingsReturnScreen] = useState('main');
+const [roomSettingsReturnToRoomInfo, setRoomSettingsReturnToRoomInfo] = useState(false);
 const [roomSettingAdmins, setRoomSettingAdmins] = useState([]);
 const [roomSettingKicked, setRoomSettingKicked] = useState([]);
 const [roomSettingMembers, setRoomSettingMembers] = useState([]);
@@ -1208,6 +1209,8 @@ useEffect(() => {
     if (screen === 'roomCoins' || screen === 'roomSupport') { setScreen(roomSettingsReturnScreen || 'main'); return true; }
     if (screen === 'roomSettings') {
       setScreen(roomSettingsReturnScreen || 'main');
+      if (roomSettingsReturnToRoomInfo) setRoomDetailsVisible(true);
+      setRoomSettingsReturnToRoomInfo(false);
       return true;
     }
     if (screen !== 'main' && screen !== 'login' && screen !== 'roomInterior') {
@@ -1223,7 +1226,7 @@ useEffect(() => {
   return () => subscription.remove();
 }, [
   selectedRoom?.id, screen, eventFrontReturnScreen, roomSettingsReturnScreen, activeTab,
-  showRoomTools, showSpecialEffectSettings, showRocketRush, showRoomChatComposer, showRoomChatActionMenu,
+  roomSettingsReturnToRoomInfo, showRoomTools, showSpecialEffectSettings, showRocketRush, showRoomChatComposer, showRoomChatActionMenu,
   showMicCountPicker, showRoomMessageMenu, showRoomInfo, showRoomGiftQuantityOptions,
   showRoomGiftPanel, showRoomGamePanel, showRocketPanel,
   showRoomThemeMenu, showLuckyBagPopup, showHotEventsPopup, showJoinPassword,
@@ -6409,7 +6412,7 @@ function renderRoomInterior() {
     return (
       <View style={{ flex: 1, backgroundColor: C.bg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: '#10182A' }}>
-          <TouchableOpacity onPress={() => setScreen(roomSettingsReturnScreen || 'main')} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#202A40', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
+          <TouchableOpacity onPress={() => { setScreen(roomSettingsReturnScreen || 'main'); if (roomSettingsReturnToRoomInfo) setRoomDetailsVisible(true); setRoomSettingsReturnToRoomInfo(false); }} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#202A40', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
             <Text style={{ color: C.text, fontSize: 25, marginTop: -2 }}>‹</Text>
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
@@ -12474,7 +12477,7 @@ if (screen === 'profile' || profileIncomplete) {
                   <TouchableOpacity
                     onPress={() => {
                       setRoomDetailsVisible(false);
-                      openRoomSettings(roomDetails);
+                      openRoomSettings(roomDetails, true);
                     }}
                     activeOpacity={0.85}
                     style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#5B45C7', paddingVertical: 13, borderRadius: 13, marginTop: 16 }}
@@ -12936,7 +12939,7 @@ if (screen === 'profile' || profileIncomplete) {
     }
   }
 
-  async function openRoomSettings(room) {
+  async function openRoomSettings(room, returnToRoomInfo = false) {
     if (!room?.id || !session?.user?.id) return;
     const isOwner = room.owner_id === session.user.id;
     let isAdmin = false;
@@ -12966,6 +12969,7 @@ if (screen === 'profile' || profileIncomplete) {
       room_dp_url: room.room_dp_url || room.roomDpUrl || null
     };
     setRoomSettingsReturnScreen(screen === 'roomInterior' ? 'roomInterior' : 'main');
+    setRoomSettingsReturnToRoomInfo(returnToRoomInfo);
     setSelectedRoom(initialRoom);
     setRoomSettingsSubpage(null);
     setRoomSettingName(initialRoom.room_name);
