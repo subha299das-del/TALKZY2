@@ -26,6 +26,7 @@ Dimensions,
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
+import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
 import * as ImagePicker from 'expo-image-picker';
@@ -644,6 +645,7 @@ function RoyalGameArtwork({ art }) {
 }
 
 export default function App() {
+  const roomRocketLaunchPlayer = useAudioPlayer(require('./assets/rocket_launch.wav'));
   // ---------------------------------
   // MAIN APP STATES
   // ---------------------------------
@@ -1700,6 +1702,16 @@ useEffect(() => {
     .subscribe();
   return () => { active = false; clearTimeout(resetTimer); supabase.removeChannel(channel); };
 }, [selectedRoom?.id, session?.user?.id]);
+
+useEffect(() => {
+  if (!roomTreasureLaunch) return;
+  try {
+    roomRocketLaunchPlayer.seekTo(0);
+    roomRocketLaunchPlayer.play();
+  } catch (error) {
+    console.log('Treasure launch sound unavailable:', error?.message || error);
+  }
+}, [roomTreasureLaunch?.sequence, roomRocketLaunchPlayer]);
 
 useEffect(() => {
   if (!roomTreasureLaunch) return undefined;
