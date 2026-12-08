@@ -6459,7 +6459,7 @@ function renderRoomInterior() {
               </View>
             </TouchableOpacity>
             <TouchableOpacity key="Playcards – Breez" onPress={() => setRoomGamePermissionPopup("Playcards – Breez")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Playcards – Breez</Text>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Playcards-Breez</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Playcards – Breez"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
                 <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
