@@ -796,7 +796,7 @@ export default function RoomGames({visible,initialGameName=null,onInitialGameOpe
  const current=state?.players?.[state?.turn];
  const bridgeDummyTurn=stage==='play'&&selected?.name==='Playcards – Breez'&&current?.id===state?.dummy&&state?.declarer===userId;
  const isMyTurn=stage==='play'&&(current?.id===userId||bridgeDummyTurn);
- const publish=(type,extra={})=>channelRef.current?.send({type:'broadcast',event:'game_event',payload:{scope:'room_games',type,roomId,userId,...extra}});
+ const publish=(type,extra={})=>channelRef.current?.send({type:'broadcast',event:'game_event',payload:{scope:'room_games',type,roomId,userId,gameName:selectedRef.current?.name||null,...extra}});
  const gameSoundKey=()=>userId&&selectedRef.current?.name?'@talkzy/game-sound-muted:'+userId+':'+selectedRef.current.name:null;
  const playGameSound=()=>{if(soundMutedRef.current||!soundReadyRef.current)return;try{gameAudio.seekTo(0).then(()=>{if(!soundMutedRef.current)gameAudio.play();}).catch(()=>{});}catch{}};
  const toggleGameSound=async()=>{const next=!soundMutedRef.current;soundMutedRef.current=next;setSoundMuted(next);const key=gameSoundKey();if(key){try{await AsyncStorage.setItem(key,next?'1':'0');}catch{}}};
