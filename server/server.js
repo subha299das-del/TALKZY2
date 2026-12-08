@@ -462,35 +462,10 @@ app.get('/api/rooms/:roomId/level', userAuth, async (req, res) => {
     if (!(await canEnterRoom(room, req.talkzyUser.id))) {
       return res.status(403).json({ error: 'Enter the room to view its level.' });
     }
-    const { data: current, error: readError } = await supabase
-      .from('talkzy_rooms')
-      .select('id,room_level,room_exp,room_exp_coin_remainder,room_level_expires_at,room_level_cycle_started_at,room_level_updated_at')
-      .eq('id', room.id).single();
-    if (readError) throw readError;
-    let state = current;
-    const expiresAt = current.room_level_expires_at ? new Date(current.room_level_expires_at) : null;
-    if (Number(current.room_level || 0) > 0 && expiresAt && expiresAt.getTime() <= Date.now()) {
-      const level = Number(current.room_level);
-      const required = [0,1266945,14766945,44766945,299766945,1199766945,2999766945][level] || 0;
-      const nextLevel = level > 1 && Number(current.room_exp || 0) < required ? 1 : level;
-      const now = new Date().toISOString();
-      const { data: updated, error: updateError } = await supabase
-        .from('talkzy_rooms')
-        .update({
-          room_level: nextLevel,
-          room_exp: 0,
-          room_exp_coin_remainder: 0,
-          room_level_cycle_started_at: now,
-          room_level_expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-          room_level_updated_at: now
-        })
-        .eq('id', room.id)
-        .select('id,room_level,room_exp,room_exp_coin_remainder,room_level_expires_at,room_level_cycle_started_at,room_level_updated_at')
-        .single();
-      if (updateError) throw updateError;
-      state = updated;
-    }
-    res.set('Cache-Control', 'no-store').json(state);
+    const { data, error } = await supabase.rpc('talkzy_room_level_process_expiry', { p_room_id: room.id });
+    if (error) throw error;
+    const state = Array.isArray(data) ? data[0] : data;
+    res.set('Cache-Control', 'no-store').json(state || {});
   } catch (error) {
     console.error('Could not process room level:', error.message);
     res.status(500).json({ error: 'Could not load this room level.' });
