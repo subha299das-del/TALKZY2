@@ -5139,8 +5139,8 @@ function renderRoomInterior() {
                       } else if (tool.title === 'Music') {
                         setShowMusicPanel(true);
                       } else if (tool.title === 'Theme') {
-                        if (Number(selectedRoom?.room_level ?? 0) < 3) {
-                          Alert.alert('Room Theme Locked', 'Reach Platinum Room (LV.3) to unlock the Room Theme benefit.');
+                        if (Number(selectedRoom?.room_level ?? 0) < 1) {
+                          Alert.alert('Room Theme Locked', 'Reach Bronze Room (LV.1) to unlock the Room Theme benefit.');
                         } else {
                           setRoomThemePage('catalog');
                           setShowRoomThemeMenu(true);
