@@ -12,12 +12,12 @@ const LEVELS = [
 
 const LEVEL_THRESHOLDS = [0, 1266945, 14766945, 44766945, 299766945, 1199766945, 2999766945];
 const BENEFITS = [
-  ['🏅', 'Room medal', 1],
-  ['🎖️', 'Level tags', 2],
+  ['🏅', 'Room medal', 3],
+  ['🎖️', 'Level tags', 3],
   ['🌟', 'Room theme', 3],
-  ['👕', 'Outfit reward', 4],
-  ['💌', 'Gift privilege', 5],
-  ['🏆', 'Room honor', 6]
+  ['👕', null, 3],
+  ['💌', null, 3],
+  ['🏆', null, 5]
 ];
 
 const fmt = value => Number(value || 0).toLocaleString('en-IN');
@@ -111,8 +111,7 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
                     <View style={{ width: 82, height: 82, borderRadius: 19, borderWidth: 1, borderColor: unlocked ? '#D8B66B' : '#655B50', backgroundColor: unlocked ? '#46351F' : '#24201C', alignItems: 'center', justifyContent: 'center' }}>
                       <Text style={{ fontSize: 39 }}>{unlocked ? icon : '🔒'}</Text>
                     </View>
-                    <Text style={{ color: '#F4EBDC', fontSize: 13, textAlign: 'center', marginTop: 9 }}>{label}</Text>
-                    <Text style={{ color: unlocked ? '#E8C77E' : '#A69A88', fontSize: 10, marginTop: 3 }}>{unlocked ? 'UNLOCKED' : 'LV.' + unlockLevel}</Text>
+                    {label ? <Text style={{ color: '#F4EBDC', fontSize: 13, textAlign: 'center', marginTop: 9 }}>{label}</Text> : null}
                   </View>;
                 })}
               </View>
