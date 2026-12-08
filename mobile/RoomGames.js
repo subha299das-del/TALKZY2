@@ -789,8 +789,7 @@ export default function RoomGames({visible,initialGameName=null,onInitialGameOpe
  const min=selected?.name==='Carrom'?mode:selected?.min;
  const timerMin=selected?.name==='29'||(selected?.name==='Carrom'&&mode===4)?4:2;
  const seated=hasRoomSeat;
- const seatExempt=['Truth and Dare','Brainstorm'].includes(selected?.name);
- const canJoin=seatExempt||seated;
+ const canJoin=seated;
  const inLobby=players.some(p=>p.id===userId);
  const playerCard=player=>{const member=(Array.isArray(roomMembers)?roomMembers:[]).find(person=>person?.user_id===player.id||person?.id===player.id);const own=player.id===userId?selfProfile:null;return {name:member?.display_name||own?.display_name||player.name||'Player',avatarUrl:member?.avatar_url||own?.avatar_url||player.avatarUrl||null,talkzyId:member?.talkzy_id||own?.talkzy_id||player.talkzyId||null};};
  const current=state?.players?.[state?.turn];
