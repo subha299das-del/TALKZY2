@@ -12172,7 +12172,7 @@ if (screen === 'profile' || profileIncomplete) {
         </View>
       )}
 
-{!['roomInterior', 'roomSettings', 'createRoom', 'hotRooms', 'newRooms', 'eventDetail', 'eventManagement', 'eventManagementList'].includes(screen) &&
+{!['roomInterior', 'roomSettings', 'roomCoins', 'roomSupport', 'createRoom', 'hotRooms', 'newRooms', 'eventDetail', 'eventManagement', 'eventManagementList'].includes(screen) &&
         !showEventPreview &&
         !showCountryRooms &&
         !showCountryRegion &&
