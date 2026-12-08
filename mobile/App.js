@@ -644,6 +644,48 @@ function RoyalGameArtwork({ art }) {
   );
 }
 
+function RoomSettingCard({ icon, title, subtitle, children }) ({ icon, title, subtitle, children }) => (
+  <View style={{ backgroundColor: '#121B2C', borderRadius: 18, borderWidth: 1, borderColor: '#273650', padding: 16, marginBottom: 14 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: children ? 14 : 0 }}>
+      <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: '#28234B', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
+        <Text style={{ fontSize: 20 }}>{icon}</Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: C.text, fontSize: 15, fontWeight: '900' }}>{title}</Text>
+        {!!subtitle && <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>{subtitle}</Text>}
+      </View>
+    </View>
+    {children}
+  </View>
+);
+
+function RoomSettingRow({ icon, title, hint, onPress }) ({ icon, title, hint, onPress }) => (
+  <TouchableOpacity onPress={onPress} activeOpacity={0.75} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderTopWidth: 1, borderTopColor: '#26334A' }}>
+    <Text style={{ width: 30, fontSize: 17 }}>{icon}</Text>
+    <View style={{ flex: 1 }}>
+      <Text style={{ color: C.text, fontWeight: '700', fontSize: 13 }}>{title}</Text>
+      {!!hint && <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>{hint}</Text>}
+    </View>
+    <Text style={{ color: C.muted, fontSize: 21 }}>›</Text>
+  </TouchableOpacity>
+);
+
+function RoomApprovalRow({ title, subtitle, value, onChange }) ({ title, subtitle, value, onChange }) => (
+  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderTopWidth: 1, borderTopColor: '#26334A' }}>
+    <View style={{ flex: 1, paddingRight: 10 }}>
+      <Text style={{ color: C.text, fontSize: 13, fontWeight: '800' }}>{title}</Text>
+      <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>{subtitle}</Text>
+    </View>
+    <View style={{ flexDirection: 'row', backgroundColor: '#0A1020', borderRadius: 10, padding: 3, borderWidth: 1, borderColor: C.line }}>
+      {[true, false].map(option => (
+        <TouchableOpacity key={String(option)} onPress={() => onChange(option)} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: value === option ? (option ? '#246B58' : '#633448') : 'transparent' }}>
+          <Text style={{ color: C.text, fontSize: 11, fontWeight: '900' }}>{option ? 'YES' : 'NO'}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  </View>
+);
+
 export default function App() {
   const roomRocketLaunchPlayer = useAudioPlayer(require('./assets/rocket_launch.wav'));
   // ---------------------------------
@@ -6334,47 +6376,7 @@ function renderRoomInterior() {
       );
     }
 
-    const SettingCard = ({ icon, title, subtitle, children }) => (
-      <View style={{ backgroundColor: '#121B2C', borderRadius: 18, borderWidth: 1, borderColor: '#273650', padding: 16, marginBottom: 14 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: children ? 14 : 0 }}>
-          <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: '#28234B', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-            <Text style={{ fontSize: 20 }}>{icon}</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: C.text, fontSize: 15, fontWeight: '900' }}>{title}</Text>
-            {!!subtitle && <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>{subtitle}</Text>}
-          </View>
-        </View>
-        {children}
-      </View>
-    );
 
-    const SettingRow = ({ icon, title, hint, onPress }) => (
-      <TouchableOpacity onPress={onPress} activeOpacity={0.75} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderTopWidth: 1, borderTopColor: '#26334A' }}>
-        <Text style={{ width: 30, fontSize: 17 }}>{icon}</Text>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: C.text, fontWeight: '700', fontSize: 13 }}>{title}</Text>
-          {!!hint && <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>{hint}</Text>}
-        </View>
-        <Text style={{ color: C.muted, fontSize: 21 }}>›</Text>
-      </TouchableOpacity>
-    );
-
-    const ApprovalRow = ({ title, subtitle, value, onChange }) => (
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderTopWidth: 1, borderTopColor: '#26334A' }}>
-        <View style={{ flex: 1, paddingRight: 10 }}>
-          <Text style={{ color: C.text, fontSize: 13, fontWeight: '800' }}>{title}</Text>
-          <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>{subtitle}</Text>
-        </View>
-        <View style={{ flexDirection: 'row', backgroundColor: '#0A1020', borderRadius: 10, padding: 3, borderWidth: 1, borderColor: C.line }}>
-          {[true, false].map(option => (
-            <TouchableOpacity key={String(option)} onPress={() => onChange(option)} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: value === option ? (option ? '#246B58' : '#633448') : 'transparent' }}>
-              <Text style={{ color: C.text, fontSize: 11, fontWeight: '900' }}>{option ? 'YES' : 'NO'}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
-    );
 
     return (
       <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -6399,7 +6401,7 @@ function renderRoomInterior() {
           </View>
 
           {!roomSettingsAdminMode && <>
-          <SettingCard icon="🏠" title="1. Room Information" subtitle="Update the identity and details of your room">
+          <RoomSettingCard icon="🏠" title="1. Room Information" subtitle="Update the identity and details of your room">
             <TouchableOpacity onPress={chooseRoomDp} activeOpacity={0.8} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: 1, borderTopColor: '#26334A' }}>
               {roomSettingDp || selectedRoom.room_dp_url ? <Image source={{ uri: roomSettingDp || selectedRoom.room_dp_url }} style={{ width: 48, height: 48, borderRadius: 14, marginRight: 12 }} /> : <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: '#29344A', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 22 }}>📷</Text></View>}
               <View style={{ flex: 1 }}><Text style={{ color: C.text, fontWeight: '800', fontSize: 13 }}>Room DP</Text><Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>Change your room picture</Text></View>
@@ -6420,25 +6422,25 @@ function renderRoomInterior() {
               </View>
               <Text style={{ color: C.muted, fontSize: 20 }}>›</Text>
             </TouchableOpacity>
-          </SettingCard>
+          </RoomSettingCard>
           </>}
 
-          <SettingCard icon="🛡️" title={roomSettingsAdminMode ? "Room Chat Moderation" : "2. Room Management"} subtitle={roomSettingsAdminMode ? "Chat-ban or restore members and current visitors" : "Manage trusted people and room access"}>
-            {!roomSettingsAdminMode && <SettingRow icon="👑" title="Room Administrator List" hint="View and manage room administrators" onPress={() => loadRoomSettingsSubpage('admins')} />}
-            {!roomSettingsAdminMode && <SettingRow icon="🚫" title="Kick List" hint="View members removed from this room" onPress={() => loadRoomSettingsSubpage('kicklist')} />}
-            <SettingRow icon="👥" title={roomSettingsAdminMode ? "Manage Room Chat" : "Manage Room Members"} hint={roomSettingsAdminMode ? "Chat-ban or unban a member or visitor" : "Promote members or add administrators"} onPress={() => loadRoomSettingsSubpage('members')} />
-          </SettingCard>
+          <RoomSettingCard icon="🛡️" title={roomSettingsAdminMode ? "Room Chat Moderation" : "2. Room Management"} subtitle={roomSettingsAdminMode ? "Chat-ban or restore members and current visitors" : "Manage trusted people and room access"}>
+            {!roomSettingsAdminMode && <RoomSettingRow icon="👑" title="Room Administrator List" hint="View and manage room administrators" onPress={() => loadRoomSettingsSubpage('admins')} />}
+            {!roomSettingsAdminMode && <RoomSettingRow icon="🚫" title="Kick List" hint="View members removed from this room" onPress={() => loadRoomSettingsSubpage('kicklist')} />}
+            <RoomSettingRow icon="👥" title={roomSettingsAdminMode ? "Manage Room Chat" : "Manage Room Members"} hint={roomSettingsAdminMode ? "Chat-ban or unban a member or visitor" : "Promote members or add administrators"} onPress={() => loadRoomSettingsSubpage('members')} />
+          </RoomSettingCard>
 
-          <SettingCard icon="🎮" title="3. Tools Game Settings" subtitle="More room tools and game controls">
+          <RoomSettingCard icon="🎮" title="3. Tools Game Settings" subtitle="More room tools and game controls">
             <View style={{ minHeight: 32 }} />
-          </SettingCard>
+          </RoomSettingCard>
 
           {!roomSettingsAdminMode && <>
-          <SettingCard icon="🔐" title="4. Room Approval" subtitle="Choose what visitors are allowed to do">
-            <ApprovalRow title="Tourists on mic" subtitle="Allow visitors to take a microphone seat" value={touristsOnMic} onChange={setTouristsOnMic} />
-            <ApprovalRow title="Tourists send text" subtitle="Allow visitors to send chat messages" value={touristsSendText} onChange={setTouristsSendText} />
-            <ApprovalRow title="Tourists send pic" subtitle="Allow visitors to share pictures in chat" value={touristsSendPic} onChange={setTouristsSendPic} />
-          </SettingCard>
+          <RoomSettingCard icon="🔐" title="4. Room Approval" subtitle="Choose what visitors are allowed to do">
+            <RoomApprovalRow title="Tourists on mic" subtitle="Allow visitors to take a microphone seat" value={touristsOnMic} onChange={setTouristsOnMic} />
+            <RoomApprovalRow title="Tourists send text" subtitle="Allow visitors to send chat messages" value={touristsSendText} onChange={setTouristsSendText} />
+            <RoomApprovalRow title="Tourists send pic" subtitle="Allow visitors to share pictures in chat" value={touristsSendPic} onChange={setTouristsSendPic} />
+          </RoomSettingCard>
           </>}
           {!roomSettingsAdminMode && <TouchableOpacity onPress={saveRoomSettings} disabled={roomSettingSaving} style={{ backgroundColor: '#7657F6', padding: 15, borderRadius: 14, alignItems: 'center', marginBottom: 14 }}>
             <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{roomSettingSaving ? 'Saving...' : 'Save Room Settings'}</Text>
