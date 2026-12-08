@@ -1696,6 +1696,52 @@ app.delete('/api/rooms/:roomId/messages', userAuth, async (req, res) => {
   }
 });
 
+// Room-scoped chat moderation. Owner and current room admins can ban/unban
+// members or active visitors without removing their room membership or mic access.
+app.post('/api/rooms/:roomId/chat-bans/:targetUserId', userAuth, async (req, res) => {
+  try {
+    const room = await requireRoom(req, res);
+    if (!room) return;
+    const actorId = req.talkzyUser.id;
+    const targetId = String(req.params.targetUserId || '');
+    if (!await canManageRoom(room, actorId)) return res.status(403).json({ error: 'Only the room owner or a current admin can chat-ban users.' });
+    if (!targetId || targetId === room.owner_id || targetId === actorId || await isRoomAdmin(room.id, targetId)) {
+      return res.status(400).json({ error: 'The room owner and administrators cannot be chat-banned.' });
+    }
+    const [member, visitor] = await Promise.all([
+      supabase.from('talkzy_room_members').select('user_id').eq('room_id', room.id).eq('user_id', targetId).maybeSingle(),
+      supabase.from('talkzy_room_visitors').select('user_id').eq('room_id', room.id).eq('user_id', targetId)
+        .gt('last_seen_at', new Date(Date.now() - 5 * 60 * 1000).toISOString()).maybeSingle()
+    ]);
+    if (member.error) throw member.error;
+    if (visitor.error) throw visitor.error;
+    if (!member.data && !visitor.data) return res.status(404).json({ error: 'This user is not a current room member or visitor.' });
+    const { error } = await supabase.from('talkzy_room_chat_bans').upsert({
+      room_id: room.id, user_id: targetId, banned_by: actorId, created_at: new Date().toISOString()
+    }, { onConflict: 'room_id,user_id' });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ banned: true, userId: targetId });
+  } catch (error) {
+    console.error('Could not chat-ban room user:', error.message);
+    res.status(500).json({ error: 'Could not chat-ban this user.' });
+  }
+});
+
+app.delete('/api/rooms/:roomId/chat-bans/:targetUserId', userAuth, async (req, res) => {
+  try {
+    const room = await requireRoom(req, res);
+    if (!room) return;
+    if (!await canManageRoom(room, req.talkzyUser.id)) return res.status(403).json({ error: 'Only the room owner or a current admin can remove chat bans.' });
+    const { error } = await supabase.from('talkzy_room_chat_bans').delete()
+      .eq('room_id', room.id).eq('user_id', req.params.targetUserId);
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ banned: false, userId: req.params.targetUserId });
+  } catch (error) {
+    console.error('Could not remove room chat ban:', error.message);
+    res.status(500).json({ error: 'Could not remove this chat ban.' });
+  }
+});
+
 app.post('/api/rooms/:roomId/messages', userAuth, roomMessageLimiter, async (req, res) => {
   try {
     const room = await requireRoom(req, res);
@@ -2533,15 +2579,33 @@ app.get('/api/rooms/:roomId/members', userAuth, async (req, res) => {
       .select('user_id').eq('room_id', room.id);
     if (adminRowsError) throw adminRowsError;
     const adminIds = new Set((adminRows || []).map(item => item.user_id));
-    const membersWithProfiles = (data || []).map(member => {
-      const profile = (profiles || []).find(item => item.id === member.user_id);
+    const { data: visitorRows, error: visitorError } = await supabase.from('talkzy_room_visitors')
+      .select('user_id,last_seen_at').eq('room_id', room.id)
+      .gt('last_seen_at', new Date(Date.now() - 5 * 60 * 1000).toISOString());
+    if (visitorError) throw visitorError;
+    const visitorIds = (visitorRows || []).map(v => v.user_id).filter(id => !userIds.includes(id));
+    const allIds = [...new Set([...userIds, ...visitorIds])];
+    const { data: allProfiles, error: allProfileError } = allIds.length
+      ? await supabase.from('talkzy_profiles').select('id,talkzy_id,display_name,avatar_url,country').in('id', allIds)
+      : { data: [], error: null };
+    if (allProfileError) throw allProfileError;
+    const { data: chatBans, error: chatBanError } = await supabase.from('talkzy_room_chat_bans')
+      .select('user_id').eq('room_id', room.id);
+    if (chatBanError) throw chatBanError;
+    const bannedIds = new Set((chatBans || []).map(row => row.user_id));
+    const membersWithProfiles = [
+      ...(data || []).map(member => ({ ...member, is_visitor: false })),
+      ...(visitorRows || []).filter(v => !userIds.includes(v.user_id)).map(visitor => ({ ...visitor, role: 'visitor', is_visitor: true }))
+    ].map(member => {
+      const profile = (allProfiles || []).find(item => item.id === member.user_id);
       return {
         ...member,
         talkzy_id: profile?.talkzy_id || null,
         display_name: profile?.display_name || 'TALKZY User',
         avatar_url: profile?.avatar_url || null,
         country: profile?.country || null,
-        is_admin: adminIds.has(member.user_id)
+        is_admin: adminIds.has(member.user_id),
+        is_chat_banned: bannedIds.has(member.user_id)
       };
     });
     res.set('Cache-Control', 'no-store').json({ members: membersWithProfiles });
