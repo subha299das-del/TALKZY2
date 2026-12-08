@@ -3171,7 +3171,7 @@ app.patch('/api/rooms/:roomId/mic-seats/:seatNumber/control', userAuth, async (r
       return res.status(400).json({ error: 'Invalid microphone seat.' });
     }
     const action = req.body?.action;
-    if (!['close_seat', 'open_seat', 'close_mic', 'open_mic'].includes(action)) {
+    if (!['close_seat', 'open_seat', 'close_mic', 'open_mic', 'remove_occupant'].includes(action)) {
       return res.status(400).json({ error: 'Invalid microphone control action.' });
     }
     const { data, error } = await supabase.rpc('talkzy_control_mic_seat_atomic', {
