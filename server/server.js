@@ -355,7 +355,7 @@ async function userAuth(req, res, next) {
 async function getRoom(roomId) {
   const { data, error } = await supabase
     .from('talkzy_rooms')
-    .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, closed_at, room_talkzy_id, country_name')
+    .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, closed_at, room_talkzy_id, country_name, room_level')
     .eq('id', roomId)
     .maybeSingle();
 
