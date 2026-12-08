@@ -725,6 +725,16 @@ const [roomSettingDp, setRoomSettingDp] = useState(null);
 const [touristsOnMic, setTouristsOnMic] = useState(true);
 const [touristsSendText, setTouristsSendText] = useState(true);
 const [touristsSendPic, setTouristsSendPic] = useState(false);
+const [roomGameStartPermissions, setRoomGameStartPermissions] = useState({"29":"owner_admins_only","Ludo":"owner_admins_only","Carrom":"owner_admins_only","Playcards – Breez":"owner_admins_only","UNO":"owner_admins_only","Monster Crush":"owner_admins_only","Truth and Dare":"owner_admins_only","Snakes and Ladders":"owner_admins_only","Jackaroo":"owner_admins_only","Brainstorm":"owner_admins_only"});
+const [roomGamePermissionPopup, setRoomGamePermissionPopup] = useState(null);
+useEffect(() => {
+  if (screen !== 'roomInterior' || !selectedRoom?.id) return;
+  let cancelled = false;
+  api(`/api/rooms/${selectedRoom.id}/game-permissions`).then(result => {
+    if (!cancelled) setRoomGameStartPermissions({ ...{"29":"owner_admins_only","Ludo":"owner_admins_only","Carrom":"owner_admins_only","Playcards – Breez":"owner_admins_only","UNO":"owner_admins_only","Monster Crush":"owner_admins_only","Truth and Dare":"owner_admins_only","Snakes and Ladders":"owner_admins_only","Jackaroo":"owner_admins_only","Brainstorm":"owner_admins_only"}, ...(result.game_start_permissions || {}) });
+  }).catch(error => console.log('Room game permissions:', error.message));
+  return () => { cancelled = true; };
+}, [screen, selectedRoom?.id]);
 const [roomSettingSaving, setRoomSettingSaving] = useState(false);
 const [roomSettingsSubpage, setRoomSettingsSubpage] = useState(null);
 const [roomSettingsAdminMode, setRoomSettingsAdminMode] = useState(false);
@@ -5365,7 +5375,7 @@ function renderRoomInterior() {
       <ThreePattiPanel visible={showThreePatti} onClose={() => setShowThreePatti(false)} balance={walletBalance} api={api} />
       <LuckyElephantPanel visible={showLuckyElephant && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowLuckyElephant(false)} api={api} />
       <JungleKingdomPanel visible={showJungleKingdom && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowJungleKingdom(false)} api={api} />
-      <RoomGames visible={showRoomGamePanel && screen === 'roomInterior' && !!selectedRoom} initialGameName={gameToOpenInRoom} onInitialGameOpened={() => setGameToOpenInRoom(null)} onClose={() => setShowRoomGamePanel(false)} onGameAvailable={() => setShowRoomGamePanel(true)} suppressRoomGameScreen={greedyPanelVisible} roomId={selectedRoom?.id} creatorName={profile?.display_name || displayName || session?.user?.user_metadata?.full_name || 'Player'} userId={session?.user?.id} supabase={supabase} isAuthorisedStarter={selectedRoom?.owner_id===session?.user?.id || roomPresence.some(person=>person.user_id===session?.user?.id && person.presence_role==='admin')} hasRoomSeat={micSeats.some(seat=>seat.user_id===session?.user?.id)} roomMembers={roomPresence} selfProfile={profile} />
+      <RoomGames visible={showRoomGamePanel && screen === 'roomInterior' && !!selectedRoom} initialGameName={gameToOpenInRoom} onInitialGameOpened={() => setGameToOpenInRoom(null)} onClose={() => setShowRoomGamePanel(false)} onGameAvailable={() => setShowRoomGamePanel(true)} suppressRoomGameScreen={greedyPanelVisible} roomId={selectedRoom?.id} creatorName={profile?.display_name || displayName || session?.user?.user_metadata?.full_name || 'Player'} userId={session?.user?.id} supabase={supabase} isAuthorisedStarter={selectedRoom?.owner_id===session?.user?.id || roomPresence.some(person=>person.user_id===session?.user?.id && person.presence_role==='admin')} gameStartPermissions={roomGameStartPermissions} hasRoomSeat={micSeats.some(seat=>seat.user_id===session?.user?.id)} roomMembers={roomPresence} selfProfile={profile} />
 
 
       <Modal visible={showGreedyMenu && screen === 'roomInterior' && !!selectedRoom} transparent animationType="fade" onRequestClose={() => setShowGreedyMenu(false)}>
@@ -6431,8 +6441,77 @@ function renderRoomInterior() {
             <RoomSettingRow icon="👥" title={roomSettingsAdminMode ? "Manage Room Chat" : "Manage Room Members"} hint={roomSettingsAdminMode ? "Chat-ban or unban a member or visitor" : "Promote members or add administrators"} onPress={() => loadRoomSettingsSubpage('members')} />
           </RoomSettingCard>
 
-          <RoomSettingCard icon="🎮" title="3. Tools Game Settings" subtitle="More room tools and game controls">
-            <View style={{ minHeight: 32 }} />
+          <RoomSettingCard icon="🎮" title="3. Tools Game Settings" subtitle="Choose who can start each normal room game">
+            <TouchableOpacity key="Ludo" onPress={() => setRoomGamePermissionPopup("Ludo")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Ludo</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Ludo"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
+                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity key="Carrom" onPress={() => setRoomGamePermissionPopup("Carrom")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Carrom</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Carrom"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
+                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity key="Playcards – Breez" onPress={() => setRoomGamePermissionPopup("Playcards – Breez")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Playcards – Breez</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Playcards – Breez"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
+                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity key="UNO" onPress={() => setRoomGamePermissionPopup("UNO")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>UNO</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["UNO"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
+                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity key="Monster Crush" onPress={() => setRoomGamePermissionPopup("Monster Crush")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Monster Crush</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Monster Crush"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
+                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity key="Truth and Dare" onPress={() => setRoomGamePermissionPopup("Truth and Dare")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Truth and Dare</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Truth and Dare"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
+                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity key="Snakes and Ladders" onPress={() => setRoomGamePermissionPopup("Snakes and Ladders")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Snakes and Ladders</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Snakes and Ladders"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
+                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity key="Jackaroo" onPress={() => setRoomGamePermissionPopup("Jackaroo")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Jackaroo</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Jackaroo"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
+                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity key="Brainstorm" onPress={() => setRoomGamePermissionPopup("Brainstorm")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Brainstorm</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Brainstorm"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
+                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity key="29" onPress={() => setRoomGamePermissionPopup("29")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>29</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["29"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
+                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+              </View>
+            </TouchableOpacity>
           </RoomSettingCard>
 
           {!roomSettingsAdminMode && <>
@@ -6445,6 +6524,38 @@ function renderRoomInterior() {
           {!roomSettingsAdminMode && <TouchableOpacity onPress={saveRoomSettings} disabled={roomSettingSaving} style={{ backgroundColor: '#7657F6', padding: 15, borderRadius: 14, alignItems: 'center', marginBottom: 14 }}>
             <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{roomSettingSaving ? 'Saving...' : 'Save Room Settings'}</Text>
           </TouchableOpacity>}
+        <Modal visible={!!roomGamePermissionPopup} transparent animationType="fade" onRequestClose={() => setRoomGamePermissionPopup(null)}>
+          <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.78)', justifyContent: 'center', padding: 22 }}>
+            <View style={{ backgroundColor: C.panel, borderRadius: 20, padding: 18, borderWidth: 1, borderColor: C.line }}>
+              <Text style={{ color: C.text, fontSize: 18, fontWeight: '900', marginBottom: 5 }}>{roomGamePermissionPopup || 'Game'} Settings</Text>
+              <Text style={{ color: C.muted, fontSize: 11, marginBottom: 16 }}>Who is allowed to start this game in your room?</Text>
+              {[
+                { value: 'all_members', label: 'All Members', detail: 'Every room member can start this game.' },
+                { value: 'owner_admins_only', label: 'Room Owner and Admins Only', detail: 'Regular members cannot start this game.' }
+              ].map(option => {
+                const active = roomGameStartPermissions[roomGamePermissionPopup] === option.value;
+                return <TouchableOpacity key={option.value} onPress={async () => {
+                  const next = { ...roomGameStartPermissions, [roomGamePermissionPopup]: option.value };
+                  try {
+                    setRoomSettingSaving(true);
+                    await api(`/api/rooms/${selectedRoom.id}/settings`, { method: 'PATCH', body: JSON.stringify({ gameStartPermissions: next }) });
+                    setRoomGameStartPermissions(next);
+                    setRoomGamePermissionPopup(null);
+                  } catch (error) {
+                    Alert.alert('Game Settings', error.message || 'Could not save this game permission.');
+                  } finally { setRoomSettingSaving(false); }
+                }} style={{ borderWidth: 1.5, borderColor: active ? C.accent : C.line, backgroundColor: active ? 'rgba(147,102,255,0.16)' : C.bg, borderRadius: 13, padding: 13, marginBottom: 10 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Text style={{ color: C.text, fontWeight: '900', flex: 1 }}>{option.label}</Text>
+                    <Text style={{ color: active ? C.teal : C.muted, fontWeight: '900' }}>{active ? '✓' : '○'}</Text>
+                  </View>
+                  <Text style={{ color: C.muted, fontSize: 10, marginTop: 5 }}>{option.detail}</Text>
+                </TouchableOpacity>;
+              })}
+              <TouchableOpacity onPress={() => setRoomGamePermissionPopup(null)} style={{ padding: 12, alignItems: 'center' }}><Text style={{ color: C.muted, fontWeight: '800' }}>Close</Text></TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
         <Modal visible={showRoomActivityComposer} transparent animationType="slide" onRequestClose={() => setShowRoomActivityComposer(false)}>
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', justifyContent: 'center', padding: 18 }}>
             <View style={{ backgroundColor: C.panel, borderRadius: 20, padding: 18, borderWidth: 1, borderColor: C.line }}>
@@ -12866,6 +12977,8 @@ if (screen === 'profile' || profileIncomplete) {
     setTouristsOnMic(true);
     setTouristsSendText(true);
     setTouristsSendPic(false);
+    setRoomGameStartPermissions({"29":"owner_admins_only","Ludo":"owner_admins_only","Carrom":"owner_admins_only","Playcards – Breez":"owner_admins_only","UNO":"owner_admins_only","Monster Crush":"owner_admins_only","Truth and Dare":"owner_admins_only","Snakes and Ladders":"owner_admins_only","Jackaroo":"owner_admins_only","Brainstorm":"owner_admins_only"});
+    setRoomGamePermissionPopup(null);
     setScreen('roomSettings');
     if (!isOwner) {
       try {
@@ -12893,6 +13006,7 @@ if (screen === 'profile' || profileIncomplete) {
       setTouristsOnMic(result.settings?.tourists_on_mic !== false);
       setTouristsSendText(result.settings?.tourists_send_text !== false);
       setTouristsSendPic(result.settings?.tourists_send_pic === true);
+      setRoomGameStartPermissions({ ...{"29":"owner_admins_only","Ludo":"owner_admins_only","Carrom":"owner_admins_only","Playcards – Breez":"owner_admins_only","UNO":"owner_admins_only","Monster Crush":"owner_admins_only","Truth and Dare":"owner_admins_only","Snakes and Ladders":"owner_admins_only","Jackaroo":"owner_admins_only","Brainstorm":"owner_admins_only"}, ...(result.settings?.game_start_permissions || {}) });
       setRoomSettingName(latestRoom.room_name);
       setRoomSettingAnnouncement(latestRoom.description || '');
       setRoomSettingDp(latestRoom.room_dp_url || null);
@@ -12949,7 +13063,7 @@ if (screen === 'profile' || profileIncomplete) {
         method: 'PATCH',
         body: JSON.stringify({ roomName: roomSettingName.trim(), announcement: roomSettingAnnouncement, roomDpUrl,
           roomType: roomSettingsType, password: roomSettingsPassword || undefined,
-          touristsOnMic, touristsSendText, touristsSendPic })
+          touristsOnMic, touristsSendText, touristsSendPic, gameStartPermissions: roomGameStartPermissions })
       });
       setSelectedRoom(old => ({ ...old, ...result.room }));
       setRoomDetails(old => old?.id === selectedRoom.id ? { ...old, ...result.room, announcement: result.room.description } : old);
