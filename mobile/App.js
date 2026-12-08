@@ -878,11 +878,8 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
   useEffect(() => {
     if (!selectedRoom?.id || screen !== 'roomInterior') return undefined;
     let active = true;
-    supabase.rpc('talkzy_room_level_process_expiry', { p_room_id: selectedRoom.id }).then(({ data, error }) => {
-      if (!error && active && data) {
-        const levelState = Array.isArray(data) ? data[0] : data;
-        if (levelState) setSelectedRoom(previous => previous?.id === selectedRoom.id ? { ...previous, ...levelState } : previous);
-      }
+    api('/api/rooms/' + selectedRoom.id + '/level').then(levelState => {
+      if (active && levelState) setSelectedRoom(previous => previous?.id === selectedRoom.id ? { ...previous, ...levelState } : previous);
     }).catch(error => console.log('Room level expiry:', error.message));
     const channel = supabase.channel('room-level-header-' + selectedRoom.id)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'talkzy_rooms', filter: 'id=eq.' + selectedRoom.id }, payload => {
@@ -4121,7 +4118,7 @@ function renderRoomInterior() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, minHeight: 0 }}>
-      <RoomLevelPanel key={selectedRoom?.id || selectedRoom?.room_talkzy_id || 'active-room'} visible={showRoomLevel} room={selectedRoom} client={supabase} onClose={() => setShowRoomLevel(false)} />
+      <RoomLevelPanel key={selectedRoom?.id || selectedRoom?.room_talkzy_id || 'active-room'} visible={showRoomLevel} room={selectedRoom} client={supabase} api={api} onClose={() => setShowRoomLevel(false)} />
       {!roomThemePreviewUri && (
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#061522', overflow: 'hidden' }}>
           {/* Layered ambient lighting creates a full-screen voice lounge rather than a flat black panel. */}
