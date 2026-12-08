@@ -459,7 +459,7 @@ app.get('/api/rooms/:roomId/level', userAuth, async (req, res) => {
   try {
     const room = await requireRoom(req, res);
     if (!room) return;
-    if (!(await canEnterRoom(room, req.talkzyUser.id)) {
+    if (!(await canEnterRoom(room, req.talkzyUser.id))) {
       return res.status(403).json({ error: 'Enter the room to view its level.' });
     }
     const { data: current, error: readError } = await supabase
