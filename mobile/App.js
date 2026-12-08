@@ -1206,7 +1206,7 @@ useEffect(() => {
       setScreen('main');
       return true;
     }
-    if (screen === 'roomCoins' || screen === 'roomSupport') { setScreen(roomSettingsReturnScreen || 'main'); return true; }
+    if (screen === 'roomCoins' || screen === 'roomSupport') { setScreen('roomSettings'); return true; }
     if (screen === 'roomSettings') {
       setScreen(roomSettingsReturnScreen || 'main');
       if (roomSettingsReturnToRoomInfo) setRoomDetailsVisible(true);
@@ -11907,7 +11907,7 @@ function renderMainContent() {
   if (screen === 'roomCoins' || screen === 'roomSupport') {
     return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0, paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
       <StatusBar barStyle="light-content" />
-      <RoomRewards api={api} roomId={selectedRoom?.id} page={screen === 'roomCoins' ? 'coins' : 'support'} onBack={() => setScreen(roomSettingsReturnScreen || 'main')} />
+      <RoomRewards api={api} roomId={selectedRoom?.id} page={screen === 'roomCoins' ? 'coins' : 'support'} onBack={() => setScreen('roomSettings')} />
     </SafeAreaView>;
   }
 
