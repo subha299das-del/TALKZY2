@@ -12521,7 +12521,7 @@ if (screen === 'profile' || profileIncomplete) {
                   <Text style={{ color: C.text, fontWeight: '900' }}>Hosting Room</Text>
                   <Text style={{ color: C.muted, marginTop: 5 }}>{roomActivityDetailsData?.hosting_room?.room_name || selectedRoom?.room_name || 'Room'}</Text>
                   <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>Room ID: {roomActivityDetailsData?.hosting_room?.room_number || selectedRoom?.room_number || '—'}</Text>
-                  <TouchableOpacity onPress={() => { setRoomActivityDetailsVisible(false); setRoomDetailsVisible(false); }} style={{ alignSelf: 'flex-start', backgroundColor: C.accent, borderRadius: 10, paddingHorizontal: 20, paddingVertical: 9, marginTop: 10 }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>GO</Text></TouchableOpacity>
+                  <TouchableOpacity onPress={() => { const host=roomDetails; setRoomActivityDetailsVisible(false); setRoomDetailsVisible(false); if(host?.id){ if(host.room_type==='locked'){setJoinTargetRoom(host);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);} else {submitRoomVisit(host,'');} } }} style={{ alignSelf: 'flex-start', backgroundColor: C.accent, borderRadius: 10, paddingHorizontal: 20, paddingVertical: 9, marginTop: 10 }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>GO</Text></TouchableOpacity>
                 </View>
                 <Text style={{ color: C.text, fontSize: 15, fontWeight: '900', marginTop: 18 }}>Invited Guests ({roomActivityDetailsData?.invited_guests?.length || 0})</Text>
                 {(roomActivityDetailsData?.invited_guests || []).length ? roomActivityDetailsData.invited_guests.map(guest => (
@@ -12530,6 +12530,25 @@ if (screen === 'profile' || profileIncomplete) {
                     <View style={{ marginLeft: 10, flex: 1 }}><Text style={{ color: C.text, fontWeight: '800' }}>{guest.display_name || 'User'}</Text><Text style={{ color: C.muted, fontSize: 10 }}>TALKZY ID: {guest.talkzy_id || '—'}</Text></View>
                   </View>
                 )) : <Text style={{ color: C.muted, marginTop: 7 }}>No guests invited yet.</Text>}
+                {roomActivityDetailsData?.can_manage && roomActivityDetailsData?.can_edit && <View style={{ marginTop:10,padding:12,backgroundColor:C.panel,borderRadius:12 }}>
+                  <Text style={{ color:C.text,fontWeight:'900',marginBottom:8 }}>Manage invited guests</Text>
+                  {(roomDetailMembers||[]).filter(member=>member.user_id!==session?.user?.id).map(member=>{
+                    const uid=member.user_id||member.id;
+                    const checked=roomActivityInviteIds.includes(uid);
+                    return <TouchableOpacity key={uid} onPress={()=>setRoomActivityInviteIds(current=>checked?current.filter(id=>id!==uid):[...current,uid])} style={{ flexDirection:'row',alignItems:'center',paddingVertical:7 }}>
+                      <Text style={{ color:checked?C.gold:C.muted,width:24 }}>{checked?'☑':'□'}</Text>
+                      <Text style={{ color:C.text,flex:1,fontSize:12 }}>{member.display_name||'User'} · {member.talkzy_id||'—'}</Text>
+                    </TouchableOpacity>;
+                  })}
+                  <TouchableOpacity disabled={roomActivityInviteSaving} onPress={saveRoomActivityInvites} style={{ backgroundColor:C.accent,padding:10,borderRadius:9,alignItems:'center',marginTop:8 }}><Text style={{ color:'#FFFFFF',fontWeight:'900' }}>{roomActivityInviteSaving?'Saving...':'Save Guest List'}</Text></TouchableOpacity>
+                </View>}
+                {roomActivityDetailsData?.can_edit && <TouchableOpacity onPress={editRoomActivity} style={{ backgroundColor:C.panel2,padding:12,borderRadius:10,alignItems:'center',marginTop:12 }}><Text style={{ color:C.text,fontWeight:'900' }}>Edit Activity</Text></TouchableOpacity>}
+                {roomActivityDetailsData?.activity?.starts_at && Date.parse(roomActivityDetailsData.activity.starts_at)>Date.now() && <View style={{ backgroundColor:C.panel,borderRadius:13,padding:12,marginTop:16 }}>
+                  <Text style={{ color:C.text,fontWeight:'900',marginBottom:9 }}>Contribute to this event</Text>
+                  <View style={{ flexDirection:'row',flexWrap:'wrap',gap:7 }}>{['Rose','Heart','Diamond','Cake','Guitar','Crown','Car','Gift Box'].map(gift=><TouchableOpacity key={gift} onPress={()=>setRoomActivityGift(gift)} style={{ paddingHorizontal:10,paddingVertical:7,borderRadius:9,backgroundColor:roomActivityGift===gift?C.accent:C.panel2 }}><Text style={{ color:C.text,fontSize:11,fontWeight:'800' }}>{gift}</Text></TouchableOpacity>)}</View>
+                  <TextInput value={roomActivityGiftQuantity} onChangeText={setRoomActivityGiftQuantity} keyboardType="number-pad" placeholder="Quantity" placeholderTextColor={C.muted} style={{ color:C.text,backgroundColor:C.bg,borderRadius:9,padding:10,marginTop:9 }} />
+                  <TouchableOpacity onPress={sendRoomActivityContribution} style={{ backgroundColor:C.accent,padding:11,borderRadius:10,alignItems:'center',marginTop:9 }}><Text style={{ color:'#FFFFFF',fontWeight:'900' }}>Send Event Gift · 20 coins each</Text></TouchableOpacity>
+                </View>}
                 <Text style={{ color: C.text, fontSize: 15, fontWeight: '900', marginTop: 18 }}>Activity Ranking</Text>
                 {(roomActivityDetailsData?.ranking || []).length ? roomActivityDetailsData.ranking.map(person => (
                   <View key={person.user_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.line }}>
@@ -13041,9 +13060,47 @@ if (screen === 'profile' || profileIncomplete) {
     setRoomActivityDetailsVisible(true); setRoomActivityDetailsLoading(true);
     try {
       const result = await api(`/api/rooms/${activityRoomId}/activities/${activity.id}/details`);
-      setRoomActivityDetailsData(result);
+      setRoomActivityDetailsData(result); setRoomActivityInviteIds((result.invited_guests||[]).map(g=>g.user_id));
     } catch (error) { Alert.alert('Activity', error.message || 'Could not load activity details.'); }
     finally { setRoomActivityDetailsLoading(false); }
+  }
+
+  async function editRoomActivity() {
+    const activity=roomActivityDetails;
+    if(!activity || !roomActivityDetailsData?.can_edit) return;
+    setRoomActivityEditingId(activity.id);
+    setRoomActivityTitle(activity.title||'');
+    setRoomActivityDescription(activity.description||'');
+    setRoomActivityPoster(activity.poster_url||null);
+    setRoomActivityStartsAt(activity.starts_at ? new Date(activity.starts_at).toISOString().slice(0,16).replace('T',' ') : '');
+    setRoomActivityEndsAt(activity.ends_at ? new Date(activity.ends_at).toISOString().slice(0,16).replace('T',' ') : '');
+    setRoomActivityDetailsVisible(false);
+    setShowRoomActivityComposer(true);
+  }
+
+  async function saveRoomActivityInvites() {
+    const roomId=selectedRoom?.id||roomDetails?.id;
+    if(!roomId||!roomActivityDetails?.id) return;
+    try {
+      setRoomActivityInviteSaving(true);
+      await api(`/api/rooms/${roomId}/activities/${roomActivityDetails.id}/invites`,{method:'PUT',body:JSON.stringify({userIds:roomActivityInviteIds})});
+      const result=await api(`/api/rooms/${roomId}/activities/${roomActivityDetails.id}/details`);
+      setRoomActivityDetailsData(result);
+      Alert.alert('Invitations saved','The invited guest list has been updated.');
+    } catch(e){Alert.alert('Invitations',e.message||'Could not save invitations.');}
+    finally{setRoomActivityInviteSaving(false);}
+  }
+
+  async function sendRoomActivityContribution() {
+    const roomId=selectedRoom?.id||roomDetails?.id;
+    if(!roomId||!roomActivityDetails?.id) return;
+    const quantity=Math.max(1,Math.min(7777,parseInt(roomActivityGiftQuantity,10)||1));
+    try {
+      const result=await api(`/api/rooms/${roomId}/activities/${roomActivityDetails.id}/contribute`,{method:'POST',body:JSON.stringify({giftName:roomActivityGift,quantity})});
+      const data=await api(`/api/rooms/${roomId}/activities/${roomActivityDetails.id}/details`);
+      setRoomActivityDetailsData(data);
+      Alert.alert('Contribution sent',`${Number(result.total_coins||quantity*20).toLocaleString()} coins contributed to this event.`);
+    } catch(e){Alert.alert('Contribution',e.message||'Could not send contribution.');}
   }
 
   async function endRoomActivity(activityId) {
