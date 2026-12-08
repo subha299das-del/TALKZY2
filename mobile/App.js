@@ -6441,11 +6441,11 @@ function renderRoomInterior() {
           </RoomSettingCard>
           </>}
 
-          {!roomSettingsAdminMode && <RoomSettingCard icon="🪙" title="3. Room Rewards" subtitle="View room trophies and weekly coin rewards">
+          {!roomSettingsAdminMode && <RoomSettingCard icon="🪙" title="2. Room Rewards" subtitle="View room trophies and weekly coin rewards">
             <RoomSettingRow icon="🪙" title="Room Coins" hint="Room trophy, reward ratio and weekly limits" onPress={() => { setRoomRewardsPage('coins'); setScreen('roomCoins'); }} />
             <RoomSettingRow icon="🌟" title="Room Support" hint="Register room owner and admins for weekly support rewards" onPress={() => { setRoomRewardsPage('support'); setScreen('roomSupport'); }} />
           </RoomSettingCard>}
-          <RoomSettingCard icon="🛡️" title={roomSettingsAdminMode ? "Room Chat Moderation" : "2. Room Management"} subtitle={roomSettingsAdminMode ? "Chat-ban or restore members and current visitors" : "Manage trusted people and room access"}>
+          <RoomSettingCard icon="🛡️" title={roomSettingsAdminMode ? "Room Chat Moderation" : "3. Room Management"} subtitle={roomSettingsAdminMode ? "Chat-ban or restore members and current visitors" : "Manage trusted people and room access"}>
             {!roomSettingsAdminMode && <RoomSettingRow icon="👑" title="Room Administrator List" hint="View and manage room administrators" onPress={() => loadRoomSettingsSubpage('admins')} />}
             {!roomSettingsAdminMode && <RoomSettingRow icon="🚫" title="Kick List" hint="View members removed from this room" onPress={() => loadRoomSettingsSubpage('kicklist')} />}
             <RoomSettingRow icon="👥" title={roomSettingsAdminMode ? "Manage Room Chat" : "Manage Room Members"} hint={roomSettingsAdminMode ? "Chat-ban or unban a member or visitor" : "Promote members or add administrators"} onPress={() => loadRoomSettingsSubpage('members')} />
@@ -6525,7 +6525,7 @@ function renderRoomInterior() {
           </RoomSettingCard>
 
           {!roomSettingsAdminMode && <>
-          <RoomSettingCard icon="🔐" title="4. Room Approval" subtitle="Choose what visitors are allowed to do">
+          <RoomSettingCard icon="🔐" title="5. Room Approval" subtitle="Choose what visitors are allowed to do">
             <RoomApprovalRow title="Tourists on mic" subtitle="Allow visitors to take a microphone seat" value={touristsOnMic} onChange={setTouristsOnMic} />
             <RoomApprovalRow title="Tourists send text" subtitle="Allow visitors to send chat messages" value={touristsSendText} onChange={setTouristsSendText} />
             <RoomApprovalRow title="Tourists send pic" subtitle="Allow visitors to share pictures in chat" value={touristsSendPic} onChange={setTouristsSendPic} />
