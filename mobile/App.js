@@ -1205,7 +1205,7 @@ useEffect(() => {
       setScreen('main');
       return true;
     }
-    if (screen === 'roomCoins' || screen === 'roomSupport') { setScreen('main'); setActiveTab('Me'); return true; }
+    if (screen === 'roomCoins' || screen === 'roomSupport') { setScreen(roomSettingsReturnScreen || 'main'); return true; }
     if (screen === 'roomSettings') {
       setScreen(roomSettingsReturnScreen || 'main');
       return true;
