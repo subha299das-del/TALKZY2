@@ -2701,9 +2701,6 @@ async function joinRoomFromDetails(room) {
     return;
   }
   await submitRoomJoin(room, '');
-  setRoomRelationship(current => ({ ...current, isOwner: false, isMember: true, isAdmin: false }));
-  const members = await api(`/api/rooms/${room.id}/members`).catch(() => null);
-  if (members?.members) setRoomDetailMembers(members.members);
 }
 
 async function unjoinRoomFromDetails(room) {
@@ -2713,6 +2710,7 @@ async function unjoinRoomFromDetails(room) {
     { text: 'Unjoin', style: 'destructive', onPress: async () => {
       try {
         setRoomActionLoading(true);
+        await waitForMicSeatActions();
         const result = await api(`/api/rooms/${room.id}/leave`, { method: 'POST' });
         await Promise.all([loadJoinedRooms(), loadFollowedRooms()]);
         setRoomRelationship(current => ({ ...current, isMember: false, isAdmin: false }));
@@ -3017,27 +3015,36 @@ async function toggleFollowRoom(room) {
   }
 
   async function submitRoomJoin(room, password) {
-    if (!room || !session?.access_token) return Alert.alert('Error', 'Please sign in again.');
+    if (!room || !session?.access_token) {
+      Alert.alert('Error', 'Please sign in again.');
+      return false;
+    }
     const requestUserId = session.user.id;
     const isCurrentUserRequest = () => activeAuthUserIdRef.current === requestUserId;
     try {
       const pendingLeave = roomLeaveCleanupRef.current[room.id];
       if (pendingLeave) await pendingLeave;
-      if (!isCurrentUserRequest()) return;
+      if (!isCurrentUserRequest()) return false;
       setJoiningRoom(true);
       await api(`/api/rooms/${room.id}/join`, {
         method: 'POST',
         body: JSON.stringify({ password })
       });
-      if (!isCurrentUserRequest()) return;
+      if (!isCurrentUserRequest()) return false;
       await loadJoinedRooms();
-      if (!isCurrentUserRequest()) return;
-      if (roomDetailsIdRef.current === room.id) setRoomRelationship(current => ({ ...current, isOwner: false, isMember: true, isAdmin: false }));
+      if (!isCurrentUserRequest()) return false;
+      if (roomDetailsIdRef.current === room.id) {
+        setRoomRelationship(current => ({ ...current, isOwner: false, isMember: true, isAdmin: false }));
+        const members = await api(`/api/rooms/${room.id}/members`).catch(() => null);
+        if (members?.members && roomDetailsIdRef.current === room.id) setRoomDetailMembers(members.members);
+      }
       setIsRoomTourist(false);
       setShowJoinPassword(false); setJoinPassword(''); setJoinTargetRoom(null);
       Alert.alert('Success', `You have joined ${room.room_name} as a member.`);
+      return true;
     } catch (error) {
       if (isCurrentUserRequest()) Alert.alert('Unable to join', error.message || 'Could not join this room.');
+      return false;
     } finally { if (isCurrentUserRequest()) setJoiningRoom(false); }
   }
 
