@@ -6462,8 +6462,8 @@ function renderRoomInterior() {
           </RoomSettingCard>
 
           {!roomSettingsAdminMode && <RoomSettingCard icon="🪙" title="5. Room Rewards" subtitle="View your room coin earnings and manage room support">
-            <RoomSettingRow icon="🪙" title="Room Coins" hint="View room coin earnings and weekly limits" onPress={() => { setRoomRewardsPage('coins'); setScreen('roomCoins'); }} />
-            <RoomSettingRow icon="🌟" title="Room Support" hint="Manage room support rewards" onPress={() => { setRoomRewardsPage('support'); setScreen('roomSupport'); }} />
+            <RoomSettingRow icon="🪙" title="Room Coins" hint="View room coin earnings and weekly limits" onPress={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('coins'); setScreen('roomCoins'); }} />
+            <RoomSettingRow icon="🌟" title="Room Support" hint="Manage room support rewards" onPress={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('support'); setScreen('roomSupport'); }} />
           </RoomSettingCard>}
 
           <RoomSettingCard icon="🎮" title="4. Tools Game Settings" subtitle="Choose who can start each normal room game">
@@ -11904,7 +11904,7 @@ function renderMainContent() {
   if (screen === 'roomCoins' || screen === 'roomSupport') {
     return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0, paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
       <StatusBar barStyle="light-content" />
-      <RoomRewards api={api} roomId={selectedRoom?.id} page={screen === 'roomCoins' ? 'coins' : 'support'} onBack={() => { setScreen('main'); setActiveTab('Me'); }} />
+      <RoomRewards api={api} roomId={selectedRoom?.id} page={screen === 'roomCoins' ? 'coins' : 'support'} onBack={() => setScreen(roomSettingsReturnScreen || 'main')} />
     </SafeAreaView>;
   }
 
