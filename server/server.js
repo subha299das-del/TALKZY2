@@ -2978,6 +2978,105 @@ app.delete('/api/rooms/:roomId/activities/:activityId', userAuth, async (req, re
   }
 });
 
+// Activity details include only event-specific contributions and owner-managed guests.
+app.get('/api/rooms/:roomId/activities/:activityId/details', userAuth, async (req,res) => {
+  try {
+    const room=await requireRoom(req,res); if(!room) return;
+    const owner=room.owner_id===req.talkzyUser.id;
+    const member=owner||await isRoomMember(room.id,req.talkzyUser.id);
+    const tourist=!member&&await isRoomVisitor(room.id,req.talkzyUser.id);
+    if(!member&&!tourist) return res.status(403).json({error:'Enter the room to view this activity.'});
+    const {data:activity,error}=await supabase.from('talkzy_room_activities').select('*')
+      .eq('id',req.params.activityId).eq('room_id',room.id).in('status',['published','completed']).maybeSingle();
+    if(error) throw error;
+    if(!activity) return res.status(404).json({error:'Activity not found.'});
+    const [{data:invites,error:inviteError},{data:contributions,error:contributionError}] = await Promise.all([
+      supabase.from('talkzy_room_activity_invites').select('user_id,created_at').eq('activity_id',activity.id).order('created_at'),
+      supabase.from('talkzy_room_activity_contributions').select('sender_id,total_coins').eq('activity_id',activity.id)
+    ]);
+    if(inviteError) throw inviteError; if(contributionError) throw contributionError;
+    const ids=[...new Set([...(invites||[]).map(x=>x.user_id),...(contributions||[]).map(x=>x.sender_id)])];
+    const {data:profiles,error:profileError}=ids.length
+      ? await supabase.from('talkzy_profiles').select('id,talkzy_id,display_name,avatar_url').in('id',ids)
+      : {data:[],error:null};
+    if(profileError) throw profileError;
+    const byId=new Map((profiles||[]).map(p=>[p.id,p]));
+    const totals=new Map();
+    for(const row of contributions||[]) totals.set(row.sender_id,(totals.get(row.sender_id)||0)+Number(row.total_coins||0));
+    const ranking=[...totals.entries()].sort((a,b)=>b[1]-a[1]).map(([id,total],i)=>({
+      rank:i+1,user_id:id,display_name:byId.get(id)?.display_name||'User',
+      talkzy_id:byId.get(id)?.talkzy_id||null,avatar_url:byId.get(id)?.avatar_url||null,total_coins:total
+    }));
+    res.set('Cache-Control','no-store').json({
+      activity,hosting_room:{id:room.id,room_name:room.room_name,room_number:room.room_number,owner_id:room.owner_id},
+      invited_guests:(invites||[]).map(x=>({user_id:x.user_id,...(byId.get(x.user_id)||{})})),
+      ranking,can_manage:owner,can_edit:owner&&activity.status==='draft'||owner&&activity.status==='published'&&(!activity.starts_at||Date.parse(activity.starts_at)>Date.now()),
+      can_end:owner&&activity.status==='published'&&(!activity.starts_at||Date.parse(activity.starts_at)>Date.now())
+    });
+  } catch(error){ console.error('Room activity details:',error.message); res.status(500).json({error:'Could not load activity details.'}); }
+});
+
+app.put('/api/rooms/:roomId/activities/:activityId/invites', userAuth, async(req,res)=>{
+  try{
+    const room=await requireRoom(req,res); if(!room)return;
+    if(room.owner_id!==req.talkzyUser.id)return res.status(403).json({error:'Only the room owner can manage invited guests.'});
+    const {data:activity,error:readError}=await supabase.from('talkzy_room_activities').select('id,status,starts_at')
+      .eq('id',req.params.activityId).eq('room_id',room.id).maybeSingle();
+    if(readError)throw readError;
+    if(!activity)return res.status(404).json({error:'Activity not found.'});
+    if(activity.status!=='draft'&&(activity.starts_at&&Date.parse(activity.starts_at)<=Date.now()))return res.status(409).json({error:'Invitations are locked after the activity starts.'});
+    const ids=[...new Set(Array.isArray(req.body?.userIds)?req.body.userIds.map(String):[])];
+    if(ids.length>100||ids.some(id=>!/^[0-9a-f-]{36}$/i.test(id)))return res.status(400).json({error:'Choose up to 100 valid guests.'});
+    if(ids.length){
+      const {data:valid,error:validError}=await supabase.from('talkzy_profiles').select('id').in('id',ids);
+      if(validError)throw validError;
+      if((valid||[]).length!==ids.length)return res.status(400).json({error:'One or more selected guests were not found.'});
+    }
+    const {error:deleteError}=await supabase.from('talkzy_room_activity_invites').delete().eq('activity_id',activity.id);
+    if(deleteError)throw deleteError;
+    if(ids.length){
+      const {error:insertError}=await supabase.from('talkzy_room_activity_invites').insert(ids.map(user_id=>({
+        activity_id:activity.id,room_id:room.id,user_id,invited_by:req.talkzyUser.id
+      })));
+      if(insertError)throw insertError;
+    }
+    res.json({saved:true,invited_count:ids.length});
+  }catch(error){console.error('Save activity invites:',error.message);res.status(500).json({error:'Could not save invited guests.'});}
+});
+
+app.post('/api/rooms/:roomId/activities/:activityId/contribute', userAuth, async(req,res)=>{
+  try{
+    const room=await requireRoom(req,res); if(!room)return;
+    const allowed=await canEnterRoom(room,req.talkzyUser.id);
+    if(!allowed)return res.status(403).json({error:'Enter the hosting room before contributing.'});
+    const giftName=String(req.body?.giftName||''); const quantity=Number(req.body?.quantity);
+    const {data,error}=await supabase.rpc('talkzy_room_activity_gift_send',{
+      p_activity_id:req.params.activityId,p_room_id:room.id,p_user_id:req.talkzyUser.id,
+      p_gift_name:giftName,p_quantity:quantity
+    });
+    if(error){
+      if(/INSUFFICIENT_COINS/.test(error.message||''))return res.status(409).json({error:'Not enough coins.'});
+      if(/ACTIVITY_STARTED|ACTIVITY_UNAVAILABLE/.test(error.message||''))return res.status(409).json({error:'This activity is no longer accepting contributions.'});
+      if(/INVALID_GIFT/.test(error.message||''))return res.status(400).json({error:'Choose a valid gift and quantity.'});
+      throw error;
+    }
+    res.json(data||{});
+  }catch(error){console.error('Activity contribution:',error.message);res.status(503).json({error:'Could not send activity contribution.'});}
+});
+
+app.post('/api/rooms/:roomId/activities/:activityId/end', userAuth, async(req,res)=>{
+  try{
+    const room=await requireRoom(req,res); if(!room)return;
+    if(room.owner_id!==req.talkzyUser.id)return res.status(403).json({error:'Only the room owner can end an activity before it starts.'});
+    const {data,error}=await supabase.from('talkzy_room_activities').update({status:'cancelled'})
+      .eq('id',req.params.activityId).eq('room_id',room.id).eq('status','published')
+      .or('starts_at.is.null,starts_at.gt.'+new Date().toISOString()).select('id').maybeSingle();
+    if(error)throw error;
+    if(!data)return res.status(409).json({error:'An activity cannot be ended after it has started.'});
+    res.json({ended:true});
+  }catch(error){console.error('End room activity:',error.message);res.status(500).json({error:'Could not end this activity.'});}
+});
+
 // =========================================
 // TALKZY MICROPHONE SEAT API
 // =========================================
