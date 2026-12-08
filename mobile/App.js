@@ -5928,32 +5928,30 @@ function renderRoomInterior() {
   </KeyboardAvoidingView>
 </Modal>
 
-{/* ROOM BOTTOM CONTROLS — horizontally scrollable so every feature stays reachable on narrow phones */}
-<ScrollView
-  horizontal
-  showsHorizontalScrollIndicator={false}
-  keyboardShouldPersistTaps="handled"
-  style={{ flexGrow: 0, backgroundColor: 'rgba(4,19,32,0.96)' }}
-  contentContainerStyle={{
+{/* ROOM BOTTOM CONTROLS — evenly distributed edge-to-edge across the room width */}
+<View
+  style={{
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    minWidth: '100%',
-    paddingHorizontal: 8,
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(4,19,32,0.96)',
+    paddingHorizontal: 0,
     paddingTop: 4,
-    paddingBottom: Platform.OS === 'android' ? 14 : 6,
-    columnGap: 10
+    paddingBottom: Platform.OS === 'android' ? 14 : 6
   }}
 >
-  {/* CHAT ENTRY — one slot: message bar off-mic, compact chat icon on-mic. Both open the same focused composer. */}
+  {/* CHAT ENTRY — restore the full message bar off-mic; compact chat shortcut on-mic. */}
   {!isOnMic ? (
     <TouchableOpacity
       onPress={() => { roomChatKeyboardShownRef.current = false; setIsRoomChatMinimized(false); setShowRoomChatActionMenu(false); setShowRoomChatComposer(true); }}
       activeOpacity={0.85}
       accessibilityRole="button"
-      accessibilityLabel="Open room chat composer"
-      style={{ width: 32, height: 32, borderRadius: 16, marginRight: 0, backgroundColor: '#0B2B43', alignItems: 'center', justifyContent: 'center', borderWidth: 1.2, borderColor: '#3D9BB8' }}
+      accessibilityLabel="Write a room message"
+      style={{ flex: 1, minWidth: 110, height: 36, borderRadius: 18, marginRight: 8, paddingHorizontal: 12, backgroundColor: '#0B2B43', alignItems: 'center', flexDirection: 'row', borderWidth: 1.2, borderColor: '#3D9BB8' }}
     >
-      <Text style={{ fontSize: 15 }}>💬</Text>
+      <Text style={{ fontSize: 15, marginRight: 8 }}>💬</Text>
+      <Text numberOfLines={1} style={{ color: '#B9DCEB', fontSize: 11, flexShrink: 1 }}>Write a message...</Text>
     </TouchableOpacity>
   ) : (
     <TouchableOpacity
@@ -6159,7 +6157,7 @@ function renderRoomInterior() {
     <Text style={{ fontSize: 15, lineHeight: 18 }}>🎁</Text>
   </TouchableOpacity>
 
-</ScrollView>
+</View>
         
             
   
