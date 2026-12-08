@@ -12985,6 +12985,8 @@ if (screen === 'profile' || profileIncomplete) {
   }
 
   async function createAndPublishRoomActivity() {
+    const roomActivityRoomId = selectedRoom?.id || roomDetails?.id;
+    if (!roomActivityRoomId) return Alert.alert('Activity', 'Open the hosting room information first.');
     if (!roomActivityTitle.trim()) return Alert.alert('Title required', 'Enter an activity title.');
     try {
       setRoomActivitySaving(true);
@@ -12992,7 +12994,7 @@ if (screen === 'profile' || profileIncomplete) {
       if (posterUrl && !posterUrl.startsWith('http')) {
         const response = await fetch(posterUrl);
         const bytes = await response.arrayBuffer();
-        const path = `${session.user.id}/rooms/${selectedRoom.id}/activities/${Date.now()}.jpg`;
+        const path = `${session.user.id}/rooms/${roomActivityRoomId}/activities/${Date.now()}.jpg`;
         const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
         if (error) throw error;
         posterUrl = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
@@ -13002,13 +13004,13 @@ if (screen === 'profile' || profileIncomplete) {
         endsAt: roomActivityEndsAt.trim() ? new Date(roomActivityEndsAt).toISOString() : null };
       if ((roomActivityStartsAt.trim() && Number.isNaN(Date.parse(roomActivityStartsAt))) || (roomActivityEndsAt.trim() && Number.isNaN(Date.parse(roomActivityEndsAt)))) throw new Error('Enter a valid date and time.');
       if (roomActivityEditingId) {
-        await api(`/api/rooms/${selectedRoom.id}/activities/${roomActivityEditingId}`, { method: 'PATCH', body: JSON.stringify(payload) });
+        await api(`/api/rooms/${roomActivityRoomId}/activities/${roomActivityEditingId}`, { method: 'PATCH', body: JSON.stringify(payload) });
       } else {
-        const created = await api(`/api/rooms/${selectedRoom.id}/activities`, { method: 'POST', body: JSON.stringify(payload) });
-        await api(`/api/rooms/${selectedRoom.id}/activities/${created.activity.id}/publish`, { method: 'POST' });
+        const created = await api(`/api/rooms/${roomActivityRoomId}/activities`, { method: 'POST', body: JSON.stringify(payload) });
+        await api(`/api/rooms/${roomActivityRoomId}/activities/${created.activity.id}/publish`, { method: 'POST' });
       }
       setShowRoomActivityComposer(false); setRoomActivityTitle(''); setRoomActivityDescription(''); setRoomActivityPoster(null); setRoomActivityStartsAt(''); setRoomActivityEndsAt(''); setRoomActivityEditingId(null);
-      await loadRoomActivities(selectedRoom.id);
+      await loadRoomActivities(roomActivityRoomId);
       Alert.alert(roomActivityEditingId ? 'Updated' : 'Published', roomActivityEditingId ? 'Your activity was updated.' : 'Your room activity is now visible to room members.');
     } catch (e) { Alert.alert('Activity error', e.message); }
     finally { setRoomActivitySaving(false); }
