@@ -4820,13 +4820,13 @@ function renderRoomInterior() {
   const boundedMicCount = Math.max(7, Math.min(17, Number(micCount) || 8));
   const chatMinHeight = Math.max(38, Math.round(170 - ((boundedMicCount - 7) * 13.2)));
   return (
-  <View style={{ flex: 1, minHeight: chatMinHeight, minWidth: 0, paddingHorizontal: 12, paddingTop: 7, paddingBottom: 4 }}>
-    <ScrollView ref={roomChatScrollRef} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} onContentSizeChange={() => roomChatScrollRef.current?.scrollToEnd({ animated: true })}>
+  <View style={{ flex: 1, minHeight: chatMinHeight, minWidth: 0, paddingLeft: 12, paddingRight: 104, paddingTop: 7, paddingBottom: 4 }}>
+    <ScrollView ref={roomChatScrollRef} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-start', alignItems: 'flex-start' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       {roomChatMessages.slice(-30).map(message => {
         const isPlainEntryNotice = message.system && (message.entryType === 'guidelines' || message.entryType === 'welcome');
         const hasSenderHeading = Boolean(message.sender?.display_name || message.sender) && !message.entryType;
         return (
-          <View key={message.id} style={{ alignSelf: message.system ? 'center' : 'flex-start', maxWidth: '94%', backgroundColor: 'transparent', borderWidth: 0, borderColor: 'transparent', borderRadius: 0, paddingHorizontal: 0, paddingVertical: 1, marginBottom: 6 }}>
+          <View key={message.id} style={{ alignSelf: 'flex-start', width: '100%', maxWidth: '100%', backgroundColor: 'transparent', borderWidth: 0, borderColor: 'transparent', borderRadius: 0, paddingHorizontal: 0, paddingVertical: 1, marginBottom: 6 }}>
             {hasSenderHeading ? <Text style={{ color: message.system ? '#9CEBFF' : '#79D7EF', fontSize: 11, fontWeight: '900', marginBottom: 3 }}>{message.sender?.display_name || message.sender || 'TALKZY User'}</Text> : null}
             {message.image_url ? <Image source={{ uri: message.image_url }} style={{ width: 150, height: 90, borderRadius: 8 }} resizeMode="cover" /> : <Text style={{ color: C.text, fontSize: 11, lineHeight: 15, fontWeight: message.entryType === 'guidelines' ? '900' : '400' }}>{message.text || message.message_text}</Text>}
           </View>
