@@ -86,7 +86,7 @@ export default function RoomLevelPanel({ visible, room, client, onClose }) {
               <View style={{ width: 194, height: 194, borderRadius: 42, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1B100B', borderWidth: 5, borderColor: active.color, transform: [{ rotate: '45deg' }], shadowColor: active.glow, shadowOpacity: 0.95, shadowRadius: 22, elevation: 18 }}>
                 <View style={{ width: 150, height: 150, borderRadius: 31, borderWidth: 4, borderColor: active.glow, backgroundColor: '#2A170E', alignItems: 'center', justifyContent: 'center' }}>
                   <View style={{ width: 112, height: 112, borderRadius: 24, backgroundColor: active.color, borderWidth: 3, borderColor: '#FFF0B4', alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: '#FFF4D0', fontSize: 63, fontWeight: '900', transform: [{ rotate: '-45deg' }], textShadowColor: '#7C3700', textShadowRadius: 8 }}>{active.mark}</Text>
+                    <View style={{ alignItems: 'center', transform: [{ rotate: '-45deg' }] }}><Text style={{ color: '#FFF4D0', fontSize: 36, fontWeight: '900', lineHeight: 39, textShadowColor: '#7C3700', textShadowRadius: 8 }}>⌂</Text><Text style={{ color: '#FFF4D0', fontSize: 27, fontWeight: '900', lineHeight: 29, textShadowColor: '#7C3700', textShadowRadius: 8 }}>{active.mark}</Text></View>
                   </View>
                 </View>
               </View>
