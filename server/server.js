@@ -2629,12 +2629,19 @@ function roomWeekStartGmt3(now = new Date()) {
   return new Date(shifted.getTime() - 3 * 60 * 60 * 1000);
 }
 async function roomGiftTotals(roomId, from, to) {
-  let query = supabase.from('talkzy_room_gift_transactions')
-    .select('total_coins,created_at').eq('room_id', roomId).gte('created_at', from.toISOString());
-  if (to) query = query.lt('created_at', to.toISOString());
-  const { data, error } = await query;
-  if (error) throw error;
-  return (data || []).reduce((sum, row) => sum + Number(row.total_coins || 0), 0);
+  let total=0, offset=0, rows=[];
+  do {
+    let query = supabase.from('talkzy_room_gift_transactions')
+      .select('total_coins,created_at').eq('room_id', roomId).gte('created_at', from.toISOString())
+      .order('created_at',{ascending:true}).range(offset,offset+999);
+    if (to) query = query.lt('created_at', to.toISOString());
+    const { data, error } = await query;
+    if (error) throw error;
+    rows=data||[];
+    total += rows.reduce((sum,row)=>sum+Number(row.total_coins||0),0);
+    offset += rows.length;
+  } while(rows.length===1000);
+  return total;
 }
 async function roomCoinSummary(room) {
   const now = new Date();
@@ -2667,7 +2674,7 @@ app.get('/api/rooms/:roomId/coins', userAuth, async (req,res)=>{
     const room=await requireRoom(req,res); if(!room)return;
     if(!(await canEnterRoom(room,req.talkzyUser.id))) return res.status(403).json({error:'Enter this room to view its rewards.'});
     const summary=await roomCoinSummary(room);
-    res.set('Cache-Control','no-store').json(summary);
+    res.set('Cache-Control','no-store').json({...summary,isOwner:room.owner_id===req.talkzyUser.id});
   } catch(error){ console.error('Room coin summary failed:',error.message); res.status(500).json({error:'Could not load room rewards.'}); }
 });
 
