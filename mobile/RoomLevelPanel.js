@@ -45,7 +45,7 @@ function RoomLevelCrest({ level }) {
   return (
     <Image
       source={ROOM_LEVEL_BADGES[level] || ROOM_LEVEL_BADGES[1]}
-      style={{ width: 148, height: 148 }}
+      style={{ width: 116, height: 116 }}
       resizeMode="contain"
       accessibilityLabel={`Room Level ${level} badge`}
     />
@@ -119,7 +119,7 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
             </View>
 
             <View style={{ alignItems: 'center', paddingTop: 2 }}>
-              <View style={{ width: 224, height: 224, borderRadius: 112, borderWidth: 1, borderColor: active.glow, backgroundColor: 'rgba(20,27,43,0.88)', alignItems: 'center', justifyContent: 'center', shadowColor: active.glow, shadowOpacity: 0.8, shadowRadius: 24, elevation: 18 }}>
+              <View style={{ width: 184, height: 184, borderRadius: 92, borderWidth: 1, borderColor: active.glow, backgroundColor: 'rgba(20,27,43,0.88)', alignItems: 'center', justifyContent: 'center', shadowColor: active.glow, shadowOpacity: 0.8, shadowRadius: 24, elevation: 18 }}>
                 <RoomLevelCrest level={selectedLevel} />
               </View>
               <View style={{ marginTop: 12, minWidth: 204, paddingHorizontal: 24, paddingVertical: 10, borderRadius: 18, borderWidth: 1.5, borderColor: active.glow, backgroundColor: '#171D32', alignItems: 'center', shadowColor: active.glow, shadowOpacity: 0.6, shadowRadius: 8, elevation: 8 }}>
