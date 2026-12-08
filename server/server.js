@@ -2947,12 +2947,17 @@ app.post('/api/rooms/:roomId/activities/:activityId/complete', userAuth, async (
     if (!room) return;
         if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
     if (room.owner_id !== req.talkzyUser.id) return res.status(403).json({ error: 'Only the room creator can complete activities.' });
+    const { data: current, error: readError } = await supabase.from('talkzy_room_activities')
+      .select('id,ends_at').eq('id',req.params.activityId).eq('room_id',room.id).eq('status','published').maybeSingle();
+    if(readError) throw readError;
+    if(!current || !current.ends_at || Date.parse(current.ends_at)>Date.now())
+      return res.status(409).json({ error: 'An activity can only be marked completed after its scheduled end time. It cannot be ended once it starts.' });
     const { data, error } = await supabase.from('talkzy_room_activities')
       .update({ status: 'completed' })
       .eq('id', req.params.activityId).eq('room_id', room.id).eq('status', 'published')
-      .select('*').maybeSingle();
+      .lte('ends_at',new Date().toISOString()).select('*').maybeSingle();
     if (error) throw error;
-    if (!data) return res.status(409).json({ error: 'Only a published activity can be marked completed.' });
+    if (!data) return res.status(409).json({ error: 'The activity is not yet eligible for completion.' });
     res.json({ activity: data });
   } catch (error) {
     console.error('Could not complete room activity:', error.message);
@@ -3008,7 +3013,7 @@ app.get('/api/rooms/:roomId/activities/:activityId/details', userAuth, async (re
       talkzy_id:byId.get(id)?.talkzy_id||null,avatar_url:byId.get(id)?.avatar_url||null,total_coins:total
     }));
     res.set('Cache-Control','no-store').json({
-      activity,hosting_room:{id:room.id,room_name:room.room_name,room_number:room.room_number,owner_id:room.owner_id},
+      activity,hosting_room:{id:room.id,room_name:room.room_name,room_number:room.room_number,room_type:room.room_type,owner_id:room.owner_id},
       invited_guests:(invites||[]).map(x=>({user_id:x.user_id,...(byId.get(x.user_id)||{})})),
       ranking,can_manage:owner,can_edit:owner&&activity.status==='draft'||owner&&activity.status==='published'&&(!activity.starts_at||Date.parse(activity.starts_at)>Date.now()),
       can_end:owner&&activity.status==='published'&&(!activity.starts_at||Date.parse(activity.starts_at)>Date.now())
@@ -3024,7 +3029,7 @@ app.put('/api/rooms/:roomId/activities/:activityId/invites', userAuth, async(req
       .eq('id',req.params.activityId).eq('room_id',room.id).maybeSingle();
     if(readError)throw readError;
     if(!activity)return res.status(404).json({error:'Activity not found.'});
-    if(activity.status!=='draft'&&(activity.starts_at&&Date.parse(activity.starts_at)<=Date.now()))return res.status(409).json({error:'Invitations are locked after the activity starts.'});
+    if(activity.status!=='draft'&&(activity.status!=='published'||(activity.starts_at&&Date.parse(activity.starts_at)<=Date.now())))return res.status(409).json({error:'Invitations can only be changed before the activity starts.'});
     const ids=[...new Set(Array.isArray(req.body?.userIds)?req.body.userIds.map(String):[])];
     if(ids.length>100||ids.some(id=>!/^[0-9a-f-]{36}$/i.test(id)))return res.status(400).json({error:'Choose up to 100 valid guests.'});
     if(ids.length){
