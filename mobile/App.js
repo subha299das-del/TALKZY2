@@ -701,6 +701,13 @@ const [roomActivityTitle, setRoomActivityTitle] = useState('');
 const [roomActivityDescription, setRoomActivityDescription] = useState('');
 const [roomActivityPoster, setRoomActivityPoster] = useState(null);
 const [roomActivitySaving, setRoomActivitySaving] = useState(false);
+const [roomActivityStartsAt, setRoomActivityStartsAt] = useState('');
+const [roomActivityEndsAt, setRoomActivityEndsAt] = useState('');
+const [roomActivityEditingId, setRoomActivityEditingId] = useState(null);
+const [roomActivityInviteIds, setRoomActivityInviteIds] = useState([]);
+const [roomActivityInviteSaving, setRoomActivityInviteSaving] = useState(false);
+const [roomActivityGift, setRoomActivityGift] = useState('Rose');
+const [roomActivityGiftQuantity, setRoomActivityGiftQuantity] = useState('1');
 
 
 
@@ -6439,12 +6446,14 @@ function renderRoomInterior() {
         <Modal visible={showRoomActivityComposer} transparent animationType="slide" onRequestClose={() => setShowRoomActivityComposer(false)}>
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', justifyContent: 'center', padding: 18 }}>
             <View style={{ backgroundColor: C.panel, borderRadius: 20, padding: 18, borderWidth: 1, borderColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 18, fontWeight: '900', marginBottom: 12 }}>Create Room Activity</Text>
+              <Text style={{ color: C.text, fontSize: 18, fontWeight: '900', marginBottom: 12 }}>{roomActivityEditingId ? 'Edit Room Activity' : 'Create Room Activity'}</Text>
               <TextInput value={roomActivityTitle} onChangeText={setRoomActivityTitle} placeholder="Activity title" placeholderTextColor={C.muted} style={{ color: C.text, backgroundColor: C.bg, borderRadius: 11, padding: 12, marginBottom: 10 }} />
+              <TextInput value={roomActivityStartsAt} onChangeText={setRoomActivityStartsAt} placeholder="Start date/time (YYYY-MM-DD HH:mm)" placeholderTextColor={C.muted} style={{ color: C.text, backgroundColor: C.bg, borderRadius: 11, padding: 12, marginBottom: 10 }} />
+              <TextInput value={roomActivityEndsAt} onChangeText={setRoomActivityEndsAt} placeholder="End date/time (optional)" placeholderTextColor={C.muted} style={{ color: C.text, backgroundColor: C.bg, borderRadius: 11, padding: 12, marginBottom: 10 }} />
               <TextInput value={roomActivityDescription} onChangeText={setRoomActivityDescription} multiline placeholder="Description (optional)" placeholderTextColor={C.muted} style={{ color: C.text, backgroundColor: C.bg, borderRadius: 11, padding: 12, minHeight: 75, textAlignVertical: 'top', marginBottom: 10 }} />
               <TouchableOpacity onPress={chooseRoomActivityPoster} style={{ padding: 12, borderRadius: 11, backgroundColor: C.panel2, marginBottom: 12, alignItems: 'center' }}><Text style={{ color: C.text, fontWeight: '800' }}>{roomActivityPoster ? '✓ Poster selected · Change poster' : '＋ Choose activity poster'}</Text></TouchableOpacity>
               {roomActivityPoster && <Image source={{ uri: roomActivityPoster }} style={{ width: '100%', height: 120, borderRadius: 10, marginBottom: 12 }} resizeMode="cover" />}
-              <TouchableOpacity onPress={createAndPublishRoomActivity} disabled={roomActivitySaving} style={{ backgroundColor: C.accent, padding: 13, borderRadius: 11, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{roomActivitySaving ? 'Publishing...' : 'Publish Activity'}</Text></TouchableOpacity>
+              <TouchableOpacity onPress={createAndPublishRoomActivity} disabled={roomActivitySaving} style={{ backgroundColor: C.accent, padding: 13, borderRadius: 11, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{roomActivitySaving ? 'Saving...' : roomActivityEditingId ? 'Save Changes' : 'Publish Activity'}</Text></TouchableOpacity>
               <TouchableOpacity onPress={() => setShowRoomActivityComposer(false)} style={{ padding: 12, alignItems: 'center' }}><Text style={{ color: C.muted, fontWeight: '800' }}>Cancel</Text></TouchableOpacity>
             </View>
           </View>
@@ -12969,13 +12978,19 @@ if (screen === 'profile' || profileIncomplete) {
         if (error) throw error;
         posterUrl = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
       }
-      const created = await api(`/api/rooms/${selectedRoom.id}/activities`, {
-        method: 'POST', body: JSON.stringify({ title: roomActivityTitle.trim(), description: roomActivityDescription, posterUrl })
-      });
-      await api(`/api/rooms/${selectedRoom.id}/activities/${created.activity.id}/publish`, { method: 'POST' });
-      setShowRoomActivityComposer(false); setRoomActivityTitle(''); setRoomActivityDescription(''); setRoomActivityPoster(null);
+      const payload = { title: roomActivityTitle.trim(), description: roomActivityDescription, posterUrl,
+        startsAt: roomActivityStartsAt.trim() ? new Date(roomActivityStartsAt).toISOString() : null,
+        endsAt: roomActivityEndsAt.trim() ? new Date(roomActivityEndsAt).toISOString() : null };
+      if ((roomActivityStartsAt.trim() && Number.isNaN(Date.parse(roomActivityStartsAt))) || (roomActivityEndsAt.trim() && Number.isNaN(Date.parse(roomActivityEndsAt)))) throw new Error('Enter a valid date and time.');
+      if (roomActivityEditingId) {
+        await api(`/api/rooms/${selectedRoom.id}/activities/${roomActivityEditingId}`, { method: 'PATCH', body: JSON.stringify(payload) });
+      } else {
+        const created = await api(`/api/rooms/${selectedRoom.id}/activities`, { method: 'POST', body: JSON.stringify(payload) });
+        await api(`/api/rooms/${selectedRoom.id}/activities/${created.activity.id}/publish`, { method: 'POST' });
+      }
+      setShowRoomActivityComposer(false); setRoomActivityTitle(''); setRoomActivityDescription(''); setRoomActivityPoster(null); setRoomActivityStartsAt(''); setRoomActivityEndsAt(''); setRoomActivityEditingId(null);
       await loadRoomActivities(selectedRoom.id);
-      Alert.alert('Published', 'Your room activity is now visible to room members. Its poster is locked.');
+      Alert.alert(roomActivityEditingId ? 'Updated' : 'Published', roomActivityEditingId ? 'Your activity was updated.' : 'Your room activity is now visible to room members.');
     } catch (e) { Alert.alert('Activity error', e.message); }
     finally { setRoomActivitySaving(false); }
   }
