@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, ScrollView, StatusBar, Dimensions, Image } from 'react-native';
+import { Modal, View, Text, TouchableOpacity, ScrollView, StatusBar, Dimensions } from 'react-native';
+import Svg, { Defs, LinearGradient, Stop, Path, Polygon, Circle, Rect, G, Text as SvgText } from 'react-native-svg';
 
 const LEVELS = [
   { level: 1, name: 'Bronze Room', color: '#B96818', glow: '#FFD36B', mark: 'Ⅰ' },
@@ -22,18 +23,66 @@ const BENEFITS = [
 
 const fmt = value => Number(value || 0).toLocaleString('en-IN');
 
-const LEVEL_BADGES = {
-  1: require('./assets/room-level-1-bronze.png'),
-  2: require('./assets/room-level-2-silver.png'),
-  3: require('./assets/room-level-3-green.png'),
-  4: require('./assets/room-level-4-blue.png'),
-  5: require('./assets/room-level-5-purple.png'),
-  6: require('./assets/room-level-6-red.png')
+const CREST_PALETTES = {
+  1: { dark: '#6C2C08', mid: '#D77A18', light: '#FFF0A0', gem: '#F2A51A', core: '#9B3E08' },
+  2: { dark: '#17416C', mid: '#E7F4FF', light: '#FFFFFF', gem: '#19B9FF', core: '#0875C8' },
+  3: { dark: '#4E3607', mid: '#D7A52C', light: '#FFF4B0', gem: '#43D36E', core: '#16843C' },
+  4: { dark: '#122B83', mid: '#F2D47A', light: '#FFFFFF', gem: '#2677FF', core: '#164BD5' },
+  5: { dark: '#4A087D', mid: '#D9A4FF', light: '#FFF1FF', gem: '#B342FF', core: '#8614C9' },
+  6: { dark: '#75120F', mid: '#FFD86C', light: '#FFFFFF', gem: '#F12632', core: '#C82020' }
 };
 
 function RoomLevelCrest({ level }) {
-  return <Image source={LEVEL_BADGES[level] || LEVEL_BADGES[1]} resizeMode="contain" style={{ width: 204, height: 204 }} />;
+  const p = CREST_PALETTES[level] || CREST_PALETTES[1];
+  const numeral = ['','I','II','III','IV','V','VI'][level] || 'I';
+  return (
+    <Svg width={204} height={204} viewBox="0 0 220 220">
+      <Defs>
+        <LinearGradient id="crestGold" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#FFF4B4" />
+          <Stop offset="0.28" stopColor="#D99024" />
+          <Stop offset="0.55" stopColor="#FFF0A0" />
+          <Stop offset="0.78" stopColor="#9B4C0B" />
+          <Stop offset="1" stopColor="#FFE69A" />
+        </LinearGradient>
+        <LinearGradient id="crestCore" x1="0" y1="0" x2="0.9" y2="1">
+          <Stop offset="0" stopColor={p.light} />
+          <Stop offset="0.12" stopColor={p.gem} />
+          <Stop offset="0.45" stopColor={p.core} />
+          <Stop offset="1" stopColor={p.dark} />
+        </LinearGradient>
+        <LinearGradient id="crestShield" x1="0" y1="0" x2="0.8" y2="1">
+          <Stop offset="0" stopColor={p.light} />
+          <Stop offset="0.22" stopColor={p.core} />
+          <Stop offset="1" stopColor={p.dark} />
+        </LinearGradient>
+      </Defs>
+      <G>
+        <Path d="M39 145 C9 126 9 86 29 57 C30 83 43 91 56 92 C35 67 48 39 70 29 C65 59 79 68 91 74 L110 51 L129 74 C141 68 155 59 150 29 C172 39 185 67 164 92 C177 91 190 83 191 57 C211 86 211 126 181 145 L166 177 L54 177 Z" fill="url(#crestGold)" stroke="#6C360A" strokeWidth="3"/>
+        <Path d="M45 139 C28 119 31 93 47 75 C47 102 65 111 78 111 M175 139 C192 119 189 93 173 75 C173 102 155 111 142 111" fill="none" stroke={p.light} strokeWidth="5" strokeLinecap="round"/>
+        <Path d="M47 152 C26 147 17 129 18 111 C34 123 45 123 59 122 M173 152 C194 147 203 129 202 111 C186 123 175 123 161 122" fill="none" stroke="#FFF0A4" strokeWidth="7" strokeLinecap="round"/>
+        <Path d="M52 164 L37 181 L57 178 L69 195 L81 173 M168 164 L183 181 L163 178 L151 195 L139 173" fill="url(#crestGold)" stroke="#6A350B" strokeWidth="2"/>
+        <Path d="M69 86 L110 48 L151 86 L145 153 L110 183 L75 153 Z" fill="url(#crestGold)" stroke="#6A350B" strokeWidth="4"/>
+        <Path d="M78 91 L110 62 L142 91 L137 147 L110 173 L83 147 Z" fill="url(#crestShield)" stroke={p.light} strokeWidth="3"/>
+        <Path d="M88 99 L110 78 L132 99" fill="none" stroke="#FFF8D4" strokeWidth="3" opacity="0.9"/>
+        <Path d="M89 106 L110 88 L131 106 L128 143 L110 158 L92 143 Z" fill={p.core} stroke="#FFF0A4" strokeWidth="2"/>
+        <Path d="M91 112 L110 95 L129 112" fill="none" stroke={p.light} strokeWidth="2.5"/>
+        <SvgText x="110" y="139" fontSize="27" fontWeight="900" fill="#FFF9D9" stroke={p.dark} strokeWidth="0.7" textAnchor="middle">{numeral}</SvgText>
+        <Path d="M80 60 L91 42 L110 25 L129 42 L140 60 L129 68 L110 51 L91 68 Z" fill="url(#crestGold)" stroke="#71370B" strokeWidth="2"/>
+        <Polygon points="110,12 121,29 110,43 99,29" fill={p.gem} stroke="#FFF5C5" strokeWidth="3"/>
+        <Polygon points="51,93 63,105 51,119 39,105" fill={p.gem} stroke="#FFF1B0" strokeWidth="2.5"/>
+        <Polygon points="169,93 181,105 169,119 157,105" fill={p.gem} stroke="#FFF1B0" strokeWidth="2.5"/>
+        <Polygon points="110,164 124,181 110,199 96,181" fill={p.gem} stroke="#FFF2B6" strokeWidth="3"/>
+        <Polygon points="110,5 115,13 110,21 105,13" fill="#FFF8D7" stroke="#B26A17" strokeWidth="1.5"/>
+        <Circle cx="82" cy="49" r="5" fill="#FFF8D0" stroke="#A75D12" strokeWidth="2"/>
+        <Circle cx="138" cy="49" r="5" fill="#FFF8D0" stroke="#A75D12" strokeWidth="2"/>
+        <Path d="M67 177 Q110 202 153 177" fill="none" stroke="#FFF2B0" strokeWidth="5" strokeLinecap="round"/>
+        <Path d="M30 151 L20 162 L37 160 M190 151 L200 162 L183 160" fill="none" stroke="#FCE6A0" strokeWidth="4" strokeLinecap="round"/>
+      </G>
+    </Svg>
+  );
 }
+
 
 export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdated, onClose }) {
   const [liveRoom, setLiveRoom] = useState(room || {});
