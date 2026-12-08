@@ -1693,7 +1693,7 @@ useEffect(() => {
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talkzy_room_treasure_launches', filter: 'room_id=eq.' + roomId }, payload => {
       const launch = payload?.new;
       if (!launch || launch.room_id !== roomId) return;
-      const sequenceKey = String(launch.day_ist) + ':' + String(launch.launch_sequence);
+      const sequenceKey = roomId + ':' + String(launch.day_ist) + ':' + String(launch.launch_sequence);
       if (roomTreasureLaunchSeen.current.has(sequenceKey)) return;
       roomTreasureLaunchSeen.current.add(sequenceKey);
       setRoomTreasureLaunch({ level: Number(launch.level), sequence: sequenceKey });
