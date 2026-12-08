@@ -4975,7 +4975,7 @@ function renderRoomInterior() {
                 {Array.from({length:24},(_,i)=><View key={'treasure-star-'+i} style={{position:'absolute',left:((i*47+13)%97)+'%',top:((i*31+7)%91)+'%',width:i%4===0?3:2,height:i%4===0?3:2,borderRadius:3,backgroundColor:i%3===0?'#FFE6A6':'#D7E9FF',opacity:0.45+(i%4)*0.12}} />)}
                 <View style={{position:'absolute',width:300,height:300,borderRadius:150,borderWidth:1,borderColor:'rgba(150,195,255,0.16)'}} />
                 <View style={{position:'absolute',width:252,height:252,borderRadius:126,borderWidth:1,borderColor:'rgba(150,195,255,0.12)'}} />
-                <Animated.View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center',transform:[{translateY:treasureRocketFlight.interpolate({inputRange:[0,1],outputRange:[10,-10]})}]}}>
+                <Animated.View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center',transform:[{translateY:treasureRocketFlight.interpolate({inputRange:[0,1],outputRange:[6,-6]})}]}}>
                   <Image source={TREASURE_ROCKET_IMAGES[treasureLevel]} resizeMode="contain" style={{width:'100%',height:330}} />
                 </Animated.View>
                 <View style={{position:'absolute',bottom:7,width:112,height:11,borderRadius:20,backgroundColor:'#77C9FF',opacity:0.18}} />
