@@ -1422,7 +1422,7 @@ app.get('/api/rooms', async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('talkzy_rooms')
-      .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name')
+      .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name, room_level')
       .eq('status', 'active')
       .eq('room_type', 'public')
       .order('created_at', { ascending: false })
@@ -1450,7 +1450,7 @@ app.get('/api/rooms/mine', userAuth, async (req, res) => {
     // while any historical room keeps the one-time creation restriction in place.
     const { data: ownedRooms, error } = await supabase
       .from('talkzy_rooms')
-      .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name')
+      .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name, room_level')
       .eq('owner_id', req.talkzyUser.id)
       .order('created_at', { ascending: false });
 
@@ -1863,7 +1863,7 @@ app.get('/api/rooms/joined', userAuth, async (req, res) => {
     // Get the active rooms from those memberships.
     const { data: rooms, error: roomError } = await supabase
       .from('talkzy_rooms')
-      .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name')
+      .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name, room_level')
       .in('id', roomIds)
       .eq('status', 'active')
       .order('created_at', { ascending: false });
@@ -1907,7 +1907,7 @@ app.get('/api/rooms/followed', userAuth, async (req, res) => {
 
     const { data: rooms, error: roomError } = await supabase
       .from('talkzy_rooms')
-      .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name')
+      .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name, room_level')
       .in('id', roomIds)
       .eq('status', 'active')
       .order('created_at', { ascending: false });
