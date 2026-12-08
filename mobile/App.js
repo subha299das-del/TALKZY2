@@ -1846,7 +1846,7 @@ async function sendRoomGift() {
 
 const treasureRocketFlight = useRef(new Animated.Value(0)).current;
 useEffect(() => {
-  if (!showRocketPanel) { treasureRocketFlight.setValue(0); return undefined; }
+  if (screen !== 'roomInterior' || !selectedRoom) { treasureRocketFlight.setValue(0); return undefined; }
   const float = Animated.loop(Animated.sequence([
     Animated.timing(treasureRocketFlight, {
       toValue: 1, duration: 3200, easing: Easing.inOut(Easing.sin), useNativeDriver: true
@@ -1857,7 +1857,7 @@ useEffect(() => {
   ]));
   float.start();
   return () => float.stop();
-}, [showRocketPanel, treasureLevel, treasureRocketFlight]);
+}, [screen, selectedRoom?.id, treasureLevel, treasureRocketFlight]);
 const [treasureRewardTab, setTreasureRewardTab] = useState('TOP 1');
 const [showTreasureRules, setShowTreasureRules] = useState(false);
 const [showRoomShortcutsPage, setShowRoomShortcutsPage] = useState(false);
@@ -5768,7 +5768,9 @@ function renderRoomInterior() {
     }}
     style={{ width: 42, height: 46, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Image source={TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]} resizeMode="contain" style={{ width: 40, height: 44 }} />
+    <Animated.View style={{ transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}>
+      <Image source={TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]} resizeMode="contain" style={{ width: 40, height: 44 }} />
+    </Animated.View>
   </TouchableOpacity>
 </View>
 
