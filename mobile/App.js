@@ -12403,14 +12403,39 @@ if (screen === 'profile' || profileIncomplete) {
                 <Text style={{ color: C.text, fontWeight: '900', marginBottom: 10 }}>
                   Room Members ({roomDetailMembers.length})
                 </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, borderRadius: 11, paddingHorizontal: 12, marginBottom: 12 }}>
+                  <Text style={{ color: C.muted, fontSize: 15, marginRight: 8 }}>⌕</Text>
+                  <TextInput
+                    value={memberSearch}
+                    onChangeText={setMemberSearch}
+                    placeholder="Search by TALKZY User ID"
+                    placeholderTextColor={C.muted}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="default"
+                    returnKeyType="search"
+                    style={{ flex: 1, color: C.text, fontSize: 13, paddingVertical: 11 }}
+                  />
+                  {!!memberSearch && (
+                    <TouchableOpacity onPress={() => setMemberSearch('')} hitSlop={8}>
+                      <Text style={{ color: C.accent, fontWeight: '800', padding: 4 }}>Clear</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
                 {loadingRoomDetailMembers ? (
                   <ActivityIndicator color={C.accent} />
                 ) : roomDetailMembers.length === 0 ? (
                   <Text style={{ color: C.muted, marginTop: 8 }}>
-                    No member records were returned for this room.
+                    No members have joined this room yet.
                   </Text>
                 ) : roomDetailMembers
-                  .filter(member => `${member.display_name || ''} ${member.talkzy_id || ''} ${member.user_id || ''}`.toLowerCase().includes(memberSearch.toLowerCase()))
+                  .filter(member => !memberSearch.trim() || String(member.talkzy_id || '').toLowerCase().includes(memberSearch.trim().toLowerCase()))
+                  .length === 0 ? (
+                    <Text style={{ color: C.muted, marginTop: 8 }}>
+                      No joined member found with TALKZY ID "{memberSearch.trim()}".
+                    </Text>
+                  ) : roomDetailMembers
+                  .filter(member => !memberSearch.trim() || String(member.talkzy_id || '').toLowerCase().includes(memberSearch.trim().toLowerCase()))
                   .map(member => (
                     <View key={member.user_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
                       {member.avatar_url ? <Image source={{ uri: member.avatar_url }} style={{ width: 40, height: 40, borderRadius: 20, marginRight: 8 }} /> : <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.panel2, marginRight: 8, alignItems: 'center', justifyContent: 'center' }}><Text>👤</Text></View>}
