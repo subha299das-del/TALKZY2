@@ -29,6 +29,7 @@ import { createClient } from '@supabase/supabase-js';
 import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
+import RoomRewards from './RoomRewards';
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -736,6 +737,7 @@ const [roomSettingAdmins, setRoomSettingAdmins] = useState([]);
 const [roomSettingKicked, setRoomSettingKicked] = useState([]);
 const [roomSettingMembers, setRoomSettingMembers] = useState([]);
 const [roomActivities, setRoomActivities] = useState([]);
+const [roomRewardsPage, setRoomRewardsPage] = useState('coins');
 const [roomActivityDetailsVisible, setRoomActivityDetailsVisible] = useState(false);
 const [roomActivityDetails, setRoomActivityDetails] = useState(null);
 const [roomActivityDetailsLoading, setRoomActivityDetailsLoading] = useState(false);
@@ -6438,6 +6440,10 @@ function renderRoomInterior() {
           </RoomSettingCard>
           </>}
 
+          {!roomSettingsAdminMode && <RoomSettingCard icon="🪙" title="3. Room Rewards" subtitle="View room trophies and weekly coin rewards">
+            <RoomSettingRow icon="🪙" title="Room Coins" hint="Room trophy, reward ratio and weekly limits" onPress={() => { setRoomRewardsPage('coins'); setScreen('roomCoins'); }} />
+            <RoomSettingRow icon="🌟" title="Room Support" hint="Register room owner and admins for weekly support rewards" onPress={() => { setRoomRewardsPage('support'); setScreen('roomSupport'); }} />
+          </RoomSettingCard>}
           <RoomSettingCard icon="🛡️" title={roomSettingsAdminMode ? "Room Chat Moderation" : "2. Room Management"} subtitle={roomSettingsAdminMode ? "Chat-ban or restore members and current visitors" : "Manage trusted people and room access"}>
             {!roomSettingsAdminMode && <RoomSettingRow icon="👑" title="Room Administrator List" hint="View and manage room administrators" onPress={() => loadRoomSettingsSubpage('admins')} />}
             {!roomSettingsAdminMode && <RoomSettingRow icon="🚫" title="Kick List" hint="View members removed from this room" onPress={() => loadRoomSettingsSubpage('kicklist')} />}
@@ -11910,6 +11916,13 @@ function renderMainContent() {
       </RoomRenderBoundary>
     );
    }
+  if (screen === 'roomCoins' || screen === 'roomSupport') {
+    return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0, paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
+      <StatusBar barStyle="light-content" />
+      <RoomRewards api={api} roomId={selectedRoom?.id} page={screen === 'roomCoins' ? 'coins' : 'support'} onBack={() => setScreen('roomSettings')} />
+    </SafeAreaView>;
+  }
+
   if (screen === 'roomSettings') {
     return renderRoomSettings();
   }
