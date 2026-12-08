@@ -48,21 +48,21 @@ grant all on public.talkzy_room_treasure_progress, public.talkzy_room_gift_trans
 create policy "room participants can read treasure progress"
 on public.talkzy_room_treasure_progress for select to authenticated
 using (
-  exists (select 1 from public.talkzy_room_presence p where p.room_id = room_id and p.user_id = (select auth.uid()))
-  or exists (select 1 from public.talkzy_rooms r where r.id = room_id and r.owner_id = (select auth.uid()))
-  or exists (select 1 from public.talkzy_room_members m where m.room_id = room_id and m.user_id = (select auth.uid()))
-  or exists (select 1 from public.talkzy_room_admins a where a.room_id = room_id and a.user_id = (select auth.uid()))
-  or exists (select 1 from public.talkzy_room_visitors v where v.room_id = room_id and v.user_id = (select auth.uid()) and v.last_seen_at > now() - interval '5 minutes')
+  exists (select 1 from public.talkzy_room_presence p where p.room_id = talkzy_room_treasure_progress.room_id and p.user_id = (select auth.uid()))
+  or exists (select 1 from public.talkzy_rooms r where r.id = talkzy_room_treasure_progress.room_id and r.owner_id = (select auth.uid()))
+  or exists (select 1 from public.talkzy_room_members m where m.room_id = talkzy_room_treasure_progress.room_id and m.user_id = (select auth.uid()))
+  or exists (select 1 from public.talkzy_room_admins a where a.room_id = talkzy_room_treasure_progress.room_id and a.user_id = (select auth.uid()))
+  or exists (select 1 from public.talkzy_room_visitors v where v.room_id = talkzy_room_treasure_progress.room_id and v.user_id = (select auth.uid()) and v.last_seen_at > now() - interval '5 minutes')
 );
 
 create policy "room participants can read treasure launches"
 on public.talkzy_room_treasure_launches for select to authenticated
 using (
-  exists (select 1 from public.talkzy_room_presence p where p.room_id = room_id and p.user_id = (select auth.uid()))
-  or exists (select 1 from public.talkzy_rooms r where r.id = room_id and r.owner_id = (select auth.uid()))
-  or exists (select 1 from public.talkzy_room_members m where m.room_id = room_id and m.user_id = (select auth.uid()))
-  or exists (select 1 from public.talkzy_room_admins a where a.room_id = room_id and a.user_id = (select auth.uid()))
-  or exists (select 1 from public.talkzy_room_visitors v where v.room_id = room_id and v.user_id = (select auth.uid()) and v.last_seen_at > now() - interval '5 minutes')
+  exists (select 1 from public.talkzy_room_presence p where p.room_id = talkzy_room_treasure_progress.room_id and p.user_id = (select auth.uid()))
+  or exists (select 1 from public.talkzy_rooms r where r.id = talkzy_room_treasure_progress.room_id and r.owner_id = (select auth.uid()))
+  or exists (select 1 from public.talkzy_room_members m where m.room_id = talkzy_room_treasure_progress.room_id and m.user_id = (select auth.uid()))
+  or exists (select 1 from public.talkzy_room_admins a where a.room_id = talkzy_room_treasure_progress.room_id and a.user_id = (select auth.uid()))
+  or exists (select 1 from public.talkzy_room_visitors v where v.room_id = talkzy_room_treasure_progress.room_id and v.user_id = (select auth.uid()) and v.last_seen_at > now() - interval '5 minutes')
 );
 
 create or replace function public.talkzy_room_treasure_get_state(p_room_id uuid)
@@ -170,11 +170,11 @@ begin
   update public.talkzy_room_treasure_progress
     set day_ist=v_day,current_level=v_level,level_progress=v_progress,
         daily_gift_total=daily_gift_total+v_total,launch_sequence=v_sequence,updated_at=now()
-    where room_id=p_room_id;
-  v_target:=case v_level when 1 then 5000000 when 2 then 12000000 when 3 then 20000000 when 4 then 36000000 else 50000000 end;
+    where room_id=p_room_id returning * into v_state;
+  v_target:=case v_level when 1 then 5000000 when 2 then 12000000 when 3 then 20000000 else 50000000 end;
   return jsonb_build_object(
     'transaction_id',v_transaction_id,'balance',v_balance,'gift_total',v_total,
-    'current_level',v_level,'level_progress',v_progress,'daily_gift_total',v_state.daily_gift_total+v_total,
+    'current_level',v_level,'level_progress',v_progress,'daily_gift_total',v_state.daily_gift_total,
     'launch_sequence',v_sequence,'target',v_target,'launches',v_launches
   );
 end;
