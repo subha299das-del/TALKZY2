@@ -5580,14 +5580,8 @@ function renderRoomInterior() {
     style={{ width:50,height:50,borderRadius:17,borderWidth:1.7,borderColor:'#D5B36E',backgroundColor:'#241638',alignItems:'center',justifyContent:'center',shadowColor:'#C7A15D',shadowOpacity:0.5,shadowRadius:10,elevation:10 }}
   >
     <View pointerEvents="none" style={{ position:'absolute',top:5,left:5,right:5,bottom:5,borderRadius:12,borderWidth:1,borderColor:'#8B6A3C' }} />
-    <View style={{ width:30,height:36,alignItems:'center',justifyContent:'flex-end' }}>
-      <View style={{ position:'absolute',top:0,width:0,height:0,borderLeftWidth:10,borderRightWidth:10,borderBottomWidth:13,borderLeftColor:'transparent',borderRightColor:'transparent',borderBottomColor:'#E9F0E9' }} />
-      <View style={{ position:'absolute',top:11,width:15,height:21,borderRadius:8,backgroundColor:'#DDE5DF',borderWidth:1,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center' }}>
-        <View style={{ width:7,height:7,borderRadius:4,backgroundColor:'#173A2A',borderWidth:1,borderColor:'#65D58A' }} />
-      </View>
-      <View style={{ position:'absolute',bottom:0,left:0,width:8,height:12,backgroundColor:'#65D58A',transform:[{skewY:'-25deg'}],borderBottomLeftRadius:5 }} />
-      <View style={{ position:'absolute',bottom:0,right:0,width:8,height:12,backgroundColor:'#65D58A',transform:[{skewY:'25deg'}],borderBottomRightRadius:5 }} />
-      <View style={{ position:'absolute',bottom:-3,width:6,height:8,backgroundColor:'#E7C16C',borderRadius:4 }} />
+    <View style={{ width:34,height:39,alignItems:'center',justifyContent:'center' }}>
+      <Image source={TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]} resizeMode="contain" style={{ width:34,height:39 }} />
     </View>
   </TouchableOpacity>
 
