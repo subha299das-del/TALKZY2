@@ -4,7 +4,7 @@ import { Modal, View, Text, TouchableOpacity, ScrollView, StatusBar, Dimensions 
 const LEVELS = [
   { level: 1, name: 'Bronze Room', color: '#B96818', glow: '#FFD36B', mark: 'Ⅰ' },
   { level: 2, name: 'Silver Room', color: '#176BBE', glow: '#B8E8FF', mark: 'Ⅱ' },
-  { level: 3, name: 'Platinum Room', color: '#078C43', glow: '#B5FF9B', mark: 'Ⅲ' },
+  { level: 3, name: 'Gold Room', color: '#A66A0B', glow: '#FFE08A', mark: 'Ⅲ' },
   { level: 4, name: 'Diamond Room', color: '#2446C7', glow: '#D6E9FF', mark: 'Ⅳ' },
   { level: 5, name: 'Honor Room', color: '#7515B9', glow: '#E8B6FF', mark: 'Ⅴ' },
   { level: 6, name: 'Legend Room', color: '#B71F24', glow: '#FFE49A', mark: 'Ⅵ' }
@@ -70,7 +70,7 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 28 }}>
             <View style={{ alignItems: 'center', paddingTop: 8 }}>
-              <Text style={{ color: active.glow, fontSize: 27, fontWeight: '900', letterSpacing: 2, textShadowColor: active.color, textShadowRadius: 12 }}>LV.{selectedLevel}</Text>
+              <Text style={{ color: active.glow, fontSize: 22, fontWeight: '900', letterSpacing: 2, textShadowColor: active.color, textShadowRadius: 12 }}>LV.{selectedLevel}</Text>
             </View>
             <View style={{ height: 54, marginTop: 1, position: 'relative' }}>
               <View style={{ position: 'absolute', left: 25, right: 25, top: 11, height: 40, borderTopWidth: 2, borderTopColor: '#B9A17A', borderTopLeftRadius: 150, borderTopRightRadius: 150, opacity: 0.85 }} />
@@ -86,15 +86,15 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
             </View>
 
             <View style={{ alignItems: 'center', paddingTop: 2 }}>
-              <View style={{ width: 194, height: 194, borderRadius: 42, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1B100B', borderWidth: 5, borderColor: active.color, transform: [{ rotate: '45deg' }], shadowColor: active.glow, shadowOpacity: 0.95, shadowRadius: 22, elevation: 18 }}>
-                <View style={{ width: 150, height: 150, borderRadius: 31, borderWidth: 4, borderColor: active.glow, backgroundColor: '#2A170E', alignItems: 'center', justifyContent: 'center' }}>
-                  <View style={{ width: 112, height: 112, borderRadius: 24, backgroundColor: active.color, borderWidth: 3, borderColor: '#FFF0B4', alignItems: 'center', justifyContent: 'center' }}>
-                    <View style={{ alignItems: 'center', transform: [{ rotate: '-45deg' }] }}><Text style={{ color: '#FFF4D0', fontSize: 36, fontWeight: '900', lineHeight: 39, textShadowColor: '#7C3700', textShadowRadius: 8 }}>⌂</Text><Text style={{ color: '#FFF4D0', fontSize: 27, fontWeight: '900', lineHeight: 29, textShadowColor: '#7C3700', textShadowRadius: 8 }}>{active.mark}</Text></View>
+              <View style={{ width: 108, height: 108, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1B100B', borderWidth: 5, borderColor: active.color, transform: [{ rotate: '45deg' }], shadowColor: active.glow, shadowOpacity: 0.95, shadowRadius: 22, elevation: 18 }}>
+                <View style={{ width: 84, height: 84, borderRadius: 22, borderWidth: 4, borderColor: active.glow, backgroundColor: '#2A170E', alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 62, height: 62, borderRadius: 18, backgroundColor: active.color, borderWidth: 3, borderColor: '#FFF0B4', alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={{ alignItems: 'center', transform: [{ rotate: '-45deg' }] }}><Text style={{ color: '#FFF4D0', fontSize: 23, fontWeight: '900', lineHeight: 25, textShadowColor: '#7C3700', textShadowRadius: 8 }}>⌂</Text><Text style={{ color: '#FFF4D0', fontSize: 19, fontWeight: '900', lineHeight: 21, textShadowColor: '#7C3700', textShadowRadius: 8 }}>{active.mark}</Text></View>
                   </View>
                 </View>
               </View>
-              <View style={{ marginTop: 23, minWidth: 230, paddingHorizontal: 30, paddingVertical: 11, borderRadius: 12, borderWidth: 2, borderColor: active.glow, backgroundColor: active.color, alignItems: 'center', shadowColor: active.glow, shadowOpacity: 0.6, shadowRadius: 8, elevation: 8 }}>
-                <Text style={{ color: '#FFF8E5', fontSize: 20, fontWeight: '900' }}>{active.name}</Text>
+              <View style={{ marginTop: 14, minWidth: 190, paddingHorizontal: 24, paddingVertical: 8, borderRadius: 12, borderWidth: 2, borderColor: active.glow, backgroundColor: active.color, alignItems: 'center', shadowColor: active.glow, shadowOpacity: 0.6, shadowRadius: 8, elevation: 8 }}>
+                <Text style={{ color: '#FFF8E5', fontSize: 16, fontWeight: '900' }}>{active.name}</Text>
               </View>
             </View>
 
@@ -111,9 +111,9 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around' }}>
                 {BENEFITS.map(([icon, label, unlockLevel]) => {
                   const unlocked = selectedLevel >= unlockLevel;
-                  return <View key={icon} style={{ width: '31%', minHeight: 130, alignItems: 'center', paddingTop: 10, opacity: unlocked ? 1 : 0.42 }}>
-                    <View style={{ width: 82, height: 82, borderRadius: 19, borderWidth: 1, borderColor: unlocked ? '#D8B66B' : '#655B50', backgroundColor: unlocked ? '#46351F' : '#24201C', alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ fontSize: 39 }}>{icon}</Text>
+                  return <View key={icon} style={{ width: '31%', minHeight: 102, alignItems: 'center', paddingTop: 10, opacity: unlocked ? 1 : 0.42 }}>
+                    <View style={{ width: 62, height: 62, borderRadius: 15, borderWidth: 1, borderColor: unlocked ? '#D8B66B' : '#655B50', backgroundColor: unlocked ? '#46351F' : '#24201C', alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ fontSize: 30 }}>{icon}</Text>
                     </View>
                     {label ? <Text style={{ color: '#F4EBDC', fontSize: 13, textAlign: 'center', marginTop: 9 }}>{label}</Text> : null}
                   </View>;
