@@ -5918,9 +5918,9 @@ function renderRoomInterior() {
       setShowRoomGiftPanel(false);
     }}
     style={{
-      width: 44,
-      height: 44,
-      borderRadius: 15,
+      width: 66,
+      height: 66,
+      borderRadius: 33,
       backgroundColor: '#0B2B43',
       borderWidth: 1.2,
       borderColor: '#3D9BB8',
