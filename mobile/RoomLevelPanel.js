@@ -78,6 +78,8 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
   const currentLevel = Math.max(0, Math.min(6, Number(liveRoom?.room_level ?? liveRoom?.level ?? 0) || 0));
   const active = LEVELS[selectedLevel - 1] || LEVELS[0];
   const required = LEVEL_THRESHOLDS[selectedLevel] || 0;
+  const roomExp = Math.max(0, Number(liveRoom?.room_exp || 0));
+  const progress = required > 0 ? Math.max(0, Math.min(1, roomExp / required)) : 0;
   const { width, height } = Dimensions.get('window');
 
   const move = delta => setSelectedLevel(value => Math.max(1, Math.min(6, value + delta)));
@@ -86,16 +88,16 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <StatusBar barStyle="light-content" backgroundColor="#080609" />
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.62)' }}>
-        <View style={{ height: Math.min(height * 0.80, 820), backgroundColor: '#090708', borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: '#72502A' }}>
-          <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '65%', backgroundColor: '#100C0B' }}>
-            <View style={{ position: 'absolute', top: 0, left: -80, width: width * 0.65, height: 190, borderRadius: 150, backgroundColor: 'rgba(151,75,18,0.22)' }} />
-            <View style={{ position: 'absolute', top: 0, right: -90, width: width * 0.7, height: 190, borderRadius: 150, backgroundColor: 'rgba(42,104,37,0.20)' }} />
+        <View style={{ height: Math.min(height * 0.80, 820), backgroundColor: '#090D18', borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden', borderWidth: 1, borderColor: '#5945A4' }}>
+          <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '65%', backgroundColor: '#11152A' }}>
+            <View style={{ position: 'absolute', top: 0, left: -80, width: width * 0.65, height: 190, borderRadius: 150, backgroundColor: 'rgba(124,92,252,0.25)' }} />
+            <View style={{ position: 'absolute', top: 0, right: -90, width: width * 0.7, height: 190, borderRadius: 150, backgroundColor: 'rgba(40,157,190,0.16)' }} />
             <View style={{ position: 'absolute', top: 80, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.54)' }} />
           </View>
 
-          <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, backgroundColor: 'rgba(28,23,18,0.78)' }}>
+          <View style={{ height: 62, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, backgroundColor: 'rgba(20,27,43,0.96)', borderBottomWidth: 1, borderBottomColor: '#30285A' }}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close Room Level" onPress={onClose} style={{ width: 42, height: 42, justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 31 }}>‹</Text></TouchableOpacity>
-            <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '900' }}>Room Level</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '900', letterSpacing: 0.6 }}>ROOM LEVEL</Text>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Room level description" onPress={() => setShowRules(true)} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 22, borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 15, width: 27, height: 27, textAlign: 'center', fontWeight: '800' }}>?</Text></TouchableOpacity>
           </View>
 
@@ -107,9 +109,9 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
               <View style={{ position: 'absolute', left: 25, right: 25, top: 11, height: 40, borderTopWidth: 2, borderTopColor: '#B9A17A', borderTopLeftRadius: 150, borderTopRightRadius: 150, opacity: 0.85 }} />
               <TouchableOpacity onPress={() => move(-1)} disabled={selectedLevel === 1} style={{ position: 'absolute', left: 10, top: 22, alignItems: 'center' }}>
                 <Text style={{ color: '#C6B89E', fontSize: 14 }}>{selectedLevel > 1 ? 'Lv.' + (selectedLevel - 1) : ''}</Text>
-                <View style={{ width: 13, height: 13, borderRadius: 7, backgroundColor: '#BFA36C', marginTop: 2 }} />
+                <View style={{ width: 13, height: 13, borderRadius: 7, backgroundColor: '#7C5CFC', marginTop: 2 }} />
               </TouchableOpacity>
-              <View style={{ position: 'absolute', top: 4, alignSelf: 'center', width: 17, height: 17, borderRadius: 10, backgroundColor: '#FFF0B6', borderWidth: 3, borderColor: '#C89B4E', shadowColor: '#FFD77D', shadowOpacity: 1, shadowRadius: 9, elevation: 8 }} />
+              <View style={{ position: 'absolute', top: 4, alignSelf: 'center', width: 17, height: 17, borderRadius: 10, backgroundColor: '#FFFFFF', borderWidth: 3, borderColor: '#7C5CFC', shadowColor: '#8B73FF', shadowOpacity: 1, shadowRadius: 9, elevation: 8 }} />
               <TouchableOpacity onPress={() => move(1)} disabled={selectedLevel === 6} style={{ position: 'absolute', right: 10, top: 22, alignItems: 'center' }}>
                 <Text style={{ color: '#C6B89E', fontSize: 14 }}>{selectedLevel < 6 ? 'Lv.' + (selectedLevel + 1) : ''}</Text>
                 <View style={{ width: 13, height: 13, borderRadius: 7, backgroundColor: '#BFA36C', marginTop: 2 }} />
@@ -117,32 +119,45 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
             </View>
 
             <View style={{ alignItems: 'center', paddingTop: 2 }}>
-              <View style={{ width: 204, height: 204, alignItems: 'center', justifyContent: 'center', shadowColor: active.glow, shadowOpacity: 0.95, shadowRadius: 22, elevation: 18 }}>
+              <View style={{ width: 224, height: 224, borderRadius: 112, borderWidth: 1, borderColor: active.glow, backgroundColor: 'rgba(20,27,43,0.88)', alignItems: 'center', justifyContent: 'center', shadowColor: active.glow, shadowOpacity: 0.8, shadowRadius: 24, elevation: 18 }}>
                 <RoomLevelCrest level={selectedLevel} />
               </View>
-              <View style={{ marginTop: 14, minWidth: 190, paddingHorizontal: 24, paddingVertical: 8, borderRadius: 12, borderWidth: 2, borderColor: active.glow, backgroundColor: active.color, alignItems: 'center', shadowColor: active.glow, shadowOpacity: 0.6, shadowRadius: 8, elevation: 8 }}>
+              <View style={{ marginTop: 12, minWidth: 204, paddingHorizontal: 24, paddingVertical: 10, borderRadius: 18, borderWidth: 1.5, borderColor: active.glow, backgroundColor: '#171D32', alignItems: 'center', shadowColor: active.glow, shadowOpacity: 0.6, shadowRadius: 8, elevation: 8 }}>
                 <Text style={{ color: '#FFF8E5', fontSize: 16, fontWeight: '900' }}>{active.name}</Text>
               </View>
             </View>
 
-            <View style={{ paddingHorizontal: 18, marginTop: 22 }}>
-              <Text style={{ textAlign: 'center', color: '#FFFFFF', fontSize: 15 }}>
-                <Text style={{ color: '#FFE26D', fontWeight: '900' }}>{fmt(required)}</Text> EXP required to unlock this level
-              </Text>
+            <View style={{ marginHorizontal: 16, marginTop: 22, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: '#51448C', backgroundColor: '#141B2B' }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <View>
+                  <Text style={{ color: '#AFA8D5', fontSize: 11, fontWeight: '800', letterSpacing: 1.2 }}>ROOM EXPERIENCE</Text>
+                  <Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '900', marginTop: 3 }}>{fmt(roomExp)} <Text style={{ color: '#A995FF', fontSize: 12 }}>EXP</Text></Text>
+                </View>
+                <View style={{ paddingHorizontal: 11, paddingVertical: 7, borderRadius: 12, backgroundColor: '#272044', borderWidth: 1, borderColor: '#6553B2' }}>
+                  <Text style={{ color: '#D8CEFF', fontSize: 11, fontWeight: '900' }}>LV.{currentLevel} CURRENT</Text>
+                </View>
+              </View>
+              <View style={{ height: 10, borderRadius: 8, backgroundColor: '#292D42', overflow: 'hidden' }}>
+                <View style={{ width: (progress * 100) + '%', height: 10, borderRadius: 8, backgroundColor: '#8B73FF' }} />
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 9 }}>
+                <Text style={{ color: '#AAA6C4', fontSize: 11 }}>{Math.round(progress * 100)}% progress</Text>
+                <Text style={{ color: '#E8DFFF', fontSize: 11, fontWeight: '800' }}>{fmt(required)} EXP target</Text>
+              </View>
             </View>
 
-            <View style={{ marginHorizontal: 16, marginTop: 18, borderWidth: 1.3, borderColor: '#9A8566', borderRadius: 19, backgroundColor: 'rgba(24,18,16,0.94)', paddingHorizontal: 13, paddingTop: 15, paddingBottom: 20 }}>
-              <View style={{ alignSelf: 'center', paddingHorizontal: 28, paddingVertical: 7, borderBottomLeftRadius: 18, borderBottomRightRadius: 18, backgroundColor: '#3B3324', borderWidth: 1, borderColor: '#B69A62', marginTop: -15, marginBottom: 22 }}>
-                <Text style={{ color: '#FFE7A4', fontSize: 19, fontWeight: '800' }}>Level Benefits</Text>
+            <View style={{ marginHorizontal: 16, marginTop: 18, borderWidth: 1.3, borderColor: '#51448C', borderRadius: 22, backgroundColor: '#141B2B', paddingHorizontal: 13, paddingTop: 15, paddingBottom: 20 }}>
+              <View style={{ alignSelf: 'center', paddingHorizontal: 28, paddingVertical: 7, borderBottomLeftRadius: 18, borderBottomRightRadius: 18, backgroundColor: '#272044', borderWidth: 1, borderColor: '#6553B2', marginTop: -15, marginBottom: 22 }}>
+                <Text style={{ color: '#D8CEFF', fontSize: 18, fontWeight: '800' }}>Level Benefits</Text>
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around' }}>
                 {BENEFITS.map(([icon, label, unlockLevel]) => {
                   const unlocked = selectedLevel >= unlockLevel;
                   return <View key={icon} style={{ width: '31%', minHeight: 102, alignItems: 'center', paddingTop: 10, opacity: unlocked ? 1 : 0.42 }}>
-                    <View style={{ width: 62, height: 62, borderRadius: 15, borderWidth: 1, borderColor: unlocked ? '#D8B66B' : '#655B50', backgroundColor: unlocked ? '#46351F' : '#24201C', alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={{ width: 62, height: 62, borderRadius: 15, borderWidth: 1, borderColor: unlocked ? '#8B73FF' : '#41445A', backgroundColor: unlocked ? '#272044' : '#1C2232', alignItems: 'center', justifyContent: 'center' }}>
                       <Text style={{ fontSize: 30 }}>{icon}</Text>
                     </View>
-                    {label ? <Text style={{ color: '#F4EBDC', fontSize: 13, textAlign: 'center', marginTop: 9 }}>{label}</Text> : null}
+                    {label ? <Text style={{ color: '#E6E3F5', fontSize: 13, textAlign: 'center', marginTop: 9 }}>{label}</Text> : null}
                   </View>;
                 })}
               </View>
