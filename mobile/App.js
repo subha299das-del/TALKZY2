@@ -5721,9 +5721,9 @@ function renderRoomInterior() {
       setShowHotEventsPopup(true);
       if (!loadingOfficialEvents) loadOfficialEvents();
     }}
-    style={{ width: 42, height: 42, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 48, height: 48, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Text style={{ fontSize: 27, includeFontPadding: false }}>🔥</Text>
+    <Text style={{ fontSize: 31, includeFontPadding: false }}>🔥</Text>
   </TouchableOpacity>
 
   <TouchableOpacity
@@ -5734,15 +5734,15 @@ function renderRoomInterior() {
       setShowRocketPanel(false); setShowHotEventsPopup(false);
       setShowGreedyMenu(true);
     }}
-    style={{ width: 42, height: 42, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 48, height: 48, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <View style={{ width: 29, height: 29, alignItems: 'center', justifyContent: 'flex-end' }}>
-      <View style={{ position: 'absolute', top: 1, width: 27, height: 9, borderRadius: 5, backgroundColor: '#F0C96B', borderWidth: 1.2, borderColor: '#FFF0B8' }} />
-      <View style={{ position: 'absolute', top: 7, width: 27, height: 21, borderRadius: 5, backgroundColor: '#A96827', borderWidth: 1.4, borderColor: '#F5D987', alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: 10, height: 12, borderRadius: 2, backgroundColor: '#F9E4A1', borderWidth: 1, borderColor: '#7A4B1C' }} />
+    <View style={{ width: 33, height: 33, alignItems: 'center', justifyContent: 'flex-end' }}>
+      <View style={{ position: 'absolute', top: 1, width: 31, height: 10, borderRadius: 5, backgroundColor: '#F0C96B', borderWidth: 1.2, borderColor: '#FFF0B8' }} />
+      <View style={{ position: 'absolute', top: 8, width: 31, height: 24, borderRadius: 5, backgroundColor: '#A96827', borderWidth: 1.4, borderColor: '#F5D987', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 12, height: 14, borderRadius: 2, backgroundColor: '#F9E4A1', borderWidth: 1, borderColor: '#7A4B1C' }} />
       </View>
-      <View style={{ position: 'absolute', top: 15, bottom: 2, left: 6, width: 1.5, backgroundColor: '#E8B85C' }} />
-      <View style={{ position: 'absolute', top: 15, bottom: 2, right: 6, width: 1.5, backgroundColor: '#E8B85C' }} />
+      <View style={{ position: 'absolute', top: 17, bottom: 2, left: 7, width: 1.5, backgroundColor: '#E8B85C' }} />
+      <View style={{ position: 'absolute', top: 17, bottom: 2, right: 7, width: 1.5, backgroundColor: '#E8B85C' }} />
     </View>
   </TouchableOpacity>
 
@@ -5753,7 +5753,7 @@ function renderRoomInterior() {
       setShowRoomGiftPanel(false); setShowRoomTools(false);
       setShowRocketPanel(false); setShowHotEventsPopup(false); setShowRoomGamePanel(true);
     }}
-    style={{ width: 42, height: 42, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 48, height: 48, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
     <Text style={{ fontSize: 27, includeFontPadding: false }}>🎮</Text>
   </TouchableOpacity>
@@ -5766,10 +5766,10 @@ function renderRoomInterior() {
       setShowRoomGamePanel(false); setShowRocketPanel(false); setShowHotEventsPopup(false);
       setShowRocketPanel(true);
     }}
-    style={{ width: 42, height: 46, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 48, height: 48, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
     <Animated.View style={{ transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}>
-      <Image source={TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]} resizeMode="contain" style={{ width: 40, height: 44 }} />
+      <Image source={TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]} resizeMode="contain" style={{ width: 48, height: 48 }} />
     </Animated.View>
   </TouchableOpacity>
 </View>
