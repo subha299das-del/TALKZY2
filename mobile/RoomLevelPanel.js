@@ -45,7 +45,7 @@ function RoomLevelCrest({ level }) {
   return (
     <Image
       source={ROOM_LEVEL_BADGES[level] || ROOM_LEVEL_BADGES[1]}
-      style={{ width: 204, height: 204 }}
+      style={{ width: 148, height: 148 }}
       resizeMode="contain"
       accessibilityLabel={`Room Level ${level} badge`}
     />
