@@ -2364,60 +2364,66 @@ async function loadUserProfile(currentSession) {
     try {
       setSaving(true);
 
-      const redirectUrl = Linking.createURL('auth/callback');
+      // Use the app's registered custom scheme so Android returns to TALKZY
+      // after Google authentication.
+      const redirectUrl = 'talkzy://auth/callback';
 
-      const { data, error } =
-        await supabase.auth.signInWithOAuth({
-          provider: 'google',
-          options: {
-            redirectTo: redirectUrl,
-            skipBrowserRedirect: true
-          }
-        });
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: redirectUrl,
+          skipBrowserRedirect: true
+        }
+      });
 
       if (error) throw error;
+      if (!data?.url) throw new Error('Google sign-in URL was not created.');
 
-      if (!data?.url) {
-        throw new Error('Google sign-in URL was not created.');
+      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectUrl);
+
+      if (result.type !== 'success' || !result.url) {
+        if (result.type === 'cancel' || result.type === 'dismiss') return;
+        throw new Error('Google sign-in was closed before authentication completed.');
       }
 
-      const result = await WebBrowser.openAuthSessionAsync(
-        data.url,
-        redirectUrl
-      );
+      // Supabase PKCE normally returns ?code=... . Older implicit-flow
+      // responses may instead return access_token and refresh_token.
+      const callbackUrl = new URL(result.url);
+      const queryParams = new URLSearchParams(callbackUrl.search.replace(/^\\?/, ''));
+      const hashParams = new URLSearchParams(callbackUrl.hash.replace(/^#/, ''));
 
-      if (result.type === 'success' && result.url) {
-        const callbackUrl = new URL(result.url);
+      const authError =
+        queryParams.get('error_description') ||
+        queryParams.get('error') ||
+        hashParams.get('error_description') ||
+        hashParams.get('error');
+      if (authError) throw new Error(authError);
 
-        const params = new URLSearchParams(
-          callbackUrl.hash.replace(/^#/, '') ||
-          callbackUrl.search.replace(/^\?/, '')
-        );
-
-        const accessToken = params.get('access_token');
-        const refreshToken = params.get('refresh_token');
-
-        if (accessToken && refreshToken) {
-          const { data: sessionData, error: sessionError } =
-            await supabase.auth.setSession({
-              access_token: accessToken,
-              refresh_token: refreshToken
-            });
-
-          if (sessionError) throw sessionError;
-
-          if (sessionData.session) {
-            setSession(sessionData.session);
-          }
-        } else {
-          Alert.alert(
-            'Google sign-in',
-            'The login callback did not contain a session. Please try again.'
-          );
-        }
+      const code = queryParams.get('code') || hashParams.get('code');
+      if (code) {
+        const { data: sessionData, error: exchangeError } =
+          await supabase.auth.exchangeCodeForSession(code);
+        if (exchangeError) throw exchangeError;
+        if (!sessionData?.session) throw new Error('Google sign-in did not return a valid session.');
+        setSession(sessionData.session);
+        return;
       }
+
+      const accessToken = hashParams.get('access_token') || queryParams.get('access_token');
+      const refreshToken = hashParams.get('refresh_token') || queryParams.get('refresh_token');
+      if (!accessToken || !refreshToken) {
+        throw new Error('Google did not return an authentication code. Check the Supabase and Google OAuth redirect settings.');
+      }
+
+      const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken
+      });
+      if (sessionError) throw sessionError;
+      if (!sessionData?.session) throw new Error('Google sign-in did not create a session.');
+      setSession(sessionData.session);
     } catch (error) {
-      Alert.alert('Google login failed', error.message);
+      Alert.alert('Google login failed', error?.message || 'Please try again.');
     } finally {
       setSaving(false);
     }
