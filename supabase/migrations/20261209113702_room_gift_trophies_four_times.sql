@@ -1,4 +1,9 @@
--- Room gift trophies now count as four times the gift coin value.
+-- Move Room Coins trophy thresholds to 4x while preserving 1 gift coin = 1 trophy point.
+-- Percentage rates and weekly caps remain unchanged.
+update public.talkzy_room_coin_rules
+set trophy_min = trophy_min * 4
+where trophy_min > 0;
+
 create or replace function public.talkzy_room_coin_accrue_gift()
 returns trigger language plpgsql security invoker set search_path=public,pg_temp as $$
 declare
@@ -17,7 +22,7 @@ begin
   v_week_start := date_trunc('week', (new.created_at at time zone 'Etc/GMT-3'))::date;
   insert into public.talkzy_room_coin_accounts(room_id) values(new.room_id) on conflict(room_id) do nothing;
   perform 1 from public.talkzy_room_coin_accounts where room_id=new.room_id for update;
-  select coalesce(sum(total_coins),0) * 4 into v_week_total
+  select coalesce(sum(total_coins),0) into v_week_total
   from public.talkzy_room_gift_transactions
   where room_id=new.room_id
     and created_at >= (v_week_start::timestamp at time zone 'Etc/GMT-3')
@@ -43,16 +48,19 @@ begin
     insert into public.talkzy_room_coin_account_transactions
       (room_id,gift_transaction_id,actor_id,event_type,amount,balance_after,note)
     values(new.room_id,new.id,new.sender_id,'gift_accrual',v_delta,v_balance,
-      'Room gift percentage accrual (4x trophy value)');
+      'Room gift percentage accrual (1 gift coin = 1 room trophy point)');
   end if;
   return new;
 end $$;
 
+-- Reconcile the current week's displayed trophy total to raw gift coins.
 with week_window as (
   select date_trunc('week', now() at time zone 'Etc/GMT-3')::date as week_start
 ), totals as (
-  select r.id as room_id,w.week_start,coalesce(sum(g.total_coins),0)::bigint*4 as room_trophy,
-         coalesce(max(cw.reward_coins),0)::bigint as previous_reward
+  select r.id as room_id,w.week_start,
+         coalesce(sum(g.total_coins),0)::bigint as room_trophy,
+         coalesce(max(cw.reward_coins),0)::bigint as previous_reward,
+         coalesce(max(cw.paid_coins),0)::bigint as paid_coins
   from public.talkzy_rooms r cross join week_window w
   left join public.talkzy_room_gift_transactions g on g.room_id=r.id
    and g.created_at >= (w.week_start::timestamp at time zone 'Etc/GMT-3')
@@ -66,23 +74,10 @@ with week_window as (
     select reward_ratio,weekly_limit from public.talkzy_room_coin_rules
     where trophy_min<=t.room_trophy order by trophy_min desc limit 1
   ) rule on true
-), deltas as (
-  select *,greatest(0,target_reward-previous_reward) as delta from targets
-), account_updates as (
-  update public.talkzy_room_coin_accounts a
-  set balance=a.balance+d.delta,lifetime_earned=a.lifetime_earned+d.delta,updated_at=now()
-  from deltas d where a.room_id=d.room_id and d.delta>0
-  returning a.room_id,a.balance,d.delta
-), weekly_upserts as (
-  insert into public.talkzy_room_coin_weekly(room_id,week_start,room_trophy,reward_coins,paid_coins)
-  select d.room_id,d.week_start,d.room_trophy,d.target_reward,d.previous_reward from deltas d
-  on conflict(room_id,week_start) do update
-  set room_trophy=excluded.room_trophy,
-      reward_coins=greatest(public.talkzy_room_coin_weekly.reward_coins,excluded.reward_coins)
-  returning room_id
 )
-insert into public.talkzy_room_coin_account_transactions
-  (room_id,actor_id,event_type,amount,balance_after,note)
-select u.room_id,null,'gift_accrual',u.delta,u.balance,
-       'Current-week reward adjustment for 4x room gift trophies'
-from account_updates u;
+insert into public.talkzy_room_coin_weekly(room_id,week_start,room_trophy,reward_coins,paid_coins)
+select room_id,week_start,room_trophy,greatest(previous_reward,target_reward),paid_coins
+from targets
+on conflict(room_id,week_start) do update
+set room_trophy=excluded.room_trophy,
+    reward_coins=greatest(public.talkzy_room_coin_weekly.paid_coins,excluded.reward_coins);
