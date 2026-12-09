@@ -156,7 +156,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
   const claimable = Number(data?.claimable || 0);
   const trophy = Number(data?.roomTrophy || 0);
   const registered = data?.registered === true;
-  const canRegister = !registered && trophy >= 200000 && Number(data?.candidateCount ?? data?.candidates?.length ?? 0) < 20;
+  const canRegister = (data?.isOwner || data?.isAdmin) && !registered && trophy >= 200000 && Number(data?.candidateCount ?? data?.candidates?.length ?? 0) < 20;
 
   if (loading) return <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
     <ActivityIndicator color={C.purple} size="large" />
