@@ -252,9 +252,9 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
         <Panel>
           <Text style={heading}>This Week's Room Trophy</Text>
           <Text style={{ color: C.gold, fontSize: 30, fontWeight: '900', marginTop: 7 }}>{fmt(trophy)}</Text>
-          <Text style={sub}>Registration requirement: 200,000 weekly room trophies</Text>
+          <Text style={sub}>Registration requirement: 800,000 weekly room trophies</Text>
           <View style={{ height: 8, borderRadius: 8, backgroundColor: '#29344D', overflow: 'hidden', marginTop: 12 }}>
-            <View style={{ height: 8, width: `${Math.min(100, trophy / 200000 * 100)}%`, backgroundColor: C.gold, borderRadius: 8 }} />
+            <View style={{ height: 8, width: `${Math.min(100, trophy / 800000 * 100)}%`, backgroundColor: C.gold, borderRadius: 8 }} />
           </View>
           <TouchableOpacity
             disabled={busy || !canRegister}
