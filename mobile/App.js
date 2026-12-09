@@ -1548,7 +1548,7 @@ async function refreshActiveLuckyBags() {
       .select('id,sender_id,room_id,scope,total_coins,remaining_coins,remaining_bags,expires_at,created_at')
       .eq('status','active').gt('expires_at',nowIso)
       .or('room_id.eq.' + roomId + ',scope.eq.world')
-      .order('created_at',{ascending:false}).limit(20);
+      .order('created_at',{ascending:false});
     if (error) throw error;
     if (!isCurrentRequest()) return;
     const list = bags || [];
