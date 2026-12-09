@@ -9007,7 +9007,9 @@ function renderMySubscription() {
     </View>
   );
   return (
-    <View style={{ flex: 1, padding: 16 }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      <StatusBar barStyle="light-content" backgroundColor={C.bg} />
+      <View style={{ flex: 1, padding: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
         <Pressable onPress={() => { setShowMySubscription(false); setShowActivityDiscover(false); }} style={{ padding: 5 }}><Text style={{ color: C.primary, fontSize: 25, fontWeight: '900' }}>←</Text></Pressable>
         <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>{showActivityDiscover ? 'Subscribe Activity' : 'Activities'}</Text>
@@ -9035,7 +9037,8 @@ function renderMySubscription() {
           <Text style={{ color: C.text, fontWeight: '900', fontSize: 16, marginTop: 10 }}>{showActivityDiscover ? 'No live activities right now' : subscriptionTab === 'My Post' ? 'No activities posted yet' : 'No subscriptions yet'}</Text>
           <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginTop: 6 }}>{showActivityDiscover ? 'Live community activities will appear here.' : subscriptionTab === 'My Post' ? 'Tap + to create an activity for your room.' : 'Subscribe to live community activities to see them here.'}</Text>
         </View>}
-    </View>
+      </View>
+    </SafeAreaView>
   );
 }
 
