@@ -1647,7 +1647,7 @@ async function sendLuckyBag() {
   if (!selectedRoom?.id) return Alert.alert('Room required', 'Enter a room before sending a Lucky Bag.');
   const amount = Math.floor(Number(luckyBagCoins));
   const quantity = Math.floor(Number(luckyBagQuantity));
-  if (!Number.isFinite(amount) || amount < 1 || !Number.isFinite(quantity) || quantity < 1 || quantity > 99) {
+  if (!Number.isFinite(amount) || amount < 1 || !Number.isFinite(quantity) || quantity < 1 || quantity > 100) {
     return Alert.alert('Invalid amount', 'Please choose a valid coin amount and bag quantity.');
   }
   const allowedCoins = luckyBagTab === 'Room' ? [20000,200000,400000,600000] : [1000000,2000000,4000000,6000000];
