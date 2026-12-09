@@ -5825,7 +5825,7 @@ function renderRoomInterior() {
       {/* Minimized music is rendered in the mic section, directly below its final right-side seat. */}
 
 {/* RIGHT-SIDE ROOM NAVIGATION: large standalone icons, no tiles or labels */}
-<View style={{ position: 'absolute', right: 1, bottom: Platform.OS === 'android' ? 76 : 60, zIndex: 20, elevation: 8, alignItems: 'center', gap: 3, flexDirection: 'column' }}>
+<View style={{ position: 'absolute', right: 1, bottom: Platform.OS === 'android' ? 76 : 60, zIndex: 20, elevation: 8, alignItems: 'center', gap: 2, flexDirection: 'column' }}>
   <TouchableOpacity
     accessibilityRole="button"
     accessibilityLabel="Open Hot Events"
