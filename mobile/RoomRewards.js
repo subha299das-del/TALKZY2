@@ -158,7 +158,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
   const registered = data?.registered === true;
   const canRegister = (data?.isOwner || data?.isAdmin) && !registered && trophy >= 800000 && Number(data?.candidateCount ?? data?.candidates?.length ?? 0) < 20;
 
-  if (loading) return <View style={{ flex: 1, backgroundColor: isCoins ? '#F5F7FC' : C.bg, alignItems: 'center', justifyContent: 'center' }}>
+  if (loading) return <View style={{ flex: 1, backgroundColor: '#F5F7FC', alignItems: 'center', justifyContent: 'center' }}>
     <ActivityIndicator color={C.purple} size="large" />
     <Text style={{ color: C.muted, marginTop: 12 }}>Loading {title}…</Text>
   </View>;
@@ -254,7 +254,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
           <Text style={{ color: '#7158D8', fontSize: 30, fontWeight: '900', marginTop: 7 }}>{fmt(trophy)}</Text>
           <Text style={[sub, { color: '#788297' }]}>Registration requirement: 800,000 weekly room trophies</Text>
           <View style={{ height: 8, borderRadius: 8, backgroundColor: '#E8EAF2', overflow: 'hidden', marginTop: 12 }}>
-            <View style={{ height: 8, width: `${Math.min(100, trophy / 800000 * 100)}%`, backgroundColor: C.gold, borderRadius: 8 }} />
+            <View style={{ height: 8, width: `${Math.min(100, trophy / 800000 * 100)}%`, backgroundColor: '#7158D8', borderRadius: 8 }} />
           </View>
           <TouchableOpacity
             disabled={busy || !canRegister}
