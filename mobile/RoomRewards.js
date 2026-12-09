@@ -21,14 +21,14 @@ const sub = { color: C.muted, fontSize: 11, lineHeight: 17 };
 
 const coinFallback = [
   { trophy_min: 0, medal_key: 'base', reward_ratio: 0.05, weekly_limit: 12000000 },
-  { trophy_min: 40000000, medal_key: 'medal_10m', reward_ratio: 0.06, weekly_limit: 16000000 },
-  { trophy_min: 120000000, medal_key: 'medal_30m', reward_ratio: 0.07, weekly_limit: 20000000 },
-  { trophy_min: 400000000, medal_key: 'medal_100m', reward_ratio: 0.08, weekly_limit: 22000000 },
-  { trophy_min: 1200000000, medal_key: 'medal_300m', reward_ratio: 0.09, weekly_limit: 24000000 },
-  { trophy_min: 2400000000, medal_key: 'medal_600m', reward_ratio: 0.10, weekly_limit: 26000000 },
-  { trophy_min: 4000000000, medal_key: 'medal_1000m', reward_ratio: 0.11, weekly_limit: 28000000 },
-  { trophy_min: 20000000000, medal_key: 'medal_5000m', reward_ratio: 0.11, weekly_limit: 60000000 },
-  { trophy_min: 40000000000, medal_key: 'medal_10000m', reward_ratio: 0.11, weekly_limit: 120000000 }
+  { trophy_min: 40000000, medal_key: 'medal_40m', reward_ratio: 0.06, weekly_limit: 16000000 },
+  { trophy_min: 120000000, medal_key: 'medal_120m', reward_ratio: 0.07, weekly_limit: 20000000 },
+  { trophy_min: 400000000, medal_key: 'medal_400m', reward_ratio: 0.08, weekly_limit: 22000000 },
+  { trophy_min: 1200000000, medal_key: 'medal_1200m', reward_ratio: 0.09, weekly_limit: 24000000 },
+  { trophy_min: 2400000000, medal_key: 'medal_2400m', reward_ratio: 0.10, weekly_limit: 26000000 },
+  { trophy_min: 4000000000, medal_key: 'medal_4000m', reward_ratio: 0.11, weekly_limit: 28000000 },
+  { trophy_min: 20000000000, medal_key: 'medal_20000m', reward_ratio: 0.11, weekly_limit: 60000000 },
+  { trophy_min: 40000000000, medal_key: 'medal_40000m', reward_ratio: 0.11, weekly_limit: 120000000 }
 ];
 const supportFallback = [
   { trophy_min: 800000, owner_reward: 7000, admin_total: 16000, suggested_admin_min: 2, suggested_admin_max: 4, admin_reward_low: 4000, admin_reward_high: 8000, admin_low_quantity: 4, admin_high_quantity: 2 },
@@ -215,7 +215,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
             <DataTable
               columns={[
                 { key: 'trophy_min', label: 'ROOM TROPHY', width: 125, render: row => row.trophy_min === 0 ? 'Starting tier' : fmt(row.trophy_min) },
-                { key: 'medal_key', label: 'MEDAL', width: 120, render: row => row.medal_key === 'base' ? '—' : row.medal_key.replace('medal_', '').toUpperCase() },
+                { key: 'medal_key', label: 'MEDAL', width: 120, render: row => row.trophy_min === 0 ? '—' : (Number(row.trophy_min) >= 1000000000 ? `${Number(row.trophy_min) / 1000000000}B` : `${Number(row.trophy_min) / 1000000}M`) },
                 { key: 'reward_ratio', label: 'REWARD RATIO', width: 112, render: row => `${Math.round(Number(row.reward_ratio) * 100)}%` },
                 { key: 'weekly_limit', label: 'WEEKLY LIMIT', width: 125, render: row => fmt(row.weekly_limit) }
               ]}
