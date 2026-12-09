@@ -15,7 +15,7 @@ const LEVEL_THRESHOLDS = [0, 1266945, 14766945, 44766945, 299766945, 1199766945,
 const BENEFITS = [
   ['🏅', 'Room medal', 1],
   ['🎖️', 'Level tags', 1],
-  ['🌟', 'Room theme', 1],
+  ['🌟', 'Theme reward at every level-up', 1],
   ['👕', null, 2],
   ['💌', null, 4],
   ['🏆', null, 5]
