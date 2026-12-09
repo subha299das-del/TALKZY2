@@ -1211,18 +1211,11 @@ useEffect(() => {
     if (showEventPreview) { setShowEventPreview(false); return true; }
     if (showCountryRooms) { setShowCountryRooms(false); return true; }
     if (showCountryRegion) { setShowCountryRegion(false); return true; }
-    // Activity hub follows the same nested Back order as its visible arrows:
-    // discovery -> subscriptions, poster subpage -> composer, composer -> hub, hub -> room.
-    if (showActivityDiscover && showMySubscription) {
-      setShowActivityDiscover(false);
-      loadCommunityActivities('subscriptions');
-      return true;
-    }
-    if (showPosterEditor) { setShowPosterEditor(false); return true; }
-    if (showPosterTemplates) { setShowPosterTemplates(false); return true; }
-    if (showPosterOptions) { setShowPosterOptions(false); return true; }
+    if (showMySubscription) { setShowMySubscription(false); return true; }
     if (showCreateRoomActivity) { setShowCreateRoomActivity(false); return true; }
-    if (showMySubscription) { setShowMySubscription(false); setShowActivityDiscover(false); return true; }
+    if (showPosterOptions) { setShowPosterOptions(false); return true; }
+    if (showPosterTemplates) { setShowPosterTemplates(false); return true; }
+    if (showPosterEditor) { setShowPosterEditor(false); return true; }
     if (showCreateRoomPasswordPopup) { setShowCreateRoomPasswordPopup(false); return true; }
     if (showCreateRoom) { setShowCreateRoom(false); return true; }
     if (eventInfoPopup) { setEventInfoPopup(null); return true; }
@@ -1276,7 +1269,7 @@ useEffect(() => {
   roomDetailsVisible, showRoomMenu, showMicChatPopup, showYoutubeVolumePopup,
   showYoutubeQueuePopup, showYoutubePicker, showYoutubePanel, showMusicPanel,
   showRoomActivityComposer, showEventPreview, showCountryRooms, showCountryRegion,
-  showMySubscription, showActivityDiscover, showCreateRoomActivity, showPosterOptions, showPosterTemplates,
+  showMySubscription, showCreateRoomActivity, showPosterOptions, showPosterTemplates,
   showPosterEditor, showCreateRoomPasswordPopup, showCreateRoom, eventInfoPopup
 ]);
 
