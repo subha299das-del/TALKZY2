@@ -9026,11 +9026,9 @@ function renderMySubscription() {
           <Text style={{ color: C.text, fontWeight: '900', fontSize: 13 }}>{tab}</Text>
         </Pressable>)}
       </View>}
-      {showActivityDiscover ? <Pressable onPress={() => { setShowActivityDiscover(false); loadCommunityActivities('subscriptions'); }} style={{ alignSelf: 'flex-start', paddingVertical: 8, marginBottom: 8 }}>
+      {showActivityDiscover && <Pressable onPress={() => { setShowActivityDiscover(false); loadCommunityActivities('subscriptions'); }} style={{ alignSelf: 'flex-start', paddingVertical: 8, marginBottom: 8 }}>
         <Text style={{ color: C.primary, fontWeight: '800' }}>← Back to My Subscription</Text>
-      </Pressable> : subscriptionTab === 'My Subscription' ? <Pressable onPress={() => { setShowActivityDiscover(true); loadCommunityActivities('discover'); }} style={{ backgroundColor: C.panel, borderRadius: 11, padding: 13, marginBottom: 14, borderWidth: 1, borderColor: C.line }}>
-        <Text style={{ color: C.primary, fontWeight: '900' }}>＋  Subscribe activity</Text>
-      </Pressable> : null}
+      </Pressable>}
       {loadingCommunityActivities ? <ActivityIndicator color={C.accent} style={{ marginTop: 28 }} /> : communityActivities.length ? communityActivities.map(renderActivityCard) :
         <View style={{ alignItems: 'center', padding: 28, marginTop: 18 }}>
           <Text style={{ fontSize: 38 }}>{subscriptionTab === 'My Post' ? '📝' : '🎉'}</Text>
