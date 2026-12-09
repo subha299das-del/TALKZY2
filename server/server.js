@@ -3381,7 +3381,8 @@ app.put('/api/community-activities/:activityId/invites', userAuth, async (req, r
       : { data: [], error: null };
     if (profileError) throw profileError;
     if ((profiles || []).length !== talkzyIds.length) return res.status(400).json({ error: 'One or more TALKZY IDs were not found.' });
-    await supabase.from('talkzy_room_activity_invites').delete().eq('activity_id', activity.id);
+    const { error: deleteError } = await supabase.from('talkzy_room_activity_invites').delete().eq('activity_id', activity.id);
+    if (deleteError) throw deleteError;
     if (profiles?.length) {
       const { error } = await supabase.from('talkzy_room_activity_invites').insert(profiles.map(profile => ({
         activity_id: activity.id, room_id: activity.room_id, user_id: profile.id, invited_by: req.talkzyUser.id
