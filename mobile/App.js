@@ -11879,7 +11879,7 @@ function renderMainContent() {
     );
    }
   if (screen === 'roomCoins' || screen === 'roomSupport') {
-    return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0, paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
+    return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
       <StatusBar barStyle="light-content" />
       <RoomRewards api={api} roomId={selectedRoom?.id} page={screen === 'roomCoins' ? 'coins' : 'support'} onBack={() => setScreen('roomSettings')} />
     </SafeAreaView>;
