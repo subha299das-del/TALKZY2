@@ -163,24 +163,24 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
     <Text style={{ color: C.muted, marginTop: 12 }}>Loading {title}…</Text>
   </View>;
 
-  return <View style={{ flex: 1, backgroundColor: isCoins ? '#F5F7FC' : C.bg }}>
-    <View style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: isCoins ? '#E7EAF2' : C.line, backgroundColor: isCoins ? '#FFFFFF' : '#101728' }}>
+  return <View style={{ flex: 1, backgroundColor: '#F5F7FC' }}>
+    <View style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: '#E7EAF2', backgroundColor: '#FFFFFF' }}>
       <TouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to room settings" style={{ width: 44, height: 48, justifyContent: 'center' }}>
-        <Text style={{ color: isCoins ? '#202536' : C.text, fontSize: 30 }}>‹</Text>
+        <Text style={{ color: '#202536', fontSize: 30 }}>‹</Text>
       </TouchableOpacity>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
         <Animated.Text style={{ fontSize: 22, marginRight: 8, transform: [{ rotate: giftMotion.interpolate({ inputRange: [-1, 1], outputRange: ['-9deg', '9deg'] }) }] }}>🎁</Animated.Text>
-        <Text style={{ color: isCoins ? '#202536' : C.text, fontSize: 18, fontWeight: '900' }}>{title}</Text>
+        <Text style={{ color: '#202536', fontSize: 18, fontWeight: '900' }}>{title}</Text>
       </View>
       <TouchableOpacity onPress={() => load(true)} accessibilityRole="button" accessibilityLabel="Refresh" style={{ width: 44, height: 48, alignItems: 'flex-end', justifyContent: 'center' }}>
-        <Text style={{ color: '#C9B9FF', fontSize: 22 }}>↻</Text>
+        <Text style={{ color: '#7158D8', fontSize: 22 }}>↻</Text>
       </TouchableOpacity>
     </View>
 
     <ScrollView
       showsVerticalScrollIndicator={false}
-      style={{ backgroundColor: isCoins ? '#FFFFFF' : C.bg }}
-      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: isCoins ? 16 : 0, paddingBottom: 34 }}
+      style={{ backgroundColor: '#F5F7FC' }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 34 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} tintColor="#C9B9FF" />}
     >
       {isCoins ? <>
@@ -237,62 +237,62 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
           </View>}
         </Panel>
       </> : <>
-        <Panel style={{ backgroundColor: '#281B48', borderColor: '#A88743' }}>
-          <Text style={{ color: C.gold, fontSize: 20, fontWeight: '900', textAlign: 'center' }}>★ ROOM REWARDS ★</Text>
-          <Text style={{ color: C.text, fontSize: 13, lineHeight: 21, marginTop: 11, textAlign: 'center' }}>
+        <Panel style={{ backgroundColor: '#FFFFFF', borderColor: '#DED9F5', borderRadius: 22, padding: 18, shadowColor: '#4D3A9B', shadowOpacity: 0.10, shadowRadius: 12, elevation: 3 }}>
+          <Text style={{ color: '#6D5AC2', fontSize: 18, fontWeight: '900', textAlign: 'center', letterSpacing: 1 }}>★ ROOM REWARDS ★</Text>
+          <Text style={{ color: '#657087', fontSize: 13, lineHeight: 21, marginTop: 11, textAlign: 'center' }}>
             Register your room for weekly support rewards. The only registration requirement is at least 800,000 weekly room trophies.
           </Text>
           <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 14 }}>
-            <View style={{ backgroundColor: '#3A2A55', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 22 }}>
-              <Text style={{ color: C.gold, fontWeight: '900' }}>800K WEEKLY MINIMUM</Text>
+            <View style={{ backgroundColor: '#F0ECFF', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 22 }}>
+              <Text style={{ color: '#7158D8', fontWeight: '900' }}>800K WEEKLY MINIMUM</Text>
             </View>
           </View>
         </Panel>
 
-        <Panel>
-          <Text style={heading}>This Week's Room Trophy</Text>
-          <Text style={{ color: C.gold, fontSize: 30, fontWeight: '900', marginTop: 7 }}>{fmt(trophy)}</Text>
-          <Text style={sub}>Registration requirement: 800,000 weekly room trophies</Text>
-          <View style={{ height: 8, borderRadius: 8, backgroundColor: '#29344D', overflow: 'hidden', marginTop: 12 }}>
+        <Panel style={{ backgroundColor: '#FFFFFF', borderColor: '#E1E5EF', borderRadius: 20, shadowColor: '#26334D', shadowOpacity: 0.06, shadowRadius: 10, elevation: 2 }}>
+          <Text style={[heading, { color: '#252D40' }]}>This Week's Room Trophy</Text>
+          <Text style={{ color: '#7158D8', fontSize: 30, fontWeight: '900', marginTop: 7 }}>{fmt(trophy)}</Text>
+          <Text style={[sub, { color: '#788297' }]}>Registration requirement: 800,000 weekly room trophies</Text>
+          <View style={{ height: 8, borderRadius: 8, backgroundColor: '#E8EAF2', overflow: 'hidden', marginTop: 12 }}>
             <View style={{ height: 8, width: `${Math.min(100, trophy / 800000 * 100)}%`, backgroundColor: C.gold, borderRadius: 8 }} />
           </View>
           <TouchableOpacity
             disabled={busy || !canRegister}
             onPress={() => runAction(`/api/rooms/${roomId}/support/register`, 'Registration successful', 'You have been added to this room’s weekly reward candidate list.')}
-            style={{ backgroundColor: C.gold, borderRadius: 13, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 15, opacity: busy || !canRegister ? 0.45 : 1 }}
+            style={{ backgroundColor: '#7158D8', borderRadius: 13, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 15, opacity: busy || !canRegister ? 0.45 : 1 }}
           >
-            {busy ? <ActivityIndicator color="#3D2A0B" /> : <Text style={{ color: '#3D2A0B', fontWeight: '900', fontSize: 15 }}>{registered ? 'REGISTERED' : trophy < 800000 ? 'NOT ELIGIBLE YET' : 'REGISTER NOW'}</Text>}
+            {busy ? <ActivityIndicator color="#3D2A0B" /> : <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 15 }}>{registered ? 'REGISTERED' : trophy < 800000 ? 'NOT ELIGIBLE YET' : 'REGISTER NOW'}</Text>}
           </TouchableOpacity>
           {registered && <TouchableOpacity disabled={busy} onPress={() => Alert.alert('Quit registration?', 'You will leave this room’s weekly reward candidate list.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Quit', style: 'destructive', onPress: () => runAction(`/api/rooms/${roomId}/support/quit`, 'Registration removed', 'You have left the candidate list.') }])} style={{ padding: 12, alignItems: 'center' }}>
-            <Text style={{ color: C.red, fontWeight: '800' }}>Quit registration</Text>
+            <Text style={{ color: '#C94B58', fontWeight: '800' }}>Quit registration</Text>
           </TouchableOpacity>}
         </Panel>
 
-        <Panel>
+        <Panel style={{ backgroundColor: '#FFFFFF', borderColor: '#E1E5EF', borderRadius: 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 11 }}>
-            <Text style={heading}>Registered Candidates</Text>
-            <Text style={{ color: C.gold, fontWeight: '900' }}>{(data?.candidates || []).length}/20</Text>
+            <Text style={[heading, { color: '#252D40' }]}>Registered Candidates</Text>
+            <Text style={{ color: '#7158D8', fontWeight: '900' }}>{(data?.candidates || []).length}/20</Text>
           </View>
-          {(data?.candidates || []).length === 0 ? <Text style={sub}>No candidates have registered yet.</Text> : (data.candidates || []).map((candidate, index) =>
-            <View key={candidate.id || candidate.user_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderTopWidth: index ? 1 : 0, borderTopColor: C.line }}>
-              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#2B3150', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
-                <Text style={{ color: C.gold, fontWeight: '900' }}>{candidate.candidate_role === 'owner' ? '👑' : '🛡️'}</Text>
+          {(data?.candidates || []).length === 0 ? <Text style={[sub, { color: '#788297' }]}>No candidates have registered yet.</Text> : (data.candidates || []).map((candidate, index) =>
+            <View key={candidate.id || candidate.user_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderTopWidth: index ? 1 : 0, borderTopColor: '#E7EAF2' }}>
+              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#F0ECFF', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+                <Text style={{ color: '#7158D8', fontWeight: '900' }}>{candidate.candidate_role === 'owner' ? '👑' : '🛡️'}</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: C.text, fontWeight: '800' }}>{candidate.display_name || 'TALKZY User'}</Text>
-                <Text style={sub}>{candidate.candidate_role === 'owner' ? 'Room Owner' : 'Room Admin'}{candidate.talkzy_id ? ` · ${candidate.talkzy_id}` : ''}</Text>
+                <Text style={{ color: '#252D40', fontWeight: '800' }}>{candidate.display_name || 'TALKZY User'}</Text>
+                <Text style={[sub, { color: '#788297' }]}>{candidate.candidate_role === 'owner' ? 'Room Owner' : 'Room Admin'}{candidate.talkzy_id ? ` · ${candidate.talkzy_id}` : ''}</Text>
               </View>
               {candidate.user_id === data?.me
-                ? <Text style={{ color: C.green, fontSize: 10, fontWeight: '900' }}>YOU</Text>
+                ? <Text style={{ color: '#21865F', fontSize: 10, fontWeight: '900' }}>YOU</Text>
                 : data?.isOwner && candidate.candidate_role === 'admin'
-                  ? <TouchableOpacity disabled={busy} onPress={() => removeCandidate(candidate)}><Text style={{ color: C.red, fontWeight: '800', padding: 7 }}>Remove</Text></TouchableOpacity>
+                  ? <TouchableOpacity disabled={busy} onPress={() => removeCandidate(candidate)}><Text style={{ color: '#C94B58', fontWeight: '800', padding: 7 }}>Remove</Text></TouchableOpacity>
                   : null}
             </View>
           )}
         </Panel>
 
-        <Panel>
-          <Text style={[heading, { marginBottom: 11 }]}>Weekly Reward Structure</Text>
+        <Panel style={{ backgroundColor: '#FFFFFF', borderColor: '#E1E5EF', borderRadius: 20 }}>
+          <Text style={[heading, { color: '#252D40', marginBottom: 11 }]}>Weekly Reward Structure</Text>
           <DataTable
             columns={[
               { key: 'trophy_min', label: 'WEEKLY TROPHY', width: 125, render: row => `${fmt(row.trophy_min)}+` },
@@ -302,14 +302,15 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
               { key: 'admin_reward', label: 'EACH ADMIN', width: 125, render: row => `${fmt(row.admin_reward_low)}–${fmt(row.admin_reward_high)}` }
             ]}
             rows={supportRules}
+            light
           />
-          {activeSupportRule && <Text style={[sub, { marginTop: 10 }]}>Current tier: owner reward {fmt(activeSupportRule.owner_reward)} · admin reward {fmt(activeSupportRule.admin_reward_low)}–{fmt(activeSupportRule.admin_reward_high)} each.</Text>}
+          {activeSupportRule && <Text style={[sub, { color: '#788297', marginTop: 10 }]}>Current tier: owner reward {fmt(activeSupportRule.owner_reward)} · admin reward {fmt(activeSupportRule.admin_reward_low)}–{fmt(activeSupportRule.admin_reward_high)} each.</Text>}
         </Panel>
 
-        <Panel>
-          <Text style={heading}>Important Rules</Text>
-          <Text style={[sub, { marginTop: 9 }]}>• Registration opens at 800K weekly room trophies.</Text>
-          <Text style={[sub, { marginTop: 6 }]}>• Only the room owner and current room admins can register as candidates.</Text>
+        <Panel style={{ backgroundColor: '#FFFFFF', borderColor: '#E1E5EF', borderRadius: 20 }}>
+          <Text style={[heading, { color: '#252D40' }]}>Important Rules</Text>
+          <Text style={[sub, { color: '#657087', marginTop: 9 }]}>• Registration opens at 800K weekly room trophies.</Text>
+          <Text style={[sub, { color: '#657087', marginTop: 6 }]}>• Only the room owner and current room admins can register as candidates.</Text>
           <Text style={[sub, { marginTop: 6 }]}>• A candidate can be active in only one room at a time.</Text>
           <Text style={[sub, { marginTop: 6 }]}>• A room can have up to 20 registered candidates.</Text>
           <Text style={[sub, { marginTop: 6 }]}>• The room owner can remove registered admin candidates.</Text>
