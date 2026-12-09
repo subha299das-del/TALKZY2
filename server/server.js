@@ -2668,15 +2668,15 @@ async function roomCoinSummary(room) {
   const tomorrow = new Date(now); tomorrow.setUTCHours(0,0,0,0); tomorrow.setUTCDate(tomorrow.getUTCDate()+1);
   const localShift = new Date(now.getTime()+3*60*60*1000); localShift.setUTCHours(0,0,0,0);
   const todayStart = new Date(localShift.getTime()-3*60*60*1000);
-  const [weekTrophy,todayTrophy,lastWeekTrophy,rules,claim] = await Promise.all([
+  const [weekTrophy,todayTrophy,lastWeekTrophy,rules,account] = await Promise.all([
     roomGiftTotals(room.id,weekStart,null),
     roomGiftTotals(room.id,todayStart,null),
     roomGiftTotals(room.id,lastWeekStart,weekStart),
     supabase.from('talkzy_room_coin_rules').select('*').order('trophy_min',{ascending:true}),
-    supabase.from('talkzy_room_coin_ledger').select('reward_coins').eq('room_id',room.id).eq('week_start',weekStart.toISOString().slice(0,10)).maybeSingle()
+    supabase.from('talkzy_room_coin_accounts').select('balance,lifetime_earned,lifetime_claimed').eq('room_id',room.id).maybeSingle()
   ]);
   if (rules.error) throw rules.error;
-  if (claim.error) throw claim.error;
+  if (account.error) throw account.error;
   const rows=rules.data||[];
   const rule=rows.filter(x=>Number(x.trophy_min)<=weekTrophy).slice(-1)[0]||{reward_ratio:0.05,weekly_limit:3000000};
   const ratio=Number(rule.reward_ratio);
@@ -2684,7 +2684,8 @@ async function roomCoinSummary(room) {
   const todayReward=Math.min(Math.floor(todayTrophy*ratio),Number(rule.weekly_limit));
   const lastRule=rows.filter(x=>Number(x.trophy_min)<=lastWeekTrophy).slice(-1)[0]||{reward_ratio:0.05,weekly_limit:3000000};
   const lastWeekReward=Math.min(Math.floor(lastWeekTrophy*Number(lastRule.reward_ratio)),Number(lastRule.weekly_limit));
-  return {weekStart:weekStart.toISOString().slice(0,10),roomTrophy:weekTrophy,ratio:Math.round(ratio*100),claimable:Math.max(0,totalReward-Number(claim.data?.reward_coins||0)),todayReward,weekReward:totalReward,lastWeekReward,weeklyLimit:Number(rule.weekly_limit),coinRules:rows};
+  const roomAccountBalance=Number(account.data?.balance||0);
+  return {weekStart:weekStart.toISOString().slice(0,10),roomTrophy:weekTrophy,ratio:Math.round(ratio*100),claimable:roomAccountBalance,roomAccountBalance,lifetimeEarned:Number(account.data?.lifetime_earned||0),lifetimeClaimed:Number(account.data?.lifetime_claimed||0),todayReward,weekReward:totalReward,lastWeekReward,weeklyLimit:Number(rule.weekly_limit),coinRules:rows};
 }
 
 app.get('/api/rooms/:roomId/coins', userAuth, async (req,res)=>{
