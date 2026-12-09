@@ -857,6 +857,7 @@ const [showMySubscription, setShowMySubscription] = useState(false);
 const [showCreateRoomActivity, setShowCreateRoomActivity] = useState(false);
 const [subscriptionTab, setSubscriptionTab] = useState('My Subscription');
 const [activityWelcomeMessage, setActivityWelcomeMessage] = useState('');
+const [activityGuestTalkzyIds, setActivityGuestTalkzyIds] = useState('');
 const [communityActivities, setCommunityActivities] = useState([]);
 const [loadingCommunityActivities, setLoadingCommunityActivities] = useState(false);
 const [creatingCommunityActivity, setCreatingCommunityActivity] = useState(false);
@@ -2598,12 +2599,22 @@ async function loadUserProfile(currentSession) {
     setCreatingCommunityActivity(true);
     try {
       const posterUrl = await uploadCommunityActivityPoster();
-      await api('/api/community-activities', { method: 'POST', body: JSON.stringify({
+      const created = await api('/api/community-activities', { method: 'POST', body: JSON.stringify({
         roomId: hostRoom.id, title: activityTitle.trim(), welcomeMessage: activityWelcomeMessage.trim(),
         description: activityDescription.trim(), posterUrl, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString()
       }) });
+      const guestIds = activityGuestTalkzyIds.split(/[\\s,;]+/).map(value => value.trim()).filter(Boolean);
+      if (guestIds.length && created?.activity?.id) {
+        try {
+          await api('/api/community-activities/' + created.activity.id + '/invites', {
+            method: 'PUT', body: JSON.stringify({ talkzyIds: guestIds })
+          });
+        } catch (inviteError) {
+          Alert.alert('Activity published', 'The activity was published and 200 Gold Coins were deducted, but guest invitations could not be saved: ' + inviteError.message);
+        }
+      }
       setShowCreateRoomActivity(false); setShowMySubscription(true); setShowActivityDiscover(false); setSubscriptionTab('My Post');
-      setActivityTitle(''); setActivityWelcomeMessage(''); setActivityDescription(''); setActivityPoster(null);
+      setActivityTitle(''); setActivityWelcomeMessage(''); setActivityDescription(''); setActivityPoster(null); setActivityGuestTalkzyIds('');
       setActivityDate(''); setActivityStartTime(''); setActivityEndTime('');
       await loadCommunityActivities('posts');
       Alert.alert('Activity published', '200 Gold Coins were deducted and your activity has been published.');
@@ -9423,6 +9434,11 @@ function renderCreateRoomActivity() {
             <View style={{ flex: 1, marginRight: 6 }}><Text style={fieldLabel}>Start Time (HH:MM)</Text><TextInput value={activityStartTime} onChangeText={setActivityStartTime} placeholder="18:00" placeholderTextColor={C.muted} keyboardType="numbers-and-punctuation" style={fieldStyle} /></View>
             <View style={{ flex: 1, marginLeft: 6 }}><Text style={fieldLabel}>End Time (HH:MM)</Text><TextInput value={activityEndTime} onChangeText={setActivityEndTime} placeholder="20:00" placeholderTextColor={C.muted} keyboardType="numbers-and-punctuation" style={fieldStyle} /></View>
           </View>
+        </View>
+        <View style={{ backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 13, marginTop: 13 }}>
+          <Text style={{ color: C.text, fontSize: 16, fontWeight: '900' }}>Invite Guests</Text>
+          <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>Optional · Enter TALKZY IDs separated by commas or spaces (up to 100).</Text>
+          <TextInput value={activityGuestTalkzyIds} onChangeText={setActivityGuestTalkzyIds} placeholder="e.g. 1234567, 2345678" placeholderTextColor={C.muted} autoCapitalize="none" style={[fieldStyle, { marginTop: 10 }]} />
         </View>
         <View style={{ backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 13, marginTop: 13 }}>
           <Text style={{ color: C.text, fontSize: 16, fontWeight: '900', marginBottom: 10 }}>Hosting Room</Text>
