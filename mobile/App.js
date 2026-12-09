@@ -646,20 +646,39 @@ function RoyalGameArtwork({ art }) {
   );
 }
 
-const RoomSettingCard = ({ icon, title, subtitle, children }) => (
-  <View style={{ backgroundColor: '#121B2C', borderRadius: 18, borderWidth: 1, borderColor: '#273650', padding: 16, marginBottom: 14 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: children ? 14 : 0 }}>
-      <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: '#28234B', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-        <Text style={{ fontSize: 20 }}>{icon}</Text>
+const RoomSettingCard = ({ icon, title, subtitle, children, animateIcon = false }) => {
+  const iconMotion = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!animateIcon) return undefined;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(iconMotion, { toValue: 1, duration: 105, useNativeDriver: true }),
+      Animated.timing(iconMotion, { toValue: -1, duration: 105, useNativeDriver: true }),
+      Animated.timing(iconMotion, { toValue: 1, duration: 105, useNativeDriver: true }),
+      Animated.timing(iconMotion, { toValue: 0, duration: 180, useNativeDriver: true }),
+      Animated.delay(650)
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [animateIcon, iconMotion]);
+  const iconRotate = iconMotion.interpolate({ inputRange: [-1, 1], outputRange: ['-12deg', '12deg'] });
+  const iconScale = iconMotion.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.04, 1.12, 1.04] });
+  return (
+    <View style={{ backgroundColor: '#121B2C', borderRadius: 18, borderWidth: 1, borderColor: '#273650', padding: 16, marginBottom: 14 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: children ? 14 : 0 }}>
+        <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: '#28234B', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
+          <Animated.View style={animateIcon ? { transform: [{ rotate: iconRotate }, { scale: iconScale }] } : undefined}>
+            <Text style={{ fontSize: animateIcon ? 25 : 20, lineHeight: animateIcon ? 29 : 24 }}>{icon}</Text>
+          </Animated.View>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: C.text, fontSize: 15, fontWeight: '900' }}>{title}</Text>
+          {!!subtitle && <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>{subtitle}</Text>}
+        </View>
       </View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: C.text, fontSize: 15, fontWeight: '900' }}>{title}</Text>
-        {!!subtitle && <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>{subtitle}</Text>}
-      </View>
+      {children}
     </View>
-    {children}
-  </View>
-);
+  );
+};
 
 const RoomSettingRow = ({ icon, title, hint, onPress }) => (
   <TouchableOpacity onPress={onPress} activeOpacity={0.75} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderTopWidth: 1, borderTopColor: '#26334A' }}>
@@ -6484,7 +6503,7 @@ function renderRoomInterior() {
             <RoomSettingRow icon="👥" title={roomSettingsAdminMode ? "Manage Room Chat" : "Manage Room Members"} hint={roomSettingsAdminMode ? "Chat-ban or unban a member or visitor" : "Promote members or add administrators"} onPress={() => loadRoomSettingsSubpage('members')} />
           </RoomSettingCard>
 
-          {!roomSettingsAdminMode && <RoomSettingCard icon="🪙" title="4. Room Rewards" subtitle="View your room coin earnings and manage room support">
+          {!roomSettingsAdminMode && <RoomSettingCard icon="🎁" title="4. Room Rewards" subtitle="View your room coin earnings and manage room support" animateIcon>
             <RoomSettingRow icon="🪙" title="Room Coins" hint="View room coin earnings and weekly limits" onPress={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('coins'); setScreen('roomCoins'); }} />
             <RoomSettingRow icon="🌟" title="Room Support" hint="Manage room support rewards" onPress={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('support'); setScreen('roomSupport'); }} />
           </RoomSettingCard>}
