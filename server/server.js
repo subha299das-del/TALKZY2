@@ -2687,11 +2687,11 @@ async function roomCoinSummary(room) {
   if (rules.error) throw rules.error;
   if (account.error) throw account.error;
   const rows=rules.data||[];
-  const rule=rows.filter(x=>Number(x.trophy_min)<=weekTrophy).slice(-1)[0]||{reward_ratio:0.05,weekly_limit:3000000};
+  const rule=rows.filter(x=>Number(x.trophy_min)<=weekTrophy).slice(-1)[0]||{reward_ratio:0.05,weekly_limit:12000000};
   const ratio=Number(rule.reward_ratio);
   const totalReward=Math.min(Math.floor(weekTrophy*ratio),Number(rule.weekly_limit));
   const todayReward=Math.min(Math.floor(todayTrophy*ratio),Number(rule.weekly_limit));
-  const lastRule=rows.filter(x=>Number(x.trophy_min)<=lastWeekTrophy).slice(-1)[0]||{reward_ratio:0.05,weekly_limit:3000000};
+  const lastRule=rows.filter(x=>Number(x.trophy_min)<=lastWeekTrophy).slice(-1)[0]||{reward_ratio:0.05,weekly_limit:12000000};
   const lastWeekReward=Math.min(Math.floor(lastWeekTrophy*Number(lastRule.reward_ratio)),Number(lastRule.weekly_limit));
   const roomAccountBalance=Number(account.data?.balance||0);
   return {weekStart:weekStart.toISOString().slice(0,10),roomTrophy:weekTrophy,ratio:Math.round(ratio*100),claimable:roomAccountBalance,roomAccountBalance,lifetimeEarned:Number(account.data?.lifetime_earned||0),lifetimeClaimed:Number(account.data?.lifetime_claimed||0),todayReward,weekReward:totalReward,lastWeekReward,weeklyLimit:Number(rule.weekly_limit),coinRules:rows};
