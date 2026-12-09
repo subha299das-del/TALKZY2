@@ -32,14 +32,14 @@ const coinFallback = [
 ];
 const supportFallback = [
   { trophy_min: 800000, owner_reward: 7000, admin_total: 16000, suggested_admin_min: 2, suggested_admin_max: 4, admin_reward_low: 4000, admin_reward_high: 8000, admin_low_quantity: 4, admin_high_quantity: 2 },
-  { trophy_min: 16000000, owner_reward: 40000, admin_total: 80000, suggested_admin_min: 2, suggested_admin_max: 4, admin_reward_low: 20000, admin_reward_high: 40000, admin_low_quantity: 4, admin_high_quantity: 2 },
-  { trophy_min: 4000000, owner_reward: 200000, admin_total: 240000, suggested_admin_min: 3, suggested_admin_max: 6, admin_reward_low: 40000, admin_reward_high: 80000, admin_low_quantity: 6, admin_high_quantity: 3 },
+  { trophy_min: 4000000, owner_reward: 40000, admin_total: 80000, suggested_admin_min: 2, suggested_admin_max: 4, admin_reward_low: 20000, admin_reward_high: 40000, admin_low_quantity: 4, admin_high_quantity: 2 },
+  { trophy_min: 16000000, owner_reward: 200000, admin_total: 240000, suggested_admin_min: 3, suggested_admin_max: 6, admin_reward_low: 40000, admin_reward_high: 80000, admin_low_quantity: 6, admin_high_quantity: 3 },
   { trophy_min: 40000000, owner_reward: 500000, admin_total: 640000, suggested_admin_min: 4, suggested_admin_max: 8, admin_reward_low: 80000, admin_reward_high: 160000, admin_low_quantity: 8, admin_high_quantity: 4 },
   { trophy_min: 120000000, owner_reward: 1500000, admin_total: 1800000, suggested_admin_min: 6, suggested_admin_max: 12, admin_reward_low: 150000, admin_reward_high: 300000, admin_low_quantity: 12, admin_high_quantity: 6 },
   { trophy_min: 240000000, owner_reward: 1800000, admin_total: 3000000, suggested_admin_min: 6, suggested_admin_max: 15, admin_reward_low: 200000, admin_reward_high: 500000, admin_low_quantity: 15, admin_high_quantity: 6 },
-  { trophy_min: 1600000000, owner_reward: 2000000, admin_total: 6000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 300000, admin_reward_high: 600000, admin_low_quantity: 20, admin_high_quantity: 10 },
+  { trophy_min: 400000000, owner_reward: 2000000, admin_total: 6000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 300000, admin_reward_high: 600000, admin_low_quantity: 20, admin_high_quantity: 10 },
   { trophy_min: 800000000, owner_reward: 4000000, admin_total: 7000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 350000, admin_reward_high: 700000, admin_low_quantity: 20, admin_high_quantity: 10 },
-  { trophy_min: 400000000, owner_reward: 6000000, admin_total: 10000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 500000, admin_reward_high: 1000000, admin_low_quantity: 20, admin_high_quantity: 10 },
+  { trophy_min: 1600000000, owner_reward: 6000000, admin_total: 10000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 500000, admin_reward_high: 1000000, admin_low_quantity: 20, admin_high_quantity: 10 },
   { trophy_min: 2400000000, owner_reward: 7500000, admin_total: 15000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 750000, admin_reward_high: 1500000, admin_low_quantity: 20, admin_high_quantity: 10 },
   { trophy_min: 4000000000, owner_reward: 10000000, admin_total: 20000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 1000000, admin_reward_high: 2000000, admin_low_quantity: 20, admin_high_quantity: 10 }
 ];
@@ -156,7 +156,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
   const claimable = Number(data?.claimable || 0);
   const trophy = Number(data?.roomTrophy || 0);
   const registered = data?.registered === true;
-  const canRegister = (data?.isOwner || data?.isAdmin) && !registered && trophy >= 200000 && Number(data?.candidateCount ?? data?.candidates?.length ?? 0) < 20;
+  const canRegister = (data?.isOwner || data?.isAdmin) && !registered && trophy >= 800000 && Number(data?.candidateCount ?? data?.candidates?.length ?? 0) < 20;
 
   if (loading) return <View style={{ flex: 1, backgroundColor: isCoins ? '#F5F7FC' : C.bg, alignItems: 'center', justifyContent: 'center' }}>
     <ActivityIndicator color={C.purple} size="large" />
@@ -240,11 +240,11 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
         <Panel style={{ backgroundColor: '#281B48', borderColor: '#A88743' }}>
           <Text style={{ color: C.gold, fontSize: 20, fontWeight: '900', textAlign: 'center' }}>★ ROOM REWARDS ★</Text>
           <Text style={{ color: C.text, fontSize: 13, lineHeight: 21, marginTop: 11, textAlign: 'center' }}>
-            Register your room for weekly support rewards. The only registration requirement is at least 200,000 weekly room trophies.
+            Register your room for weekly support rewards. The only registration requirement is at least 800,000 weekly room trophies.
           </Text>
           <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 14 }}>
             <View style={{ backgroundColor: '#3A2A55', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 22 }}>
-              <Text style={{ color: C.gold, fontWeight: '900' }}>200K WEEKLY MINIMUM</Text>
+              <Text style={{ color: C.gold, fontWeight: '900' }}>800K WEEKLY MINIMUM</Text>
             </View>
           </View>
         </Panel>
@@ -261,7 +261,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
             onPress={() => runAction(`/api/rooms/${roomId}/support/register`, 'Registration successful', 'You have been added to this room’s weekly reward candidate list.')}
             style={{ backgroundColor: C.gold, borderRadius: 13, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 15, opacity: busy || !canRegister ? 0.45 : 1 }}
           >
-            {busy ? <ActivityIndicator color="#3D2A0B" /> : <Text style={{ color: '#3D2A0B', fontWeight: '900', fontSize: 15 }}>{registered ? 'REGISTERED' : trophy < 200000 ? 'NOT ELIGIBLE YET' : 'REGISTER NOW'}</Text>}
+            {busy ? <ActivityIndicator color="#3D2A0B" /> : <Text style={{ color: '#3D2A0B', fontWeight: '900', fontSize: 15 }}>{registered ? 'REGISTERED' : trophy < 800000 ? 'NOT ELIGIBLE YET' : 'REGISTER NOW'}</Text>}
           </TouchableOpacity>
           {registered && <TouchableOpacity disabled={busy} onPress={() => Alert.alert('Quit registration?', 'You will leave this room’s weekly reward candidate list.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Quit', style: 'destructive', onPress: () => runAction(`/api/rooms/${roomId}/support/quit`, 'Registration removed', 'You have left the candidate list.') }])} style={{ padding: 12, alignItems: 'center' }}>
             <Text style={{ color: C.red, fontWeight: '800' }}>Quit registration</Text>
@@ -308,7 +308,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
 
         <Panel>
           <Text style={heading}>Important Rules</Text>
-          <Text style={[sub, { marginTop: 9 }]}>• Registration opens at 200K weekly room trophies.</Text>
+          <Text style={[sub, { marginTop: 9 }]}>• Registration opens at 800K weekly room trophies.</Text>
           <Text style={[sub, { marginTop: 6 }]}>• Only the room owner and current room admins can register as candidates.</Text>
           <Text style={[sub, { marginTop: 6 }]}>• A candidate can be active in only one room at a time.</Text>
           <Text style={[sub, { marginTop: 6 }]}>• A room can have up to 20 registered candidates.</Text>
