@@ -234,8 +234,8 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
             <Text style={[sub, { marginTop: 6 }, isCoins ? { color: '#657087' } : null]}>• Reward is calculated from eligible weekly room gift trophies and the applicable reward ratio.</Text>
             <Text style={[sub, { marginTop: 6 }, isCoins ? { color: '#657087' } : null]}>• The weekly reward cannot exceed the limit shown for the room's trophy tier.</Text>
             <Text style={[sub, { marginTop: 6 }, isCoins ? { color: '#657087' } : null]}>• Once collected, the same weekly reward cannot be claimed again.</Text>
-            <Text style={[sub, { marginTop: 8 }, isCoins ? { color: '#657087' } : null]}>• Medal tiers by room trophy: 40M, 120M, 400M, 1.2B, 2.4B, 4B, 20B and 40B. The starting 0 tier has no medal.
-            <Text style={[sub, { marginTop: 8 }, isCoins ? { color: '#657087' } : null]}>• Weekly limits by room trophy tier: 0 = 12M, 40M = 16M, 120M = 20M, 400M = 22M, 1.2B = 24M, 2.4B = 26M, 4B = 28M, 20B = 60M and 40B = 120M Room Coins.</Text></Text>
+            <Text style={[sub, { marginTop: 8 }, isCoins ? { color: '#657087' } : null]}>• Medal tiers by room trophy: 40M, 120M, 400M, 1.2B, 2.4B, 4B, 20B and 40B. The starting 0 tier has no medal.</Text>
+            <Text style={[sub, { marginTop: 8 }, isCoins ? { color: '#657087' } : null]}>• Weekly limits by room trophy tier: 0 = 12M, 40M = 16M, 120M = 20M, 400M = 22M, 1.2B = 24M, 2.4B = 26M, 4B = 28M, 20B = 60M and 40B = 120M Room Coins.</Text>
           </View>}
         </Panel>
       </> : <>
