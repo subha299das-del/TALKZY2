@@ -1,8 +1,16 @@
--- Move Room Coins trophy thresholds to 4x while preserving 1 gift coin = 1 trophy point.
--- Percentage rates and weekly caps remain unchanged.
+-- Weekly Room Coins thresholds are 4x; gift coin conversion remains 1:1.
 update public.talkzy_room_coin_rules
-set trophy_min = trophy_min * 4
-where trophy_min > 0;
+set trophy_min = case medal_key
+  when 'base' then 0
+  when 'medal_10m' then 40000000
+  when 'medal_30m' then 120000000
+  when 'medal_100m' then 400000000
+  when 'medal_300m' then 1200000000
+  when 'medal_600m' then 2400000000
+  when 'medal_1000m' then 4000000000
+  when 'medal_5000m' then 20000000000
+  when 'medal_10000m' then 40000000000
+  else trophy_min end;
 
 create or replace function public.talkzy_room_coin_accrue_gift()
 returns trigger language plpgsql security invoker set search_path=public,pg_temp as $$
@@ -53,7 +61,6 @@ begin
   return new;
 end $$;
 
--- Reconcile the current week's displayed trophy total to raw gift coins.
 with week_window as (
   select date_trunc('week', now() at time zone 'Etc/GMT-3')::date as week_start
 ), totals as (
