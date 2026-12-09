@@ -5876,7 +5876,7 @@ function renderRoomInterior() {
     style={{ width: 48, height: 48, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
     <Animated.View style={{ transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}>
-      <Image source={TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]} resizeMode="contain" style={{ width: 48, height: 48 }} />
+      <Image source={TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]} resizeMode="contain" style={{ width: 40, height: 40 }} />
     </Animated.View>
   </TouchableOpacity>
 </View>
