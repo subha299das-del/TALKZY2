@@ -1552,7 +1552,7 @@ async function refreshActiveLuckyBags() {
     if (error) throw error;
     if (!isCurrentRequest()) return;
     const list = bags || [];
-    if (!list.length) { setActiveLuckyBags([]); return; }
+    if (!list.length) { setActiveLuckyBags([]); return []; }
     const senderIds = [...new Set(list.map(b => b.sender_id))];
     const bagIds = list.map(b => b.id);
     const [{ data: profiles }, { data: claims }] = await Promise.all([
@@ -1564,9 +1564,13 @@ async function refreshActiveLuckyBags() {
     const claimed = new Set((claims || []).map(x => x.bag_id));
     const nextBags = list.map(b => ({...b,senderName:nameMap.get(b.sender_id) || 'TALKZY User',alreadyClaimed:claimed.has(b.id)}));
     const unseenBag = nextBags.find(b => !luckyBagAutoOpenedRef.current.has(b.id) && !b.alreadyClaimed);
-    nextBags.forEach(b => luckyBagAutoOpenedRef.current.add(b.id));
     setActiveLuckyBags(nextBags);
-    if (unseenBag && !showLuckyBagOpenPopup) { setSelectedLuckyBag(unseenBag); setShowLuckyBagOpenPopup(true); }
+    if (unseenBag && !showLuckyBagOpenPopup) {
+      luckyBagAutoOpenedRef.current.add(unseenBag.id);
+      setSelectedLuckyBag(unseenBag);
+      setShowLuckyBagOpenPopup(true);
+    }
+    return nextBags;
   } catch (error) {
     if (isCurrentRequest()) console.log('Lucky Bag refresh:',error.message);
   }
@@ -1585,11 +1589,21 @@ async function claimLuckyBag(bag) {
     if (!isCurrentUserRequest()) return;
     if(data?.expired) {
       Alert.alert('Lucky Bag expired','Unclaimed coins are being refunded to the sender.');
+      setShowLuckyBagOpenPopup(false);
+      await refreshActiveLuckyBags();
     } else {
       setWalletBalance(Number(data?.balance ?? walletBalance));
       Alert.alert('Lucky Bag opened! 🎉','You received ' + Number(data?.reward_coins || 0).toLocaleString() + ' coins!');
+      const refreshedBags = await refreshActiveLuckyBags();
+      const nextBag = (refreshedBags || []).find(item => item.id !== bag.id && !item.alreadyClaimed);
+      if (nextBag) {
+        luckyBagAutoOpenedRef.current.add(nextBag.id);
+        setSelectedLuckyBag(nextBag);
+        setShowLuckyBagOpenPopup(true);
+      } else {
+        setShowLuckyBagOpenPopup(false);
+      }
     }
-    await refreshActiveLuckyBags();
   } catch(error) {
     if (isCurrentUserRequest()) {
       Alert.alert('Could not open Lucky Bag',error?.message || 'Please try again.');
@@ -5691,7 +5705,7 @@ function renderRoomInterior() {
               <Text style={{ color: '#EBDCF8', fontSize: 12, marginTop: 5 }}>{Number(selectedLuckyBag.remaining_coins || 0).toLocaleString('en-IN')} GOLD COINS LEFT</Text>
               <Text style={{ color: '#F9D879', fontSize: 13, fontWeight: '900', marginTop: 9 }}>{selectedLuckyBag.remaining_bags} USERS LEFT</Text>
               <Text style={{ color: '#D9C4EF', fontSize: 12, marginTop: 6 }}>Time left: {Math.max(0,Math.ceil((new Date(selectedLuckyBag.expires_at).getTime()-Date.now())/1000))}s</Text>
-              <TouchableOpacity disabled={selectedLuckyBag.alreadyClaimed || claimingLuckyBagId===selectedLuckyBag.id} onPress={async () => { await claimLuckyBag(selectedLuckyBag); setShowLuckyBagOpenPopup(false); }} style={{ marginTop: 20, width: '100%', paddingVertical: 16, borderRadius: 30, backgroundColor: '#F6C85F', borderWidth: 2, borderColor: '#FFF0B8', alignItems: 'center' }}><Text style={{ color: '#54220D', fontSize: 19, fontWeight: '900' }}>{claimingLuckyBagId===selectedLuckyBag.id ? 'OPENING…' : 'OPEN 🎁'}</Text></TouchableOpacity>
+              <TouchableOpacity disabled={selectedLuckyBag.alreadyClaimed || claimingLuckyBagId===selectedLuckyBag.id} onPress={async () => { await claimLuckyBag(selectedLuckyBag); }} style={{ marginTop: 20, width: '100%', paddingVertical: 16, borderRadius: 30, backgroundColor: '#F6C85F', borderWidth: 2, borderColor: '#FFF0B8', alignItems: 'center' }}><Text style={{ color: '#54220D', fontSize: 19, fontWeight: '900' }}>{claimingLuckyBagId===selectedLuckyBag.id ? 'OPENING…' : 'OPEN 🎁'}</Text></TouchableOpacity>
             </View>
           </View>
         </Modal>
