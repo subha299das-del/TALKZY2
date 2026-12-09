@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, RefreshControl, Animated } from 'react-native';
 
 const coinRows = [
   ['/', '/', '5%', '3M'], ['10M', '🥇', '6%', '4M'], ['30M', '🥇', '7%', '5M'],
@@ -25,6 +25,18 @@ const th = { color:'#F5D58A', fontSize:10, fontWeight:'900', textAlign:'center',
 const td = { color:'#E8EAF2', fontSize:10, textAlign:'center', paddingVertical:10, paddingHorizontal:2, flex:1, borderTopWidth:1, borderTopColor:'#30364C' };
 
 export default function RoomRewards({ api, roomId, page, onBack }) {
+  const headerGiftMotion = React.useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(headerGiftMotion,{toValue:1,duration:105,useNativeDriver:true}),
+      Animated.timing(headerGiftMotion,{toValue:-1,duration:105,useNativeDriver:true}),
+      Animated.timing(headerGiftMotion,{toValue:1,duration:105,useNativeDriver:true}),
+      Animated.timing(headerGiftMotion,{toValue:0,duration:180,useNativeDriver:true}),
+      Animated.delay(650)
+    ]));
+    loop.start();
+    return () => loop.stop();
+  },[headerGiftMotion]);
   const [data,setData]=useState(null);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
@@ -59,7 +71,12 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
   return <View style={{flex:1,backgroundColor:'#0B1020'}}>
     <View style={{height:56,flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:'#252D43'}}>
       <TouchableOpacity onPress={onBack} style={{padding:8}}><Text style={{color:'#FFF',fontSize:24}}>‹</Text></TouchableOpacity>
-      <Text style={{color:'#FFF',fontSize:18,fontWeight:'900',flex:1,textAlign:'center'}}>{title}</Text>
+      <View style={{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center'}}>
+        <Animated.View style={{transform:[{rotate:headerGiftMotion.interpolate({inputRange:[-1,1],outputRange:['-12deg','12deg'] )},{scale:headerGiftMotion.interpolate({inputRange:[-1,0,1],outputRange:[1.04,1.12,1.04]})}]}}>
+          <Text style={{fontSize:24,lineHeight:29,marginRight:7}}>🎁</Text>
+        </Animated.View>
+        <Text style={{color:'#FFF',fontSize:18,fontWeight:'900'}}>{title}</Text>
+      </View>
       <TouchableOpacity onPress={load} style={{padding:8}}><Text style={{color:'#C8B5FF',fontSize:17}}>↻</Text></TouchableOpacity>
     </View>
     <ScrollView contentContainerStyle={{padding:14,paddingBottom:30}} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);load();}} tintColor="#C7B2FF"/>}>
