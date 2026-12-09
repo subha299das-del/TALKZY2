@@ -3360,6 +3360,41 @@ app.post('/api/community-activities', userAuth, async (req, res) => {
   }
 });
 
+
+app.put('/api/community-activities/:activityId/invites', userAuth, async (req, res) => {
+  try {
+    const { data: activity, error: readError } = await supabase.from('talkzy_room_activities')
+      .select('id,room_id,created_by,status,starts_at').eq('id', req.params.activityId).maybeSingle();
+    if (readError) throw readError;
+    if (!activity) return res.status(404).json({ error: 'Activity not found.' });
+    if (activity.created_by !== req.talkzyUser.id) return res.status(403).json({ error: 'Only the activity owner can invite guests.' });
+    if (activity.status !== 'published' || (activity.starts_at && Date.parse(activity.starts_at) <= Date.now())) {
+      return res.status(409).json({ error: 'Invitations are locked after the activity starts.' });
+    }
+    const talkzyIds = [...new Set((Array.isArray(req.body?.talkzyIds) ? req.body.talkzyIds : [])
+      .map(value => String(value).trim()).filter(Boolean))];
+    if (talkzyIds.length > 100 || talkzyIds.some(value => value.length > 32)) {
+      return res.status(400).json({ error: 'Enter up to 100 valid TALKZY IDs.' });
+    }
+    const { data: profiles, error: profileError } = talkzyIds.length
+      ? await supabase.from('talkzy_profiles').select('id,talkzy_id').in('talkzy_id', talkzyIds)
+      : { data: [], error: null };
+    if (profileError) throw profileError;
+    if ((profiles || []).length !== talkzyIds.length) return res.status(400).json({ error: 'One or more TALKZY IDs were not found.' });
+    await supabase.from('talkzy_room_activity_invites').delete().eq('activity_id', activity.id);
+    if (profiles?.length) {
+      const { error } = await supabase.from('talkzy_room_activity_invites').insert(profiles.map(profile => ({
+        activity_id: activity.id, room_id: activity.room_id, user_id: profile.id, invited_by: req.talkzyUser.id
+      })));
+      if (error) throw error;
+    }
+    res.json({ saved: true, invited_count: profiles?.length || 0 });
+  } catch (error) {
+    console.error('Community activity invites:', error.message);
+    res.status(500).json({ error: 'Could not save invited guests.' });
+  }
+});
+
 app.post('/api/community-activities/:activityId/subscribe', userAuth, async (req, res) => {
   try {
     const { data: activity, error: activityError } = await supabase.from('talkzy_room_activities')
