@@ -12974,8 +12974,11 @@ if (screen === 'profile' || profileIncomplete) {
   // Return from Room Setting to the exact screen that opened it. When it was
   // opened from the room information popup, restore that popup as well.
   function returnFromRoomSettings() {
-    const targetScreen = roomSettingsReturnScreen || 'main';
     const reopenRoomInfo = roomSettingsReturnToRoomInfo === true;
+    // Room Information is a modal hosted by the room interior. Restore that
+    // exact host screen explicitly instead of relying on a previously inferred
+    // screen value.
+    const targetScreen = reopenRoomInfo ? 'roomInterior' : (roomSettingsReturnScreen || 'main');
     setScreen(targetScreen);
     setRoomDetailsVisible(reopenRoomInfo);
     setRoomSettingsReturnToRoomInfo(false);
@@ -12983,6 +12986,10 @@ if (screen === 'profile' || profileIncomplete) {
 
   async function openRoomSettings(room, returnToRoomInfo = false) {
     if (!room?.id || !session?.user?.id) return;
+    // Capture the navigation origin before any asynchronous permission lookup.
+    // The Room Information action must always return to its modal in the room.
+    setRoomSettingsReturnScreen(returnToRoomInfo ? 'roomInterior' : (screen === 'roomInterior' ? 'roomInterior' : 'main'));
+    setRoomSettingsReturnToRoomInfo(returnToRoomInfo === true);
     const isOwner = room.owner_id === session.user.id;
     let isAdmin = false;
     if (!isOwner) {
@@ -13010,10 +13017,6 @@ if (screen === 'profile' || profileIncomplete) {
       description: room.description || room.announcement || '',
       room_dp_url: room.room_dp_url || room.roomDpUrl || null
     };
-    // Capture the origin before changing screens; Room Information is an
-    // overlay on Room Interior, not a separate screen.
-    setRoomSettingsReturnScreen(screen === 'roomInterior' ? 'roomInterior' : 'main');
-    setRoomSettingsReturnToRoomInfo(returnToRoomInfo === true);
     setSelectedRoom(initialRoom);
     setRoomSettingsSubpage(null);
     setRoomSettingName(initialRoom.room_name);
