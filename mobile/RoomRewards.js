@@ -291,6 +291,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
         <Panel style={{ backgroundColor: '#FFFFFF', borderColor: '#E1E5EF', borderRadius: 20 }}>
           <Text style={[heading, { color: '#252D40' }]}>Important Rules</Text>
           <Text style={[sub, { color: '#657087', marginTop: 9 }]}>• Registration opens at 800K weekly room trophies.</Text>
+          <Text style={[sub, { marginTop: 6 }]}>• Owner Reward, Admin Total and Each Admin reward amounts shown above are 3 times the previous reward amounts.</Text>
           <Text style={[sub, { color: '#657087', marginTop: 6 }]}>• Only the room owner and current room admins can register as candidates.</Text>
           <Text style={[sub, { marginTop: 6 }]}>• A candidate can be active in only one room at a time.</Text>
           <Text style={[sub, { marginTop: 6 }]}>• A room can have up to 20 registered candidates.</Text>
