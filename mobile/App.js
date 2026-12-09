@@ -1653,7 +1653,7 @@ async function sendLuckyBag() {
   const allowedCoins = luckyBagTab === 'Room' ? [20000,200000,400000,600000] : [1000000,2000000,4000000,6000000];
   const allowedQuantities = luckyBagTab === 'Room' ? [3,9,12,15] : [30,50,70,100];
   if (!allowedCoins.includes(amount) || !allowedQuantities.includes(quantity)) return Alert.alert('Invalid selection', 'Choose one of the available coin and quantity options.');
-  const total = amount * quantity;
+  const total = amount;
   if (total > walletBalance) return Alert.alert('Insufficient coins', 'Your balance is ' + walletBalance.toLocaleString() + ' coins. You need ' + total.toLocaleString() + ' coins.');
   const requestUserId = session.user.id;
   const requestRoom = selectedRoom;
@@ -1664,7 +1664,7 @@ async function sendLuckyBag() {
     const { data, error } = await supabase.rpc('talkzy_lucky_bag_send', {
       p_room_id: requestRoom.id,
       p_scope: requestScope,
-      p_coin_amount_per_bag: amount,
+      p_total_coins: amount,
       p_bag_count: quantity
     });
     if (error) throw error;
@@ -5150,8 +5150,8 @@ function renderRoomInterior() {
                         }
                       } else if (tool.title === 'Lucky Bag') {
                         setLuckyBagTab('Room');
-                        setLuckyBagCoins(500);
-                        setLuckyBagQuantity(1);
+                        setLuckyBagCoins(20000);
+                        setLuckyBagQuantity(3);
                         setLuckyBagHistoryView(false);
                         setShowLuckyBagPopup(true);
                       } else if (tool.title === 'Effect') {
@@ -5594,7 +5594,7 @@ function renderRoomInterior() {
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.10)', justifyContent: 'flex-end', paddingHorizontal: 0 }}>
             <View style={{ borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden', borderWidth: 2, borderBottomWidth: 0, borderColor: '#FFE2A0', backgroundColor: '#F58C67', height: '59%', maxHeight: '66%' }}>
               <View style={{ paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12, backgroundColor: '#F6A16F' }}>
-                <TouchableOpacity onPress={() => Alert.alert('Lucky Bag', 'Choose Room or World, select the gold coins and quantity, then send. The selected amount is deducted from your wallet. Each user, including the creator, can open the shared bag once. Unclaimed coins are refunded when the 3-minute bag expires.')} style={{ position: 'absolute', right: 52, top: 14, zIndex: 2, width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFE7B5', borderWidth: 1, borderColor: '#9A421D', alignItems: 'center', justifyContent: 'center' }}>
+                <TouchableOpacity onPress={() => Alert.alert('Lucky Bag', 'Choose the total coin amount and number of users. The total is randomly divided among the winners; it is not multiplied by the user count. The selected total is deducted from your wallet. Unclaimed coins are refunded when the 3-minute bag expires.')} style={{ position: 'absolute', right: 52, top: 14, zIndex: 2, width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFE7B5', borderWidth: 1, borderColor: '#9A421D', alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ color: '#8A3517', fontSize: 14, fontWeight: '900' }}>?</Text>
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => setShowLuckyBagPopup(false)} style={{ position: 'absolute', right: 15, top: 14, zIndex: 2, width: 30, height: 30, borderRadius: 15, backgroundColor: '#44266B', alignItems: 'center', justifyContent: 'center' }}>
@@ -5650,15 +5650,16 @@ function renderRoomInterior() {
                   </View>
                 ) : (
                   <>
-                    <Text style={{ color: '#8A3D13', fontWeight: '900', fontSize: 15, textAlign: 'center', marginBottom: 8 }}>Coins</Text>
+                    <Text style={{ color: '#8A3D13', fontWeight: '900', fontSize: 15, textAlign: 'center', marginBottom: 8 }}>Total Coins</Text>
+                    <Text style={{ color: '#A65328', fontSize: 10, textAlign: 'center', marginBottom: 8 }}>This is the full amount shared randomly among the winners.</Text>
                     <View style={{ flexDirection: 'row', backgroundColor: '#F58A35', borderRadius: 28, borderWidth: 3, borderColor: '#FFE3A6', padding: 5, marginBottom: 18 }}>
                       {(luckyBagTab === 'Room' ? [20000,200000,400000,600000] : [1000000,2000000,4000000,6000000]).map(amount => <TouchableOpacity key={amount} onPress={() => setLuckyBagCoins(amount)} style={{ flex: 1, paddingVertical: 13, marginHorizontal: 2, borderRadius: 24, alignItems: 'center', backgroundColor: luckyBagCoins === amount ? '#FFE8B5' : 'transparent', borderWidth: luckyBagCoins === amount ? 2 : 0, borderColor: '#FFF4D8' }}><Text style={{ color: luckyBagCoins === amount ? '#E74662' : '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{amount.toLocaleString('en-IN')}</Text></TouchableOpacity>)}
                     </View>
-                    <Text style={{ color: '#8A3D13', fontWeight: '900', fontSize: 15, textAlign: 'center', marginBottom: 8 }}>Quantity</Text>
+                    <Text style={{ color: '#8A3D13', fontWeight: '900', fontSize: 15, textAlign: 'center', marginBottom: 8 }}>Number of Users</Text>
                     <View style={{ flexDirection: 'row', backgroundColor: '#F15A3B', borderRadius: 28, borderWidth: 3, borderColor: '#FFE3A6', padding: 5, marginBottom: 18 }}>
                       {(luckyBagTab === 'Room' ? [3,9,12,15] : [30,50,70,100]).map(quantity => <TouchableOpacity key={quantity} onPress={() => setLuckyBagQuantity(quantity)} style={{ flex: 1, paddingVertical: 13, marginHorizontal: 2, borderRadius: 24, alignItems: 'center', backgroundColor: luckyBagQuantity === quantity ? '#FFE8B5' : 'transparent', borderWidth: luckyBagQuantity === quantity ? 2 : 0, borderColor: '#FFF4D8' }}><Text style={{ color: luckyBagQuantity === quantity ? '#E74662' : '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{quantity}</Text></TouchableOpacity>)}
                     </View>
-                    <View style={{ backgroundColor: '#FFE3B0', borderRadius: 24, padding: 10, marginBottom: 12, borderWidth: 2, borderColor: '#FFF2D1' }}><Text style={{ color: '#A53D1A', fontWeight: '900', textAlign: 'center', fontSize: 13 }}>TOTAL: {(luckyBagCoins * luckyBagQuantity).toLocaleString('en-IN')} GOLD COINS</Text></View>
+                    <View style={{ backgroundColor: '#FFE3B0', borderRadius: 24, padding: 10, marginBottom: 12, borderWidth: 2, borderColor: '#FFF2D1' }}><Text style={{ color: '#A53D1A', fontWeight: '900', textAlign: 'center', fontSize: 13 }}>TOTAL: {luckyBagCoins.toLocaleString('en-IN')} GOLD COINS</Text></View>
                     <TouchableOpacity disabled={luckyBagSending} onPress={sendLuckyBag} style={{ marginTop: 2, paddingVertical: 15, borderRadius: 32, backgroundColor: '#FFD58A', borderWidth: 3, borderColor: '#FFF0C7', alignItems: 'center' }}><Text style={{ color: '#A52D19', fontSize: 16, fontWeight: '900' }}>{luckyBagSending ? 'SENDING…' : 'Send Lucky Bag'}</Text></TouchableOpacity>
                   </>
                 )}
@@ -5686,7 +5687,7 @@ function renderRoomInterior() {
               <Text style={{ color: '#FFE6A0', fontSize: 25, fontWeight: '900' }}>LUCKY BAG</Text>
               <Text style={{ color: '#F6D68A', fontSize: 13, fontWeight: '800', marginTop: 8 }}>{selectedLuckyBag.senderName || 'TALKZY User'}</Text>
               <Text style={{ color: '#EBDCF8', fontSize: 12, marginTop: 5 }}>{Number(selectedLuckyBag.remaining_coins || 0).toLocaleString('en-IN')} GOLD COINS LEFT</Text>
-              <Text style={{ color: '#F9D879', fontSize: 13, fontWeight: '900', marginTop: 9 }}>{selectedLuckyBag.remaining_bags} BAGS LEFT</Text>
+              <Text style={{ color: '#F9D879', fontSize: 13, fontWeight: '900', marginTop: 9 }}>{selectedLuckyBag.remaining_bags} USERS LEFT</Text>
               <Text style={{ color: '#D9C4EF', fontSize: 12, marginTop: 6 }}>Time left: {Math.max(0,Math.ceil((new Date(selectedLuckyBag.expires_at).getTime()-Date.now())/1000))}s</Text>
               <TouchableOpacity disabled={selectedLuckyBag.alreadyClaimed || claimingLuckyBagId===selectedLuckyBag.id} onPress={async () => { await claimLuckyBag(selectedLuckyBag); setShowLuckyBagOpenPopup(false); }} style={{ marginTop: 20, width: '100%', paddingVertical: 16, borderRadius: 30, backgroundColor: '#F6C85F', borderWidth: 2, borderColor: '#FFF0B8', alignItems: 'center' }}><Text style={{ color: '#54220D', fontSize: 19, fontWeight: '900' }}>{claimingLuckyBagId===selectedLuckyBag.id ? 'OPENING…' : 'OPEN 🎁'}</Text></TouchableOpacity>
             </View>
