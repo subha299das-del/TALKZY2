@@ -5083,18 +5083,13 @@ function renderRoomInterior() {
                   { shortcutKey: 'dice', title: 'Dice' },
                   { shortcutKey: 'luckyBag', title: 'Lucky Bag' },
                   ...((isCurrentRoomAdmin || isCurrentRoomOwner) ? [{ shortcutKey: 'clearChat', title: 'Clear Chat' }] : []),
-                  ...(isCurrentRoomOwner ? [{ shortcutKey: 'activity', title: 'Activity' }, { shortcutKey: 'theme', title: 'Theme' }] : [])
+                  { shortcutKey: 'activity', title: 'Activity' },
+                  ...(isCurrentRoomOwner ? [{ shortcutKey: 'theme', title: 'Theme' }] : [])
                 ];
                 return roomToolItems.map(tool => (
                   <TouchableOpacity
                     key={tool.title}
                     onPress={() => {
-                      // Activity is exclusive to the original creator of this room.
-                      // Admin and Main Owner roles never grant this permission.
-                      if (tool.title === 'Activity' && selectedRoom?.owner_id !== session?.user?.id) {
-                        setShowRoomTools(false);
-                        return;
-                      }
                       setShowRoomTools(false);
                       if (tool.title === 'Clear Chat') {
                         const clearRoomId = selectedRoom?.id;
