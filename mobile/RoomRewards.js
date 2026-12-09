@@ -180,7 +180,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
     <ScrollView
       showsVerticalScrollIndicator={false}
       style={{ backgroundColor: isCoins ? '#FFFFFF' : C.bg }}
-      contentContainerStyle={{ padding: 16, paddingBottom: 34 }}
+      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: isCoins ? 16 : 0, paddingBottom: 34 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} tintColor="#C9B9FF" />}
     >
       {isCoins ? <>
