@@ -3427,8 +3427,17 @@ async function toggleFollowRoom(room) {
       roomChatLocalCutoffRef.current[roomId] = localCutoff;
       const result = await api(`/api/rooms/${roomId}/messages`);
       if (!isCurrentRoomRequest()) return;
+      // The server's persisted cutoff is authoritative. Merge it with the
+      // device cutoff so a missed/failed local leave write cannot resurrect
+      // pre-exit chat when the user re-enters on this device.
+      const serverCutoff = result?.clearedAt ? new Date(result.clearedAt).getTime() : 0;
+      const effectiveCutoff = Math.max(localCutoff, Number.isFinite(serverCutoff) ? serverCutoff : 0);
+      if (effectiveCutoff > localCutoff) {
+        roomChatLocalCutoffRef.current[roomId] = effectiveCutoff;
+        try { await AsyncStorage.setItem(cutoffKey, String(effectiveCutoff)); } catch {}
+      }
       const history = (result.messages || [])
-        .filter(item => !localCutoff || new Date(item.created_at).getTime() > localCutoff)
+        .filter(item => !effectiveCutoff || new Date(item.created_at).getTime() > effectiveCutoff)
         .map(item => ({
           id: item.id, roomId,
           text: item.message_type === 'image' ? '📷 Photo' : item.message_text,
@@ -5214,6 +5223,13 @@ function renderRoomInterior() {
                         Alert.alert('Clear Room Chat', 'Are you sure you want to clear all chat messages?', [
                           { text: 'Cancel', style: 'cancel' },
                           { text: 'Clear', style: 'destructive', onPress: async () => {
+                            // Invalidate every in-flight history request before the
+                            // server deletes messages; an older response must never
+                            // repopulate the cleared chat.
+                            if (roomChatActiveRoomIdRef.current === clearRoomId) {
+                              ++roomChatLoadVersionRef.current;
+                              setRoomChatMessages([]);
+                            }
                             try {
                               await api(`/api/rooms/${clearRoomId}/messages`, { method: 'DELETE' });
                               if (roomChatActiveRoomIdRef.current === clearRoomId) {
@@ -5222,6 +5238,7 @@ function renderRoomInterior() {
                               }
                             } catch (error) {
                               if (roomChatActiveRoomIdRef.current === clearRoomId) {
+                                await loadRoomMessages(clearRoomId);
                                 Alert.alert('Clear Chat', error.message || 'Could not clear room chat.');
                               }
                             }
