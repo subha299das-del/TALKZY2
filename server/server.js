@@ -3278,7 +3278,7 @@ app.post('/api/rooms/:roomId/activities/:activityId/end', userAuth, async(req,re
 app.get('/api/community-activities', userAuth, async (req, res) => {
   try {
     const userId = req.talkzyUser.id;
-    const tab = req.query.tab === 'posts' ? 'posts' : 'subscriptions';
+    const tab = ['posts', 'discover'].includes(req.query.tab) ? req.query.tab : 'subscriptions';
     let activities = [];
     const now = new Date().toISOString();
     let subscribedIds = [];
