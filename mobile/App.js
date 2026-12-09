@@ -4154,18 +4154,6 @@ function renderRoomInterior() {
         />
       )}
 
-      {activeLuckyBags.length > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 10, paddingBottom: 5, gap: 8 }}>
-          {activeLuckyBags.map(bag => (
-            <View key={bag.id} style={{ minWidth: 190, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: bag.scope === 'world' ? '#D7A74D' : '#B68AF2', backgroundColor: bag.scope === 'world' ? '#33210C' : '#26143D' }}>
-              <Text style={{ color: '#FFE5A0', fontWeight: '900', fontSize: 12 }} numberOfLines={1}>🎁 {bag.senderName} · {bag.scope.toUpperCase()}</Text>
-              <Text style={{ color: '#F8D66C', fontWeight: '900', marginTop: 3 }}>🪙 {Number(bag.remaining_coins).toLocaleString()} coins left</Text>
-              <Text style={{ color: '#C7B4DE', fontSize: 10, marginTop: 2 }}>{bag.remaining_bags} claim{bag.remaining_bags===1?'':'s'} · expires in {Math.max(0,Math.ceil((new Date(bag.expires_at).getTime()-Date.now())/1000))}s</Text>
-              <TouchableOpacity disabled={bag.alreadyClaimed || claimingLuckyBagId===bag.id} onPress={() => { setSelectedLuckyBag(bag); setShowLuckyBagOpenPopup(true); }} style={{ marginTop: 7, paddingVertical: 7, borderRadius: 9, alignItems: 'center', backgroundColor: bag.alreadyClaimed ? '#51445F' : '#D9A43A' }}><Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 11 }}>{claimingLuckyBagId===bag.id ? 'OPENING…' : bag.alreadyClaimed ? 'ALREADY OPENED' : '🎁 OPEN BAG'}</Text></TouchableOpacity>
-            </View>
-          ))}
-        </ScrollView>
-      )}
 
       {/* ROOM HEADER */}
       <View
