@@ -158,19 +158,19 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
   const registered = data?.registered === true;
   const canRegister = (data?.isOwner || data?.isAdmin) && !registered && trophy >= 200000 && Number(data?.candidateCount ?? data?.candidates?.length ?? 0) < 20;
 
-  if (loading) return <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
+  if (loading) return <View style={{ flex: 1, backgroundColor: isCoins ? '#FFFFFF' : C.bg, alignItems: 'center', justifyContent: 'center' }}>
     <ActivityIndicator color={C.purple} size="large" />
     <Text style={{ color: C.muted, marginTop: 12 }}>Loading {title}…</Text>
   </View>;
 
-  return <View style={{ flex: 1, backgroundColor: C.bg }}>
-    <View style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: '#101728' }}>
+  return <View style={{ flex: 1, backgroundColor: isCoins ? '#FFFFFF' : C.bg }}>
+    <View style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: isCoins ? '#E5E7EB' : C.line, backgroundColor: isCoins ? '#FFFFFF' : '#101728' }}>
       <TouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to room settings" style={{ width: 44, height: 48, justifyContent: 'center' }}>
-        <Text style={{ color: C.text, fontSize: 30 }}>‹</Text>
+        <Text style={{ color: isCoins ? '#202536' : C.text, fontSize: 30 }}>‹</Text>
       </TouchableOpacity>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
         <Animated.Text style={{ fontSize: 22, marginRight: 8, transform: [{ rotate: giftMotion.interpolate({ inputRange: [-1, 1], outputRange: ['-9deg', '9deg'] }) }] }}>🎁</Animated.Text>
-        <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>{title}</Text>
+        <Text style={{ color: isCoins ? '#202536' : C.text, fontSize: 18, fontWeight: '900' }}>{title}</Text>
       </View>
       <TouchableOpacity onPress={() => load(true)} accessibilityRole="button" accessibilityLabel="Refresh" style={{ width: 44, height: 48, alignItems: 'flex-end', justifyContent: 'center' }}>
         <Text style={{ color: '#C9B9FF', fontSize: 22 }}>↻</Text>
@@ -179,6 +179,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
 
     <ScrollView
       showsVerticalScrollIndicator={false}
+      style={{ backgroundColor: isCoins ? '#FFFFFF' : C.bg }}
       contentContainerStyle={{ padding: 14, paddingBottom: 34 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} tintColor="#C9B9FF" />}
     >
