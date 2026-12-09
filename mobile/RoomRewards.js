@@ -31,17 +31,17 @@ const coinFallback = [
   { trophy_min: 40000000000, medal_key: 'medal_10000m', reward_ratio: 0.11, weekly_limit: 30000000 }
 ];
 const supportFallback = [
-  { trophy_min: 200000, owner_reward: 7000, admin_total: 16000, suggested_admin_min: 2, suggested_admin_max: 4, admin_reward_low: 4000, admin_reward_high: 8000, admin_low_quantity: 4, admin_high_quantity: 2 },
-  { trophy_min: 1000000, owner_reward: 40000, admin_total: 80000, suggested_admin_min: 2, suggested_admin_max: 4, admin_reward_low: 20000, admin_reward_high: 40000, admin_low_quantity: 4, admin_high_quantity: 2 },
+  { trophy_min: 800000, owner_reward: 7000, admin_total: 16000, suggested_admin_min: 2, suggested_admin_max: 4, admin_reward_low: 4000, admin_reward_high: 8000, admin_low_quantity: 4, admin_high_quantity: 2 },
+  { trophy_min: 16000000, owner_reward: 40000, admin_total: 80000, suggested_admin_min: 2, suggested_admin_max: 4, admin_reward_low: 20000, admin_reward_high: 40000, admin_low_quantity: 4, admin_high_quantity: 2 },
   { trophy_min: 4000000, owner_reward: 200000, admin_total: 240000, suggested_admin_min: 3, suggested_admin_max: 6, admin_reward_low: 40000, admin_reward_high: 80000, admin_low_quantity: 6, admin_high_quantity: 3 },
-  { trophy_min: 10000000, owner_reward: 500000, admin_total: 640000, suggested_admin_min: 4, suggested_admin_max: 8, admin_reward_low: 80000, admin_reward_high: 160000, admin_low_quantity: 8, admin_high_quantity: 4 },
-  { trophy_min: 30000000, owner_reward: 1500000, admin_total: 1800000, suggested_admin_min: 6, suggested_admin_max: 12, admin_reward_low: 150000, admin_reward_high: 300000, admin_low_quantity: 12, admin_high_quantity: 6 },
-  { trophy_min: 60000000, owner_reward: 1800000, admin_total: 3000000, suggested_admin_min: 6, suggested_admin_max: 15, admin_reward_low: 200000, admin_reward_high: 500000, admin_low_quantity: 15, admin_high_quantity: 6 },
-  { trophy_min: 100000000, owner_reward: 2000000, admin_total: 6000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 300000, admin_reward_high: 600000, admin_low_quantity: 20, admin_high_quantity: 10 },
-  { trophy_min: 200000000, owner_reward: 4000000, admin_total: 7000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 350000, admin_reward_high: 700000, admin_low_quantity: 20, admin_high_quantity: 10 },
+  { trophy_min: 40000000, owner_reward: 500000, admin_total: 640000, suggested_admin_min: 4, suggested_admin_max: 8, admin_reward_low: 80000, admin_reward_high: 160000, admin_low_quantity: 8, admin_high_quantity: 4 },
+  { trophy_min: 120000000, owner_reward: 1500000, admin_total: 1800000, suggested_admin_min: 6, suggested_admin_max: 12, admin_reward_low: 150000, admin_reward_high: 300000, admin_low_quantity: 12, admin_high_quantity: 6 },
+  { trophy_min: 240000000, owner_reward: 1800000, admin_total: 3000000, suggested_admin_min: 6, suggested_admin_max: 15, admin_reward_low: 200000, admin_reward_high: 500000, admin_low_quantity: 15, admin_high_quantity: 6 },
+  { trophy_min: 1600000000, owner_reward: 2000000, admin_total: 6000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 300000, admin_reward_high: 600000, admin_low_quantity: 20, admin_high_quantity: 10 },
+  { trophy_min: 800000000, owner_reward: 4000000, admin_total: 7000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 350000, admin_reward_high: 700000, admin_low_quantity: 20, admin_high_quantity: 10 },
   { trophy_min: 400000000, owner_reward: 6000000, admin_total: 10000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 500000, admin_reward_high: 1000000, admin_low_quantity: 20, admin_high_quantity: 10 },
-  { trophy_min: 600000000, owner_reward: 7500000, admin_total: 15000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 750000, admin_reward_high: 1500000, admin_low_quantity: 20, admin_high_quantity: 10 },
-  { trophy_min: 1000000000, owner_reward: 10000000, admin_total: 20000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 1000000, admin_reward_high: 2000000, admin_low_quantity: 20, admin_high_quantity: 10 }
+  { trophy_min: 2400000000, owner_reward: 7500000, admin_total: 15000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 750000, admin_reward_high: 1500000, admin_low_quantity: 20, admin_high_quantity: 10 },
+  { trophy_min: 4000000000, owner_reward: 10000000, admin_total: 20000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 1000000, admin_reward_high: 2000000, admin_low_quantity: 20, admin_high_quantity: 10 }
 ];
 
 function Panel({ children, style }) {
