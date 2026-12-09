@@ -9401,7 +9401,7 @@ function renderCreateRoomActivity() {
   const fieldLabel = { color: C.text, fontSize: 14, fontWeight: '900', marginBottom: 7, marginTop: 15 };
   const fieldStyle = { backgroundColor: C.panel2, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 11, paddingHorizontal: 13, paddingVertical: 12, fontSize: 14 };
   return (
-    <View style={{ flex: 1, padding: 16 }}>
+    <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: Platform.OS === 'android' ? 40 : 16, paddingBottom: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 18 }}>
         <Pressable onPress={() => setShowCreateRoomActivity(false)} style={{ position: 'absolute', left: 0, padding: 5 }}><Text style={{ color: C.primary, fontSize: 25, fontWeight: '900' }}>←</Text></Pressable>
         <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>Create Activity</Text>
