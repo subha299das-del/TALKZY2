@@ -2389,8 +2389,8 @@ async function loadUserProfile(currentSession) {
       // Supabase PKCE normally returns ?code=... . Older implicit-flow
       // responses may instead return access_token and refresh_token.
       const callbackUrl = new URL(result.url);
-      const queryParams = new URLSearchParams(callbackUrl.search.replace(/^\\?/, ''));
-      const hashParams = new URLSearchParams(callbackUrl.hash.replace(/^#/, ''));
+      const queryParams = new URLSearchParams(callbackUrl.search.startsWith('?') ? callbackUrl.search.slice(1) : callbackUrl.search);
+      const hashParams = new URLSearchParams(callbackUrl.hash.startsWith('#') ? callbackUrl.hash.slice(1) : callbackUrl.hash);
 
       const authError =
         queryParams.get('error_description') ||
