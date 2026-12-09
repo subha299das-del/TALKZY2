@@ -1239,9 +1239,7 @@ useEffect(() => {
     }
     if (screen === 'roomCoins' || screen === 'roomSupport') { setScreen('roomSettings'); return true; }
     if (screen === 'roomSettings') {
-      setScreen(roomSettingsReturnScreen || 'main');
-      if (roomSettingsReturnToRoomInfo) setRoomDetailsVisible(true);
-      setRoomSettingsReturnToRoomInfo(false);
+      returnFromRoomSettings();
       return true;
     }
     if (screen !== 'main' && screen !== 'login' && screen !== 'roomInterior') {
@@ -6453,7 +6451,7 @@ function renderRoomInterior() {
     return (
       <View style={{ flex: 1, backgroundColor: C.bg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: '#10182A' }}>
-          <TouchableOpacity onPress={() => { setScreen(roomSettingsReturnScreen || 'main'); if (roomSettingsReturnToRoomInfo) setRoomDetailsVisible(true); setRoomSettingsReturnToRoomInfo(false); }} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#202A40', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
+          <TouchableOpacity onPress={returnFromRoomSettings} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#202A40', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
             <Text style={{ color: C.text, fontSize: 25, marginTop: -2 }}>‹</Text>
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
@@ -12973,6 +12971,16 @@ if (screen === 'profile' || profileIncomplete) {
     }
   }
 
+  // Return from Room Setting to the exact screen that opened it. When it was
+  // opened from the room information popup, restore that popup as well.
+  function returnFromRoomSettings() {
+    const targetScreen = roomSettingsReturnScreen || 'main';
+    const reopenRoomInfo = roomSettingsReturnToRoomInfo === true;
+    setScreen(targetScreen);
+    setRoomDetailsVisible(reopenRoomInfo);
+    setRoomSettingsReturnToRoomInfo(false);
+  }
+
   async function openRoomSettings(room, returnToRoomInfo = false) {
     if (!room?.id || !session?.user?.id) return;
     const isOwner = room.owner_id === session.user.id;
@@ -13002,8 +13010,10 @@ if (screen === 'profile' || profileIncomplete) {
       description: room.description || room.announcement || '',
       room_dp_url: room.room_dp_url || room.roomDpUrl || null
     };
+    // Capture the origin before changing screens; Room Information is an
+    // overlay on Room Interior, not a separate screen.
     setRoomSettingsReturnScreen(screen === 'roomInterior' ? 'roomInterior' : 'main');
-    setRoomSettingsReturnToRoomInfo(returnToRoomInfo);
+    setRoomSettingsReturnToRoomInfo(returnToRoomInfo === true);
     setSelectedRoom(initialRoom);
     setRoomSettingsSubpage(null);
     setRoomSettingName(initialRoom.room_name);
