@@ -3023,7 +3023,7 @@ app.get('/api/rooms/:roomId/activities', userAuth, async (req, res) => {
     // Room Information shows only owner-created activities that have been
     // published (upcoming/ongoing) or completed (past). Drafts stay private.
     const query = supabase.from('talkzy_room_activities')
-      .select('id, room_id, created_by, title, description, poster_url, starts_at, ends_at, status, published_at, created_at')
+      .select('id, room_id, created_by, title, welcome_message, description, poster_url, starts_at, ends_at, status, published_at, created_at')
       .eq('room_id', room.id)
       .eq('created_by', room.owner_id)
       .in('status', ['published', 'completed'])
