@@ -3280,6 +3280,13 @@ app.get('/api/community-activities', userAuth, async (req, res) => {
     const userId = req.talkzyUser.id;
     const tab = req.query.tab === 'posts' ? 'posts' : 'subscriptions';
     let activities = [];
+    const now = new Date().toISOString();
+    let subscribedIds = [];
+    const { data: subscriptions, error: subError } = await supabase
+      .from('talkzy_community_activity_subscriptions')
+      .select('activity_id').eq('user_id', userId);
+    if (subError) throw subError;
+    subscribedIds = (subscriptions || []).map(row => row.activity_id);
     if (tab === 'posts') {
       const { data, error } = await supabase.from('talkzy_room_activities')
         .select('id,room_id,created_by,title,welcome_message,description,poster_url,starts_at,ends_at,status,published_at,created_at')
@@ -3287,22 +3294,22 @@ app.get('/api/community-activities', userAuth, async (req, res) => {
         .order('starts_at', { ascending: true });
       if (error) throw error;
       activities = data || [];
-    } else {
-      const { data: subscriptions, error: subError } = await supabase
-        .from('talkzy_community_activity_subscriptions')
-        .select('activity_id,created_at').eq('user_id', userId);
-      if (subError) throw subError;
-      const ids = (subscriptions || []).map(row => row.activity_id);
-      if (ids.length) {
-        const now = new Date().toISOString();
-        const { data, error } = await supabase.from('talkzy_room_activities')
-          .select('id,room_id,created_by,title,welcome_message,description,poster_url,starts_at,ends_at,status,published_at,created_at')
-          .in('id', ids).eq('status', 'published')
-          .lte('starts_at', now).gt('ends_at', now)
-          .order('starts_at', { ascending: true });
-        if (error) throw error;
-        activities = data || [];
-      }
+    } else if (tab === 'discover') {
+      const { data, error } = await supabase.from('talkzy_room_activities')
+        .select('id,room_id,created_by,title,welcome_message,description,poster_url,starts_at,ends_at,status,published_at,created_at')
+        .eq('status', 'published').neq('created_by', userId)
+        .lte('starts_at', now).gt('ends_at', now)
+        .order('starts_at', { ascending: true });
+      if (error) throw error;
+      activities = (data || []).map(row => ({ ...row, is_subscribed: subscribedIds.includes(row.id) }));
+    } else if (subscribedIds.length) {
+      const { data, error } = await supabase.from('talkzy_room_activities')
+        .select('id,room_id,created_by,title,welcome_message,description,poster_url,starts_at,ends_at,status,published_at,created_at')
+        .in('id', subscribedIds).eq('status', 'published')
+        .lte('starts_at', now).gt('ends_at', now)
+        .order('starts_at', { ascending: true });
+      if (error) throw error;
+      activities = data || [];
     }
     const roomIds = [...new Set(activities.map(row => row.room_id))];
     const { data: rooms, error: roomError } = roomIds.length
