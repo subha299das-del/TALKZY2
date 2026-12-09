@@ -3898,7 +3898,9 @@ function startThreePattiClockDriver() {
   if (globalThis.__talkzyThreePattiDriverStarted) return;
   globalThis.__talkzyThreePattiDriverStarted = true;
   advanceThreePattiClock();
-  setInterval(advanceThreePattiClock, 1000);
+  // The DB clock is also advanced on active state reads; a 5s background tick
+  // catches up idle rounds without adding another 1Hz database connection.
+  setInterval(advanceThreePattiClock, 5000);
 }
 
 /* Crash Rocket autonomous round driver. All crash points are generated server-side with crypto RNG. */
