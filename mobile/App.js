@@ -2603,7 +2603,7 @@ async function loadUserProfile(currentSession) {
         roomId: hostRoom.id, title: activityTitle.trim(), welcomeMessage: activityWelcomeMessage.trim(),
         description: activityDescription.trim(), posterUrl, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString()
       }) });
-      const guestIds = activityGuestTalkzyIds.split(/[\\s,;]+/).map(value => value.trim()).filter(Boolean);
+      const guestIds = activityGuestTalkzyIds.split(/[\s,;]+/).map(value => value.trim()).filter(Boolean);
       if (guestIds.length && created?.activity?.id) {
         try {
           await api('/api/community-activities/' + created.activity.id + '/invites', {
