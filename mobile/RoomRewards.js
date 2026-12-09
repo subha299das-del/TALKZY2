@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, RefreshControl, Animated } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, RefreshControl, Animated, BackHandler, Keyboard } from 'react-native';
 
 const coinRows = [
   ['/', '/', '5%', '3M'], ['10M', '🥇', '6%', '4M'], ['30M', '🥇', '7%', '5M'],
@@ -37,6 +37,16 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
     loop.start();
     return () => loop.stop();
   },[headerGiftMotion]);
+  // Handle Android system Back locally while Room Coins / Room Support is open.
+  // This keeps the page's own navigation reliable even if the app-wide handler changes.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      Keyboard.dismiss();
+      onBack?.();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [onBack]);
   const [data,setData]=useState(null);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
@@ -70,7 +80,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
   if(loading) return <View style={{flex:1,backgroundColor:'#0B1020',alignItems:'center',justifyContent:'center'}}><ActivityIndicator color="#B89BFF"/><Text style={{color:'#AAB2C7',marginTop:10}}>Loading {title}…</Text></View>;
   return <View style={{flex:1,backgroundColor:'#0B1020'}}>
     <View style={{height:56,flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:'#252D43'}}>
-      <TouchableOpacity onPress={onBack} style={{padding:8}}><Text style={{color:'#FFF',fontSize:24}}>‹</Text></TouchableOpacity>
+      <TouchableOpacity onPress={() => { Keyboard.dismiss(); onBack?.(); }} accessibilityRole="button" accessibilityLabel="Back to room settings" style={{padding:8,minWidth:40,minHeight:44,justifyContent:'center'}}><Text style={{color:'#FFF',fontSize:24}}>‹</Text></TouchableOpacity>
       <View style={{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center'}}>
         <Animated.View style={{transform:[{rotate:headerGiftMotion.interpolate({inputRange:[-1,1],outputRange:['-12deg','12deg']})},{scale:headerGiftMotion.interpolate({inputRange:[-1,0,1],outputRange:[1.04,1.12,1.04]})}]}}>
           <Text style={{fontSize:24,lineHeight:29,marginRight:7}}>🎁</Text>
