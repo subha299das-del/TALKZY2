@@ -587,7 +587,7 @@ function RoyalGameArtwork({ art }) {
     </View>
   );
   if (art === 'uno') return (
-    <View style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 2, borderColor: gold, backgroundColor: '#21172C', alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: gold, backgroundColor: '#21172C', alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ position: 'absolute', top: 6, left: 17 }}>{gem('#D94B58', 10)}</View>
       <View style={{ position: 'absolute', top: 17, right: 5 }}>{gem('#4E91D6', 10)}</View>
       <View style={{ position: 'absolute', bottom: 6, left: 17 }}>{gem('#55B879', 10)}</View>
@@ -5868,7 +5868,7 @@ function renderRoomInterior() {
     }}
     style={{ width: 60, height: 60, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Image source={require('./assets/game.png')} resizeMode="contain" style={{ width: 40, height: 40 }} />
+    <Image source={require('./assets/game.png')} resizeMode="contain" style={{ width: 52, height: 52 }} />
   </TouchableOpacity>
 
   <TouchableOpacity
