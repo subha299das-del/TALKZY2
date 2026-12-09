@@ -5213,7 +5213,9 @@ function renderRoomInterior() {
                       } else if (tool.title === 'Activity') {
                         // Open the Activity hub. Creation is started from the + button there.
                         setSubscriptionTab('My Subscription');
+                        setShowActivityDiscover(false);
                         setShowMySubscription(true);
+                        loadCommunityActivities('subscriptions');
                       } else if (tool.title === 'YouTube') {
                         const canBrowseYoutube = selectedRoom?.owner_id === session?.user?.id || roomPresence.some(person => person.user_id === session?.user?.id && person.presence_role === 'admin');
                         youtubePanelDismissedRef.current = false;
@@ -7799,7 +7801,9 @@ function renderDiscover() {
   <Pressable
     onPress={() => {
       setSubscriptionTab('My Subscription');
+      setShowActivityDiscover(false);
       setShowMySubscription(true);
+      loadCommunityActivities('subscriptions');
     }}
   >
     <Text style={{
