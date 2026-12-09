@@ -1663,13 +1663,17 @@ app.delete('/api/rooms/:roomId/messages', userAuth, async (req, res) => {
       throw error;
     }
 
-    // Keep a visible audit notice in the shared room chat after the clear.
+    // Keep a visible audit notice with the actor's display name after the clear.
     // The INSERT realtime event makes every participant refresh and see who cleared it.
+    const { data: actorProfile, error: actorProfileError } = await supabase
+      .from('talkzy_profiles').select('display_name').eq('id', req.talkzyUser.id).maybeSingle();
+    if (actorProfileError) throw actorProfileError;
+    const actorName = String(actorProfile?.display_name || 'User').trim();
     const { error: noticeError } = await supabase.from('talkzy_room_messages').insert({
       room_id: room.id,
       sender_id: req.talkzyUser.id,
       message_type: 'text',
-      message_text: 'Cleared the room message'
+      message_text: `${actorName} Cleared the room message`
     });
     if (noticeError) throw noticeError;
 
