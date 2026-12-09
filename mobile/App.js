@@ -5831,7 +5831,7 @@ function renderRoomInterior() {
       {/* Minimized music is rendered in the mic section, directly below its final right-side seat. */}
 
 {/* RIGHT-SIDE ROOM NAVIGATION: large standalone icons, no tiles or labels */}
-<View style={{ position: 'absolute', right: 1, bottom: Platform.OS === 'android' ? 76 : 60, zIndex: 20, elevation: 8, alignItems: 'center', gap: 2, flexDirection: 'column' }}>
+<View style={{ position: 'absolute', right: 1, bottom: Platform.OS === 'android' ? 76 : 60, zIndex: 20, elevation: 8, alignItems: 'center', gap: 4, flexDirection: 'column' }}>
   <TouchableOpacity
     accessibilityRole="button"
     accessibilityLabel="Open Hot Events"
@@ -5841,9 +5841,9 @@ function renderRoomInterior() {
       setShowHotEventsPopup(true);
       if (!loadingOfficialEvents) loadOfficialEvents();
     }}
-    style={{ width: 48, height: 48, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 60, height: 60, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Text style={{ fontSize: 31, includeFontPadding: false }}>🔥</Text>
+    <Text style={{ fontSize: 42, includeFontPadding: false }}>🔥</Text>
   </TouchableOpacity>
 
   <TouchableOpacity
@@ -5854,9 +5854,9 @@ function renderRoomInterior() {
       setShowRocketPanel(false); setShowHotEventsPopup(false);
       setShowGreedyMenu(true);
     }}
-    style={{ width: 48, height: 48, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 60, height: 60, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Image source={require('./assets/greedy icon.png')} resizeMode="contain" style={{ width: 40, height: 40 }} />
+    <Image source={require('./assets/greedy icon.png')} resizeMode="contain" style={{ width: 52, height: 52 }} />
   </TouchableOpacity>
 
   <TouchableOpacity
@@ -5866,7 +5866,7 @@ function renderRoomInterior() {
       setShowRoomGiftPanel(false); setShowRoomTools(false);
       setShowRocketPanel(false); setShowHotEventsPopup(false); setShowRoomGamePanel(true);
     }}
-    style={{ width: 48, height: 48, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 60, height: 60, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
     <Image source={require('./assets/game.png')} resizeMode="contain" style={{ width: 40, height: 40 }} />
   </TouchableOpacity>
@@ -5879,7 +5879,7 @@ function renderRoomInterior() {
       setShowRoomGamePanel(false); setShowRocketPanel(false); setShowHotEventsPopup(false);
       setShowRocketPanel(true);
     }}
-    style={{ width: 48, height: 48, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 60, height: 60, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
     <Animated.View style={{ transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}>
       <Image source={TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]} resizeMode="contain" style={{ width: 40, height: 40 }} />
@@ -6276,7 +6276,7 @@ function renderRoomInterior() {
       { rotate: giftShortcutShake.interpolate({ inputRange: [-1, 1], outputRange: ['-11deg', '11deg'] }) },
       { scale: giftShortcutShake.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.04, 1.12, 1.04] }) }
     ] }}>
-      <Text style={{ fontSize: 19, lineHeight: 22 }}>🎁</Text>
+      <Text style={{ fontSize: 15, lineHeight: 18 }}>🎁</Text>
     </Animated.View>
   </TouchableOpacity>
 
