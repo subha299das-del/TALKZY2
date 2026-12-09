@@ -1,136 +1,319 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, RefreshControl, Animated, BackHandler, Keyboard } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  View, Text, ScrollView, TouchableOpacity, ActivityIndicator,
+  Alert, RefreshControl, Animated
+} from 'react-native';
 
-const coinRows = [
-  ['/', '/', '5%', '3M'], ['10M', '🥇', '6%', '4M'], ['30M', '🥇', '7%', '5M'],
-  ['100M', '🥇', '8%', '5M'], ['300M', '🥇', '9%', '6M'], ['600M', '🥇', '10%', '6M'],
-  ['1000M', '🏆', '11%', '7M'], ['5000M', '🏆', '11%', '15M'], ['10000M', '🏆', '11%', '30M']
+const C = {
+  bg: '#090D18', panel: '#141B2B', panel2: '#1B2540',
+  line: '#303B58', text: '#F5F6FC', muted: '#AAB4CC',
+  gold: '#F5D477', goldDeep: '#9C6B25', purple: '#7C5CFC',
+  green: '#55D6A0', red: '#FF9D9D'
+};
+const fmt = value => Number(value || 0).toLocaleString('en-IN');
+const money = value => fmt(value);
+const card = {
+  backgroundColor: C.panel, borderRadius: 17, borderWidth: 1,
+  borderColor: C.line, padding: 15, marginBottom: 13
+};
+const heading = { color: C.text, fontSize: 15, fontWeight: '900' };
+const sub = { color: C.muted, fontSize: 11, lineHeight: 17 };
+
+const coinFallback = [
+  { trophy_min: 0, medal_key: 'base', reward_ratio: 0.05, weekly_limit: 3000000 },
+  { trophy_min: 10000000, medal_key: 'medal_10m', reward_ratio: 0.06, weekly_limit: 4000000 },
+  { trophy_min: 30000000, medal_key: 'medal_30m', reward_ratio: 0.07, weekly_limit: 5000000 },
+  { trophy_min: 100000000, medal_key: 'medal_100m', reward_ratio: 0.08, weekly_limit: 5000000 },
+  { trophy_min: 300000000, medal_key: 'medal_300m', reward_ratio: 0.09, weekly_limit: 6000000 },
+  { trophy_min: 600000000, medal_key: 'medal_600m', reward_ratio: 0.10, weekly_limit: 6000000 },
+  { trophy_min: 1000000000, medal_key: 'medal_1000m', reward_ratio: 0.11, weekly_limit: 7000000 },
+  { trophy_min: 5000000000, medal_key: 'medal_5000m', reward_ratio: 0.11, weekly_limit: 15000000 },
+  { trophy_min: 10000000000, medal_key: 'medal_10000m', reward_ratio: 0.11, weekly_limit: 30000000 }
 ];
-const supportRows = [
-  ['>200K','7,000','16,000','2–4','4K (4) ~ 8K (2)'],
-  ['>1M','40,000','80,000','2–4','20K (4) ~ 40K (2)'],
-  ['>4M','200,000','240,000','3–6','40K (6) ~ 80K (3)'],
-  ['>10M','500,000','640,000','4–8','80K (8) ~ 160K (4)'],
-  ['>30M','1,500,000','1,800,000','6–12','150K (12) ~ 300K (6)'],
-  ['>60M','1,800,000','3,000,000','6–15','200K (15) ~ 500K (6)'],
-  ['>100M','2,000,000','6,000,000','10–20','300K (20) ~ 600K (10)'],
-  ['>200M','4,000,000','7,000,000','10–20','350K (20) ~ 700K (10)'],
-  ['>400M','6,000,000','10,000,000','10–20','500K (20) ~ 1M (10)'],
-  ['>600M','7,500,000','15,000,000','10–20','750K (20) ~ 1.5M (10)'],
-  ['>1000M','10,000,000','20,000,000','10–20','1M (20) ~ 2M (10)']
+const supportFallback = [
+  { trophy_min: 200000, owner_reward: 7000, admin_total: 16000, suggested_admin_min: 2, suggested_admin_max: 4, admin_reward_low: 4000, admin_reward_high: 8000, admin_low_quantity: 4, admin_high_quantity: 2 },
+  { trophy_min: 1000000, owner_reward: 40000, admin_total: 80000, suggested_admin_min: 2, suggested_admin_max: 4, admin_reward_low: 20000, admin_reward_high: 40000, admin_low_quantity: 4, admin_high_quantity: 2 },
+  { trophy_min: 4000000, owner_reward: 200000, admin_total: 240000, suggested_admin_min: 3, suggested_admin_max: 6, admin_reward_low: 40000, admin_reward_high: 80000, admin_low_quantity: 6, admin_high_quantity: 3 },
+  { trophy_min: 10000000, owner_reward: 500000, admin_total: 640000, suggested_admin_min: 4, suggested_admin_max: 8, admin_reward_low: 80000, admin_reward_high: 160000, admin_low_quantity: 8, admin_high_quantity: 4 },
+  { trophy_min: 30000000, owner_reward: 1500000, admin_total: 1800000, suggested_admin_min: 6, suggested_admin_max: 12, admin_reward_low: 150000, admin_reward_high: 300000, admin_low_quantity: 12, admin_high_quantity: 6 },
+  { trophy_min: 60000000, owner_reward: 1800000, admin_total: 3000000, suggested_admin_min: 6, suggested_admin_max: 15, admin_reward_low: 200000, admin_reward_high: 500000, admin_low_quantity: 15, admin_high_quantity: 6 },
+  { trophy_min: 100000000, owner_reward: 2000000, admin_total: 6000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 300000, admin_reward_high: 600000, admin_low_quantity: 20, admin_high_quantity: 10 },
+  { trophy_min: 200000000, owner_reward: 4000000, admin_total: 7000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 350000, admin_reward_high: 700000, admin_low_quantity: 20, admin_high_quantity: 10 },
+  { trophy_min: 400000000, owner_reward: 6000000, admin_total: 10000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 500000, admin_reward_high: 1000000, admin_low_quantity: 20, admin_high_quantity: 10 },
+  { trophy_min: 600000000, owner_reward: 7500000, admin_total: 15000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 750000, admin_reward_high: 1500000, admin_low_quantity: 20, admin_high_quantity: 10 },
+  { trophy_min: 1000000000, owner_reward: 10000000, admin_total: 20000000, suggested_admin_min: 10, suggested_admin_max: 20, admin_reward_low: 1000000, admin_reward_high: 2000000, admin_low_quantity: 20, admin_high_quantity: 10 }
 ];
-const fmt = n => Number(n || 0).toLocaleString('en-IN');
-const card = { backgroundColor:'#171D30', borderRadius:16, borderWidth:1, borderColor:'#303A59', padding:14, marginBottom:12 };
-const th = { color:'#F5D58A', fontSize:10, fontWeight:'900', textAlign:'center', paddingVertical:8, paddingHorizontal:3, flex:1 };
-const td = { color:'#E8EAF2', fontSize:10, textAlign:'center', paddingVertical:10, paddingHorizontal:2, flex:1, borderTopWidth:1, borderTopColor:'#30364C' };
+
+function Panel({ children, style }) {
+  return <View style={[card, style]}>{children}</View>;
+}
+function Metric({ label, value, accent }) {
+  return <View style={{ flex: 1, minWidth: 88, padding: 10, borderRadius: 12, backgroundColor: '#101728', marginRight: 7, marginTop: 7 }}>
+    <Text style={{ color: C.muted, fontSize: 10 }}>{label}</Text>
+    <Text style={{ color: accent || C.text, fontWeight: '900', fontSize: 16, marginTop: 5 }}>{fmt(value)}</Text>
+  </View>;
+}
+function TableCell({ children, width = 112, header = false, last = false }) {
+  return <View style={{ width, minHeight: header ? 48 : 46, paddingHorizontal: 8, paddingVertical: 8, justifyContent: 'center', borderRightWidth: last ? 0 : 1, borderRightColor: '#34405C', borderBottomWidth: header ? 0 : 1, borderBottomColor: '#29344D' }}>
+    <Text style={{ color: header ? C.gold : C.text, fontSize: header ? 10 : 11, fontWeight: header ? '900' : '700', textAlign: 'center' }}>{children}</Text>
+  </View>;
+}
+function DataTable({ columns, rows, rowKey }) {
+  return <ScrollView horizontal showsHorizontalScrollIndicator>
+    <View style={{ borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: C.line }}>
+      <View style={{ flexDirection: 'row', backgroundColor: '#202B43' }}>
+        {columns.map((col, i) => <TableCell key={col.key} width={col.width} header last={i === columns.length - 1}>{col.label}</TableCell>)}
+      </View>
+      {rows.map((row, index) => <View key={rowKey ? rowKey(row, index) : String(index)} style={{ flexDirection: 'row', backgroundColor: index % 2 ? '#121B2C' : '#172238' }}>
+        {columns.map((col, i) => <TableCell key={col.key} width={col.width} last={i === columns.length - 1}>{col.render ? col.render(row) : row[col.key]}</TableCell>)}
+      </View>)}
+    </View>
+  </ScrollView>;
+}
 
 export default function RoomRewards({ api, roomId, page, onBack }) {
-  const headerGiftMotion = React.useRef(new Animated.Value(0)).current;
+  const isCoins = page === 'coins';
+  const title = isCoins ? 'Room Coins' : 'Room Rewards';
+  const giftMotion = React.useRef(new Animated.Value(0)).current;
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [showRules, setShowRules] = useState(false);
+
   useEffect(() => {
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(headerGiftMotion,{toValue:1,duration:105,useNativeDriver:true}),
-      Animated.timing(headerGiftMotion,{toValue:-1,duration:105,useNativeDriver:true}),
-      Animated.timing(headerGiftMotion,{toValue:1,duration:105,useNativeDriver:true}),
-      Animated.timing(headerGiftMotion,{toValue:0,duration:180,useNativeDriver:true}),
-      Animated.delay(650)
+    const animation = Animated.loop(Animated.sequence([
+      Animated.timing(giftMotion, { toValue: 1, duration: 180, useNativeDriver: true }),
+      Animated.timing(giftMotion, { toValue: -1, duration: 180, useNativeDriver: true }),
+      Animated.timing(giftMotion, { toValue: 0, duration: 180, useNativeDriver: true }),
+      Animated.delay(900)
     ]));
-    loop.start();
-    return () => loop.stop();
-  },[headerGiftMotion]);
-  // Handle Android system Back locally while Room Coins / Room Support is open.
-  // This keeps the page's own navigation reliable even if the app-wide handler changes.
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      Keyboard.dismiss();
-      onBack?.();
-      return true;
-    });
-    return () => subscription.remove();
-  }, [onBack]);
-  const [data,setData]=useState(null);
-  const [loading,setLoading]=useState(true);
-  const [busy,setBusy]=useState(false);
-  const [rules,setRules]=useState(false);
-  const [refreshing,setRefreshing]=useState(false);
-  const load=useCallback(async()=>{
-    try { const result=await api(page==='coins'?'/api/rooms/'+roomId+'/coins':'/api/rooms/'+roomId+'/support'); setData(result); }
-    catch(e){ Alert.alert('Could not load',e.message); }
-    finally { setLoading(false); setRefreshing(false); }
-  },[api,roomId,page]);
-  useEffect(()=>{load();},[load]);
-  const action=async(path)=>{
+    animation.start();
+    return () => animation.stop();
+  }, [giftMotion]);
+
+  const load = useCallback(async (quiet = false) => {
+    if (!roomId) {
+      setLoading(false);
+      return;
+    }
+    if (!quiet) setLoading(true);
+    try {
+      const result = await api(isCoins
+        ? `/api/rooms/${roomId}/coins`
+        : `/api/rooms/${roomId}/support`);
+      setData(result || {});
+    } catch (error) {
+      Alert.alert('Could not load', error?.message || `Unable to load ${title.toLowerCase()}.`);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [api, roomId, isCoins, title]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const runAction = useCallback(async (path, successTitle, successMessage) => {
+    if (busy) return;
     setBusy(true);
     try {
-      const result=await api(path,{method:'POST',body:JSON.stringify({})});
-      await load();
-      if (path.endsWith('/coins/claim')) {
-        const received=Number(result?.reward_coins || 0);
-        Alert.alert(
-          'Room Coins Received!',
-          fmt(received) + ' coins have been successfully added to your main account balance.'
-        );
-      } else {
-        Alert.alert('TALKZY', 'Your request was processed.');
-      }
+      const result = await api(path, { method: 'POST', body: JSON.stringify({}) });
+      await load(true);
+      Alert.alert(successTitle, successMessage || result?.message || 'Your request was completed.');
+    } catch (error) {
+      Alert.alert('TALKZY', error?.message || 'The request could not be completed.');
+    } finally {
+      setBusy(false);
     }
-    catch(e){Alert.alert('TALKZY',e.message);}
-    finally{setBusy(false);}
-  };
-  const title=page==='coins'?'Room reward':'Room Support';
-  if(loading) return <View style={{flex:1,backgroundColor:'#0B1020',alignItems:'center',justifyContent:'center'}}><ActivityIndicator color="#B89BFF"/><Text style={{color:'#AAB2C7',marginTop:10}}>Loading {title}…</Text></View>;
-  return <View style={{flex:1,backgroundColor:'#0B1020'}}>
-    <View style={{height:56,flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:'#252D43'}}>
-      <TouchableOpacity onPress={() => { Keyboard.dismiss(); onBack?.(); }} accessibilityRole="button" accessibilityLabel="Back to room settings" style={{padding:8,minWidth:40,minHeight:44,justifyContent:'center'}}><Text style={{color:'#FFF',fontSize:24}}>‹</Text></TouchableOpacity>
-      <View style={{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center'}}>
-        <Animated.View style={{transform:[{rotate:headerGiftMotion.interpolate({inputRange:[-1,1],outputRange:['-12deg','12deg']})},{scale:headerGiftMotion.interpolate({inputRange:[-1,0,1],outputRange:[1.04,1.12,1.04]})}]}}>
-          <Text style={{fontSize:24,lineHeight:29,marginRight:7}}>🎁</Text>
-        </Animated.View>
-        <Text style={{color:'#FFF',fontSize:18,fontWeight:'900'}}>{title}</Text>
+  }, [api, busy, load]);
+
+  const coinRules = useMemo(() => {
+    const rules = Array.isArray(data?.coinRules) && data.coinRules.length ? data.coinRules : coinFallback;
+    return [...rules].sort((a, b) => Number(a.trophy_min) - Number(b.trophy_min));
+  }, [data?.coinRules]);
+  const supportRules = useMemo(() => {
+    const rules = Array.isArray(data?.rewardRules) && data.rewardRules.length ? data.rewardRules : supportFallback;
+    return [...rules].sort((a, b) => Number(a.trophy_min) - Number(b.trophy_min));
+  }, [data?.rewardRules]);
+  const activeSupportRule = useMemo(() => supportRules.filter(rule => Number(rule.trophy_min) <= Number(data?.roomTrophy || 0)).slice(-1)[0], [supportRules, data?.roomTrophy]);
+
+  const removeCandidate = useCallback((candidate) => {
+    Alert.alert('Remove admin?', 'Remove this administrator from the room reward candidate list?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: async () => {
+        setBusy(true);
+        try {
+          await api(`/api/rooms/${roomId}/support/candidates/${candidate.id}`, { method: 'DELETE' });
+          await load(true);
+        } catch (error) {
+          Alert.alert('TALKZY', error?.message || 'Could not remove this candidate.');
+        } finally { setBusy(false); }
+      }}
+    ]);
+  }, [api, roomId, load]);
+
+  const ratio = Number(data?.ratio || 0);
+  const claimable = Number(data?.claimable || 0);
+  const trophy = Number(data?.roomTrophy || 0);
+  const registered = data?.registered === true;
+  const canRegister = !registered && trophy >= 200000 && Number(data?.candidateCount ?? data?.candidates?.length ?? 0) < 20;
+
+  if (loading) return <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
+    <ActivityIndicator color={C.purple} size="large" />
+    <Text style={{ color: C.muted, marginTop: 12 }}>Loading {title}…</Text>
+  </View>;
+
+  return <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: '#101728' }}>
+      <TouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to room settings" style={{ width: 44, height: 48, justifyContent: 'center' }}>
+        <Text style={{ color: C.text, fontSize: 30 }}>‹</Text>
+      </TouchableOpacity>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+        <Animated.Text style={{ fontSize: 22, marginRight: 8, transform: [{ rotate: giftMotion.interpolate({ inputRange: [-1, 1], outputRange: ['-9deg', '9deg'] }) }] }}>🎁</Animated.Text>
+        <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>{title}</Text>
       </View>
-      <TouchableOpacity onPress={load} style={{padding:8}}><Text style={{color:'#C8B5FF',fontSize:17}}>↻</Text></TouchableOpacity>
+      <TouchableOpacity onPress={() => load(true)} accessibilityRole="button" accessibilityLabel="Refresh" style={{ width: 44, height: 48, alignItems: 'flex-end', justifyContent: 'center' }}>
+        <Text style={{ color: '#C9B9FF', fontSize: 22 }}>↻</Text>
+      </TouchableOpacity>
     </View>
-    <ScrollView contentContainerStyle={{padding:14,paddingBottom:30}} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);load();}} tintColor="#C7B2FF"/>}>
-    {page==='coins'?<>
-      <View style={{...card,backgroundColor:'#211C3A',borderColor:'#584A86'}}>
-        <Text style={{color:'#D2C6FF',fontSize:12}}>Room reward · reward ratio {data?.ratio ?? 5}%</Text>
-        <View style={{flexDirection:'row',alignItems:'center',marginTop:8}}>
-          <Text style={{color:'#FFF',fontSize:28,fontWeight:'900',flex:1}}>{fmt(data?.claimable)} 🪙</Text>
-          <TouchableOpacity disabled={busy || !data?.isOwner || !(data?.claimable>0)} onPress={()=>action('/api/rooms/'+roomId+'/coins/claim')} style={{backgroundColor:'#E9E9F0',paddingHorizontal:28,paddingVertical:11,borderRadius:25,opacity:data?.isOwner && data?.claimable>0?1:.45}}><Text style={{color:'#242438',fontWeight:'900'}}>Get</Text></TouchableOpacity>
-        </View>
-        <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:18}}>
-          {[['Today',data?.todayReward],['This Week',data?.weekReward],['Last Week',data?.lastWeekReward]].map(x=><View key={x[0]} style={{alignItems:'center',flex:1}}><Text style={{color:'#AEB2C4',fontSize:11}}>{x[0]} reward</Text><Text style={{color:'#FFF',fontWeight:'800',marginTop:5}}>{fmt(x[1])}</Text></View>)}
-        </View>
-      </View>
-      <View style={{backgroundColor:'#FFF',borderRadius:16,padding:12}}>
-        <Text style={{color:'#252535',fontSize:16,fontWeight:'900',textAlign:'center',marginBottom:12}}>Trophy in the current room: {fmt(data?.roomTrophy)}</Text>
-        <View style={{flexDirection:'row',backgroundColor:'#26213C',borderRadius:8}}>{['Room Trophy','Room Medal','Reward Ratio','Weekly Reward Limit'].map(x=><Text key={x} style={th}>{x}</Text>)}</View>
-        {coinRows.map((r,i)=><View key={i} style={{flexDirection:'row'}}>{r.map((v,k)=><Text key={k} style={{...td,color:k===3?'#B96A2D':'#292A34'}}>{v}</Text>)}</View>)}
-      </View>
-      <TouchableOpacity onPress={()=>setRules(!rules)} style={{padding:14,alignItems:'center'}}><Text style={{color:'#BBAAFF',fontWeight:'800'}}>ⓘ Reward rules {rules?'−':'+'}</Text></TouchableOpacity>
-      {rules&&<View style={card}><Text style={{color:'#E5E7F0',lineHeight:21}}>1. The room owner can obtain corresponding coins according to the room trophy. After reaching the weekly reward limit, the reward ratio for excess gifting coins is 0%.{"\n"}2. The higher the room trophy, the higher the room reward ratio.{"\n"}3. From 300M to 1000M, each additional 100M updates the room medal style.</Text></View>}
-    </>:<>
-      <View style={{...card,backgroundColor:'#5514A5',borderColor:'#E6C15E',padding:18}}>
-        <Text style={{color:'#FFE16E',fontSize:22,fontWeight:'900',textAlign:'center'}}>★ STAR ROOM SUPPORT ★</Text>
-        <Text style={{color:'#FFF',fontSize:13,lineHeight:21,marginTop:12}}>Register with weekly room trophies of at least 200K. No room-popularity requirement applies.</Text>
-        <Text style={{color:'#FFE16E',fontWeight:'900',marginTop:12}}>Support rewards</Text>
-        <Text style={{color:'#FFF',fontSize:12,lineHeight:20,marginTop:6}}>After successful registration, if the room meets the weekly trophy requirement, both the room owner and registered room admins receive rewards. Admin rewards follow the suggested quantity rules. Rewards are distributed every Monday at 00:00 (GMT+3).</Text>
-      </View>
-      <View style={card}>
-        <Text style={{color:'#FFF',fontSize:16,fontWeight:'900'}}>This week's room trophies</Text>
-        <Text style={{color:'#FFD66E',fontSize:25,fontWeight:'900',marginTop:6}}>{fmt(data?.roomTrophy)}</Text>
-        <Text style={{color:'#C5CAD8',fontSize:11,marginTop:4}}>Registration minimum: 200,000</Text>
-        <TouchableOpacity disabled={busy || data?.registered || data?.roomTrophy<200000} onPress={()=>action('/api/rooms/'+roomId+'/support/register')} style={{backgroundColor:'#F5D05E',padding:14,borderRadius:28,alignItems:'center',marginTop:14,opacity:(data?.registered || Number(data?.roomTrophy||0)<200000) ? 0.45 : 1}}><Text style={{color:'#642C00',fontWeight:'900',fontSize:16}}>{data?.registered?'Registered':'Register'}</Text></TouchableOpacity>
-      </View>
-      <View style={card}>
-        <Text style={{color:'#FFF',fontSize:15,fontWeight:'900',marginBottom:10}}>My List · Registered candidates</Text>
-        {(data?.candidates||[]).length===0?<Text style={{color:'#AAB2C7'}}>No candidates registered yet.</Text>:(data.candidates||[]).map((x)=><View key={x.user_id} style={{flexDirection:'row',alignItems:'center',paddingVertical:9,borderTopWidth:1,borderTopColor:'#303A59'}}><View style={{flex:1}}><Text style={{color:'#FFF',fontWeight:'800'}}>{x.display_name||'TALKZY User'}</Text><Text style={{color:'#AAB2C7',fontSize:10}}>{x.candidate_role==='owner'?'Room Owner':'Room Admin'} · {x.talkzy_id||''}</Text></View>{x.user_id===data?.me?<TouchableOpacity disabled={busy} onPress={()=>action('/api/rooms/'+roomId+'/support/quit')}><Text style={{color:'#FFB3A7',fontWeight:'800'}}>Quit</Text></TouchableOpacity>:data?.isOwner && x.candidate_role==='admin'?<TouchableOpacity disabled={busy} onPress={()=>Alert.alert('Remove candidate?','This admin will be removed from the weekly support list.',[{text:'Cancel',style:'cancel'},{text:'Remove',style:'destructive',onPress:async()=>{setBusy(true);try{await api('/api/rooms/'+roomId+'/support/candidates/'+x.id,{method:'DELETE'});await load();}catch(e){Alert.alert('TALKZY',e.message);}finally{setBusy(false);}}}])}><Text style={{color:'#FFB3A7',fontWeight:'800'}}>Remove</Text></TouchableOpacity>:null}</View>)}
-      </View>
-      <View style={card}>
-        <Text style={{color:'#FFF',fontSize:15,fontWeight:'900',marginBottom:10}}>Room Reward</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator><View style={{minWidth:590}}><View style={{flexDirection:'row',backgroundColor:'#7628B9'}}>{['Weekly Trophy','Owner Reward','Admin Total','Suggested Admins','Each Admin Reward'].map(x=><Text key={x} style={{...th,flex:1.15}}>{x}</Text>)}</View>{supportRows.map((r,i)=><View key={i} style={{flexDirection:'row',backgroundColor:'#4B1689'}}>{r.map((v,k)=><Text key={k} style={{...td,color:'#FFF',flex:1.15}}>{v}</Text>)}</View>)}</View></ScrollView>
-      </View>
-      <View style={card}><Text style={{color:'#FFF',fontWeight:'900'}}>Important rules</Text><Text style={{color:'#D5D8E4',fontSize:12,lineHeight:20,marginTop:7}}>• Maximum 20 candidates per room.{"\n"}• A candidate can register in only one room.{"\n"}• Registration requires at least 200K weekly room trophies only.{"\n"}• Rewards are distributed Monday 00:00 GMT+3 when weekly trophy requirements are met.</Text></View>
-    </>}
+
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ padding: 14, paddingBottom: 34 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} tintColor="#C9B9FF" />}
+    >
+      {isCoins ? <>
+        <Panel style={{ backgroundColor: '#211D3C', borderColor: '#66538F' }}>
+          <Text style={{ color: '#D8CCFF', fontSize: 12, fontWeight: '800' }}>ROOM COIN BALANCE · {ratio}% REWARD RATIO</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 11 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: C.text, fontSize: 29, fontWeight: '900' }}>{fmt(claimable)} 🪙</Text>
+              <Text style={sub}>Available to collect</Text>
+            </View>
+            <TouchableOpacity
+              disabled={busy || !data?.isOwner || claimable <= 0}
+              onPress={() => runAction(`/api/rooms/${roomId}/coins/claim`, 'Room Coins collected', `${fmt(claimable)} coins have been added to your main account balance.`)}
+              style={{ backgroundColor: C.gold, paddingHorizontal: 23, paddingVertical: 12, borderRadius: 25, opacity: !data?.isOwner || claimable <= 0 || busy ? 0.45 : 1 }}
+            >
+              {busy ? <ActivityIndicator color="#3D2A0B" /> : <Text style={{ color: '#3D2A0B', fontWeight: '900' }}>GET</Text>}
+            </TouchableOpacity>
+          </View>
+          <View style={{ flexDirection: 'row', marginTop: 14 }}>
+            <Metric label="Today reward" value={data?.todayReward} accent={C.gold} />
+            <Metric label="This week" value={data?.weekReward} accent={C.green} />
+            <Metric label="Last week" value={data?.lastWeekReward} />
+          </View>
+          {!data?.isOwner && <Text style={{ color: '#E7C98A', fontSize: 11, marginTop: 12 }}>Only the room owner can collect these coins.</Text>}
+        </Panel>
+
+        <Panel style={{ backgroundColor: '#F6F2E8', borderColor: '#C6A96B' }}>
+          <Text style={{ color: '#28263A', fontSize: 16, fontWeight: '900', textAlign: 'center' }}>ROOM TROPHY · {fmt(trophy)}</Text>
+          <Text style={{ color: '#6D6049', fontSize: 10, textAlign: 'center', marginTop: 4 }}>Weekly trophy determines the room coin reward tier.</Text>
+          <View style={{ marginTop: 13 }}>
+            <DataTable
+              columns={[
+                { key: 'trophy_min', label: 'ROOM TROPHY', width: 125, render: row => row.trophy_min === 0 ? 'Starting tier' : fmt(row.trophy_min) },
+                { key: 'medal_key', label: 'MEDAL', width: 120, render: row => row.medal_key === 'base' ? '—' : row.medal_key.replace('medal_', '').toUpperCase() },
+                { key: 'reward_ratio', label: 'REWARD RATIO', width: 112, render: row => `${Math.round(Number(row.reward_ratio) * 100)}%` },
+                { key: 'weekly_limit', label: 'WEEKLY LIMIT', width: 125, render: row => fmt(row.weekly_limit) }
+              ]}
+              rows={coinRules}
+            />
+          </View>
+        </Panel>
+
+        <Panel>
+          <TouchableOpacity onPress={() => setShowRules(value => !value)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={heading}>Room Coin Rules</Text>
+            <Text style={{ color: C.gold, fontWeight: '900' }}>{showRules ? '−' : '+'}</Text>
+          </TouchableOpacity>
+          {showRules && <View style={{ marginTop: 10 }}>
+            <Text style={sub}>• The room owner collects the room coin reward.</Text>
+            <Text style={[sub, { marginTop: 6 }]}>• Reward is calculated from eligible weekly room gift trophies and the applicable reward ratio.</Text>
+            <Text style={[sub, { marginTop: 6 }]}>• The weekly reward cannot exceed the limit shown for the room's trophy tier.</Text>
+            <Text style={[sub, { marginTop: 6 }]}>• Once collected, the same weekly reward cannot be claimed again.</Text>
+          </View>}
+        </Panel>
+      </> : <>
+        <Panel style={{ backgroundColor: '#281B48', borderColor: '#A88743' }}>
+          <Text style={{ color: C.gold, fontSize: 20, fontWeight: '900', textAlign: 'center' }}>★ ROOM REWARDS ★</Text>
+          <Text style={{ color: C.text, fontSize: 13, lineHeight: 21, marginTop: 11, textAlign: 'center' }}>
+            Register your room for weekly support rewards. The only registration requirement is at least 200,000 weekly room trophies.
+          </Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 14 }}>
+            <View style={{ backgroundColor: '#3A2A55', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 22 }}>
+              <Text style={{ color: C.gold, fontWeight: '900' }}>200K WEEKLY MINIMUM</Text>
+            </View>
+          </View>
+        </Panel>
+
+        <Panel>
+          <Text style={heading}>This Week's Room Trophy</Text>
+          <Text style={{ color: C.gold, fontSize: 30, fontWeight: '900', marginTop: 7 }}>{fmt(trophy)}</Text>
+          <Text style={sub}>Registration requirement: 200,000 weekly room trophies</Text>
+          <View style={{ height: 8, borderRadius: 8, backgroundColor: '#29344D', overflow: 'hidden', marginTop: 12 }}>
+            <View style={{ height: 8, width: `${Math.min(100, trophy / 200000 * 100)}%`, backgroundColor: C.gold, borderRadius: 8 }} />
+          </View>
+          <TouchableOpacity
+            disabled={busy || !canRegister}
+            onPress={() => runAction(`/api/rooms/${roomId}/support/register`, 'Registration successful', 'You have been added to this room’s weekly reward candidate list.')}
+            style={{ backgroundColor: C.gold, borderRadius: 13, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 15, opacity: busy || !canRegister ? 0.45 : 1 }}
+          >
+            {busy ? <ActivityIndicator color="#3D2A0B" /> : <Text style={{ color: '#3D2A0B', fontWeight: '900', fontSize: 15 }}>{registered ? 'REGISTERED' : trophy < 200000 ? 'NOT ELIGIBLE YET' : 'REGISTER NOW'}</Text>}
+          </TouchableOpacity>
+          {registered && <TouchableOpacity disabled={busy} onPress={() => Alert.alert('Quit registration?', 'You will leave this room’s weekly reward candidate list.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Quit', style: 'destructive', onPress: () => runAction(`/api/rooms/${roomId}/support/quit`, 'Registration removed', 'You have left the candidate list.') }])} style={{ padding: 12, alignItems: 'center' }}>
+            <Text style={{ color: C.red, fontWeight: '800' }}>Quit registration</Text>
+          </TouchableOpacity>}
+        </Panel>
+
+        <Panel>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 11 }}>
+            <Text style={heading}>Registered Candidates</Text>
+            <Text style={{ color: C.gold, fontWeight: '900' }}>{(data?.candidates || []).length}/20</Text>
+          </View>
+          {(data?.candidates || []).length === 0 ? <Text style={sub}>No candidates have registered yet.</Text> : (data.candidates || []).map((candidate, index) =>
+            <View key={candidate.id || candidate.user_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderTopWidth: index ? 1 : 0, borderTopColor: C.line }}>
+              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#2B3150', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+                <Text style={{ color: C.gold, fontWeight: '900' }}>{candidate.candidate_role === 'owner' ? '👑' : '🛡️'}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: C.text, fontWeight: '800' }}>{candidate.display_name || 'TALKZY User'}</Text>
+                <Text style={sub}>{candidate.candidate_role === 'owner' ? 'Room Owner' : 'Room Admin'}{candidate.talkzy_id ? ` · ${candidate.talkzy_id}` : ''}</Text>
+              </View>
+              {candidate.user_id === data?.me
+                ? <Text style={{ color: C.green, fontSize: 10, fontWeight: '900' }}>YOU</Text>
+                : data?.isOwner && candidate.candidate_role === 'admin'
+                  ? <TouchableOpacity disabled={busy} onPress={() => removeCandidate(candidate)}><Text style={{ color: C.red, fontWeight: '800', padding: 7 }}>Remove</Text></TouchableOpacity>
+                  : null}
+            </View>
+          )}
+        </Panel>
+
+        <Panel>
+          <Text style={[heading, { marginBottom: 11 }]}>Weekly Reward Structure</Text>
+          <DataTable
+            columns={[
+              { key: 'trophy_min', label: 'WEEKLY TROPHY', width: 125, render: row => `${fmt(row.trophy_min)}+` },
+              { key: 'owner_reward', label: 'OWNER REWARD', width: 115, render: row => fmt(row.owner_reward) },
+              { key: 'admin_total', label: 'ADMIN TOTAL', width: 110, render: row => fmt(row.admin_total) },
+              { key: 'suggested_admins', label: 'SUGGESTED ADMINS', width: 125, render: row => `${row.suggested_admin_min}–${row.suggested_admin_max}` },
+              { key: 'admin_reward', label: 'EACH ADMIN', width: 125, render: row => `${fmt(row.admin_reward_low)}–${fmt(row.admin_reward_high)}` }
+            ]}
+            rows={supportRules}
+          />
+          {activeSupportRule && <Text style={[sub, { marginTop: 10 }]}>Current tier: owner reward {fmt(activeSupportRule.owner_reward)} · admin reward {fmt(activeSupportRule.admin_reward_low)}–{fmt(activeSupportRule.admin_reward_high)} each.</Text>}
+        </Panel>
+
+        <Panel>
+          <Text style={heading}>Important Rules</Text>
+          <Text style={[sub, { marginTop: 9 }]}>• Registration opens at 200K weekly room trophies.</Text>
+          <Text style={[sub, { marginTop: 6 }]}>• Only the room owner and current room admins can register as candidates.</Text>
+          <Text style={[sub, { marginTop: 6 }]}>• A candidate can be active in only one room at a time.</Text>
+          <Text style={[sub, { marginTop: 6 }]}>• A room can have up to 20 registered candidates.</Text>
+          <Text style={[sub, { marginTop: 6 }]}>• The room owner can remove registered admin candidates.</Text>
+          <Text style={[sub, { marginTop: 6 }]}>• Rewards and eligibility are calculated by the server using the weekly room trophy rules.</Text>
+        </Panel>
+      </>}
     </ScrollView>
   </View>;
 }
