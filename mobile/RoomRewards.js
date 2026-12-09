@@ -53,19 +53,19 @@ function Metric({ label, value, accent }) {
     <Text style={{ color: accent || C.text, fontWeight: '900', fontSize: 16, marginTop: 5 }}>{fmt(value)}</Text>
   </View>;
 }
-function TableCell({ children, width = 112, header = false, last = false }) {
-  return <View style={{ width, minHeight: header ? 48 : 46, paddingHorizontal: 8, paddingVertical: 8, justifyContent: 'center', borderRightWidth: last ? 0 : 1, borderRightColor: '#34405C', borderBottomWidth: header ? 0 : 1, borderBottomColor: '#29344D' }}>
-    <Text style={{ color: header ? C.gold : C.text, fontSize: header ? 10 : 11, fontWeight: header ? '900' : '700', textAlign: 'center' }}>{children}</Text>
+function TableCell({ children, width = 112, header = false, last = false, light = false }) {
+  return <View style={{ width, minHeight: header ? 48 : 46, paddingHorizontal: 8, paddingVertical: 8, justifyContent: 'center', borderRightWidth: last ? 0 : 1, borderRightColor: light ? '#E5E7EB' : '#34405C', borderBottomWidth: header ? 0 : 1, borderBottomColor: light ? '#E5E7EB' : '#29344D' }}>
+    <Text style={{ color: header ? (light ? '#FFFFFF' : C.gold) : (light ? '#273247' : C.text), fontSize: header ? 10 : 11, fontWeight: header ? '900' : '700', textAlign: 'center' }}>{children}</Text>
   </View>;
 }
-function DataTable({ columns, rows, rowKey }) {
+function DataTable({ columns, rows, rowKey, light = false }) {
   return <ScrollView horizontal showsHorizontalScrollIndicator>
-    <View style={{ borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: C.line }}>
-      <View style={{ flexDirection: 'row', backgroundColor: '#202B43' }}>
-        {columns.map((col, i) => <TableCell key={col.key} width={col.width} header last={i === columns.length - 1}>{col.label}</TableCell>)}
+    <View style={{ borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: light ? '#DCE2EC' : C.line }}>
+      <View style={{ flexDirection: 'row', backgroundColor: light ? '#6550C8' : '#202B43' }}>
+        {columns.map((col, i) => <TableCell key={col.key} width={col.width} header light={light} last={i === columns.length - 1}>{col.label}</TableCell>)}
       </View>
-      {rows.map((row, index) => <View key={rowKey ? rowKey(row, index) : String(index)} style={{ flexDirection: 'row', backgroundColor: index % 2 ? '#121B2C' : '#172238' }}>
-        {columns.map((col, i) => <TableCell key={col.key} width={col.width} last={i === columns.length - 1}>{col.render ? col.render(row) : row[col.key]}</TableCell>)}
+      {rows.map((row, index) => <View key={rowKey ? rowKey(row, index) : String(index)} style={{ flexDirection: 'row', backgroundColor: light ? (index % 2 ? '#F7F8FC' : '#FFFFFF') : (index % 2 ? '#121B2C' : '#172238') }}>
+        {columns.map((col, i) => <TableCell key={col.key} width={col.width} light={light} last={i === columns.length - 1}>{col.render ? col.render(row) : row[col.key]}</TableCell>)}
       </View>)}
     </View>
   </ScrollView>;
@@ -158,13 +158,13 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
   const registered = data?.registered === true;
   const canRegister = (data?.isOwner || data?.isAdmin) && !registered && trophy >= 200000 && Number(data?.candidateCount ?? data?.candidates?.length ?? 0) < 20;
 
-  if (loading) return <View style={{ flex: 1, backgroundColor: isCoins ? '#FFFFFF' : C.bg, alignItems: 'center', justifyContent: 'center' }}>
+  if (loading) return <View style={{ flex: 1, backgroundColor: isCoins ? '#F5F7FC' : C.bg, alignItems: 'center', justifyContent: 'center' }}>
     <ActivityIndicator color={C.purple} size="large" />
     <Text style={{ color: C.muted, marginTop: 12 }}>Loading {title}…</Text>
   </View>;
 
-  return <View style={{ flex: 1, backgroundColor: isCoins ? '#FFFFFF' : C.bg }}>
-    <View style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: isCoins ? '#E5E7EB' : C.line, backgroundColor: isCoins ? '#FFFFFF' : '#101728' }}>
+  return <View style={{ flex: 1, backgroundColor: isCoins ? '#F5F7FC' : C.bg }}>
+    <View style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: isCoins ? '#E7EAF2' : C.line, backgroundColor: isCoins ? '#FFFFFF' : '#101728' }}>
       <TouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to room settings" style={{ width: 44, height: 48, justifyContent: 'center' }}>
         <Text style={{ color: isCoins ? '#202536' : C.text, fontSize: 30 }}>‹</Text>
       </TouchableOpacity>
@@ -180,23 +180,23 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
     <ScrollView
       showsVerticalScrollIndicator={false}
       style={{ backgroundColor: isCoins ? '#FFFFFF' : C.bg }}
-      contentContainerStyle={{ padding: 14, paddingBottom: 34 }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 34 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} tintColor="#C9B9FF" />}
     >
       {isCoins ? <>
-        <Panel style={{ backgroundColor: '#211D3C', borderColor: '#66538F' }}>
-          <Text style={{ color: '#D8CCFF', fontSize: 12, fontWeight: '800' }}>ROOM COIN BALANCE · {ratio}% REWARD RATIO</Text>
+        <Panel style={isCoins ? { backgroundColor: '#FFFFFF', borderColor: '#DED9F5', borderRadius: 22, padding: 18, shadowColor: '#4D3A9B', shadowOpacity: 0.10, shadowRadius: 12, elevation: 3 } : { backgroundColor: '#211D3C', borderColor: '#66538F' }}>
+          <Text style={{ color: '#6D5AC2', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>ROOM COIN BALANCE  ·  {ratio}% REWARD RATIO</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 11 }}>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: C.text, fontSize: 29, fontWeight: '900' }}>{fmt(claimable)} 🪙</Text>
-              <Text style={sub}>Available to collect</Text>
+              <Text style={{ color: '#202536', fontSize: 31, fontWeight: '900' }}>{fmt(claimable)} 🪙</Text>
+              <Text style={[sub, { color: '#778197' }]}>Available to collect</Text>
             </View>
             <TouchableOpacity
               disabled={busy || !data?.isOwner || claimable <= 0}
               onPress={() => runAction(`/api/rooms/${roomId}/coins/claim`, 'Room Coins collected', `${fmt(claimable)} coins have been added to your main account balance.`)}
-              style={{ backgroundColor: C.gold, paddingHorizontal: 23, paddingVertical: 12, borderRadius: 25, opacity: !data?.isOwner || claimable <= 0 || busy ? 0.45 : 1 }}
+              style={{ backgroundColor: '#7158D8', paddingHorizontal: 23, paddingVertical: 12, borderRadius: 13, opacity: !data?.isOwner || claimable <= 0 || busy ? 0.45 : 1 }}
             >
-              {busy ? <ActivityIndicator color="#3D2A0B" /> : <Text style={{ color: '#3D2A0B', fontWeight: '900' }}>GET</Text>}
+              {busy ? <ActivityIndicator color="#3D2A0B" /> : <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>GET</Text>}
             </TouchableOpacity>
           </View>
           <View style={{ flexDirection: 'row', marginTop: 14 }}>
@@ -207,9 +207,9 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
           {!data?.isOwner && <Text style={{ color: '#E7C98A', fontSize: 11, marginTop: 12 }}>Only the room owner can collect these coins.</Text>}
         </Panel>
 
-        <Panel style={{ backgroundColor: '#F6F2E8', borderColor: '#C6A96B' }}>
-          <Text style={{ color: '#28263A', fontSize: 16, fontWeight: '900', textAlign: 'center' }}>ROOM TROPHY · {fmt(trophy)}</Text>
-          <Text style={{ color: '#6D6049', fontSize: 10, textAlign: 'center', marginTop: 4 }}>Weekly trophy determines the room coin reward tier.</Text>
+        <Panel style={{ backgroundColor: '#FFFFFF', borderColor: '#E1E5EF', borderRadius: 20, shadowColor: '#26334D', shadowOpacity: 0.06, shadowRadius: 10, elevation: 2 }}>
+          <Text style={{ color: '#252D40', fontSize: 16, fontWeight: '900', textAlign: 'center' }}>ROOM TROPHY · {fmt(trophy)}</Text>
+          <Text style={{ color: '#788297', fontSize: 10, textAlign: 'center', marginTop: 4 }}>Weekly trophy determines the room coin reward tier.</Text>
           <View style={{ marginTop: 13 }}>
             <DataTable
               columns={[
@@ -223,16 +223,16 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
           </View>
         </Panel>
 
-        <Panel>
+        <Panel style={isCoins ? { backgroundColor: '#FFFFFF', borderColor: '#E1E5EF', borderRadius: 18 } : undefined}>
           <TouchableOpacity onPress={() => setShowRules(value => !value)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={heading}>Room Coin Rules</Text>
-            <Text style={{ color: C.gold, fontWeight: '900' }}>{showRules ? '−' : '+'}</Text>
+            <Text style={[heading, isCoins ? { color: '#252D40' } : null]}>Room Coin Rules</Text>
+            <Text style={{ color: isCoins ? '#7158D8' : C.gold, fontWeight: '900' }}>{showRules ? '−' : '+'}</Text>
           </TouchableOpacity>
           {showRules && <View style={{ marginTop: 10 }}>
-            <Text style={sub}>• The room owner collects the room coin reward.</Text>
-            <Text style={[sub, { marginTop: 6 }]}>• Reward is calculated from eligible weekly room gift trophies and the applicable reward ratio.</Text>
-            <Text style={[sub, { marginTop: 6 }]}>• The weekly reward cannot exceed the limit shown for the room's trophy tier.</Text>
-            <Text style={[sub, { marginTop: 6 }]}>• Once collected, the same weekly reward cannot be claimed again.</Text>
+            <Text style={[sub, isCoins ? { color: '#657087' } : null]}>• The room owner collects the room coin reward.</Text>
+            <Text style={[sub, { marginTop: 6 }, isCoins ? { color: '#657087' } : null]}>• Reward is calculated from eligible weekly room gift trophies and the applicable reward ratio.</Text>
+            <Text style={[sub, { marginTop: 6 }, isCoins ? { color: '#657087' } : null]}>• The weekly reward cannot exceed the limit shown for the room's trophy tier.</Text>
+            <Text style={[sub, { marginTop: 6 }, isCoins ? { color: '#657087' } : null]}>• Once collected, the same weekly reward cannot be claimed again.</Text>
           </View>}
         </Panel>
       </> : <>
