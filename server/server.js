@@ -3273,6 +3273,119 @@ app.post('/api/rooms/:roomId/activities/:activityId/end', userAuth, async(req,re
   }catch(error){console.error('End room activity:',error.message);res.status(500).json({error:'Could not end this activity.'});}
 });
 
+
+/* COMMUNITY ACTIVITIES HUB */
+app.get('/api/community-activities', userAuth, async (req, res) => {
+  try {
+    const userId = req.talkzyUser.id;
+    const tab = req.query.tab === 'posts' ? 'posts' : 'subscriptions';
+    let activities = [];
+    if (tab === 'posts') {
+      const { data, error } = await supabase.from('talkzy_room_activities')
+        .select('id,room_id,created_by,title,welcome_message,description,poster_url,starts_at,ends_at,status,published_at,created_at')
+        .eq('created_by', userId).eq('status', 'published')
+        .order('starts_at', { ascending: true });
+      if (error) throw error;
+      activities = data || [];
+    } else {
+      const { data: subscriptions, error: subError } = await supabase
+        .from('talkzy_community_activity_subscriptions')
+        .select('activity_id,created_at').eq('user_id', userId);
+      if (subError) throw subError;
+      const ids = (subscriptions || []).map(row => row.activity_id);
+      if (ids.length) {
+        const now = new Date().toISOString();
+        const { data, error } = await supabase.from('talkzy_room_activities')
+          .select('id,room_id,created_by,title,welcome_message,description,poster_url,starts_at,ends_at,status,published_at,created_at')
+          .in('id', ids).eq('status', 'published')
+          .lte('starts_at', now).gt('ends_at', now)
+          .order('starts_at', { ascending: true });
+        if (error) throw error;
+        activities = data || [];
+      }
+    }
+    const roomIds = [...new Set(activities.map(row => row.room_id))];
+    const { data: rooms, error: roomError } = roomIds.length
+      ? await supabase.from('talkzy_rooms').select('id,room_name,room_talkzy_id,room_dp_url,owner_id').in('id', roomIds)
+      : { data: [], error: null };
+    if (roomError) throw roomError;
+    const roomMap = new Map((rooms || []).map(room => [room.id, room]));
+    res.set('Cache-Control', 'no-store').json({
+      activities: activities.map(activity => ({ ...activity, hosting_room: roomMap.get(activity.room_id) || null }))
+    });
+  } catch (error) {
+    console.error('Community activities list:', error.message);
+    res.status(500).json({ error: 'Could not load community activities.' });
+  }
+});
+
+app.post('/api/community-activities', userAuth, async (req, res) => {
+  try {
+    const title = String(req.body?.title || '').trim();
+    const welcomeMessage = String(req.body?.welcomeMessage || '').trim();
+    const description = String(req.body?.description || '').trim();
+    const posterUrl = req.body?.posterUrl ? String(req.body.posterUrl).trim() : null;
+    const startsAt = req.body?.startsAt ? new Date(req.body.startsAt) : null;
+    const endsAt = req.body?.endsAt ? new Date(req.body.endsAt) : null;
+    const roomId = String(req.body?.roomId || '');
+    if (!/^[0-9a-f-]{36}$/i.test(roomId)) return res.status(400).json({ error: 'Choose your hosting room.' });
+    if (!title || title.length > 100) return res.status(400).json({ error: 'Activity name must be 1–100 characters.' });
+    if (welcomeMessage.length > 500 || description.length > 2000) return res.status(400).json({ error: 'Welcome message or description is too long.' });
+    if (!startsAt || !endsAt || Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || endsAt <= startsAt || startsAt <= new Date()) {
+      return res.status(400).json({ error: 'Choose a future start time and an end time after it.' });
+    }
+    if (posterUrl && (posterUrl.length > 2048 || !/^https:\/\/\S+$/i.test(posterUrl))) return res.status(400).json({ error: 'Poster URL is invalid.' });
+    const { data, error } = await supabase.rpc('create_community_activity', {
+      p_user_id: req.talkzyUser.id, p_room_id: roomId, p_title: title,
+      p_welcome_message: welcomeMessage, p_description: description,
+      p_poster_url: posterUrl, p_starts_at: startsAt.toISOString(), p_ends_at: endsAt.toISOString()
+    });
+    if (error) {
+      if (/INSUFFICIENT_COINS/.test(error.message || '')) return res.status(409).json({ error: 'You need at least 200 Gold Coins to create an activity.' });
+      if (/ROOM_OWNER_REQUIRED/.test(error.message || '')) return res.status(403).json({ error: 'Only your own active room can host this activity.' });
+      if (/INVALID_/.test(error.message || '')) return res.status(400).json({ error: 'Please check the activity details and schedule.' });
+      throw error;
+    }
+    res.status(201).json(data || {});
+  } catch (error) {
+    console.error('Community activity create:', error.message);
+    res.status(500).json({ error: 'Could not publish the activity.' });
+  }
+});
+
+app.post('/api/community-activities/:activityId/subscribe', userAuth, async (req, res) => {
+  try {
+    const { data: activity, error: activityError } = await supabase.from('talkzy_room_activities')
+      .select('id,room_id,created_by,status,starts_at,ends_at').eq('id', req.params.activityId).maybeSingle();
+    if (activityError) throw activityError;
+    const now = Date.now();
+    if (!activity || activity.status !== 'published' || !activity.starts_at || !activity.ends_at ||
+        Date.parse(activity.starts_at) > now || Date.parse(activity.ends_at) <= now) {
+      return res.status(409).json({ error: 'This activity is not currently live.' });
+    }
+    if (activity.created_by === req.talkzyUser.id) return res.status(400).json({ error: 'You cannot subscribe to your own activity.' });
+    const { error } = await supabase.from('talkzy_community_activity_subscriptions')
+      .upsert({ activity_id: activity.id, user_id: req.talkzyUser.id }, { onConflict: 'activity_id,user_id', ignoreDuplicates: true });
+    if (error) throw error;
+    res.json({ subscribed: true });
+  } catch (error) {
+    console.error('Community activity subscribe:', error.message);
+    res.status(500).json({ error: 'Could not subscribe to this activity.' });
+  }
+});
+
+app.delete('/api/community-activities/:activityId/subscribe', userAuth, async (req, res) => {
+  try {
+    const { error } = await supabase.from('talkzy_community_activity_subscriptions')
+      .delete().eq('activity_id', req.params.activityId).eq('user_id', req.talkzyUser.id);
+    if (error) throw error;
+    res.json({ subscribed: false });
+  } catch (error) {
+    console.error('Community activity unsubscribe:', error.message);
+    res.status(500).json({ error: 'Could not unsubscribe from this activity.' });
+  }
+});
+
 // =========================================
 // TALKZY MICROPHONE SEAT API
 // =========================================
