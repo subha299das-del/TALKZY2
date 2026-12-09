@@ -5116,18 +5116,9 @@ function renderRoomInterior() {
                           } }
                         ]);
                       } else if (tool.title === 'Activity') {
-                        // Open the same Create Activity page used by Subscribe Activities (+).
-                        setActivityPoster(null);
-                        setActivityPosterTemplate(null);
-                        setShowPosterOptions(false);
-                        setShowPosterTemplates(false);
-                        setShowPosterEditor(false);
-                        setActivityTitle('');
-                        setActivityDescription('');
-                        setActivityDate('');
-                        setActivityStartTime('');
-                        setActivityEndTime('');
-                        setShowCreateRoomActivity(true);
+                        // Open the Activity hub. Creation is started from the + button there.
+                        setSubscriptionTab('My Subscription');
+                        setShowMySubscription(true);
                       } else if (tool.title === 'YouTube') {
                         const canBrowseYoutube = selectedRoom?.owner_id === session?.user?.id || roomPresence.some(person => person.user_id === session?.user?.id && person.presence_role === 'admin');
                         youtubePanelDismissedRef.current = false;
