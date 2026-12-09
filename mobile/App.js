@@ -5591,7 +5591,11 @@ function renderRoomInterior() {
                 <View style={{ alignItems: 'center' }}>
                   <Animated.View style={{ width: 88, height: 88, borderRadius: 27, backgroundColor: '#4B267B', borderWidth: 1.5, borderColor: '#E5C16B', alignItems: 'center', justifyContent: 'center', shadowColor: '#A9874A', shadowOpacity: 0.55, shadowRadius: 18, elevation: 9, transform: [{ scale: luckyBagPulse }] }}>
                     <View style={{ position: 'absolute', width: 70, height: 70, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(226,190,255,0.35)' }} />
-                    <Text style={{ fontSize: 50 }}>🧧</Text>
+                    <View style={{ width: 54, height: 58, marginTop: 9, borderRadius: 13, backgroundColor: '#E8A928', borderWidth: 2, borderColor: '#FFF0A8', alignItems: 'center', justifyContent: 'center', shadowColor: '#000000', shadowOpacity: 0.28, shadowRadius: 5, elevation: 5 }}>
+                      <View style={{ position: 'absolute', top: -7, width: 32, height: 15, borderRadius: 7, backgroundColor: '#F8D66C', borderWidth: 1.5, borderColor: '#FFF1B5' }} />
+                      <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: '#FFE9A0', borderWidth: 2, borderColor: '#B87916', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#A65B0C', fontSize: 19, fontWeight: '900' }}>★</Text></View>
+                      <View style={{ position: 'absolute', bottom: 5, width: 36, height: 3, borderRadius: 2, backgroundColor: '#FFF0A8' }} />
+                    </View>
                     <Text style={{ position: 'absolute', bottom: -7, right: -7, fontSize: 24 }}>✨</Text>
                   </Animated.View>
                   <Text style={{ color: '#FFE7A8', fontSize: 22, fontWeight: '900', marginTop: 11, letterSpacing: 0.4 }}>LUCKY BAG</Text>
@@ -5671,7 +5675,17 @@ function renderRoomInterior() {
           <View style={{ flex: 1, backgroundColor: 'rgba(10,3,18,0.78)', justifyContent: 'center', paddingHorizontal: 22 }}>
             <View style={{ backgroundColor: '#241044', borderRadius: 26, borderWidth: 2, borderColor: '#E7B84F', padding: 20, alignItems: 'center', overflow: 'hidden' }}>
               <TouchableOpacity onPress={() => setShowLuckyBagOpenPopup(false)} style={{ position: 'absolute', top: 10, right: 12, zIndex: 2, width: 32, height: 32, borderRadius: 16, backgroundColor: '#4B286D', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '900' }}>×</Text></TouchableOpacity>
-              <Animated.View style={{ width: 190, height: 190, alignItems: 'center', justifyContent: 'center', transform: [{ scale: luckyBagPulse }] }}><Text style={{ fontSize: 132 }}>🧧</Text><Text style={{ position: 'absolute', top: 16, right: 12, fontSize: 34 }}>✨</Text></Animated.View>
+              <Animated.View style={{ width: 190, height: 190, alignItems: 'center', justifyContent: 'center', transform: [{ scale: luckyBagPulse }] }}>
+                <View style={{ width: 112, height: 126, marginTop: 17, borderRadius: 24, backgroundColor: '#D99A20', borderWidth: 3, borderColor: '#FFF0A6', alignItems: 'center', justifyContent: 'center', shadowColor: '#F5C451', shadowOpacity: 0.65, shadowRadius: 18, elevation: 12 }}>
+                  <View style={{ position: 'absolute', top: -13, width: 66, height: 27, borderRadius: 12, backgroundColor: '#F5D36C', borderWidth: 2, borderColor: '#FFF1B4' }} />
+                  <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#FFE9A0', borderWidth: 3, borderColor: '#A86B12', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#A65B0C', fontSize: 42, fontWeight: '900' }}>★</Text>
+                  </View>
+                  <View style={{ position: 'absolute', bottom: 10, width: 76, height: 4, borderRadius: 3, backgroundColor: '#FFF0A8' }} />
+                </View>
+                <Text style={{ position: 'absolute', top: 12, right: 22, fontSize: 32 }}>✨</Text>
+                <Text style={{ position: 'absolute', bottom: 8, left: 20, fontSize: 25 }}>✨</Text>
+              </Animated.View>
               <Text style={{ color: '#FFE6A0', fontSize: 25, fontWeight: '900' }}>LUCKY BAG</Text>
               <Text style={{ color: '#F6D68A', fontSize: 13, fontWeight: '800', marginTop: 8 }}>{selectedLuckyBag.senderName || 'TALKZY User'}</Text>
               <Text style={{ color: '#EBDCF8', fontSize: 12, marginTop: 5 }}>{Number(selectedLuckyBag.remaining_coins || 0).toLocaleString('en-IN')} GOLD COINS LEFT</Text>
