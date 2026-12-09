@@ -270,28 +270,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
           </TouchableOpacity>}
         </Panel>
 
-        <Panel style={{ backgroundColor: '#FFFFFF', borderColor: '#E1E5EF', borderRadius: 20 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 11 }}>
-            <Text style={[heading, { color: '#252D40' }]}>Registered Candidates</Text>
-            <Text style={{ color: '#7158D8', fontWeight: '900' }}>{(data?.candidates || []).length}/20</Text>
-          </View>
-          {(data?.candidates || []).length === 0 ? <Text style={[sub, { color: '#788297' }]}>No candidates have registered yet.</Text> : (data.candidates || []).map((candidate, index) =>
-            <View key={candidate.id || candidate.user_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderTopWidth: index ? 1 : 0, borderTopColor: '#E7EAF2' }}>
-              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#F0ECFF', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
-                <Text style={{ color: '#7158D8', fontWeight: '900' }}>{candidate.candidate_role === 'owner' ? '👑' : '🛡️'}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: '#252D40', fontWeight: '800' }}>{candidate.display_name || 'TALKZY User'}</Text>
-                <Text style={[sub, { color: '#788297' }]}>{candidate.candidate_role === 'owner' ? 'Room Owner' : 'Room Admin'}{candidate.talkzy_id ? ` · ${candidate.talkzy_id}` : ''}</Text>
-              </View>
-              {candidate.user_id === data?.me
-                ? <Text style={{ color: '#21865F', fontSize: 10, fontWeight: '900' }}>YOU</Text>
-                : data?.isOwner && candidate.candidate_role === 'admin'
-                  ? <TouchableOpacity disabled={busy} onPress={() => removeCandidate(candidate)}><Text style={{ color: '#C94B58', fontWeight: '800', padding: 7 }}>Remove</Text></TouchableOpacity>
-                  : null}
-            </View>
-          )}
-        </Panel>
+
 
         <Panel style={{ backgroundColor: '#FFFFFF', borderColor: '#E1E5EF', borderRadius: 20 }}>
           <Text style={[heading, { color: '#252D40', marginBottom: 11 }]}>Weekly Reward Structure</Text>
