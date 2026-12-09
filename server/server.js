@@ -2656,7 +2656,7 @@ async function roomGiftTotals(roomId, from, to) {
     const { data, error } = await query;
     if (error) throw error;
     rows=data||[];
-    total += rows.reduce((sum,row)=>sum+Number(row.total_coins||0),0) * 4;
+    total += rows.reduce((sum,row)=>sum+Number(row.total_coins||0),0);
     offset += rows.length;
   } while(rows.length===1000);
   return total;
