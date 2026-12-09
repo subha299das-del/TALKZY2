@@ -1639,7 +1639,12 @@ app.get('/api/rooms/:roomId/messages', userAuth, async (req, res) => {
       }
       return { ...m, image_url: imageUrl, sender: (profiles || []).find(p => p.id === m.sender_id) || null };
     }));
-    res.set('Cache-Control', 'no-store').json({ messages });
+    res.set('Cache-Control', 'no-store').json({
+      messages,
+      // Return the persisted per-user cutoff so clients can enforce it too,
+      // even if local storage was cleared or an older request races a re-entry.
+      clearedAt: clearMarker?.cleared_at || null
+    });
   } catch (error) {
     console.error('Could not load room messages:', error.message);
     res.status(500).json({ error: 'Could not load room messages.' });
