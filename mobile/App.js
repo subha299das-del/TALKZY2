@@ -5850,14 +5850,7 @@ function renderRoomInterior() {
     }}
     style={{ width: 48, height: 48, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <View style={{ width: 33, height: 33, alignItems: 'center', justifyContent: 'flex-end' }}>
-      <View style={{ position: 'absolute', top: 1, width: 31, height: 10, borderRadius: 5, backgroundColor: '#F0C96B', borderWidth: 1.2, borderColor: '#FFF0B8' }} />
-      <View style={{ position: 'absolute', top: 8, width: 31, height: 24, borderRadius: 5, backgroundColor: '#A96827', borderWidth: 1.4, borderColor: '#F5D987', alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: 12, height: 14, borderRadius: 2, backgroundColor: '#F9E4A1', borderWidth: 1, borderColor: '#7A4B1C' }} />
-      </View>
-      <View style={{ position: 'absolute', top: 17, bottom: 2, left: 7, width: 1.5, backgroundColor: '#E8B85C' }} />
-      <View style={{ position: 'absolute', top: 17, bottom: 2, right: 7, width: 1.5, backgroundColor: '#E8B85C' }} />
-    </View>
+    <Image source={require('./assets/greedy icon.png')} resizeMode="contain" style={{ width: 40, height: 40 }} />
   </TouchableOpacity>
 
   <TouchableOpacity
@@ -5869,7 +5862,7 @@ function renderRoomInterior() {
     }}
     style={{ width: 48, height: 48, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Text style={{ fontSize: 27, includeFontPadding: false }}>🎮</Text>
+    <Image source={require('./assets/game.png')} resizeMode="contain" style={{ width: 40, height: 40 }} />
   </TouchableOpacity>
 
   <TouchableOpacity
