@@ -9441,16 +9441,6 @@ function renderCreateRoomActivity() {
           <TextInput value={activityGuestTalkzyIds} onChangeText={setActivityGuestTalkzyIds} placeholder="e.g. 1234567, 2345678" placeholderTextColor={C.muted} autoCapitalize="none" style={[fieldStyle, { marginTop: 10 }]} />
         </View>
         <View style={{ backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 13, marginTop: 13 }}>
-          <Text style={{ color: C.text, fontSize: 16, fontWeight: '900', marginBottom: 10 }}>Hosting Room</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.panel2, borderRadius: 11, padding: 11 }}>
-            {hostRoom?.room_dp_url ? <Image source={{ uri: hostRoom.room_dp_url }} style={{ width: 44, height: 44, borderRadius: 10, marginRight: 10 }} /> :
-              <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: C.line, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ fontSize: 22 }}>🎙️</Text></View>}
-            <View style={{ flex: 1 }}><Text style={{ color: C.text, fontWeight: '900' }}>{hostRoom?.room_name || 'Your room not found'}</Text><Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>Room ID: {hostRoom?.room_talkzy_id || '—'}</Text></View>
-            <Text style={{ color: '#52D6A5', fontSize: 11, fontWeight: '900' }}>OWNER</Text>
-          </View>
-          <Text style={{ color: C.muted, fontSize: 11, marginTop: 9 }}>Only the owner of this room can publish its activities.</Text>
-        </View>
-        <View style={{ backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 13, marginTop: 13 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ color: C.text, fontWeight: '900' }}>Creation Fee</Text><View style={{ flex: 1 }} /><Text style={{ color: C.gold, fontWeight: '900' }}>🪙 200 Gold Coins</Text></View>
           <Text style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>Deducted from your wallet only when publishing succeeds.</Text>
         </View>
