@@ -185,7 +185,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
     >
       {isCoins ? <>
         <Panel style={isCoins ? { backgroundColor: '#FFFFFF', borderColor: '#DED9F5', borderRadius: 22, padding: 18, shadowColor: '#4D3A9B', shadowOpacity: 0.10, shadowRadius: 12, elevation: 3 } : { backgroundColor: '#211D3C', borderColor: '#66538F' }}>
-          <Text style={{ color: '#6D5AC2', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>ROOM COIN BALANCE  ·  {ratio}% REWARD RATIO</Text>
+          <Text style={{ color: '#6D5AC2', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>ROOM ACCOUNT BALANCE  ·  {ratio}% GIFT SHARE</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 11 }}>
             <View style={{ flex: 1 }}>
               <Text style={{ color: '#202536', fontSize: 31, fontWeight: '900' }}>{fmt(claimable)} 🪙</Text>
@@ -204,7 +204,8 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
             <Metric label="This week" value={data?.weekReward} accent={C.green} />
             <Metric label="Last week" value={data?.lastWeekReward} />
           </View>
-          {!data?.isOwner && <Text style={{ color: '#E7C98A', fontSize: 11, marginTop: 12 }}>Only the room owner can collect these coins.</Text>}
+          <Text style={{ color: '#778197', fontSize: 11, lineHeight: 17, marginTop: 12 }}>A share of every gift is added automatically to this room account. The owner can transfer the available balance to their main account using GET.</Text>
+          {!data?.isOwner && <Text style={{ color: '#9A7A35', fontSize: 11, marginTop: 8 }}>Only the room owner can collect these coins.</Text>}
         </Panel>
 
         <Panel style={{ backgroundColor: '#FFFFFF', borderColor: '#E1E5EF', borderRadius: 20, shadowColor: '#26334D', shadowOpacity: 0.06, shadowRadius: 10, elevation: 2 }}>
