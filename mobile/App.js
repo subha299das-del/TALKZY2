@@ -5580,8 +5580,9 @@ function renderRoomInterior() {
           onRequestClose={() => setShowLuckyBagPopup(false)}
         >
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.10)', justifyContent: 'flex-end', paddingHorizontal: 0 }}>
-            <View style={{ borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden', borderWidth: 2, borderBottomWidth: 0, borderColor: '#FFE2A0', backgroundColor: '#F58C67', height: '59%', maxHeight: '66%' }}>
-              <View style={{ paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12, backgroundColor: '#F6A16F' }}>
+            <View style={{ borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden', borderWidth: 2, borderBottomWidth: 0, borderColor: '#FFE2A0', backgroundColor: '#A9363E', height: '59%', maxHeight: '66%' }}>
+              <View style={{ paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12, backgroundColor: '#9F3038' }}>
+                <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 5, backgroundColor: 'rgba(255,230,220,0.22)' }} />
                 <TouchableOpacity onPress={() => Alert.alert('Lucky Bag', 'Choose the total coin amount and number of users. The total is randomly divided among the winners; it is not multiplied by the user count. The selected total is deducted from your wallet. Unclaimed coins are refunded when the 3-minute bag expires.')} style={{ position: 'absolute', right: 52, top: 14, zIndex: 2, width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFE7B5', borderWidth: 1, borderColor: '#9A421D', alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ color: '#8A3517', fontSize: 14, fontWeight: '900' }}>?</Text>
                 </TouchableOpacity>
@@ -5598,19 +5599,19 @@ function renderRoomInterior() {
                     </View>
                     <Text style={{ position: 'absolute', bottom: -7, right: -7, fontSize: 24 }}>✨</Text>
                   </Animated.View>
-                  <Text style={{ color: '#FFE7A8', fontSize: 22, fontWeight: '900', marginTop: 11, letterSpacing: 0.4 }}>LUCKY BAG</Text>
-                  <Text style={{ color: '#CBB6F4', fontSize: 12, marginTop: 4 }}>Spread luck. Share the sparkle.</Text>
+                  <Text style={{ color: '#FFE7A8', fontSize: 19, fontWeight: '900', marginTop: 9, letterSpacing: 0.4 }}>LUCKY BAG</Text>
+                  <Text style={{ color: '#CBB6F4', fontSize: 10, marginTop: 3 }}>Spread luck. Share the sparkle.</Text>
                 </View>
                 <View style={{ flexDirection: 'row', backgroundColor: '#E87548', borderRadius: 28, padding: 4, marginTop: 12, borderWidth: 2, borderColor: '#FFE5B2' }}>
                   {['Room', 'World'].map(tab => (
                     <TouchableOpacity key={tab} onPress={() => { setLuckyBagTab(tab); setLuckyBagCoins(tab === 'Room' ? 20000 : 1000000); setLuckyBagQuantity(tab === 'Room' ? 3 : 30); }} style={{ flex: 1, paddingVertical: 11, borderRadius: 12, alignItems: 'center', backgroundColor: luckyBagTab === tab ? '#F04445' : '#F58A35', borderWidth: luckyBagTab === tab ? 2 : 0, borderColor: '#FFE3A6' }}>
-                      <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 13 }}>{tab === 'World' ? '🌍  WORLD' : '🏠  ROOM'}</Text>
+                      <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 11 }}>{tab === 'World' ? '🌍  WORLD' : '🏠  ROOM'}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
               </View>
 
-              <ScrollView showsVerticalScrollIndicator={false} style={{ backgroundColor: '#F58C67' }} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 12, paddingBottom: 18 }}>
+              <ScrollView showsVerticalScrollIndicator={false} style={{ backgroundColor: '#A9363E' }} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 12, paddingBottom: 18 }}>
                 {luckyBagHistoryView ? (
                   <View style={{ paddingBottom: 12 }}>
                     <View style={{ flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12 }}>
@@ -5642,17 +5643,16 @@ function renderRoomInterior() {
                   </View>
                 ) : (
                   <>
-                    <Text style={{ color: '#8A3D13', fontWeight: '900', fontSize: 15, textAlign: 'center', marginBottom: 8 }}>Total Coins</Text>
-                    <Text style={{ color: '#A65328', fontSize: 10, textAlign: 'center', marginBottom: 8 }}>This is the full amount shared randomly among the winners.</Text>
+                    <Text style={{ color: '#8A3D13', fontWeight: '900', fontSize: 12, textAlign: 'center', marginBottom: 6 }}>Total Coins</Text>
+                    <Text style={{ color: '#A65328', fontSize: 9, textAlign: 'center', marginBottom: 6 }}>This is the full amount shared randomly among the winners.</Text>
                     <View style={{ flexDirection: 'row', backgroundColor: '#F58A35', borderRadius: 28, borderWidth: 3, borderColor: '#FFE3A6', padding: 5, marginBottom: 18 }}>
-                      {(luckyBagTab === 'Room' ? [20000,200000,400000,600000] : [1000000,2000000,4000000,6000000]).map(amount => <TouchableOpacity key={amount} onPress={() => setLuckyBagCoins(amount)} style={{ flex: 1, paddingVertical: 13, marginHorizontal: 2, borderRadius: 24, alignItems: 'center', backgroundColor: luckyBagCoins === amount ? '#FFE8B5' : 'transparent', borderWidth: luckyBagCoins === amount ? 2 : 0, borderColor: '#FFF4D8' }}><Text style={{ color: luckyBagCoins === amount ? '#E74662' : '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{amount.toLocaleString('en-IN')}</Text></TouchableOpacity>)}
+                      {(luckyBagTab === 'Room' ? [20000,200000,400000,600000] : [1000000,2000000,4000000,6000000]).map(amount => <TouchableOpacity key={amount} onPress={() => setLuckyBagCoins(amount)} style={{ flex: 1, paddingVertical: 13, marginHorizontal: 2, borderRadius: 24, alignItems: 'center', backgroundColor: luckyBagCoins === amount ? '#FFE8B5' : 'transparent', borderWidth: luckyBagCoins === amount ? 2 : 0, borderColor: '#FFF4D8' }}><Text style={{ color: luckyBagCoins === amount ? '#E74662' : '#FFFFFF', fontSize: 10, fontWeight: '900' }}>{amount.toLocaleString('en-IN')}</Text></TouchableOpacity>)}
                     </View>
-                    <Text style={{ color: '#8A3D13', fontWeight: '900', fontSize: 15, textAlign: 'center', marginBottom: 8 }}>Number of Users</Text>
+                    <Text style={{ color: '#8A3D13', fontWeight: '900', fontSize: 12, textAlign: 'center', marginBottom: 6 }}>Number of Users</Text>
                     <View style={{ flexDirection: 'row', backgroundColor: '#F15A3B', borderRadius: 28, borderWidth: 3, borderColor: '#FFE3A6', padding: 5, marginBottom: 18 }}>
-                      {(luckyBagTab === 'Room' ? [3,9,12,15] : [30,50,70,100]).map(quantity => <TouchableOpacity key={quantity} onPress={() => setLuckyBagQuantity(quantity)} style={{ flex: 1, paddingVertical: 13, marginHorizontal: 2, borderRadius: 24, alignItems: 'center', backgroundColor: luckyBagQuantity === quantity ? '#FFE8B5' : 'transparent', borderWidth: luckyBagQuantity === quantity ? 2 : 0, borderColor: '#FFF4D8' }}><Text style={{ color: luckyBagQuantity === quantity ? '#E74662' : '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{quantity}</Text></TouchableOpacity>)}
+                      {(luckyBagTab === 'Room' ? [3,9,12,15] : [30,50,70,100]).map(quantity => <TouchableOpacity key={quantity} onPress={() => setLuckyBagQuantity(quantity)} style={{ flex: 1, paddingVertical: 13, marginHorizontal: 2, borderRadius: 24, alignItems: 'center', backgroundColor: luckyBagQuantity === quantity ? '#FFE8B5' : 'transparent', borderWidth: luckyBagQuantity === quantity ? 2 : 0, borderColor: '#FFF4D8' }}><Text style={{ color: luckyBagQuantity === quantity ? '#E74662' : '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{quantity}</Text></TouchableOpacity>)}
                     </View>
-                    <View style={{ backgroundColor: '#FFE3B0', borderRadius: 24, padding: 10, marginBottom: 12, borderWidth: 2, borderColor: '#FFF2D1' }}><Text style={{ color: '#A53D1A', fontWeight: '900', textAlign: 'center', fontSize: 13 }}>TOTAL: {luckyBagCoins.toLocaleString('en-IN')} GOLD COINS</Text></View>
-                    <TouchableOpacity disabled={luckyBagSending} onPress={sendLuckyBag} style={{ marginTop: 2, paddingVertical: 15, borderRadius: 32, backgroundColor: '#FFD58A', borderWidth: 3, borderColor: '#FFF0C7', alignItems: 'center' }}><Text style={{ color: '#A52D19', fontSize: 16, fontWeight: '900' }}>{luckyBagSending ? 'SENDING…' : 'Send Lucky Bag'}</Text></TouchableOpacity>
+                    <TouchableOpacity disabled={luckyBagSending} onPress={sendLuckyBag} style={{ marginTop: 2, paddingVertical: 15, borderRadius: 32, backgroundColor: '#FFD58A', borderWidth: 3, borderColor: '#FFF0C7', alignItems: 'center' }}><Text style={{ color: '#A52D19', fontSize: 13, fontWeight: '900' }}>{luckyBagSending ? 'SENDING…' : 'Send Lucky Bag'}</Text></TouchableOpacity>
                   </>
                 )}
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#38284C' }}>
