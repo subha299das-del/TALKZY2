@@ -72,7 +72,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
     <View style={{height:56,flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:'#252D43'}}>
       <TouchableOpacity onPress={onBack} style={{padding:8}}><Text style={{color:'#FFF',fontSize:24}}>‹</Text></TouchableOpacity>
       <View style={{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center'}}>
-        <Animated.View style={{transform:[{rotate:headerGiftMotion.interpolate({inputRange:[-1,1],outputRange:['-12deg','12deg'] )},{scale:headerGiftMotion.interpolate({inputRange:[-1,0,1],outputRange:[1.04,1.12,1.04]})}]}}>
+        <Animated.View style={{transform:[{rotate:headerGiftMotion.interpolate({inputRange:[-1,1],outputRange:['-12deg','12deg']})},{scale:headerGiftMotion.interpolate({inputRange:[-1,0,1],outputRange:[1.04,1.12,1.04]})}]}}>
           <Text style={{fontSize:24,lineHeight:29,marginRight:7}}>🎁</Text>
         </Animated.View>
         <Text style={{color:'#FFF',fontSize:18,fontWeight:'900'}}>{title}</Text>
