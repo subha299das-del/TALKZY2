@@ -2684,7 +2684,7 @@ async function roomCoinSummary(room) {
   const todayReward=Math.min(Math.floor(todayTrophy*ratio),Number(rule.weekly_limit));
   const lastRule=rows.filter(x=>Number(x.trophy_min)<=lastWeekTrophy).slice(-1)[0]||{reward_ratio:0.05,weekly_limit:3000000};
   const lastWeekReward=Math.min(Math.floor(lastWeekTrophy*Number(lastRule.reward_ratio)),Number(lastRule.weekly_limit));
-  return {weekStart:weekStart.toISOString().slice(0,10),roomTrophy:weekTrophy,ratio:Math.round(ratio*100),claimable:Math.max(0,totalReward-Number(claim.data?.reward_coins||0)),todayReward,weekReward:totalReward,lastWeekReward,weeklyLimit:Number(rule.weekly_limit)};
+  return {weekStart:weekStart.toISOString().slice(0,10),roomTrophy:weekTrophy,ratio:Math.round(ratio*100),claimable:Math.max(0,totalReward-Number(claim.data?.reward_coins||0)),todayReward,weekReward:totalReward,lastWeekReward,weeklyLimit:Number(rule.weekly_limit),coinRules:rows};
 }
 
 app.get('/api/rooms/:roomId/coins', userAuth, async (req,res)=>{
@@ -2712,7 +2712,7 @@ app.get('/api/rooms/:roomId/support', userAuth, async (req,res)=>{
     if(!(await canEnterRoom(room,req.talkzyUser.id))) return res.status(403).json({error:'Enter this room to view Room Support.'});
     const summary=await roomCoinSummary(room);
     const [{data:candidateRows,error:candidateError},{data:profiles,error:profileError},{data:rules,error:ruleError}]=await Promise.all([
-      supabase.from('talkzy_room_support_candidates').select('user_id,candidate_role,registered_at').eq('room_id',room.id).eq('active',true).order('registered_at',{ascending:true}),
+      supabase.from('talkzy_room_support_candidates').select('id,user_id,candidate_role,registered_at').eq('room_id',room.id).eq('active',true).order('registered_at',{ascending:true}),
       supabase.from('talkzy_profiles').select('id,display_name,avatar_url,talkzy_id'),
       supabase.from('talkzy_room_support_reward_rules').select('*').order('trophy_min',{ascending:true})
     ]);
