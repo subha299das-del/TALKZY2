@@ -2670,6 +2670,18 @@ async function roomGiftTotals(roomId, from, to) {
   } while(rows.length===1000);
   return total;
 }
+const ROOM_COIN_RULE_FALLBACK = [
+  { trophy_min: 0, medal_key: 'base', reward_ratio: 0.05, weekly_limit: 12000000 },
+  { trophy_min: 40000000, medal_key: 'medal_10m', reward_ratio: 0.06, weekly_limit: 16000000 },
+  { trophy_min: 120000000, medal_key: 'medal_30m', reward_ratio: 0.07, weekly_limit: 20000000 },
+  { trophy_min: 400000000, medal_key: 'medal_100m', reward_ratio: 0.08, weekly_limit: 22000000 },
+  { trophy_min: 1200000000, medal_key: 'medal_300m', reward_ratio: 0.09, weekly_limit: 24000000 },
+  { trophy_min: 2400000000, medal_key: 'medal_600m', reward_ratio: 0.10, weekly_limit: 26000000 },
+  { trophy_min: 4000000000, medal_key: 'medal_1000m', reward_ratio: 0.11, weekly_limit: 28000000 },
+  { trophy_min: 20000000000, medal_key: 'medal_5000m', reward_ratio: 0.11, weekly_limit: 60000000 },
+  { trophy_min: 40000000000, medal_key: 'medal_10000m', reward_ratio: 0.11, weekly_limit: 120000000 }
+];
+
 async function roomCoinSummary(room) {
   const now = new Date();
   const weekStart = roomWeekStartGmt3(now);
@@ -2686,7 +2698,7 @@ async function roomCoinSummary(room) {
   ]);
   if (rules.error) throw rules.error;
   if (account.error) throw account.error;
-  const rows=rules.data||[];
+  const rows=Array.isArray(rules.data) && rules.data.length ? rules.data : ROOM_COIN_RULE_FALLBACK;
   const rule=rows.filter(x=>Number(x.trophy_min)<=weekTrophy).slice(-1)[0]||{reward_ratio:0.05,weekly_limit:12000000};
   const ratio=Number(rule.reward_ratio);
   const totalReward=Math.min(Math.floor(weekTrophy*ratio),Number(rule.weekly_limit));
