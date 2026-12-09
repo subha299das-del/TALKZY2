@@ -2587,7 +2587,7 @@ async function loadUserProfile(currentSession) {
     if (!hostRoom?.id) return Alert.alert('Room required', 'Only your own active room can host an activity.');
     if (!activityTitle.trim()) return Alert.alert('Activity name required', 'Enter an activity name.');
     if (!activityPoster) return Alert.alert('Poster required', 'Please upload an activity poster.');
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(activityDate) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(activityStartTime) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(activityEndTime)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(activityDate) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(activityStartTime) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(activityEndTime)) {
       return Alert.alert('Schedule required', 'Use date YYYY-MM-DD and time HH:MM.');
     }
     const startsAt = new Date(activityDate + 'T' + activityStartTime + ':00');
