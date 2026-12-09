@@ -690,6 +690,18 @@ const RoomApprovalRow = ({ title, subtitle, value, onChange }) => (
 
 export default function App() {
   const roomRocketLaunchPlayer = useAudioPlayer(require('./assets/rocket_launch.wav'));
+  const giftShortcutShake = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const shakeLoop = Animated.loop(Animated.sequence([
+      Animated.timing(giftShortcutShake, { toValue: 1, duration: 110, useNativeDriver: true }),
+      Animated.timing(giftShortcutShake, { toValue: -1, duration: 110, useNativeDriver: true }),
+      Animated.timing(giftShortcutShake, { toValue: 1, duration: 110, useNativeDriver: true }),
+      Animated.timing(giftShortcutShake, { toValue: 0, duration: 180, useNativeDriver: true }),
+      Animated.delay(650)
+    ]));
+    shakeLoop.start();
+    return () => shakeLoop.stop();
+  }, [giftShortcutShake]);
   // ---------------------------------
   // MAIN APP STATES
   // ---------------------------------
@@ -6162,7 +6174,12 @@ function renderRoomInterior() {
       elevation: 4
     }}
   >
-    <Text style={{ fontSize: 15, lineHeight: 18 }}>🎁</Text>
+    <Animated.View style={{ transform: [
+      { rotate: giftShortcutShake.interpolate({ inputRange: [-1, 1], outputRange: ['-11deg', '11deg'] }) },
+      { scale: giftShortcutShake.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.04, 1.12, 1.04] }) }
+    ] }}>
+      <Text style={{ fontSize: 19, lineHeight: 22 }}>🎁</Text>
+    </Animated.View>
   </TouchableOpacity>
 
 </View>
