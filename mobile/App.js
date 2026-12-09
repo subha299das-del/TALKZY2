@@ -856,6 +856,12 @@ const [showCountryRegion, setShowCountryRegion] = useState(false);
 const [showMySubscription, setShowMySubscription] = useState(false);
 const [showCreateRoomActivity, setShowCreateRoomActivity] = useState(false);
 const [subscriptionTab, setSubscriptionTab] = useState('My Subscription');
+const [activityWelcomeMessage, setActivityWelcomeMessage] = useState('');
+const [communityActivities, setCommunityActivities] = useState([]);
+const [loadingCommunityActivities, setLoadingCommunityActivities] = useState(false);
+const [creatingCommunityActivity, setCreatingCommunityActivity] = useState(false);
+const [showActivityDiscover, setShowActivityDiscover] = useState(false);
+
  
 const [activityTitle, setActivityTitle] = useState('');
 const [activityDescription, setActivityDescription] = useState('');
@@ -2541,6 +2547,69 @@ async function loadUserProfile(currentSession) {
   // ---------------------------------
   // SELECT ACTIVITY POSTER
   // ---------------------------------
+
+
+  async function loadCommunityActivities(tab = 'subscriptions') {
+    if (!session?.user?.id) return;
+    setLoadingCommunityActivities(true);
+    try {
+      const result = await api('/api/community-activities?tab=' + encodeURIComponent(tab));
+      setCommunityActivities(Array.isArray(result.activities) ? result.activities : []);
+    } catch (error) {
+      setCommunityActivities([]);
+      Alert.alert('Activities', error.message || 'Could not load activities.');
+    } finally { setLoadingCommunityActivities(false); }
+  }
+
+  async function subscribeToCommunityActivity(activity, subscribe = true) {
+    try {
+      await api('/api/community-activities/' + activity.id + '/subscribe', { method: subscribe ? 'POST' : 'DELETE' });
+      await loadCommunityActivities(showActivityDiscover ? 'discover' : 'subscriptions');
+      Alert.alert('Activities', subscribe ? 'You subscribed to this activity.' : 'You unsubscribed from this activity.');
+    } catch (error) { Alert.alert('Activities', error.message || 'Could not update subscription.'); }
+  }
+
+  async function uploadCommunityActivityPoster() {
+    if (!activityPoster || activityPoster.startsWith('https://')) return activityPoster;
+    const userId = session?.user?.id;
+    if (!userId) throw new Error('Please sign in again.');
+    const response = await fetch(activityPoster);
+    const body = await response.arrayBuffer();
+    const path = userId + '/' + Date.now() + '.jpg';
+    const { error } = await supabase.storage.from('talkzy-community-activities').upload(path, body, { contentType: 'image/jpeg', upsert: false });
+    if (error) throw error;
+    const { data } = supabase.storage.from('talkzy-community-activities').getPublicUrl(path);
+    return data.publicUrl;
+  }
+
+  async function publishCommunityActivity() {
+    const hostRoom = activitySelectedRoom || (selectedRoom?.owner_id === session?.user?.id ? selectedRoom : myRooms.find(room => room.owner_id === session?.user?.id && room.status === 'active'));
+    if (!hostRoom?.id) return Alert.alert('Room required', 'Only your own active room can host an activity.');
+    if (!activityTitle.trim()) return Alert.alert('Activity name required', 'Enter an activity name.');
+    if (!activityPoster) return Alert.alert('Poster required', 'Please upload an activity poster.');
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(activityDate) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(activityStartTime) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(activityEndTime)) {
+      return Alert.alert('Schedule required', 'Use date YYYY-MM-DD and time HH:MM.');
+    }
+    const startsAt = new Date(activityDate + 'T' + activityStartTime + ':00');
+    const endsAt = new Date(activityDate + 'T' + activityEndTime + ':00');
+    if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || startsAt <= new Date() || endsAt <= startsAt) {
+      return Alert.alert('Invalid schedule', 'Choose a future start time and an end time after it.');
+    }
+    setCreatingCommunityActivity(true);
+    try {
+      const posterUrl = await uploadCommunityActivityPoster();
+      await api('/api/community-activities', { method: 'POST', body: JSON.stringify({
+        roomId: hostRoom.id, title: activityTitle.trim(), welcomeMessage: activityWelcomeMessage.trim(),
+        description: activityDescription.trim(), posterUrl, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString()
+      }) });
+      setShowCreateRoomActivity(false); setShowMySubscription(true); setShowActivityDiscover(false); setSubscriptionTab('My Post');
+      setActivityTitle(''); setActivityWelcomeMessage(''); setActivityDescription(''); setActivityPoster(null);
+      setActivityDate(''); setActivityStartTime(''); setActivityEndTime('');
+      await loadCommunityActivities('posts');
+      Alert.alert('Activity published', '200 Gold Coins were deducted and your activity has been published.');
+    } catch (error) { Alert.alert('Could not create activity', error.message || 'Please try again.'); }
+    finally { setCreatingCommunityActivity(false); }
+  }
 
   async function chooseActivityPoster() {
     try {
@@ -8911,77 +8980,55 @@ function renderEvents() {
 
   
 function renderMySubscription() {
+  const hostRoom = selectedRoom?.owner_id === session?.user?.id ? selectedRoom : myRooms.find(room => room.owner_id === session?.user?.id && room.status === 'active');
+  const renderActivityCard = activity => (
+    <View key={activity.id} style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: 15, overflow: 'hidden', marginBottom: 14 }}>
+      {activity.poster_url ? <Image source={{ uri: activity.poster_url }} style={{ width: '100%', height: 145 }} resizeMode="cover" /> : null}
+      <View style={{ padding: 13 }}>
+        <Text style={{ color: C.text, fontSize: 16, fontWeight: '900' }}>{activity.title}</Text>
+        <Text style={{ color: C.muted, fontSize: 12, marginTop: 5 }}>{activity.hosting_room?.room_name || 'TALKZY Room'}</Text>
+        <Text style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>{activity.starts_at ? new Date(activity.starts_at).toLocaleString() : 'Schedule pending'}</Text>
+        {!!activity.welcome_message && <Text style={{ color: C.text, fontSize: 13, marginTop: 9 }}>{activity.welcome_message}</Text>}
+        {!!activity.description && <Text style={{ color: C.muted, fontSize: 12, marginTop: 5 }}>{activity.description}</Text>}
+        {showActivityDiscover ? <Pressable onPress={() => subscribeToCommunityActivity(activity, !activity.is_subscribed)} style={{ backgroundColor: activity.is_subscribed ? C.panel2 : C.accent, padding: 11, borderRadius: 10, alignItems: 'center', marginTop: 12 }}>
+          <Text style={{ color: C.text, fontWeight: '900' }}>{activity.is_subscribed ? 'Subscribed ✓' : 'Subscribe'}</Text>
+        </Pressable> : subscriptionTab === 'My Subscription' ? <Pressable onPress={() => subscribeToCommunityActivity(activity, false)} style={{ backgroundColor: C.panel2, padding: 10, borderRadius: 10, alignItems: 'center', marginTop: 12 }}>
+          <Text style={{ color: C.text, fontWeight: '800' }}>Unsubscribe</Text>
+        </Pressable> : null}
+      </View>
+    </View>
+  );
   return (
     <View style={{ flex: 1, padding: 16 }}>
-
-      {/* HEADER */}
-      <View style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: 22
-      }}>
-
-        {/* BACK BUTTON */}
-        <Pressable
-          onPress={() => setShowMySubscription(false)}
-          style={{ padding: 5 }}
-        >
-          <Text style={{
-            color: C.primary,
-            fontSize: 25,
-            fontWeight: '900'
-          }}>
-            ←
-          </Text>
-        </Pressable>
-
-        {/* PAGE TITLE */}
-        <Text style={{
-          color: C.text,
-          fontSize: 21,
-          fontWeight: '900'
-        }}>
-          My Subscription
-        </Text>
-
-        {/* PLUS BUTTON */}
-        <Pressable
-          onPress={() => {
-  setActivityPoster(null);
-  setActivityPosterTemplate(null);
-
-  setShowPosterOptions(false);
-  setShowPosterTemplates(false);
-  setShowPosterEditor(false);
-
-  setActivityTitle('');
-  setActivityDescription('');
-  setActivityDate('');
-  setActivityStartTime('');
-  setActivityEndTime('');
-
-  setShowCreateRoomActivity(true);
-}}
-          style={{ padding: 5 }}
-        >
-          <Text style={{
-            color: C.primary,
-            fontSize: 29,
-            fontWeight: '900'
-          }}>
-            ＋
-          </Text>
-        </Pressable>
-
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+        <Pressable onPress={() => { setShowMySubscription(false); setShowActivityDiscover(false); }} style={{ padding: 5 }}><Text style={{ color: C.primary, fontSize: 25, fontWeight: '900' }}>←</Text></Pressable>
+        <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>{showActivityDiscover ? 'Subscribe Activity' : 'Activities'}</Text>
+        <Pressable onPress={() => {
+          if (!hostRoom) return Alert.alert('Room required', 'Only your own room can host an activity.');
+          setActivitySelectedRoom(hostRoom); setActivityPoster(null); setActivityPosterTemplate(null);
+          setActivityTitle(''); setActivityWelcomeMessage(''); setActivityDescription('');
+          setActivityDate(''); setActivityStartTime(''); setActivityEndTime('');
+          setShowPosterOptions(false); setShowPosterTemplates(false); setShowPosterEditor(false); setShowCreateRoomActivity(true);
+        }} style={{ padding: 5 }}><Text style={{ color: C.primary, fontSize: 29, fontWeight: '900' }}>＋</Text></Pressable>
       </View>
-
-      {/* SUBSCRIPTION LIST EMPTY STATE */}
-      <ComingSoon
-        title="No Subscriptions Yet"
-        description="Activities you subscribe to will appear here."
-      />
-
+      {!showActivityDiscover && <View style={{ flexDirection: 'row', marginBottom: 16 }}>
+        {['My Subscription', 'My Post'].map(tab => <Pressable key={tab} onPress={() => {
+          setSubscriptionTab(tab); loadCommunityActivities(tab === 'My Post' ? 'posts' : 'subscriptions');
+        }} style={{ flex: 1, paddingVertical: 13, borderRadius: 11, alignItems: 'center', marginHorizontal: 4, backgroundColor: subscriptionTab === tab ? C.accent : C.panel2, borderWidth: 1, borderColor: subscriptionTab === tab ? C.accent : C.line }}>
+          <Text style={{ color: C.text, fontWeight: '900', fontSize: 13 }}>{tab}</Text>
+        </Pressable>)}
+      </View>}
+      {showActivityDiscover ? <Pressable onPress={() => { setShowActivityDiscover(false); loadCommunityActivities('subscriptions'); }} style={{ alignSelf: 'flex-start', paddingVertical: 8, marginBottom: 8 }}>
+        <Text style={{ color: C.primary, fontWeight: '800' }}>← Back to My Subscription</Text>
+      </Pressable> : subscriptionTab === 'My Subscription' ? <Pressable onPress={() => { setShowActivityDiscover(true); loadCommunityActivities('discover'); }} style={{ backgroundColor: C.panel, borderRadius: 11, padding: 13, marginBottom: 14, borderWidth: 1, borderColor: C.line }}>
+        <Text style={{ color: C.primary, fontWeight: '900' }}>＋  Subscribe activity</Text>
+      </Pressable> : null}
+      {loadingCommunityActivities ? <ActivityIndicator color={C.accent} style={{ marginTop: 28 }} /> : communityActivities.length ? communityActivities.map(renderActivityCard) :
+        <View style={{ alignItems: 'center', padding: 28, marginTop: 18 }}>
+          <Text style={{ fontSize: 38 }}>{subscriptionTab === 'My Post' ? '📝' : '🎉'}</Text>
+          <Text style={{ color: C.text, fontWeight: '900', fontSize: 16, marginTop: 10 }}>{showActivityDiscover ? 'No live activities right now' : subscriptionTab === 'My Post' ? 'No activities posted yet' : 'No subscriptions yet'}</Text>
+          <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginTop: 6 }}>{showActivityDiscover ? 'Live community activities will appear here.' : subscriptionTab === 'My Post' ? 'Tap + to create an activity for your room.' : 'Subscribe to live community activities to see them here.'}</Text>
+        </View>}
     </View>
   );
 }
@@ -9341,169 +9388,56 @@ function renderPosterTemplates() {
 }
 
 function renderCreateRoomActivity() {
+  const hostRoom = activitySelectedRoom || (selectedRoom?.owner_id === session?.user?.id ? selectedRoom : myRooms.find(room => room.owner_id === session?.user?.id && room.status === 'active'));
+  const fieldLabel = { color: C.text, fontSize: 14, fontWeight: '900', marginBottom: 7, marginTop: 15 };
+  const fieldStyle = { backgroundColor: C.panel2, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 11, paddingHorizontal: 13, paddingVertical: 12, fontSize: 14 };
   return (
     <View style={{ flex: 1, padding: 16 }}>
-
-      {/* HEADER */}
-      <View style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 22
-      }}>
-
-        {/* BACK BUTTON */}
-        <Pressable
-          onPress={() => setShowCreateRoomActivity(false)}
-          style={{
-            position: 'absolute',
-            left: 0,
-            padding: 5
-          }}
-        >
-          <Text style={{
-            color: C.primary,
-            fontSize: 25,
-            fontWeight: '900'
-          }}>
-            ←
-          </Text>
-        </Pressable>
-
-        {/* PAGE TITLE */}
-        <Text style={{
-          color: C.text,
-          fontSize: 20,
-          fontWeight: '900'
-        }}>
-          Create Room Activity
-        </Text>
-
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 18 }}>
+        <Pressable onPress={() => setShowCreateRoomActivity(false)} style={{ position: 'absolute', left: 0, padding: 5 }}><Text style={{ color: C.primary, fontSize: 25, fontWeight: '900' }}>←</Text></Pressable>
+        <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>Create Activity</Text>
       </View>
-
-      
-<ScrollView
-  showsVerticalScrollIndicator={false}
-  keyboardShouldPersistTaps="handled"
->
-   
-{/* ACTIVITY POSTER */}
-<Text style={{
-  color: C.text,
-  fontSize: 16,
-  fontWeight: '900',
-  marginBottom: 12
-}}>
-  Activity Poster
-</Text>
-
-<Pressable
-  onPress={() => setShowPosterOptions(true)}
-  style={{
-    height: 180,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: C.line,
-    backgroundColor: C.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
-    overflow: 'hidden'
-  }}
->
-  {activityPoster || activityPosterTemplate ? (
-    <Image
-      source={{
-  uri: activityPoster || activityPosterTemplate.image_url
-}}
-      style={{
-        width: '100%',
-        height: '100%'
-      }}
-      resizeMode="cover"
-    />
-  ) : (
-    <>
-      <Text style={{ fontSize: 38 }}>🖼️</Text>
-      <Text style={{
-        color: C.primary,
-        fontWeight: '900',
-        marginTop: 10
-      }}>
-        Choose Poster from Gallery
-      </Text>
-      <Text style={{
-        color: C.muted,
-        fontSize: 11,
-        marginTop: 5
-      }}>
-        Select a 16:9 activity poster
-      </Text>
-    </>
-  )}
-</Pressable>
-
-{/* ACTIVITY TITLE */}
-<Text style={{
-  color: C.text,
-  fontSize: 15,
-  fontWeight: '900',
-  marginTop: 18,
-  marginBottom: 8
-}}>
-  Activity Title
-</Text>
-
-<TextInput
-  value={activityTitle}
-  onChangeText={setActivityTitle}
-  placeholder="Enter activity title"
-  placeholderTextColor={C.muted}
-  style={{
-    backgroundColor: C.panel2,
-    color: C.text,
-    borderWidth: 1,
-    borderColor: C.line,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13
-  }}
-/>
-
-{/* ACTIVITY DESCRIPTION */}
-<Text style={{
-  color: C.text,
-  fontSize: 15,
-  fontWeight: '900',
-  marginTop: 18,
-  marginBottom: 8
-}}>
-  Activity Description
-</Text>
-
-<TextInput
-  value={activityDescription}
-  onChangeText={setActivityDescription}
-  placeholder="Tell everyone about your activity..."
-  placeholderTextColor={C.muted}
-  multiline
-  numberOfLines={4}
-  textAlignVertical="top"
-  style={{
-    backgroundColor: C.panel2,
-    color: C.text,
-    borderWidth: 1,
-    borderColor: C.line,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    minHeight: 100
-  }}
-/>
- 
-</ScrollView>
-
-
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 28 }}>
+        <View style={{ backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 13 }}>
+          <Text style={{ color: C.text, fontSize: 16, fontWeight: '900', marginBottom: 10 }}>Activity Poster</Text>
+          <Pressable onPress={() => setShowPosterOptions(true)} style={{ height: 165, borderRadius: 12, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            {activityPoster || activityPosterTemplate?.image_url ? <Image source={{ uri: activityPoster || activityPosterTemplate.image_url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> :
+              <><Text style={{ fontSize: 38 }}>🖼️</Text><Text style={{ color: C.primary, fontWeight: '900', marginTop: 8 }}>Upload Activity Poster</Text><Text style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>16:9 image · JPG, PNG or WEBP · max 5 MB</Text></>}
+          </Pressable>
+          <Text style={fieldLabel}>Activity Name</Text>
+          <TextInput value={activityTitle} onChangeText={setActivityTitle} placeholder="Enter activity name" placeholderTextColor={C.muted} maxLength={100} style={fieldStyle} />
+          <Text style={fieldLabel}>Welcome Message</Text>
+          <TextInput value={activityWelcomeMessage} onChangeText={setActivityWelcomeMessage} placeholder="Write a welcome message" placeholderTextColor={C.muted} maxLength={500} style={fieldStyle} />
+          <Text style={fieldLabel}>Activity Description</Text>
+          <TextInput value={activityDescription} onChangeText={setActivityDescription} placeholder="Describe your activity..." placeholderTextColor={C.muted} multiline numberOfLines={4} maxLength={2000} textAlignVertical="top" style={[fieldStyle, { minHeight: 95 }]} />
+        </View>
+        <View style={{ backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 13, marginTop: 13 }}>
+          <Text style={{ color: C.text, fontSize: 16, fontWeight: '900' }}>Activity Schedule</Text>
+          <Text style={fieldLabel}>Activity Date (YYYY-MM-DD)</Text>
+          <TextInput value={activityDate} onChangeText={setActivityDate} placeholder="2026-12-25" placeholderTextColor={C.muted} keyboardType="numbers-and-punctuation" style={fieldStyle} />
+          <View style={{ flexDirection: 'row' }}>
+            <View style={{ flex: 1, marginRight: 6 }}><Text style={fieldLabel}>Start Time (HH:MM)</Text><TextInput value={activityStartTime} onChangeText={setActivityStartTime} placeholder="18:00" placeholderTextColor={C.muted} keyboardType="numbers-and-punctuation" style={fieldStyle} /></View>
+            <View style={{ flex: 1, marginLeft: 6 }}><Text style={fieldLabel}>End Time (HH:MM)</Text><TextInput value={activityEndTime} onChangeText={setActivityEndTime} placeholder="20:00" placeholderTextColor={C.muted} keyboardType="numbers-and-punctuation" style={fieldStyle} /></View>
+          </View>
+        </View>
+        <View style={{ backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 13, marginTop: 13 }}>
+          <Text style={{ color: C.text, fontSize: 16, fontWeight: '900', marginBottom: 10 }}>Hosting Room</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.panel2, borderRadius: 11, padding: 11 }}>
+            {hostRoom?.room_dp_url ? <Image source={{ uri: hostRoom.room_dp_url }} style={{ width: 44, height: 44, borderRadius: 10, marginRight: 10 }} /> :
+              <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: C.line, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ fontSize: 22 }}>🎙️</Text></View>}
+            <View style={{ flex: 1 }}><Text style={{ color: C.text, fontWeight: '900' }}>{hostRoom?.room_name || 'Your room not found'}</Text><Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>Room ID: {hostRoom?.room_talkzy_id || '—'}</Text></View>
+            <Text style={{ color: '#52D6A5', fontSize: 11, fontWeight: '900' }}>OWNER</Text>
+          </View>
+          <Text style={{ color: C.muted, fontSize: 11, marginTop: 9 }}>Only the owner of this room can publish its activities.</Text>
+        </View>
+        <View style={{ backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 13, marginTop: 13 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ color: C.text, fontWeight: '900' }}>Creation Fee</Text><View style={{ flex: 1 }} /><Text style={{ color: C.gold, fontWeight: '900' }}>🪙 200 Gold Coins</Text></View>
+          <Text style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>Deducted from your wallet only when publishing succeeds.</Text>
+        </View>
+        <Pressable disabled={creatingCommunityActivity} onPress={publishCommunityActivity} style={{ backgroundColor: creatingCommunityActivity ? C.panel2 : C.accent, padding: 15, borderRadius: 12, alignItems: 'center', marginTop: 16, opacity: creatingCommunityActivity ? 0.7 : 1 }}>
+          {creatingCommunityActivity ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 15 }}>CREATE NOW</Text>}
+        </Pressable>
+      </ScrollView>
     </View>
   );
 }
