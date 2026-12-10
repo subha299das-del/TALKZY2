@@ -1607,6 +1607,26 @@ app.post('/api/rooms/:roomId/leave-visit', userAuth, async (req, res) => {
   }
 });
 
+// Start a fresh private room-chat session on every entry. This also handles
+// force-closed or reinstalled apps whose previous leave request never ran.
+app.post('/api/rooms/:roomId/chat-session/start', userAuth, async (req, res) => {
+  try {
+    const room = await requireRoom(req, res);
+    if (!room) return;
+    if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
+    if (!await canEnterRoom(room, req.talkzyUser.id)) return res.status(403).json({ error: 'Enter the room first.' });
+    const clearedAt = new Date().toISOString();
+    const { error } = await supabase.from('talkzy_room_chat_clears').upsert({
+      room_id: room.id, user_id: req.talkzyUser.id, cleared_at: clearedAt
+    }, { onConflict: 'room_id,user_id' });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ clearedAt });
+  } catch (error) {
+    console.error('Could not start room chat session:', error.message);
+    res.status(500).json({ error: 'Could not start room chat.' });
+  }
+});
+
 app.get('/api/rooms/:roomId/messages', userAuth, async (req, res) => {
   try {
     const room = await requireRoom(req, res);
