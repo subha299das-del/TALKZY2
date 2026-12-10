@@ -51,7 +51,7 @@ import ThreePattiPanel from './ThreePattiPanel';
 WebBrowser.maybeCompleteAuthSession();
 const MIC_ON_ICON = require('./assets/mic_on.png');
 const TREASURE_ROCKET_IMAGES = [null, require('./assets/IMG_20261209_022709.png'), require('./assets/IMG_20261209_022731.png'), require('./assets/IMG_20261209_022753.png'), require('./assets/IMG_20261209_022811.png'), require('./assets/IMG_20261209_022831.png')];
-const ROCKET_RUNNING_BANNER_IMAGES = [null, require('./assets/rocket 1 running banner1.png'), require('./assets/rocket 2 running banner.png'), require('./assets/rocket 3 running banner.png'), require('./assets/rocket 4 running banner.png'), require('./assets/rocket 5 running banner.png')];
+const ROCKET_RUNNING_BANNER_IMAGES = [null, require('./assets/level 1 rocket banner.png'), require('./assets/level 2 rocket banner.png'), require('./assets/level 3 rocket banner.png'), require('./assets/level 4 rocket banner.png'), require('./assets/level 5 rocket banner.png')];
 const MIC_REACTION_FACE_LABELS = ["Welcome", "Thanks", "Like", "Happy", "Gosh", "Wronged", "Nausea", "Left kiss", "Right kiss", "Money face", "Party", "Fear", "Silence", "Cry", "Naughty", "Sweat", "LOL", "Cool", "Angry"];
 
 function MicReactionSticker({ emoji, size = 48, direction }) {
