@@ -32,32 +32,20 @@ const CREST_PALETTES = {
   6: { dark: '#75120F', mid: '#FFD86C', light: '#FFFFFF', gem: '#F12632', core: '#C82020' }
 };
 
-// The uploaded artwork is a 3-column × 2-row sprite sheet (six 512px square tags).
-// Order: Bronze, Silver, Green, Blue, Purple, Red.
-const ROOM_LEVEL_TAG_SHEET = require('./assets/room level tag.png');
+const ROOM_LEVEL_BADGES = {
+  1: require('./assets/room-level-1-bronze.png'),
+  2: require('./assets/room-level-2-silver.png'),
+  3: require('./assets/room-level-3-green.png'),
+  4: require('./assets/room-level-4-blue.png'),
+  5: require('./assets/room-level-5-purple.png'),
+  6: require('./assets/room-level-6-red.png')
+};
 
 function RoomLevelCrest({ level }) {
-  const index = Math.max(0, Math.min(5, Number(level || 1) - 1));
-  const column = index % 3;
-  const row = Math.floor(index / 3);
-  const tileSize = 116;
+  const badge = ROOM_LEVEL_BADGES[Math.max(1, Math.min(6, Number(level || 1)))];
   return (
-    <View
-      style={{ width: tileSize, height: tileSize, overflow: 'hidden' }}
-      accessibilityLabel={`Room Level ${level} badge`}
-      accessible
-    >
-      <Image
-        source={ROOM_LEVEL_TAG_SHEET}
-        style={{
-          position: 'absolute',
-          width: tileSize * 3,
-          height: tileSize * 2,
-          left: -column * tileSize,
-          top: -row * tileSize
-        }}
-        resizeMode="stretch"
-      />
+    <View style={{ width: 116, height: 116 }} accessibilityLabel={`Room Level ${level} badge`} accessible>
+      <Image source={badge} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
     </View>
   );
 }
