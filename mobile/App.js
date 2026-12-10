@@ -394,8 +394,6 @@ function GiftMilestoneTicker({ notification }) {
             <Text numberOfLines={1} style={{ color: '#FFD978', fontSize: 8, fontWeight: '800' }}>× {Number(notification.quantity || 0).toLocaleString()}</Text>
           </View>
         </View>
-
-        </View>
         <Animated.View pointerEvents="none" style={{ position: 'absolute', top: -12, bottom: -12, width: 35, backgroundColor: 'rgba(255,255,255,0.18)', transform: [{ translateX: shineX }, { rotate: '18deg' }] }} />
       </Animated.View>
     </View>
