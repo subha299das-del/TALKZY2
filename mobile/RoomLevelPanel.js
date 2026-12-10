@@ -34,12 +34,12 @@ const CREST_PALETTES = {
 };
 
 const ROOM_LEVEL_BADGES = {
-  1: require('./assets/lv 1.png'),
-  2: require('./assets/lv 2.png'),
-  3: require('./assets/lv 3.png'),
-  4: require('./assets/lv 4.png'),
-  5: require('./assets/lv 5.png'),
-  6: require('./assets/lv 6.png')
+  1: require('./assets/room-level-1-bronze.png'),
+  2: require('./assets/room-level-2-silver.png'),
+  3: require('./assets/room-level-3-green.png'),
+  4: require('./assets/room-level-4-blue.png'),
+  5: require('./assets/room-level-5-purple.png'),
+  6: require('./assets/room-level-6-red.png')
 };
 
 function RoomLevelCrest({ level }) {
