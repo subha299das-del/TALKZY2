@@ -5867,9 +5867,9 @@ function renderRoomInterior() {
       setShowRocketPanel(false); setShowHotEventsPopup(false);
       setShowGreedyMenu(true);
     }}
-    style={{ width: 60, height: 60, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 46, height: 46, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Image source={require('./assets/greedy icon.png')} resizeMode="contain" style={{ width: 52, height: 52 }} />
+    <Image source={require('./assets/greedy icon.png')} resizeMode="contain" style={{ width: 46, height: 46 }} />
   </TouchableOpacity>
 
   <TouchableOpacity
@@ -5879,9 +5879,9 @@ function renderRoomInterior() {
       setShowRoomGiftPanel(false); setShowRoomTools(false);
       setShowRocketPanel(false); setShowHotEventsPopup(false); setShowRoomGamePanel(true);
     }}
-    style={{ width: 60, height: 60, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 46, height: 46, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Image source={require('./assets/game.png')} resizeMode="contain" style={{ width: 52, height: 52 }} />
+    <Image source={require('./assets/game.png')} resizeMode="contain" style={{ width: 46, height: 46 }} />
   </TouchableOpacity>
 
   <TouchableOpacity
@@ -5892,10 +5892,10 @@ function renderRoomInterior() {
       setShowRoomGamePanel(false); setShowRocketPanel(false); setShowHotEventsPopup(false);
       setShowRocketPanel(true);
     }}
-    style={{ width: 60, height: 60, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 50, height: 50, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
     <Animated.View style={{ transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}>
-      <Image source={TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]} resizeMode="contain" style={{ width: 52, height: 52 }} />
+      <Image source={TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]} resizeMode="contain" style={{ width: 50, height: 50 }} />
     </Animated.View>
   </TouchableOpacity>
 </View>
