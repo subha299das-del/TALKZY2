@@ -13396,32 +13396,11 @@ if (screen === 'profile' || profileIncomplete) {
                       lineHeight: 21
                     }}
                   >
-                    {roomDetails.announcement ||
+                    {roomDetails.announcement || roomDetails.description ||
                       'No announcement available.'}
                   </Text>
                 </View>
 
-                <View
-                  style={{
-                    backgroundColor: C.panel2,
-                    padding: 14,
-                    borderRadius: 12
-                  }}
-                >
-                  <Text style={{ color: C.muted, fontSize: 11 }}>
-                    DESCRIPTION
-                  </Text>
-                  <Text
-                    style={{
-                      color: C.text,
-                      fontSize: 13,
-                      marginTop: 8
-                    }}
-                  >
-                    {roomDetails.description ||
-                      'Welcome to TALKZY'}
-                  </Text>
-                </View>
 
                 {roomDetails.owner_id === session?.user?.id ? (
                   <TouchableOpacity
