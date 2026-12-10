@@ -5328,7 +5328,7 @@ function renderRoomInterior() {
           setRoomTrophyPeriod('daily');
           setShowRoomTrophyPopup(true);
         }}
-        style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 2, paddingBottom: 0 }}
+        style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 2, paddingBottom: 0, marginTop: -5 }}
       >
         <Text style={{ fontSize: 13, lineHeight: 15 }}>🏆</Text>
         <Text style={{ color: C.text, fontSize: 11, lineHeight: 14, fontWeight: 'bold', marginLeft: 4 }}>
