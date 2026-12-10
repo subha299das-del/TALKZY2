@@ -5015,18 +5015,30 @@ function renderRoomInterior() {
       {selectedRoom.room_name || selectedRoom.name || 'Room'}
     </Text>
     {selectedRoom.family_name ? (
-      <Text
-        numberOfLines={1}
+      <View
         style={{
-          color: C.text,
-          fontSize: 9,
-          fontWeight: '800',
           marginLeft: 5,
-          flexShrink: 1
+          paddingHorizontal: 6,
+          paddingVertical: 3,
+          borderRadius: 7,
+          backgroundColor: C.panel2,
+          borderWidth: 1,
+          borderColor: C.line,
+          flexShrink: 1,
+          maxWidth: '55%'
         }}
       >
-        🏷️ {selectedRoom.family_name}
-      </Text>
+        <Text
+          numberOfLines={1}
+          style={{
+            color: C.text,
+            fontSize: 9,
+            fontWeight: '800'
+          }}
+        >
+          🏷️ {selectedRoom.family_name}
+        </Text>
+      </View>
     ) : null}
   </TouchableOpacity>
 
