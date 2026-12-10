@@ -51,6 +51,7 @@ import ThreePattiPanel from './ThreePattiPanel';
 WebBrowser.maybeCompleteAuthSession();
 const MIC_ON_ICON = require('./assets/mic_on.png');
 const TREASURE_ROCKET_IMAGES = [null, require('./assets/IMG_20261209_022709.png'), require('./assets/IMG_20261209_022731.png'), require('./assets/IMG_20261209_022753.png'), require('./assets/IMG_20261209_022811.png'), require('./assets/IMG_20261209_022831.png')];
+const ROCKET_RUNNING_BANNER_IMAGES = [null, require('./assets/rocket 1 running banner1.png'), require('./assets/rocket 2 running banner.png'), require('./assets/rocket 3 running banner.png'), require('./assets/rocket 4 running banner.png'), require('./assets/rocket 5 running banner.png')];
 const MIC_REACTION_FACE_LABELS = ["Welcome", "Thanks", "Like", "Happy", "Gosh", "Wronged", "Nausea", "Left kiss", "Right kiss", "Money face", "Party", "Fear", "Silence", "Cry", "Naughty", "Sweat", "LOL", "Cool", "Angry"];
 
 function MicReactionSticker({ emoji, size = 48, direction }) {
@@ -332,6 +333,94 @@ function WorldLuckyBagTicker({ notification, onPress }) {
         <Text style={{ color: '#E7C7FF', fontSize: 22, fontWeight: '900', marginLeft: 13, marginRight: 15 }}>››</Text>
       </Animated.View>
     </TouchableOpacity>
+  );
+}
+
+function RocketLaunchTicker({ notification, onPress }) {
+  const width = Dimensions.get('window').width;
+  const translateX = useRef(new Animated.Value(width)).current;
+  const rocketMotion = useRef(new Animated.Value(0)).current;
+  const level = Math.max(1, Math.min(5, Number(notification?.level) || 1));
+
+  useEffect(() => {
+    if (!notification) return undefined;
+    translateX.setValue(width);
+    const travel = Animated.timing(translateX, {
+      toValue: -width,
+      duration: 4000,
+      easing: Easing.linear,
+      useNativeDriver: true
+    });
+    travel.start();
+    return () => travel.stop();
+  }, [notification?.id, translateX, width]);
+
+  useEffect(() => {
+    if (!notification) return undefined;
+    const motion = Animated.loop(Animated.sequence([
+      Animated.timing(rocketMotion, { toValue: 1, duration: 430, useNativeDriver: true }),
+      Animated.timing(rocketMotion, { toValue: 2, duration: 430, useNativeDriver: true }),
+      Animated.timing(rocketMotion, { toValue: 0, duration: 430, useNativeDriver: true })
+    ]));
+    motion.start();
+    return () => motion.stop();
+  }, [notification?.id, rocketMotion]);
+
+  if (!notification) return null;
+
+  return (
+    <View style={{ width, height: 60, overflow: 'hidden', justifyContent: 'center', marginBottom: 3 }}>
+      <Animated.View style={{
+        width: Math.max(300, width - 18),
+        height: 54,
+        marginHorizontal: 9,
+        borderRadius: 14,
+        borderWidth: 1.4,
+        borderColor: '#C7A65C',
+        backgroundColor: '#101D31',
+        shadowColor: '#D6AC58',
+        shadowOpacity: 0.3,
+        shadowRadius: 7,
+        elevation: 7,
+        paddingHorizontal: 7,
+        flexDirection: 'row',
+        alignItems: 'center',
+        transform: [{ translateX }]
+      }}>
+        <View style={{ width: 37, height: 37, borderRadius: 19, overflow: 'hidden', borderWidth: 1.2, borderColor: '#D7B76B', backgroundColor: '#263A55', alignItems: 'center', justifyContent: 'center' }}>
+          {notification.senderAvatarUrl
+            ? <Image source={{ uri: notification.senderAvatarUrl }} style={{ width: 35, height: 35, borderRadius: 18 }} />
+            : <Text style={{ fontSize: 19 }}>👤</Text>}
+        </View>
+        <View style={{ flex: 1, minWidth: 0, marginLeft: 7, justifyContent: 'center' }}>
+          <Text numberOfLines={1} style={{ color: '#FFF1CE', fontSize: 12, fontWeight: '900' }}>
+            {notification.senderName || 'TALKZY User'}
+          </Text>
+          <Text numberOfLines={1} style={{ color: '#C7D6EB', fontSize: 10, fontWeight: '800', marginTop: 2, letterSpacing: 0.7 }}>
+            {String(notification.roomNumber || '').replace(/\D/g, '')}
+          </Text>
+        </View>
+        <View style={{ width: 78, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: 3 }}>
+          <View style={{ position: 'absolute', width: 48, height: 22, borderRadius: 20, backgroundColor: '#55BDF5', opacity: 0.13 }} />
+          <Animated.View style={{
+            width: 76,
+            height: 46,
+            alignItems: 'center',
+            justifyContent: 'center',
+            transform: [
+              { translateY: rocketMotion.interpolate({ inputRange: [0, 1, 2], outputRange: [1, -2, 1] }) },
+              { rotate: rocketMotion.interpolate({ inputRange: [0, 1, 2], outputRange: ['-1deg', '2deg', '-1deg'] }) },
+              { scale: rocketMotion.interpolate({ inputRange: [0, 1, 2], outputRange: [0.96, 1.04, 0.96] }) }
+            ]
+          }}>
+            <Image source={ROCKET_RUNNING_BANNER_IMAGES[level]} resizeMode="contain" style={{ width: 76, height: 46 }} />
+          </Animated.View>
+        </View>
+        <TouchableOpacity onPress={onPress} activeOpacity={0.8} style={{ width: 45, height: 34, borderRadius: 10, backgroundColor: '#1D805F', borderWidth: 1, borderColor: '#75E0B5', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900', letterSpacing: 0.5 }}>GO</Text>
+        </TouchableOpacity>
+      </Animated.View>
+    </View>
   );
 }
 
@@ -1003,6 +1092,9 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
   const roomSettingsLoadVersionRef = useRef(0);
   const [worldLuckyBagNotification, setWorldLuckyBagNotification] = useState(null);
 const [worldLuckyBagQueue, setWorldLuckyBagQueue] = useState([]);
+const [rocketLaunchNotification, setRocketLaunchNotification] = useState(null);
+const [rocketLaunchQueue, setRocketLaunchQueue] = useState([]);
+const rocketLaunchSeenRef = useRef(new Set());
  const [isRoomMinimized, setIsRoomMinimized] = useState(false);
  const [showRoomMenu, setShowRoomMenu] = useState(false);
  const [isOnMic, setIsOnMic] = useState(false);
@@ -1213,6 +1305,76 @@ useEffect(() => {
   }, 12000);
   return () => clearTimeout(timer);
 }, [worldLuckyBagNotification?.id]);
+
+// WORLD ROCKET LAUNCH BROADCAST: every signed-in user sees the same room launch.
+useEffect(() => {
+  if (!session?.user?.id) return undefined;
+  let active = true;
+  const enqueueLaunch = row => {
+    if (!active || !row?.launch_id || rocketLaunchSeenRef.current.has(row.launch_id)) return;
+    rocketLaunchSeenRef.current.add(row.launch_id);
+    const roomNumber = String(row.room_talkzy_id || '').replace(/\D/g, '');
+    if (!roomNumber || !row.room_id) return;
+    const notification = {
+      id: row.launch_id,
+      level: Number(row.level || 1),
+      senderName: row.sender_name || 'TALKZY User',
+      senderAvatarUrl: row.sender_avatar_url || null,
+      roomNumber,
+      room: {
+        id: row.room_id,
+        owner_id: row.owner_id,
+        room_name: row.room_name || 'Room',
+        room_talkzy_id: roomNumber,
+        room_type: row.room_type || 'public',
+        status: row.room_status || 'active',
+        room_dp_url: row.room_dp_url || null,
+        country_name: row.country_name || '',
+        description: row.description || ''
+      }
+    };
+    setRocketLaunchNotification(current => {
+      if (!current) return notification;
+      setRocketLaunchQueue(queue => queue.length < 20 ? [...queue, notification] : queue);
+      return current;
+    });
+  };
+  const channel = supabase.channel('talkzy-world-rocket-launches')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talkzy_world_rocket_launches' }, payload => enqueueLaunch(payload?.new))
+    .subscribe();
+  supabase.from('talkzy_world_rocket_launches')
+    .select('launch_id,room_id,level,sender_name,sender_avatar_url,room_talkzy_id,room_name,room_type,room_status,room_dp_url,owner_id,country_name,description,created_at')
+    .gte('created_at', new Date(Date.now() - 4000).toISOString())
+    .order('created_at', { ascending: true })
+    .limit(20)
+    .then(({ data, error }) => {
+      if (error) {
+        console.log('Recent world Rocket launches:', error.message);
+        return;
+      }
+      (data || []).forEach(enqueueLaunch);
+    });
+  return () => {
+    active = false;
+    supabase.removeChannel(channel);
+  };
+}, [session?.user?.id]);
+
+// Show launch events one at a time; each banner crosses the top in four seconds.
+useEffect(() => {
+  if (!rocketLaunchNotification) return undefined;
+  const timer = setTimeout(() => {
+    setRocketLaunchQueue(queue => {
+      if (queue.length) {
+        setRocketLaunchNotification(queue[0]);
+        return queue.slice(1);
+      }
+      setRocketLaunchNotification(null);
+      return queue;
+    });
+  }, 4100);
+  return () => clearTimeout(timer);
+}, [rocketLaunchNotification?.id]);
 
 // // APP-WIDE ANDROID BACK: mirror each screen's Back/Close behaviour.
 // Native Modal components continue to use their own onRequestClose handlers.
@@ -3521,6 +3683,27 @@ async function toggleFollowRoom(room) {
     }
   }
 
+  async function openRocketLaunchRoom(notification) {
+    if (!notification?.room?.id) return;
+    const roomId = notification.room.id;
+    const room = [rooms, joinedRooms, followedRooms, myRooms]
+      .flat().find(item => item?.id === roomId) || notification.room;
+    if (room.status && room.status !== 'active') {
+      return Alert.alert('Room unavailable', 'This room is no longer active.');
+    }
+    const isPrivileged = room.owner_id === session?.user?.id ||
+      joinedRooms.some(item => item?.id === roomId) ||
+      myRooms.some(item => item?.id === roomId);
+    if (room.room_type === 'locked' && !isPrivileged) {
+      setJoinTargetRoom(room);
+      setJoinMode('tourist');
+      setJoinPassword('');
+      setShowJoinPassword(true);
+      return;
+    }
+    await submitRoomVisit(room, '');
+  }
+
   async function sendRoomImage() {
     if (!selectedRoom?.id) return;
     const roomId = selectedRoom.id;
@@ -4442,6 +4625,13 @@ function renderRoomInterior() {
       )}
 
 
+      {rocketLaunchNotification && (
+        <RocketLaunchTicker
+          key={rocketLaunchNotification.id}
+          notification={rocketLaunchNotification}
+          onPress={() => openRocketLaunchRoom(rocketLaunchNotification)}
+        />
+      )}
       {worldLuckyBagNotification && (
         <WorldLuckyBagTicker
           notification={worldLuckyBagNotification}
@@ -12230,6 +12420,13 @@ if (screen === 'profile' || profileIncomplete) {
       }}
     >
       <StatusBar barStyle="light-content" />
+      {rocketLaunchNotification && (
+        <RocketLaunchTicker
+          key={rocketLaunchNotification.id}
+          notification={rocketLaunchNotification}
+          onPress={() => openRocketLaunchRoom(rocketLaunchNotification)}
+        />
+      )}
 
       <View style={{ flex: 1, backgroundColor: screen === 'roomInterior' ? 'transparent' : C.bg }}>
         {screen !== 'roomInterior' && <>
