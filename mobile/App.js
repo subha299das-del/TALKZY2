@@ -1987,45 +1987,99 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   const [gameTab, setGameTab] = useState('Hot Games');
   const [momentTab, setMomentTab] = useState('Follow');
   const [messageTab, setMessageTab] = useState('Message');
+  // One account-scoped Message Center store powers both the main page and room views.
   const [systemNotifications, setSystemNotifications] = useState([]);
+  const [officialAnnouncements, setOfficialAnnouncements] = useState([]);
+  const [momentNotifications, setMomentNotifications] = useState([]);
+  const [friendRequests, setFriendRequests] = useState([]);
+  const [messageFriends, setMessageFriends] = useState([]);
+  const [directMessages, setDirectMessages] = useState([]);
+  const [messageCenterLoading, setMessageCenterLoading] = useState(false);
   const [systemNotificationsLoading, setSystemNotificationsLoading] = useState(false);
 
   useEffect(() => {
     const userId = session?.user?.id;
-    const shouldShowNotifications = (activeTab === 'Message' && messageTab === 'Message') || (showRoomMessageMenu && showRoomSystemNotifications);
-    if (!shouldShowNotifications || !userId) return undefined;
+    const shouldLoadMessageCenter = (activeTab === 'Message') || showRoomMessageMenu;
+    if (!shouldLoadMessageCenter || !userId) return undefined;
     let active = true;
-    const loadSystemNotifications = async () => {
-      setSystemNotificationsLoading(true);
+
+    const safeRows = async (label, request) => {
       try {
-        const { data, error } = await supabase
-          .from('talkzy_user_notifications')
-          .select('id,title,body,created_at')
-          .eq('user_id', userId)
-          .order('created_at', { ascending: false })
-          .limit(50);
+        const { data, error } = await request;
         if (error) throw error;
-        if (active) setSystemNotifications(Array.isArray(data) ? data : []);
+        return Array.isArray(data) ? data : [];
       } catch (error) {
-        console.log('System notifications loading:', error?.message || error);
-      } finally {
-        if (active) setSystemNotificationsLoading(false);
+        console.log('Message Center ' + label + ':', error?.message || error);
+        return [];
       }
     };
-    loadSystemNotifications();
-    const channel = supabase.channel('talkzy-user-notifications-' + userId)
-      .on('postgres_changes', {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'talkzy_user_notifications',
-        filter: 'user_id=eq.' + userId
-      }, loadSystemNotifications)
+
+    const loadMessageCenter = async () => {
+      if (active) {
+        setMessageCenterLoading(true);
+        setSystemNotificationsLoading(true);
+      }
+      const [systemRows, announcementRows, momentRows, requestRows, friendshipRows, messageRows] = await Promise.all([
+        safeRows('system notifications', supabase.from('talkzy_user_notifications').select('id,title,body,created_at,is_read').eq('user_id', userId).order('created_at', { ascending: false }).limit(50)),
+        safeRows('official announcements', supabase.from('talkzy_official_announcements').select('id,title,body,published_at,created_at').eq('published', true).order('published_at', { ascending: false }).limit(50)),
+        safeRows('moment notifications', supabase.from('talkzy_moment_notifications').select('id,recipient_id,actor_id,moment_id,event_type,body,created_at').eq('recipient_id', userId).order('created_at', { ascending: false }).limit(50)),
+        safeRows('friend requests', supabase.from('talkzy_friend_requests').select('id,sender_id,recipient_id,status,created_at').or('sender_id.eq.' + userId + ',recipient_id.eq.' + userId).order('created_at', { ascending: false }).limit(100)),
+        safeRows('friendships', supabase.from('talkzy_friendships').select('id,user_low,user_high,created_at').or('user_low.eq.' + userId + ',user_high.eq.' + userId).order('created_at', { ascending: false }).limit(500)),
+        safeRows('direct messages', supabase.from('talkzy_direct_messages').select('id,sender_id,recipient_id,body,created_at,read_at').or('sender_id.eq.' + userId + ',recipient_id.eq.' + userId).order('created_at', { ascending: false }).limit(100))
+      ]);
+      const profileIds = [...new Set([
+        ...momentRows.map(row => row.actor_id),
+        ...requestRows.flatMap(row => [row.sender_id, row.recipient_id]),
+        ...friendshipRows.map(row => row.user_low === userId ? row.user_high : row.user_low),
+        ...messageRows.flatMap(row => [row.sender_id, row.recipient_id])
+      ].filter(Boolean).filter(id => id !== userId))];
+      let profileMap = {};
+      if (profileIds.length) {
+        const { data: profiles, error } = await supabase.from('talkzy_profiles')
+          .select('id,display_name,avatar_url,talkzy_id')
+          .in('id', profileIds);
+        if (!error && Array.isArray(profiles)) {
+          profileMap = Object.fromEntries(profiles.map(profile => [profile.id, profile]));
+        } else if (error) {
+          console.log('Message Center profile lookup:', error.message);
+        }
+      }
+      if (!active) return;
+      setSystemNotifications(systemRows);
+      setOfficialAnnouncements(announcementRows);
+      setMomentNotifications(momentRows.map(row => ({ ...row, actor: profileMap[row.actor_id] || null })));
+      setFriendRequests(requestRows.map(row => ({
+        ...row,
+        otherUser: profileMap[row.sender_id === userId ? row.recipient_id : row.sender_id] || null,
+        direction: row.sender_id === userId ? 'sent' : 'received'
+      })));
+      setMessageFriends(friendshipRows.map(row => {
+        const friendId = row.user_low === userId ? row.user_high : row.user_low;
+        return { ...row, friend_id: friendId, profile: profileMap[friendId] || null };
+      }));
+      setDirectMessages(messageRows.map(row => ({
+        ...row,
+        otherUser: profileMap[row.sender_id === userId ? row.recipient_id : row.sender_id] || null,
+        direction: row.sender_id === userId ? 'sent' : 'received'
+      })));
+      setMessageCenterLoading(false);
+      setSystemNotificationsLoading(false);
+    };
+
+    loadMessageCenter();
+    const channel = supabase.channel('talkzy-shared-message-center-' + userId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_user_notifications', filter: 'user_id=eq.' + userId }, loadMessageCenter)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_official_announcements' }, loadMessageCenter)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_moment_notifications', filter: 'recipient_id=eq.' + userId }, loadMessageCenter)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_friend_requests' }, loadMessageCenter)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_friendships' }, loadMessageCenter)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_direct_messages' }, loadMessageCenter)
       .subscribe();
     return () => {
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [activeTab, messageTab, showRoomMessageMenu, showRoomSystemNotifications, session?.user?.id]);
+  }, [activeTab, showRoomMessageMenu, session?.user?.id]);
 
   
   // HOT EVENTS AUTO ROTATION
@@ -2078,6 +2132,12 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
     setShowRoomUsers(false);
     setShowRoomInfo(false);
     setShowRoomMessageMenu(false);
+    setSystemNotifications([]);
+    setOfficialAnnouncements([]);
+    setMomentNotifications([]);
+    setFriendRequests([]);
+    setMessageFriends([]);
+    setDirectMessages([]);
     setShowMicControlPopup(false);
     setShowMicEmojiPicker(false);
     setShowMicCountPicker(false);
@@ -8629,161 +8689,106 @@ function renderEvents() {
   // =========================================
 
   function renderMessage() {
+    const currentUserId = session?.user?.id;
+    const formatMessageDate = value => value ? new Date(value).toLocaleString() : '';
+    const messagePersonName = person => person?.display_name || 'TALKZY User';
     return (
       <>
-        {/* MESSAGE HEADER */}
-
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-          }}
-        >
-          <Heading>
-            {messageTab === 'Message' ? 'Messages' : 'Friends'}
-          </Heading>
-
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Heading>{messageTab === 'Message' ? 'Messages' : 'Friends'}</Heading>
           <View style={{ flexDirection: 'row' }}>
-            <TouchableOpacity
-              onPress={() =>
-                Alert.alert(
-                  'Clear',
-                  'Message clearing will be available when the messaging system is connected.'
-                )
-              }
-              style={{
-                backgroundColor: C.panel2,
-                padding: 10,
-                borderRadius: 10,
-                marginRight: 8
-              }}
-            >
-              <Text style={{ color: C.text, fontWeight: '800' }}>
-                Clear
-              </Text>
+            <TouchableOpacity onPress={() => Alert.alert('Clear', 'Choose a conversation to clear when message controls are enabled.')} style={{ backgroundColor: C.panel2, padding: 10, borderRadius: 10, marginRight: 8 }}>
+              <Text style={{ color: C.text, fontWeight: '800' }}>Clear</Text>
             </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() =>
-                Alert.alert(
-                  'Add Friend',
-                  'Friend search and requests will be available soon.'
-                )
-              }
-              style={{
-                backgroundColor: C.accent,
-                padding: 10,
-                borderRadius: 10
-              }}
-            >
-              <Text style={{ color: 'white', fontWeight: '800' }}>
-                + Add
-              </Text>
+            <TouchableOpacity onPress={() => Alert.alert('Add Friend', 'Friend search and requests will be available here.')} style={{ backgroundColor: C.accent, padding: 10, borderRadius: 10 }}>
+              <Text style={{ color: 'white', fontWeight: '800' }}>+ Add</Text>
             </TouchableOpacity>
           </View>
         </View>
-
-        {/* MESSAGE / FRIEND TABS */}
-
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: 18, paddingHorizontal: 4 }}>
           {['Message', 'Friends'].map(item => {
             const active = messageTab === item;
             return (
-              <TouchableOpacity key={item} activeOpacity={0.8} onPress={() => setMessageTab(item)}
-                style={{ flex: 1, minWidth: 0, minHeight: 38, alignItems: 'center', justifyContent: 'center', paddingVertical: 5 }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{
-                  color: active ? '#F2ECFF' : '#9CA9C9',
-                  fontSize: active ? 14 : 10,
-                  fontWeight: active ? '900' : '600',
-                  letterSpacing: active ? 0.2 : 0,
-                  transform: [{ scale: active ? 1.06 : 1 }]
-                }}>{item}</Text>
+              <TouchableOpacity key={item} activeOpacity={0.8} onPress={() => setMessageTab(item)} style={{ flex: 1, minWidth: 0, minHeight: 38, alignItems: 'center', justifyContent: 'center', paddingVertical: 5 }}>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: active ? '#F2ECFF' : '#9CA9C9', fontSize: active ? 14 : 10, fontWeight: active ? '900' : '600' }}>{item}</Text>
                 {active && <View style={{ width: 18, height: 2, borderRadius: 2, backgroundColor: '#43DCC5', marginTop: 4 }} />}
               </TouchableOpacity>
             );
           })}
         </View>
 
-        {/* MESSAGE LIST */}
-
-        {messageTab === 'Message' && (
+        {messageTab === 'Message' ? (
           <>
-            <SectionTitle>Notifications</SectionTitle>
-
-            {systemNotificationsLoading && systemNotifications.length === 0 ? (
-              <Card>
-                <Text style={{ color: C.muted }}>Loading notifications…</Text>
+            <SectionTitle>System Notifications</SectionTitle>
+            {systemNotifications.length ? systemNotifications.map(item => (
+              <Card key={item.id} style={{ marginBottom: 10 }}>
+                <Text style={{ color: C.text, fontWeight: '900' }}>🔔 {item.title || 'TALKZY System'}</Text>
+                <Text style={{ color: C.muted, marginTop: 6 }}>{item.body}</Text>
+                <Text style={{ color: '#7784A5', fontSize: 10, marginTop: 7 }}>{formatMessageDate(item.created_at)}</Text>
               </Card>
-            ) : systemNotifications.length > 0 ? (
-              systemNotifications.map(item => (
-                <Card key={item.id} style={{ marginBottom: 10 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,210,122,0.14)', alignItems: 'center', justifyContent: 'center', marginRight: 11 }}>
-                      <Text style={{ fontSize: 19 }}>🪙</Text>
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: C.text, fontWeight: '900' }}>{item.title || 'TALKZY System'}</Text>
-                      <Text style={{ color: C.muted, marginTop: 6, lineHeight: 19 }}>{item.body}</Text>
-                      <Text style={{ color: '#7784A5', fontSize: 10, marginTop: 7 }}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>
-                    </View>
-                  </View>
-                </Card>
-              ))
-            ) : (
-              <Card>
-                <Text style={{ color: C.text, fontWeight: '900' }}>🔔 System Notification</Text>
-                <Text style={{ color: C.muted, marginTop: 6 }}>
-                  {systemNotificationsLoading ? 'Loading notifications…' : 'Your TALKZY system notifications will appear here.'}
-                </Text>
+            )) : <Card><Text style={{ color: C.muted }}>{messageCenterLoading ? 'Loading…' : 'No system notifications yet.'}</Text></Card>}
+
+            <SectionTitle>Official Announcements</SectionTitle>
+            {officialAnnouncements.length ? officialAnnouncements.map(item => (
+              <Card key={item.id} style={{ marginBottom: 10 }}>
+                <Text style={{ color: C.text, fontWeight: '900' }}>📢 {item.title}</Text>
+                <Text style={{ color: C.muted, marginTop: 6 }}>{item.body}</Text>
+                <Text style={{ color: '#7784A5', fontSize: 10, marginTop: 7 }}>{formatMessageDate(item.published_at || item.created_at)}</Text>
               </Card>
-            )}
+            )) : <Card><Text style={{ color: C.muted }}>Official updates and announcements will appear here.</Text></Card>}
 
-            <Card>
-              <Text style={{ color: C.text, fontWeight: '900' }}>
-                📢 Official Announcement
-              </Text>
+            <SectionTitle>Moment Notifications</SectionTitle>
+            {momentNotifications.length ? momentNotifications.map(item => (
+              <Card key={item.id} style={{ marginBottom: 10 }}>
+                <Text style={{ color: C.text, fontWeight: '900' }}>❤️ {messagePersonName(item.actor)} {item.event_type === 'like' ? 'liked your moment' : item.event_type === 'comment' ? 'commented on your moment' : 'mentioned you'}</Text>
+                {!!item.body && <Text style={{ color: C.muted, marginTop: 5 }}>{item.body}</Text>}
+                <Text style={{ color: '#7784A5', fontSize: 10, marginTop: 7 }}>{formatMessageDate(item.created_at)}</Text>
+              </Card>
+            )) : <Card><Text style={{ color: C.muted }}>Likes, comments and mentions on your moments will appear here.</Text></Card>}
 
-              <Text style={{ color: C.muted, marginTop: 6 }}>
-                Official updates and announcements will appear here.
-              </Text>
-            </Card>
-
-            <Card>
-              <Text style={{ color: C.text, fontWeight: '900' }}>
-                ❤️ Moment Notification
-              </Text>
-
-              <Text style={{ color: C.muted, marginTop: 6 }}>
-                Likes, comments and moment notifications will appear here.
-              </Text>
-            </Card>
-
-            <SectionTitle>All Messages</SectionTitle>
-
-            <ComingSoon
-              title="No messages"
-              description="Your conversations will appear here when the messaging system is connected."
-            />
+            <SectionTitle>Friend Messages</SectionTitle>
+            {directMessages.length ? directMessages.map(item => (
+              <Card key={item.id} style={{ marginBottom: 10 }}>
+                <Text style={{ color: C.text, fontWeight: '900' }}>{item.direction === 'sent' ? 'You → ' : ''}{messagePersonName(item.otherUser)}</Text>
+                <Text style={{ color: C.muted, marginTop: 5 }}>{item.body}</Text>
+                <Text style={{ color: '#7784A5', fontSize: 10, marginTop: 7 }}>{formatMessageDate(item.created_at)}</Text>
+              </Card>
+            )) : <Card><Text style={{ color: C.muted }}>{messageCenterLoading ? 'Loading messages…' : 'Your friend conversations will appear here.'}</Text></Card>}
           </>
-        )}
-
-        {/* FRIENDS LIST */}
-
-        {messageTab === 'Friends' && (
+        ) : (
           <>
+            <SectionTitle>Friend Requests</SectionTitle>
+            {friendRequests.filter(item => item.status === 'pending').length ? friendRequests.filter(item => item.status === 'pending').map(item => (
+              <Card key={item.id} style={{ marginBottom: 9 }}>
+                <Text style={{ color: C.text, fontWeight: '900' }}>{messagePersonName(item.otherUser)}</Text>
+                <Text style={{ color: C.muted, marginTop: 4 }}>{item.direction === 'received' ? 'Sent you a friend request' : 'Friend request sent'}</Text>
+                <Text style={{ color: C.muted, fontSize: 10, marginTop: 5 }}>{formatMessageDate(item.created_at)}</Text>
+                {item.direction === 'received' && (
+                  <View style={{ flexDirection: 'row', marginTop: 10 }}>
+                    <TouchableOpacity onPress={async () => { const { error } = await supabase.from('talkzy_friend_requests').update({ status: 'accepted' }).eq('id', item.id).eq('recipient_id', currentUserId); if (error) Alert.alert('Friend request', error.message); }} style={{ backgroundColor: C.accent, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 9, marginRight: 8 }}><Text style={{ color: '#FFF', fontWeight: '800' }}>Accept</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={async () => { const { error } = await supabase.from('talkzy_friend_requests').update({ status: 'declined' }).eq('id', item.id).eq('recipient_id', currentUserId); if (error) Alert.alert('Friend request', error.message); }} style={{ backgroundColor: C.panel2, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 9 }}><Text style={{ color: C.text, fontWeight: '800' }}>Decline</Text></TouchableOpacity>
+                  </View>
+                )}
+              </Card>
+            )) : <Card><Text style={{ color: C.muted }}>{messageCenterLoading ? 'Loading…' : 'No friend requests.'}</Text></Card>}
             <SectionTitle>My Friends</SectionTitle>
-
-            <ComingSoon
-              title="No friends yet"
-              description="Your friends will appear here with their online, offline and in-room status."
-            />
+            {messageFriends.length ? messageFriends.map(item => (
+              <Card key={item.id} style={{ marginBottom: 9 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  {item.profile?.avatar_url ? <Image source={{ uri: item.profile.avatar_url }} style={{ width: 42, height: 42, borderRadius: 21, marginRight: 11 }} /> : <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center', marginRight: 11 }}><Text style={{ fontSize: 20 }}>👤</Text></View>}
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: C.text, fontWeight: '900' }}>{messagePersonName(item.profile)}</Text>
+                    <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>TALKZY ID: {item.profile?.talkzy_id || '—'}</Text>
+                  </View>
+                </View>
+              </Card>
+            )) : <Card><Text style={{ color: C.muted }}>{messageCenterLoading ? 'Loading friends…' : 'No friends yet.'}</Text></Card>}
           </>
         )}
       </>
     );
-                  }
-                  
+  }
+
   // =========================================
   // PROFILE SCREEN
   // =========================================
