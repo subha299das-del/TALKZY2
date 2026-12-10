@@ -374,16 +374,27 @@ function GiftMilestoneTicker({ notification }) {
   return (
     <View pointerEvents="none" style={{ width, height: 54, overflow: 'hidden', justifyContent: 'center', marginBottom: 3 }}>
       <Animated.View style={{ width: Math.max(300, width - 18), height: 48, marginHorizontal: 9, borderRadius: 11, borderWidth: 1.3, borderColor: '#F5D58B', backgroundColor: '#342342', shadowColor: '#F4C85B', shadowOpacity: 0.65, shadowRadius: 9, elevation: 9, paddingHorizontal: 7, flexDirection: 'row', alignItems: 'center', transform: [{ translateX }] }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', width: '27%', minWidth: 0 }}>
-          {notification.sender_avatar_url ? <Image source={{ uri: notification.sender_avatar_url }} style={{ width: 27, height: 27, borderRadius: 14, marginRight: 5 }} /> : <Text style={{ fontSize: 20, marginRight: 4 }}>👤</Text>}
-          <Text numberOfLines={1} style={{ color: '#FFF4D4', fontSize: 9, fontWeight: '900', flexShrink: 1 }}>{notification.sender_name || 'TALKZY User'}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', width: '22%', minWidth: 0 }}>
+          {notification.sender_avatar_url ? <Image source={{ uri: notification.sender_avatar_url }} style={{ width: 25, height: 25, borderRadius: 13, marginRight: 4 }} /> : <Text style={{ fontSize: 18, marginRight: 3 }}>👤</Text>}
+          <Text numberOfLines={1} style={{ color: '#FFF4D4', fontSize: 8, fontWeight: '900', flexShrink: 1 }}>{notification.sender_name || 'TALKZY User'}</Text>
         </View>
-        <View style={{ width: '31%', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: '26%', alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: '#FFD978', fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>SENT TO</Text>
-          <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '800', maxWidth: '100%' }}>{receiver ? (receiver.display_name || 'User') + (recipients.length > 1 ? ' +' + (recipients.length - 1) : '') : 'Room'}</Text>
+          <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 8, fontWeight: '800', maxWidth: '100%' }}>{recipients.length > 1 ? 'Everyone' : (receiver?.display_name || 'Room')}</Text>
           <Text numberOfLines={1} style={{ color: '#D8C8F2', fontSize: 7, maxWidth: '100%' }}>{notification.room_name || 'TALKZY Room'}</Text>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', width: '22%', minWidth: 0 }}>
+          {receiver?.avatar_url ? <Image source={{ uri: receiver.avatar_url }} style={{ width: 24, height: 24, borderRadius: 12, marginRight: 4 }} /> : <Text style={{ fontSize: 17, marginRight: 3 }}>👤</Text>}
+          <Text numberOfLines={1} style={{ color: '#FFF4D4', fontSize: 8, fontWeight: '900', flexShrink: 1 }}>{receiver?.display_name || 'Room'}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', width: '30%', minWidth: 0 }}>
+          <Text style={{ fontSize: 22, marginRight: 3 }}>{giftIcons[notification.gift_name] || '🎁'}</Text>
+          <View style={{ flexShrink: 1 }}>
+            <Text numberOfLines={1} style={{ color: '#FFF4D4', fontSize: 8, fontWeight: '900' }}>{notification.gift_name}</Text>
+            <Text numberOfLines={1} style={{ color: '#FFD978', fontSize: 8, fontWeight: '800' }}>× {Number(notification.quantity || 0).toLocaleString()}</Text>
+          </View>
+        </View>
+
           <Text style={{ fontSize: 23, marginRight: 4 }}>{giftIcons[notification.gift_name] || '🎁'}</Text>
           <View style={{ flexShrink: 1 }}>
             <Text numberOfLines={1} style={{ color: '#FFF4D4', fontSize: 9, fontWeight: '900' }}>{notification.gift_name}</Text>
