@@ -4985,12 +4985,12 @@ function renderRoomInterior() {
           onPress={() => openRoomDetails(selectedRoom)}
           accessibilityRole="button"
           accessibilityLabel="Open room information"
-          style={{ width: 64, height: 64, borderRadius: 10, marginRight: 11, padding: 3, borderWidth: 1.5, borderColor: C.gold, backgroundColor: '#17120A', alignItems: 'center', justifyContent: 'center', shadowColor: C.gold, shadowOpacity: 0.24, shadowRadius: 8, elevation: 4 }}
+          style={{ width: 48, height: 48, borderRadius: 9, marginRight: 8, padding: 2, borderWidth: 1, borderColor: C.gold, backgroundColor: '#17120A', alignItems: 'center', justifyContent: 'center', shadowColor: C.gold, shadowOpacity: 0.18, shadowRadius: 5, elevation: 3 }}
         >
           {selectedRoom.room_dp_url ? (
-            <Image source={{ uri: selectedRoom.room_dp_url }} style={{ width: 54, height: 54, borderRadius: 7, borderWidth: 1, borderColor: '#8F713D' }} />
+            <Image source={{ uri: selectedRoom.room_dp_url }} style={{ width: 42, height: 42, borderRadius: 6, borderWidth: 1, borderColor: '#8F713D' }} />
           ) : (
-            <View style={{ width: 54, height: 54, borderRadius: 7, backgroundColor: '#211A10', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 42, height: 42, borderRadius: 6, backgroundColor: '#211A10', alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ fontSize: 25, color: C.gold }}>♬</Text>
             </View>
           )}
@@ -5005,9 +5005,9 @@ function renderRoomInterior() {
     <Text
       style={{
         color: '#FFFFFF',
-        fontSize: 16,
+        fontSize: 13,
         fontWeight: '900',
-        letterSpacing: 0.25,
+        letterSpacing: 0.15,
         flexShrink: 1
       }}
       numberOfLines={2}
@@ -5036,8 +5036,8 @@ function renderRoomInterior() {
   <Text
     style={{
       color: '#C4B89F',
-      fontSize: 11,
-      marginTop: 3
+      fontSize: 9,
+      marginTop: 2
     }}
   >
     Room ID: {selectedRoom.room_talkzy_id || '—'}
