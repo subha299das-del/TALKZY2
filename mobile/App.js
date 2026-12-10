@@ -914,6 +914,13 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState(null);
   const selectedRoomIdRef = useRef(null);
   const [roomTrophyDisplay, setRoomTrophyDisplay] = useState(0);
+  const [showRoomTrophyPopup, setShowRoomTrophyPopup] = useState(false);
+  const [roomTrophyPeriod, setRoomTrophyPeriod] = useState('daily');
+  const [roomTrophyLeaderboard, setRoomTrophyLeaderboard] = useState([]);
+  const [roomTrophyPeriodTotal, setRoomTrophyPeriodTotal] = useState(0);
+  const [roomTrophyLeaderboardLoading, setRoomTrophyLeaderboardLoading] = useState(false);
+  const [roomTrophyLeaderboardError, setRoomTrophyLeaderboardError] = useState('');
+
 
   useEffect(() => {
     if (!selectedRoom?.id || screen !== 'roomInterior') return undefined;
@@ -927,6 +934,28 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
       }).subscribe();
     return () => { active = false; supabase.removeChannel(channel); };
   }, [selectedRoom?.id, screen]);
+
+  useEffect(() => {
+    if (!showRoomTrophyPopup || !selectedRoom?.id) return undefined;
+    let active = true;
+    setRoomTrophyLeaderboardLoading(true);
+    setRoomTrophyLeaderboardError('');
+    api('/api/rooms/' + selectedRoom.id + '/trophy-leaderboard?period=' + roomTrophyPeriod)
+      .then(result => {
+        if (!active) return;
+        setRoomTrophyLeaderboard(Array.isArray(result?.leaderboard) ? result.leaderboard : []);
+        setRoomTrophyPeriodTotal(Number(result?.total || 0));
+      })
+      .catch(error => {
+        if (active) {
+          setRoomTrophyLeaderboard([]);
+          setRoomTrophyPeriodTotal(0);
+          setRoomTrophyLeaderboardError(error.message || 'Could not load sender rankings.');
+        }
+      })
+      .finally(() => { if (active) setRoomTrophyLeaderboardLoading(false); });
+    return () => { active = false; };
+  }, [showRoomTrophyPopup, selectedRoom?.id, roomTrophyPeriod]);
 
   // Keep the room-header trophy amount connected to the room's current gift tally.
   useEffect(() => {
@@ -4646,29 +4675,67 @@ function renderRoomInterior() {
           </View>
         </View>
       </Modal>
-      {/* ROOM TROPHY / COINS — compact row */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: 14,
-          paddingTop: 2,
-          paddingBottom: 0
+      {/* ROOM TROPHY — permanent lifetime total; tap to view sender activity */}
+      <TouchableOpacity
+        activeOpacity={0.8}
+        onPress={() => {
+          setRoomTrophyPeriod('daily');
+          setShowRoomTrophyPopup(true);
         }}
+        style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 2, paddingBottom: 0 }}
       >
         <Text style={{ fontSize: 13, lineHeight: 15 }}>🏆</Text>
-        <Text
-          style={{
-            color: C.text,
-            fontSize: 11,
-            lineHeight: 14,
-            fontWeight: 'bold',
-            marginLeft: 4
-          }}
-        >
+        <Text style={{ color: C.text, fontSize: 11, lineHeight: 14, fontWeight: 'bold', marginLeft: 4 }}>
           {Number(roomTrophyDisplay || 0).toLocaleString('en-IN')}
         </Text>
-      </View>
+      </TouchableOpacity>
+      <Modal visible={showRoomTrophyPopup} transparent animationType="slide" onRequestClose={() => setShowRoomTrophyPopup(false)}>
+        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.62)' }}>
+          <Pressable onPress={() => setShowRoomTrophyPopup(false)} style={{ flex: 1 }} />
+          <View style={{ maxHeight: '78%', minHeight: '48%', backgroundColor: '#0B1726', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: '#31516A', paddingTop: 15, paddingHorizontal: 16, paddingBottom: 22 }}>
+            <View style={{ alignItems: 'center', marginBottom: 12 }}>
+              <View style={{ width: 42, height: 4, borderRadius: 3, backgroundColor: '#54758A' }} />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 5 }}>
+              <Text style={{ fontSize: 19 }}>🏆</Text>
+              <Text style={{ color: '#F4D18B', fontSize: 17, fontWeight: '900', marginLeft: 7 }}>ROOM TROPHY</Text>
+            </View>
+            <Text style={{ color: '#AFC4D2', fontSize: 11, textAlign: 'center', marginBottom: 14 }}>
+              Lifetime total: {Number(roomTrophyDisplay || 0).toLocaleString('en-IN')} Gold Coins
+            </Text>
+            <View style={{ flexDirection: 'row', backgroundColor: '#12283A', borderRadius: 12, padding: 4, marginBottom: 13 }}>
+              {['daily', 'weekly', 'monthly'].map(period => (
+                <TouchableOpacity key={period} onPress={() => setRoomTrophyPeriod(period)} style={{ flex: 1, paddingVertical: 10, borderRadius: 9, alignItems: 'center', backgroundColor: roomTrophyPeriod === period ? '#D6A64D' : 'transparent' }}>
+                  <Text style={{ color: roomTrophyPeriod === period ? '#17202A' : '#C3D5E0', fontSize: 12, fontWeight: '900', textTransform: 'capitalize' }}>{period}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <Text style={{ color: '#E8F2F8', fontSize: 12, fontWeight: '800' }}>GOLD COINS SENT</Text>
+              <Text style={{ color: '#F4D18B', fontSize: 14, fontWeight: '900' }}>{Number(roomTrophyPeriodTotal || 0).toLocaleString('en-IN')}</Text>
+            </View>
+            {roomTrophyLeaderboardLoading ? <ActivityIndicator color="#D6A64D" style={{ marginTop: 24 }} /> : roomTrophyLeaderboardError ? (
+              <Text style={{ color: '#F29AA5', textAlign: 'center', paddingVertical: 22 }}>{roomTrophyLeaderboardError}</Text>
+            ) : (
+              <ScrollView showsVerticalScrollIndicator={false}>
+                {roomTrophyLeaderboard.length ? roomTrophyLeaderboard.map((entry, index) => (
+                  <View key={entry.user_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#20384A' }}>
+                    <Text style={{ color: index < 3 ? '#F4D18B' : '#AFC4D2', width: 25, fontSize: 12, fontWeight: '900' }}>{index + 1}</Text>
+                    {entry.avatar_url ? <Image source={{ uri: entry.avatar_url }} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#20384A' }} /> : <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#20384A', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#D7E6EF', fontWeight: '900' }}>{(entry.display_name || '?').slice(0,1).toUpperCase()}</Text></View>}
+                    <View style={{ flex: 1, marginLeft: 10 }}>
+                      <Text numberOfLines={1} style={{ color: '#F0F6FA', fontSize: 12, fontWeight: '800' }}>{entry.display_name || 'TALKZY User'}</Text>
+                    </View>
+                    <Text style={{ color: '#F4D18B', fontSize: 12, fontWeight: '900' }}>{Number(entry.gold_coins || 0).toLocaleString('en-IN')}</Text>
+                  </View>
+                )) : <Text style={{ color: '#AFC4D2', textAlign: 'center', paddingVertical: 28 }}>No Gold Coins sent during this period.</Text>}
+              </ScrollView>
+            )}
+            <TouchableOpacity onPress={() => setShowRoomTrophyPopup(false)} style={{ marginTop: 12, backgroundColor: '#19364B', borderRadius: 12, paddingVertical: 12, alignItems: 'center' }}>
+              <Text style={{ color: '#E8F2F8', fontWeight: '900', fontSize: 12 }}>CLOSE</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
 
            {/* MICROPHONE SEATS */}
