@@ -913,6 +913,7 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
   const [loadingRooms, setLoadingRooms] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState(null);
   const selectedRoomIdRef = useRef(null);
+  const [roomTrophyDisplay, setRoomTrophyDisplay] = useState(0);
 
   useEffect(() => {
     if (!selectedRoom?.id || screen !== 'roomInterior') return undefined;
@@ -925,6 +926,33 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
         if (active && payload.new) setSelectedRoom(previous => previous?.id === payload.new.id ? { ...previous, ...payload.new } : previous);
       }).subscribe();
     return () => { active = false; supabase.removeChannel(channel); };
+  }, [selectedRoom?.id, screen]);
+
+  // Keep the room-header trophy amount connected to the room's current gift tally.
+  useEffect(() => {
+    if (!selectedRoom?.id || screen !== 'roomInterior') {
+      setRoomTrophyDisplay(0);
+      return undefined;
+    }
+    let active = true;
+    const roomId = selectedRoom.id;
+    const refreshRoomTrophy = () => {
+      api('/api/rooms/' + roomId + '/coins')
+        .then(summary => {
+          if (active) setRoomTrophyDisplay(Number(summary?.roomTrophy || 0));
+        })
+        .catch(error => console.log('Room trophy header:', error.message));
+    };
+    refreshRoomTrophy();
+    const refreshTimer = setInterval(refreshRoomTrophy, 15000);
+    const channel = supabase.channel('room-trophy-header-' + roomId)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talkzy_room_gift_transactions', filter: 'room_id=eq.' + roomId }, refreshRoomTrophy)
+      .subscribe();
+    return () => {
+      active = false;
+      clearInterval(refreshTimer);
+      supabase.removeChannel(channel);
+    };
   }, [selectedRoom?.id, screen]);
 
   useEffect(() => {
@@ -4638,7 +4666,7 @@ function renderRoomInterior() {
             marginLeft: 4
           }}
         >
-          0
+          {Number(roomTrophyDisplay || 0).toLocaleString('en-IN')}
         </Text>
       </View>
 
