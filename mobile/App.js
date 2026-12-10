@@ -1916,6 +1916,7 @@ const [luckyBagQuantity, setLuckyBagQuantity] = useState(3);
 const [luckyBagCustomCoins, setLuckyBagCustomCoins] = useState('500');
 const [luckyBagHistoryView, setLuckyBagHistoryView] = useState(false);
 const [walletBalance, setWalletBalance] = useState(0);
+const [diamondBalance, setDiamondBalance] = useState(0);
 const [luckyBagHistoryItems, setLuckyBagHistoryItems] = useState([]);
 const [luckyBagHistoryLoading, setLuckyBagHistoryLoading] = useState(false);
 const [luckyBagSending, setLuckyBagSending] = useState(false);
@@ -2086,6 +2087,34 @@ useEffect(() => {
   return () => {
     active = false;
     supabase.removeChannel(walletChannel);
+  };
+}, [session?.user?.id]);
+
+useEffect(() => {
+  const walletUserId = session?.user?.id;
+  let active = true;
+  if (!walletUserId || typeof walletUserId !== 'string') {
+    setDiamondBalance(0);
+    return () => { active = false; };
+  }
+  async function refreshDiamondWallet() {
+    if (!active || activeAuthUserIdRef.current !== walletUserId) return;
+    const { data, error } = await supabase.from('talkzy_diamond_wallets')
+      .select('balance').eq('user_id', walletUserId).maybeSingle();
+    if (!active || activeAuthUserIdRef.current !== walletUserId) return;
+    if (error) { console.log('Diamond wallet balance load:', error.message); return; }
+    setDiamondBalance(Number(data?.balance || 0));
+  }
+  refreshDiamondWallet();
+  const diamondWalletChannel = supabase.channel('talkzy-diamond-wallet-' + walletUserId)
+    .on('postgres_changes', {
+      event: '*', schema: 'public', table: 'talkzy_diamond_wallets',
+      filter: 'user_id=eq.' + walletUserId
+    }, refreshDiamondWallet)
+    .subscribe();
+  return () => {
+    active = false;
+    supabase.removeChannel(diamondWalletChannel);
   };
 }, [session?.user?.id]);
 
@@ -9159,6 +9188,75 @@ function renderEvents() {
   }
 
   // =========================================
+  // USER WALLET SCREENS
+  // =========================================
+
+  function renderWallet() {
+    const optionStyle = {
+      backgroundColor: C.panel,
+      borderColor: C.line,
+      borderWidth: 1,
+      borderRadius: 14,
+      padding: 16,
+      marginBottom: 12,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between'
+    };
+    return (
+      <View>
+        <TouchableOpacity onPress={() => setScreen('main')} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 18 }}>
+          <Text style={{ color: C.text, fontSize: 26, marginRight: 10 }}>‹</Text>
+          <Text style={{ color: C.text, fontSize: 19, fontWeight: '900' }}>Wallet</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => setScreen('walletGold')} style={optionStyle}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ fontSize: 27, marginRight: 13 }}>🪙</Text>
+            <View>
+              <Text style={{ color: C.gold, fontSize: 16, fontWeight: '900' }}>Gold</Text>
+              <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>Gold Coin balance</Text>
+            </View>
+          </View>
+          <Text style={{ color: C.text, fontSize: 22 }}>›</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => setScreen('walletDiamond')} style={optionStyle}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ fontSize: 27, marginRight: 13 }}>💎</Text>
+            <View>
+              <Text style={{ color: '#8EDBFF', fontSize: 16, fontWeight: '900' }}>Diamond</Text>
+              <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>Diamond balance</Text>
+            </View>
+          </View>
+          <Text style={{ color: C.text, fontSize: 22 }}>›</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  function renderWalletBalance(type) {
+    const isGold = type === 'gold';
+    const balance = isGold ? walletBalance : diamondBalance;
+    const title = isGold ? 'Gold Wallet' : 'Diamond Wallet';
+    const color = isGold ? C.gold : '#8EDBFF';
+    return (
+      <View>
+        <TouchableOpacity onPress={() => setScreen('wallet')} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 18 }}>
+          <Text style={{ color: C.text, fontSize: 26, marginRight: 10 }}>‹</Text>
+          <Text style={{ color: C.text, fontSize: 19, fontWeight: '900' }}>Wallet</Text>
+        </TouchableOpacity>
+        <View style={{ backgroundColor: C.panel, borderColor: color, borderWidth: 1, borderRadius: 16, padding: 22, alignItems: 'center' }}>
+          <Text style={{ fontSize: 38 }}>{isGold ? '🪙' : '💎'}</Text>
+          <Text style={{ color, fontSize: 17, fontWeight: '900', marginTop: 8 }}>{title}</Text>
+          <Text style={{ color: C.text, fontSize: 30, fontWeight: '900', marginTop: 14 }}>
+            {Number(balance || 0).toLocaleString()}
+          </Text>
+          <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>{isGold ? 'Gold Coins' : 'Diamonds'}</Text>
+        </View>
+      </View>
+    );
+  }
+
+  // =========================================
   // PROFILE SCREEN
   // =========================================
 
@@ -9212,6 +9310,20 @@ function renderEvents() {
             {profile?.country || country}
           </Text>
         </Card>
+
+        <TouchableOpacity
+          onPress={() => setScreen('wallet')}
+          style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.accent, borderRadius: 13, padding: 15, marginBottom: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ fontSize: 24, marginRight: 12 }}>👛</Text>
+            <View>
+              <Text style={{ color: C.text, fontSize: 15, fontWeight: '900' }}>Wallet</Text>
+              <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>Gold and Diamond balances</Text>
+            </View>
+          </View>
+          <Text style={{ color: C.text, fontSize: 22 }}>›</Text>
+        </TouchableOpacity>
 
         <SectionTitle>Account Information</SectionTitle>
 
@@ -12408,6 +12520,9 @@ function renderEventDetail() {
 
 
 function renderMainContent() {
+    if (screen === 'wallet') return renderWallet();
+    if (screen === 'walletGold') return renderWalletBalance('gold');
+    if (screen === 'walletDiamond') return renderWalletBalance('diamond');
     if (screen === 'eventManagementList') {
     return renderEventManagementList();
     }
