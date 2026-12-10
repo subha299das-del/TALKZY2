@@ -2866,6 +2866,48 @@ app.get('/api/rooms/:roomId/game-permissions', userAuth, async (req, res) => {
   }
 });
 
+app.put('/api/rooms/:roomId/game-permissions', userAuth, async (req, res) => {
+  try {
+    const room = await requireRoom(req, res);
+    if (!room) return;
+    if (room.owner_id !== req.talkzyUser.id) return res.status(403).json({ error: 'Only the room creator can change game permissions.' });
+    if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
+
+    const allowedGames = ["Ludo","Carrom","Playcards – Breez","UNO","Monster Crush","Truth and Dare","Snakes and Ladders","Jackaroo","Brainstorm","29"];
+    const input = req.body?.gameStartPermissions;
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      return res.status(400).json({ error: 'Game permissions must be an object.' });
+    }
+    const permissions = {};
+    for (const game of allowedGames) {
+      const value = input[game];
+      if (value !== 'all_members' && value !== 'owner_admins_only') {
+        return res.status(400).json({ error: 'Choose a valid permission for ' + game + '.' });
+      }
+      permissions[game] = value;
+    }
+
+    const { data: existing, error: readError } = await supabase.from('talkzy_room_settings')
+      .select('tourists_on_mic,tourists_send_text,tourists_send_pic')
+      .eq('room_id', room.id).maybeSingle();
+    if (readError) throw readError;
+
+    const { error: saveError } = await supabase.from('talkzy_room_settings').upsert({
+      room_id: room.id,
+      tourists_on_mic: existing?.tourists_on_mic ?? true,
+      tourists_send_text: existing?.tourists_send_text ?? true,
+      tourists_send_pic: existing?.tourists_send_pic ?? false,
+      game_start_permissions: permissions
+    }, { onConflict: 'room_id' });
+    if (saveError) throw saveError;
+
+    res.set('Cache-Control', 'no-store').json({ game_start_permissions: permissions });
+  } catch (error) {
+    console.error('Could not save room game permissions:', error.message);
+    res.status(500).json({ error: 'Could not save room game permissions.' });
+  }
+});
+
 app.patch('/api/rooms/:roomId/settings', userAuth, async (req, res) => {
   try {
     const room = await requireRoom(req, res);
