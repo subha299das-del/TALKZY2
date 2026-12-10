@@ -89,6 +89,28 @@ create policy talkzy_friendships_read_participant
   on public.talkzy_friendships for select to authenticated
   using (user_low = auth.uid() or user_high = auth.uid());
 
+create or replace function public.talkzy_guard_friend_request_update()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+begin
+  if new.sender_id <> old.sender_id or new.recipient_id <> old.recipient_id then
+    raise exception 'Friend request participants cannot be changed';
+  end if;
+  if old.status <> 'pending' or new.status not in ('accepted','declined') then
+    raise exception 'Only a pending friend request can be accepted or declined';
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$;
+
+drop trigger if exists talkzy_friend_request_immutable_participants on public.talkzy_friend_requests;
+create trigger talkzy_friend_request_immutable_participants
+  before update on public.talkzy_friend_requests
+  for each row execute function public.talkzy_guard_friend_request_update();
+
 create or replace function public.talkzy_create_friendship_after_accept()
 returns trigger
 language plpgsql
@@ -150,17 +172,19 @@ create policy talkzy_direct_messages_mark_received_read
   using (recipient_id = auth.uid())
   with check (recipient_id = auth.uid());
 
-revoke all on public.talkzy_official_announcements from anon;
-revoke all on public.talkzy_moment_notifications from anon;
-revoke all on public.talkzy_friend_requests from anon;
-revoke all on public.talkzy_friendships from anon;
-revoke all on public.talkzy_direct_messages from anon;
+revoke all on public.talkzy_official_announcements from anon, authenticated;
+revoke all on public.talkzy_moment_notifications from anon, authenticated;
+revoke all on public.talkzy_friend_requests from anon, authenticated;
+revoke all on public.talkzy_friendships from anon, authenticated;
+revoke all on public.talkzy_direct_messages from anon, authenticated;
 
 grant select on public.talkzy_official_announcements to authenticated;
 grant select on public.talkzy_moment_notifications to authenticated;
-grant select, insert, update on public.talkzy_friend_requests to authenticated;
+grant select, insert on public.talkzy_friend_requests to authenticated;
+grant update (status) on public.talkzy_friend_requests to authenticated;
 grant select on public.talkzy_friendships to authenticated;
-grant select, insert, update on public.talkzy_direct_messages to authenticated;
+grant select, insert on public.talkzy_direct_messages to authenticated;
+grant update (read_at) on public.talkzy_direct_messages to authenticated;
 
 do $$
 declare
