@@ -2165,7 +2165,8 @@ useEffect(() => {
         ? items : [...items, payload].slice(-8));
     })
     .subscribe();
-  return () => { active = false; supabase.removeChannel(channel); };
+  roomGiftChannelRef.current = channel;
+  return () => { active = false; if (roomGiftChannelRef.current === channel) roomGiftChannelRef.current = null; supabase.removeChannel(channel); };
 }, [screen, selectedRoom?.id]);
 
 useEffect(() => {
@@ -2367,6 +2368,7 @@ const [roomGiftSending, setRoomGiftSending] = useState(false);
 const [giftBannerCurrent, setGiftBannerCurrent] = useState(null);
 const [giftBannerQueue, setGiftBannerQueue] = useState([]);
 const [roomGiftActivities, setRoomGiftActivities] = useState([]);
+const roomGiftChannelRef = useRef(null);
 const [roomTreasureProgress, setRoomTreasureProgress] = useState(null);
 const [roomTreasureLaunch, setRoomTreasureLaunch] = useState(null);
 const roomTreasureFlight = useRef(new Animated.Value(0)).current;
@@ -2465,7 +2467,7 @@ async function sendRoomGift() {
     };
     setRoomGiftActivities(items => [...items.filter(item => item.id !== giftActivity.id), giftActivity].slice(-8));
     try {
-      await supabase.channel(`room-gift-feed-${selectedRoom.id}`).send({
+      if (roomGiftChannelRef.current) await roomGiftChannelRef.current.send({
         type: 'broadcast', event: 'room_gift', payload: giftActivity
       });
     } catch (broadcastError) {
