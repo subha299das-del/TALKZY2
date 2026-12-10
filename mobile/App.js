@@ -7141,7 +7141,7 @@ function renderRoomInterior() {
         else setShowRoomMessageMenu(false);
       }}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.62)', justifyContent: 'flex-end' }}>
-          <Pressable onPress={() => setShowRoomMessageMenu(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+          <Pressable onPress={() => { setShowRoomMessageMenu(false); setSelectedRoomChatUser(null); setShowRoomSystemNotifications(false); setShowRoomOfficialNotifications(false); setRoomChatDraft(''); }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           <View style={{ height: selectedRoomChatUser || showRoomSystemNotifications || showRoomOfficialNotifications ? '100%' : '84%', backgroundColor: selectedRoomChatUser || showRoomSystemNotifications || showRoomOfficialNotifications ? '#FFFFFF' : '#191919', borderTopLeftRadius: selectedRoomChatUser || showRoomSystemNotifications || showRoomOfficialNotifications ? 0 : 18, borderTopRightRadius: selectedRoomChatUser || showRoomSystemNotifications || showRoomOfficialNotifications ? 0 : 18, overflow: 'hidden' }}>
             {!selectedRoomChatUser && !showRoomSystemNotifications && !showRoomOfficialNotifications ? (
               <>
@@ -7174,7 +7174,7 @@ function renderRoomInterior() {
                       </View>
                       <TouchableOpacity onPress={() => setShowRoomSystemNotifications(true)} activeOpacity={0.78} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, marginBottom: 8 }}>
                         <View style={{ width: 54, height: 54, borderRadius: 17, backgroundColor: '#2189F6', alignItems: 'center', justifyContent: 'center', marginRight: 14 }}>
-                          <Text style={{ color: '#FFFFFF', fontSize: 29 }}>♟</Text>
+                          <Text style={{ color: '#FFFFFF', fontSize: 29 }}>🔔</Text>
                         </View>
                         <View style={{ flex: 1 }}>
                           <Text style={{ color: '#F2F2F2', fontSize: 16, fontWeight: '900' }}>System Notification</Text>
