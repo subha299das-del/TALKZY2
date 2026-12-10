@@ -347,7 +347,7 @@ function RocketLaunchTicker({ notification, onPress }) {
     translateX.setValue(width);
     const travel = Animated.timing(translateX, {
       toValue: -width,
-      duration: 4000,
+      duration: 5000,
       easing: Easing.linear,
       useNativeDriver: true
     });
@@ -1363,10 +1363,10 @@ useEffect(() => {
   setRocketLaunchQueue(queue => queue.slice(1));
 }, [rocketLaunchNotification?.id, rocketLaunchQueue.length]);
 
-// Each banner crosses the top in four seconds before the next queued launch appears.
+// Each banner remains visible at the top for five seconds before the next queued launch appears.
 useEffect(() => {
   if (!rocketLaunchNotification) return undefined;
-  const timer = setTimeout(() => setRocketLaunchNotification(null), 4100);
+  const timer = setTimeout(() => setRocketLaunchNotification(null), 5100);
   return () => clearTimeout(timer);
 }, [rocketLaunchNotification?.id]);
 
@@ -2072,7 +2072,7 @@ useEffect(() => {
 useEffect(() => {
   if (!roomTreasureLaunch) return undefined;
   roomTreasureFlight.setValue(0);
-  const flight = Animated.timing(roomTreasureFlight, { toValue: 1, duration: 2600, easing: Easing.in(Easing.cubic), useNativeDriver: true });
+  const flight = Animated.timing(roomTreasureFlight, { toValue: 1, duration: 17000, easing: Easing.linear, useNativeDriver: true });
   flight.start(({ finished }) => {
     if (finished) setRoomTreasureLaunch(null);
   });
@@ -4619,13 +4619,6 @@ function renderRoomInterior() {
       )}
 
 
-      {rocketLaunchNotification && (
-        <RocketLaunchTicker
-          key={rocketLaunchNotification.id}
-          notification={rocketLaunchNotification}
-          onPress={() => openRocketLaunchRoom(rocketLaunchNotification)}
-        />
-      )}
       {worldLuckyBagNotification && (
         <WorldLuckyBagTicker
           notification={worldLuckyBagNotification}
@@ -5737,7 +5730,7 @@ function renderRoomInterior() {
 
       {roomTreasureLaunch && screen === 'roomInterior' && selectedRoom && (
         <View pointerEvents="none" style={{ position:'absolute',left:0,right:0,top:0,bottom:0,zIndex:120,elevation:120,alignItems:'center',justifyContent:'center',backgroundColor:'rgba(4,5,14,0.34)' }}>
-          <Animated.View style={{ position:'absolute',width:'82%',height:'60%',alignItems:'center',justifyContent:'center',transform:[{translateY:roomTreasureFlight.interpolate({inputRange:[0,1],outputRange:[Dimensions.get('window').height*0.55,-Dimensions.get('window').height*1.1]})},{scale:roomTreasureFlight.interpolate({inputRange:[0,0.25,1],outputRange:[0.48,1,0.92]})}],opacity:roomTreasureFlight.interpolate({inputRange:[0,0.78,1],outputRange:[1,1,0]}) }}>
+          <Animated.View style={{ position:'absolute',width:'82%',height:'60%',alignItems:'center',justifyContent:'center',transform:[{translateY:roomTreasureFlight.interpolate({inputRange:[0,0.12,0.29,0.47,0.65,0.88,1],outputRange:[Dimensions.get('window').height*0.55,Dimensions.get('window').height*0.55,Dimensions.get('window').height*0.25,0,-Dimensions.get('window').height*0.25,-Dimensions.get('window').height*0.75,-Dimensions.get('window').height*1.1]})},{scale:roomTreasureFlight.interpolate({inputRange:[0,0.12,0.29,0.47,0.65,0.88,1],outputRange:[0.48,0.48,1,1.08,1.08,0.98,0.92]})}],opacity:roomTreasureFlight.interpolate({inputRange:[0,0.88,1],outputRange:[1,1,0]}) }}>
             <Image source={TREASURE_ROCKET_IMAGES[roomTreasureLaunch.level]} resizeMode="contain" style={{ width:'100%',height:'100%' }} />
           </Animated.View>
           <Animated.View style={{ position:'absolute',bottom:20,width:180,height:90,borderRadius:90,backgroundColor:'rgba(205,213,228,0.22)',opacity:roomTreasureFlight.interpolate({inputRange:[0,0.2,0.8,1],outputRange:[0,0.8,0.35,0] }),transform:[{scale:roomTreasureFlight.interpolate({inputRange:[0,1],outputRange:[0.4,2.8]})}] }} />
