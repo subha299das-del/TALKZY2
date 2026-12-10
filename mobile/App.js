@@ -6600,9 +6600,9 @@ function renderRoomInterior() {
       setShowRocketPanel(false); setShowHotEventsPopup(false);
       setShowGreedyMenu(true);
     }}
-    style={{ width: 46, height: 46, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 56, height: 56, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Image source={require('./assets/greedy icon.png')} resizeMode="contain" style={{ width: 46, height: 46 }} />
+    <Image source={require('./assets/greedy icon.png')} resizeMode="contain" style={{ width: 56, height: 56 }} />
   </TouchableOpacity>
 
   <TouchableOpacity
@@ -6612,9 +6612,9 @@ function renderRoomInterior() {
       setShowRoomGiftPanel(false); setShowRoomTools(false);
       setShowRocketPanel(false); setShowHotEventsPopup(false); setShowRoomGamePanel(true);
     }}
-    style={{ width: 46, height: 46, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 56, height: 56, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Image source={require('./assets/game.png')} resizeMode="contain" style={{ width: 46, height: 46 }} />
+    <Image source={require('./assets/game.png')} resizeMode="contain" style={{ width: 56, height: 56 }} />
   </TouchableOpacity>
 
   <TouchableOpacity
