@@ -6193,9 +6193,9 @@ function renderRoomInterior() {
   <TouchableOpacity
     onPress={() => setIsRoomSpeakerOn(!isRoomSpeakerOn)}
     style={{
-      width: 60,
-      height: 60,
-      borderRadius: 30,
+      width: 32,
+      height: 32,
+      borderRadius: 16,
       backgroundColor: '#0B2B43',
       borderWidth: 1.2,
       borderColor: '#3D9BB8',
@@ -6270,9 +6270,9 @@ function renderRoomInterior() {
       setShowRoomGiftPanel(value => !value);
     }}
     style={{
-      width: 60,
-      height: 60,
-      borderRadius: 30,
+      width: 32,
+      height: 32,
+      borderRadius: 16,
       marginLeft: 0,
       backgroundColor: '#0B2B43',
       borderWidth: 1.2,
