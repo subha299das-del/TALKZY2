@@ -5353,9 +5353,6 @@ function renderRoomInterior() {
                 </TouchableOpacity>
               ))}
             </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <Text style={{ color: '#E8F2F8', fontSize: 12, fontWeight: '800' }}>GOLD COINS SENT</Text>
-              <Text style={{ color: '#F4D18B', fontSize: 14, fontWeight: '900' }}>{Number(roomTrophyPeriodTotal || 0).toLocaleString('en-IN')}</Text>
             </View>
             {roomTrophyLeaderboardLoading ? <ActivityIndicator color="#D6A64D" style={{ marginTop: 24 }} /> : roomTrophyLeaderboardError ? (
               <Text style={{ color: '#F29AA5', textAlign: 'center', paddingVertical: 22 }}>{roomTrophyLeaderboardError}</Text>
