@@ -2365,6 +2365,7 @@ const [roomGiftCategory, setRoomGiftCategory] = useState('Popular');
 const [roomGiftQuantity, setRoomGiftQuantity] = useState('1');
 const [showRoomGiftQuantityOptions, setShowRoomGiftQuantityOptions] = useState(false);
 const [roomGiftSending, setRoomGiftSending] = useState(false);
+const [selectedRoomGiftRecipientId, setSelectedRoomGiftRecipientId] = useState(null);
 const [giftBannerCurrent, setGiftBannerCurrent] = useState(null);
 const [giftBannerQueue, setGiftBannerQueue] = useState([]);
 const [roomGiftActivities, setRoomGiftActivities] = useState([]);
@@ -2447,6 +2448,8 @@ async function sendRoomGift() {
   if (!selectedRoom?.id || !session?.user?.id) return Alert.alert('Room required', 'Enter a room before sending a gift.');
   const quantity = Number(roomGiftQuantity);
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 7777) return Alert.alert('Invalid quantity', 'Choose a valid gift quantity.');
+  const giftRecipient = roomPresence.find(person => person.user_id === selectedRoomGiftRecipientId);
+  if (!giftRecipient) return Alert.alert('Choose recipient', 'Select the person who will receive this gift.');
   setRoomGiftSending(true);
   try {
     const result = await api('/api/rooms/' + selectedRoom.id + '/gifts', {
@@ -2460,7 +2463,9 @@ async function sendRoomGift() {
       sender_id: session.user.id,
       sender_name: profile?.display_name || displayName || 'TALKZY User',
       sender_avatar_url: profile?.avatar_url || profile?.photo_url || null,
-      recipient_name: 'Room',
+      recipient_id: giftRecipient.user_id,
+      recipient_name: giftRecipient.display_name || 'TALKZY User',
+      recipient_avatar_url: giftRecipient.avatar_url || null,
       gift_name: selectedRoomGift,
       quantity,
       created_at: new Date().toISOString()
@@ -5748,7 +5753,8 @@ function renderRoomInterior() {
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text numberOfLines={1} style={{ color: C.text, fontSize: 11, fontWeight: '900' }}>{activity.sender_name || 'TALKZY User'}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: 3 }}>
-                <Text style={{ color: C.text, fontSize: 11 }}>to {activity.recipient_name || 'Room'} </Text>
+                <Text style={{ color: C.text, fontSize: 11 }}>to {activity.recipient_name} </Text>
+                {activity.recipient_avatar_url ? <Image source={{ uri: activity.recipient_avatar_url }} style={{ width: 18, height: 18, borderRadius: 9, marginHorizontal: 3 }} /> : null}
                 <Text style={{ fontSize: 22, marginHorizontal: 3 }}>{giftIcons[activity.gift_name] || '🎁'}</Text>
                 <Text style={{ color: C.text, fontSize: 11, fontWeight: '800' }}>×{Number(activity.quantity || 1).toLocaleString()}</Text>
               </View>
@@ -5918,6 +5924,17 @@ function renderRoomInterior() {
             {showRoomGiftPanel ? (
               <>
               <View style={{ width: '100%' }}>
+                <Text style={{ color: '#F3E8C8', fontSize: 11, fontWeight: '900', marginBottom: 7 }}>SEND GIFT TO</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+                  {roomPresence.filter(person => person.user_id !== session?.user?.id).map(person => (
+                    <TouchableOpacity key={person.user_id} onPress={() => setSelectedRoomGiftRecipientId(person.user_id)} style={{ flexDirection: 'row', alignItems: 'center', marginRight: 8, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 18, borderWidth: 1, borderColor: selectedRoomGiftRecipientId === person.user_id ? '#D9A83C' : '#45454F', backgroundColor: selectedRoomGiftRecipientId === person.user_id ? '#453719' : '#25242B' }}>
+                      {person.avatar_url ? <Image source={{ uri: person.avatar_url }} style={{ width: 24, height: 24, borderRadius: 12, marginRight: 5 }} /> : <Text style={{ marginRight: 5 }}>👤</Text>}
+                      <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800', maxWidth: 92 }}>{person.display_name || 'TALKZY User'}</Text>
+                      {selectedRoomGiftRecipientId === person.user_id ? <Text style={{ color: '#D9A83C', marginLeft: 4 }}>✓</Text> : null}
+                    </TouchableOpacity>
+                  ))}
+                  {roomPresence.filter(person => person.user_id !== session?.user?.id).length === 0 ? <Text style={{ color: '#A7A7B0', fontSize: 10, paddingVertical: 8 }}>No other users are currently in the room.</Text> : null}
+                </ScrollView>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
                   {['Popular', 'Luxury', 'Love', 'Special', 'Bag'].map(category => (
                     <TouchableOpacity key={category} onPress={() => setRoomGiftCategory(category)} activeOpacity={0.75} style={{ paddingBottom: 7, borderBottomWidth: roomGiftCategory === category ? 2 : 0, borderBottomColor: '#258BFF' }}>
