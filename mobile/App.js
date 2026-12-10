@@ -5346,9 +5346,6 @@ function renderRoomInterior() {
               <Text style={{ fontSize: 19 }}>🏆</Text>
               <Text style={{ color: '#F4D18B', fontSize: 17, fontWeight: '900', marginLeft: 7 }}>ROOM TROPHY</Text>
             </View>
-            <Text style={{ color: '#AFC4D2', fontSize: 11, textAlign: 'center', marginBottom: 14 }}>
-              Lifetime total: {Number(roomTrophyDisplay || 0).toLocaleString('en-IN')} Gold Coins
-            </Text>
             <View style={{ flexDirection: 'row', backgroundColor: '#12283A', borderRadius: 12, padding: 4, marginBottom: 13 }}>
               {['daily', 'weekly', 'monthly'].map(period => (
                 <TouchableOpacity key={period} onPress={() => setRoomTrophyPeriod(period)} style={{ flex: 1, paddingVertical: 10, borderRadius: 9, alignItems: 'center', backgroundColor: roomTrophyPeriod === period ? '#D6A64D' : 'transparent' }}>
