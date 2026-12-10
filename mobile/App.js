@@ -4971,11 +4971,11 @@ function renderRoomInterior() {
         <View
           style={{
             width: youtubeScreenVisible ? 22 : (micCount >= 17 ? 52 : micCount >= 14 ? 56 : 58),
-            height: youtubeScreenVisible ? 22 : (micCount >= 17 ? 52 : micCount >= 14 ? 56 : 60),
+            height: youtubeScreenVisible ? 22 : (micCount >= 17 ? 52 : micCount >= 14 ? 56 : 58),
             borderRadius: youtubeScreenVisible ? 11 : (micCount >= 17 ? 26 : micCount >= 14 ? 28 : 29),
             borderWidth: 2,
             borderColor: isMySeat ? '#F4D99A' : isOccupied ? '#D8B66D' : '#80643A',
-            backgroundColor: '#17120B',
+            backgroundColor: 'rgba(255,255,255,0.4)',
             shadowColor: '#D8B66D',
             shadowOpacity: 0.18,
             shadowRadius: 4,
