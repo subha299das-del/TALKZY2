@@ -256,6 +256,16 @@ function RoomInteriorRender({ render }) {
 
 function WorldLuckyBagTicker({ notification, onPress }) {
   const coinMotion = useRef(new Animated.Value(0)).current;
+  const shineMotion = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!notification) return undefined;
+    const shine = Animated.loop(Animated.timing(shineMotion, {
+      toValue: 1, duration: 1500, easing: Easing.linear, useNativeDriver: true
+    }));
+    shine.start();
+    return () => shine.stop();
+  }, [notification?.id, shineMotion]);
 
   useEffect(() => {
     if (!notification) return undefined;
@@ -270,6 +280,7 @@ function WorldLuckyBagTicker({ notification, onPress }) {
 
   if (!notification) return null;
   const coinLift = coinMotion.interpolate({ inputRange: [-1, 0, 1], outputRange: [3, 0, -3] });
+  const shineX = shineMotion.interpolate({ inputRange: [0, 1], outputRange: [-90, 330] });
 
   return (
     <TouchableOpacity
@@ -295,6 +306,7 @@ function WorldLuckyBagTicker({ notification, onPress }) {
       }}
     >
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 13, backgroundColor: 'rgba(255,245,214,0.20)', borderBottomWidth: 1, borderBottomColor: 'rgba(255,225,160,0.18)' }} />
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: -8, bottom: -8, width: 34, backgroundColor: 'rgba(255,238,177,0.24)', transform: [{ translateX: shineX }, { skewX: '-20deg' }] }} />
       <Image
         source={require('./assets/lucky bag banner.png')}
         resizeMode="contain"
@@ -340,6 +352,22 @@ function WorldLuckyBagTicker({ notification, onPress }) {
 function GreedyBigWinTicker({ notification }) {
   const width = Dimensions.get('window').width;
   const translateX = useRef(new Animated.Value(width)).current;
+  const shineMotion = useRef(new Animated.Value(0)).current;
+  const crownPulse = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!notification) return undefined;
+    const shine = Animated.loop(Animated.timing(shineMotion, {
+      toValue: 1, duration: 1150, easing: Easing.linear, useNativeDriver: true
+    }));
+    const pulse = Animated.loop(Animated.sequence([
+      Animated.timing(crownPulse, { toValue: 1, duration: 420, useNativeDriver: true }),
+      Animated.timing(crownPulse, { toValue: 0, duration: 420, useNativeDriver: true })
+    ]));
+    shine.start();
+    pulse.start();
+    return () => { shine.stop(); pulse.stop(); };
+  }, [notification?.id, shineMotion, crownPulse]);
 
   useEffect(() => {
     if (!notification) return undefined;
@@ -355,6 +383,8 @@ function GreedyBigWinTicker({ notification }) {
   }, [notification?.id, translateX, width]);
 
   if (!notification) return null;
+  const greedyShineX = shineMotion.interpolate({ inputRange: [0, 1], outputRange: [-80, width + 80] });
+  const crownScale = crownPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] });
 
   return (
     <View style={{
@@ -373,6 +403,7 @@ function GreedyBigWinTicker({ notification }) {
       elevation: 10
     }}>
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 12, backgroundColor: 'rgba(255,255,255,0.16)', borderBottomWidth: 1, borderBottomColor: 'rgba(255,226,160,0.22)' }} />
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: -6, bottom: -6, width: 30, backgroundColor: 'rgba(255,238,177,0.25)', transform: [{ translateX: greedyShineX }, { skewX: '-20deg' }] }} />
       <Animated.View style={{
         height: 42,
         width: width,
@@ -381,7 +412,7 @@ function GreedyBigWinTicker({ notification }) {
         alignItems: 'center',
         transform: [{ translateX }]
       }}>
-        <Text style={{ color: '#FFD66B', fontSize: 19, marginRight: 5 }}>♛</Text>
+        <Animated.Text style={{ color: '#FFD66B', fontSize: 19, marginRight: 5, transform: [{ scale: crownScale }] }}>♛</Animated.Text>
         {notification.winnerAvatarUrl ? (
           <Image source={{ uri: notification.winnerAvatarUrl }} style={{
             width: 29, height: 29, borderRadius: 15,
@@ -483,6 +514,7 @@ function RocketLaunchTicker({ notification, onPress }) {
         </View>
         <View style={{ width: 78, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: 3 }}>
           <View style={{ position: 'absolute', width: 48, height: 22, borderRadius: 20, backgroundColor: '#55BDF5', opacity: 0.13 }} />
+          <Animated.View style={{ position: 'absolute', width: 58, height: 28, borderRadius: 18, backgroundColor: '#78D8FF', opacity: rocketMotion.interpolate({ inputRange: [0, 1, 2], outputRange: [0.08, 0.24, 0.08] }), transform: [{ scale: rocketMotion.interpolate({ inputRange: [0, 1, 2], outputRange: [0.88, 1.12, 0.88] }) }] }} />
           <Animated.View style={{
             width: 76,
             height: 46,
