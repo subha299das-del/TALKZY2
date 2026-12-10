@@ -119,7 +119,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
     try {
       const result = await api(path, { method: 'POST', body: JSON.stringify({}) });
       await load(true);
-      Alert.alert(successTitle, successMessage || result?.message || 'Your request was completed.');
+      if (!isCoins) Alert.alert(successTitle, successMessage || result?.message || 'Your request was completed.');
     } catch (error) {
       Alert.alert('TALKZY', error?.message || 'The request could not be completed.');
     } finally {
