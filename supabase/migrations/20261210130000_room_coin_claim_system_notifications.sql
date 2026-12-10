@@ -26,7 +26,7 @@ grant select on public.talkzy_user_notifications to authenticated;
 grant all on public.talkzy_user_notifications to service_role;
 
 -- Enable live updates for both the room notification view and main Message section.
-do $
+do $$
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
      and not exists (
@@ -37,7 +37,7 @@ begin
      ) then
     alter publication supabase_realtime add table public.talkzy_user_notifications;
   end if;
-end $;
+end $$;
 
 -- Keep wallet transfer and its notification in the same transaction. If either insert fails,
 -- the entire claim rolls back, so the owner never receives coins without a notification.
