@@ -12746,7 +12746,16 @@ if (screen === 'profile' || profileIncomplete) {
                   .filter(member => !member.is_visitor && (!memberSearch.trim() || String(member.talkzy_id || '').toLowerCase().includes(memberSearch.trim().toLowerCase())))
                   .map(member => (
                     <View key={member.user_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-                      {member.avatar_url ? <Image source={{ uri: member.avatar_url }} style={{ width: 44, height: 44, borderRadius: 22, marginRight: 10 }} /> : <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.panel2, marginRight: 10, alignItems: 'center', justifyContent: 'center' }}><Text>👤</Text></View>}
+                      {member.avatar_url ? <Image source={{ uri: member.avatar_url }} style={{ width: 44, height: 44, borderRadius: 22, marginRight: 8 }} /> : <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.panel2, marginRight: 8, alignItems: 'center', justifyContent: 'center' }}><Text>👤</Text></View>}
+                      <Image
+                        source={member.user_id === roomDetails?.owner_id
+                          ? require('./assets/owner.png')
+                          : member.is_admin
+                            ? require('./assets/admin.png')
+                            : require('./assets/member.png')}
+                        style={{ width: 25, height: 25, marginRight: 8 }}
+                        resizeMode="contain"
+                      />
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: C.text, fontSize: 13, fontWeight: '800' }}>{member.display_name || 'TALKZY User'}</Text>
                       </View>
