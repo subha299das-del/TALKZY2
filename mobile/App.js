@@ -1333,11 +1333,7 @@ useEffect(() => {
         description: row.description || ''
       }
     };
-    setRocketLaunchNotification(current => {
-      if (!current) return notification;
-      setRocketLaunchQueue(queue => queue.length < 20 ? [...queue, notification] : queue);
-      return current;
-    });
+    setRocketLaunchQueue(queue => queue.length < 20 ? [...queue, notification] : queue);
   };
   const channel = supabase.channel('talkzy-world-rocket-launches')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talkzy_world_rocket_launches' }, payload => enqueueLaunch(payload?.new))
@@ -1360,19 +1356,17 @@ useEffect(() => {
   };
 }, [session?.user?.id]);
 
-// Show launch events one at a time; each banner crosses the top in four seconds.
+// Promote queued launches without overlapping state updates.
+useEffect(() => {
+  if (rocketLaunchNotification || !rocketLaunchQueue.length) return;
+  setRocketLaunchNotification(rocketLaunchQueue[0]);
+  setRocketLaunchQueue(queue => queue.slice(1));
+}, [rocketLaunchNotification?.id, rocketLaunchQueue.length]);
+
+// Each banner crosses the top in four seconds before the next queued launch appears.
 useEffect(() => {
   if (!rocketLaunchNotification) return undefined;
-  const timer = setTimeout(() => {
-    setRocketLaunchQueue(queue => {
-      if (queue.length) {
-        setRocketLaunchNotification(queue[0]);
-        return queue.slice(1);
-      }
-      setRocketLaunchNotification(null);
-      return queue;
-    });
-  }, 4100);
+  const timer = setTimeout(() => setRocketLaunchNotification(null), 4100);
   return () => clearTimeout(timer);
 }, [rocketLaunchNotification?.id]);
 
