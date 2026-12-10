@@ -1506,14 +1506,16 @@ useEffect(() => {
 
 // Queue Greedy notices behind other active global banners; never overlap them.
 useEffect(() => {
-  if (greedyWinNotification || worldLuckyBagNotification || rocketLaunchNotification || !greedyWinQueue.length) return;
+  if (greedyWinNotification || worldLuckyBagNotification || rocketLaunchNotification || worldLuckyBagQueue.length || rocketLaunchQueue.length || !greedyWinQueue.length) return;
   setGreedyWinNotification(greedyWinQueue[0]);
   setGreedyWinQueue(queue => queue.slice(1));
 }, [
   greedyWinNotification?.id,
   greedyWinQueue.length,
   worldLuckyBagNotification?.id,
-  rocketLaunchNotification?.id
+  rocketLaunchNotification?.id,
+  worldLuckyBagQueue.length,
+  rocketLaunchQueue.length
 ]);
 
 // Each Greedy big-win banner is visible for exactly two seconds.
