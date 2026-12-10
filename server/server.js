@@ -2689,7 +2689,8 @@ async function roomCoinSummary(room) {
   const tomorrow = new Date(now); tomorrow.setUTCHours(0,0,0,0); tomorrow.setUTCDate(tomorrow.getUTCDate()+1);
   const localShift = new Date(now.getTime()+3*60*60*1000); localShift.setUTCHours(0,0,0,0);
   const todayStart = new Date(localShift.getTime()-3*60*60*1000);
-  const [weekTrophy,todayTrophy,lastWeekTrophy,rules,account] = await Promise.all([
+  const [lifetimeTrophy,weekTrophy,todayTrophy,lastWeekTrophy,rules,account] = await Promise.all([
+    roomGiftTotals(room.id,new Date(0),null),
     roomGiftTotals(room.id,weekStart,null),
     roomGiftTotals(room.id,todayStart,null),
     roomGiftTotals(room.id,lastWeekStart,weekStart),
@@ -2699,15 +2700,55 @@ async function roomCoinSummary(room) {
   if (rules.error) throw rules.error;
   if (account.error) throw account.error;
   const rows=Array.isArray(rules.data) && rules.data.length ? rules.data : ROOM_COIN_RULE_FALLBACK;
-  const rule=rows.filter(x=>Number(x.trophy_min)<=weekTrophy).slice(-1)[0]||{reward_ratio:0.05,weekly_limit:12000000};
+  const rule=rows.filter(x=>Number(x.trophy_min)<=lifetimeTrophy).slice(-1)[0]||{reward_ratio:0.05,weekly_limit:12000000};
   const ratio=Number(rule.reward_ratio);
   const totalReward=Math.min(Math.floor(weekTrophy*ratio),Number(rule.weekly_limit));
   const todayReward=Math.min(Math.floor(todayTrophy*ratio),Number(rule.weekly_limit));
-  const lastRule=rows.filter(x=>Number(x.trophy_min)<=lastWeekTrophy).slice(-1)[0]||{reward_ratio:0.05,weekly_limit:12000000};
-  const lastWeekReward=Math.min(Math.floor(lastWeekTrophy*Number(lastRule.reward_ratio)),Number(lastRule.weekly_limit));
+  const lastWeekReward=Math.min(Math.floor(lastWeekTrophy*ratio),Number(rule.weekly_limit));
   const roomAccountBalance=Number(account.data?.balance||0);
-  return {weekStart:weekStart.toISOString().slice(0,10),roomTrophy:weekTrophy,ratio:Math.round(ratio*100),claimable:roomAccountBalance,roomAccountBalance,lifetimeEarned:Number(account.data?.lifetime_earned||0),lifetimeClaimed:Number(account.data?.lifetime_claimed||0),todayReward,weekReward:totalReward,lastWeekReward,weeklyLimit:Number(rule.weekly_limit),coinRules:rows};
+  return {weekStart:weekStart.toISOString().slice(0,10),roomTrophy:lifetimeTrophy,weeklyGiftCoins:weekTrophy,todayGiftCoins:todayTrophy,ratio:Math.round(ratio*100),claimable:roomAccountBalance,roomAccountBalance,lifetimeEarned:Number(account.data?.lifetime_earned||0),lifetimeClaimed:Number(account.data?.lifetime_claimed||0),todayReward,weekReward:totalReward,lastWeekReward,weeklyLimit:Number(rule.weekly_limit),coinRules:rows};
 }
+
+app.get('/api/rooms/:roomId/trophy-leaderboard', userAuth, async (req,res)=>{
+  try {
+    const room=await requireRoom(req,res); if(!room)return;
+    if(!(await canEnterRoom(room,req.talkzyUser.id))) return res.status(403).json({error:'Enter this room to view its trophy.'});
+    const period=String(req.query.period||'daily').toLowerCase();
+    if(!['daily','weekly','monthly'].includes(period)) return res.status(400).json({error:'Invalid trophy period.'});
+    // All leaderboard periods use India Standard Time boundaries.
+    const IST_OFFSET=330*60*1000;
+    const shiftedNow=new Date(Date.now()+IST_OFFSET);
+    const startShifted=new Date(shiftedNow);
+    if(period==='daily') startShifted.setUTCHours(0,0,0,0);
+    if(period==='weekly') {
+      startShifted.setUTCHours(0,0,0,0);
+      startShifted.setUTCDate(startShifted.getUTCDate()-((startShifted.getUTCDay()+6)%7));
+    }
+    if(period==='monthly') { startShifted.setUTCHours(0,0,0,0); startShifted.setUTCDate(1); }
+    const from=new Date(startShifted.getTime()-IST_OFFSET);
+    const {data:transactions,error}=await supabase.from('talkzy_room_gift_transactions')
+      .select('sender_id,total_coins').eq('room_id',room.id).gte('created_at',from.toISOString()).order('created_at',{ascending:true});
+    if(error) throw error;
+    const totals=new Map();
+    for(const tx of (transactions||[])) totals.set(tx.sender_id,(totals.get(tx.sender_id)||0)+Number(tx.total_coins||0));
+    const ids=Array.from(totals.keys());
+    let profiles=[];
+    if(ids.length) {
+      const {data,error:profileError}=await supabase.from('talkzy_profiles').select('id,display_name,avatar_url').in('id',ids);
+      if(profileError) throw profileError;
+      profiles=data||[];
+    }
+    const leaderboard=ids.map(userId=>{
+      const profile=profiles.find(item=>item.id===userId)||{};
+      return {user_id:userId,display_name:profile.display_name||'TALKZY User',avatar_url:profile.avatar_url||null,gold_coins:totals.get(userId)||0};
+    }).sort((a,b)=>b.gold_coins-a.gold_coins);
+    const total=leaderboard.reduce((sum,item)=>sum+item.gold_coins,0);
+    res.set('Cache-Control','no-store').json({period,from:from.toISOString(),total,leaderboard});
+  } catch(error) {
+    console.error('Room trophy leaderboard failed:',error.message);
+    res.status(500).json({error:'Could not load room trophy rankings.'});
+  }
+});
 
 app.get('/api/rooms/:roomId/coins', userAuth, async (req,res)=>{
   try {
