@@ -2155,6 +2155,20 @@ async function claimLuckyBag(bag) {
 }
 
 useEffect(() => {
+  const roomId = screen === 'roomInterior' ? selectedRoom?.id : null;
+  if (!roomId) { setRoomGiftActivities([]); return undefined; }
+  let active = true;
+  const channel = supabase.channel(`room-gift-feed-${roomId}`)
+    .on('broadcast', { event: 'room_gift' }, ({ payload }) => {
+      if (!active || !payload || payload.room_id !== roomId || !payload.id) return;
+      setRoomGiftActivities(items => items.some(item => item.id === payload.id)
+        ? items : [...items, payload].slice(-8));
+    })
+    .subscribe();
+  return () => { active = false; supabase.removeChannel(channel); };
+}, [screen, selectedRoom?.id]);
+
+useEffect(() => {
   const bannerUserId = session?.user?.id;
   if (!bannerUserId) { setGiftBannerCurrent(null); setGiftBannerQueue([]); return undefined; }
   const channel = supabase.channel('talkzy-gift-banner-feed-' + bannerUserId)
@@ -2352,6 +2366,7 @@ const [showRoomGiftQuantityOptions, setShowRoomGiftQuantityOptions] = useState(f
 const [roomGiftSending, setRoomGiftSending] = useState(false);
 const [giftBannerCurrent, setGiftBannerCurrent] = useState(null);
 const [giftBannerQueue, setGiftBannerQueue] = useState([]);
+const [roomGiftActivities, setRoomGiftActivities] = useState([]);
 const [roomTreasureProgress, setRoomTreasureProgress] = useState(null);
 const [roomTreasureLaunch, setRoomTreasureLaunch] = useState(null);
 const roomTreasureFlight = useRef(new Animated.Value(0)).current;
@@ -2437,6 +2452,25 @@ async function sendRoomGift() {
       body: JSON.stringify({ gift_name: selectedRoomGift, quantity })
     });
     setWalletBalance(Number(result?.balance ?? walletBalance - quantity * 60000));
+    const giftActivity = {
+      id: `room-gift-${Date.now()}-${session.user.id}`,
+      room_id: selectedRoom.id,
+      sender_id: session.user.id,
+      sender_name: profile?.display_name || displayName || 'TALKZY User',
+      sender_avatar_url: profile?.avatar_url || profile?.photo_url || null,
+      recipient_name: 'Room',
+      gift_name: selectedRoomGift,
+      quantity,
+      created_at: new Date().toISOString()
+    };
+    setRoomGiftActivities(items => [...items.filter(item => item.id !== giftActivity.id), giftActivity].slice(-8));
+    try {
+      await supabase.channel(`room-gift-feed-${selectedRoom.id}`).send({
+        type: 'broadcast', event: 'room_gift', payload: giftActivity
+      });
+    } catch (broadcastError) {
+      console.log('Room gift live broadcast:', broadcastError?.message || broadcastError);
+    }
     setRoomTreasureProgress(current => ({
       ...(current || {}),
       current_level: Number(result?.current_level || current?.current_level || 1),
@@ -5699,6 +5733,24 @@ function renderRoomInterior() {
           <View key={message.id} style={{ alignSelf: 'flex-start', width: '100%', maxWidth: '100%', backgroundColor: 'transparent', borderWidth: 0, borderColor: 'transparent', borderRadius: 0, paddingHorizontal: 0, paddingVertical: 1, marginBottom: 6 }}>
             {hasSenderHeading ? <Text style={{ color: message.system ? '#9CEBFF' : '#79D7EF', fontSize: 11, fontWeight: '900', marginBottom: 3 }}>{message.sender?.display_name || message.sender || 'TALKZY User'}</Text> : null}
             {message.image_url ? <Image source={{ uri: message.image_url }} style={{ width: 150, height: 90, borderRadius: 8 }} resizeMode="cover" /> : <Text style={{ color: C.text, fontSize: 11, lineHeight: 15, fontWeight: message.entryType === 'guidelines' ? '900' : '400' }}>{message.text || message.message_text}</Text>}
+          </View>
+        );
+      })}
+      {roomGiftActivities.map(activity => {
+        const giftIcons = { Rose: '🌹', Heart: '❤️', Diamond: '💎', Cake: '🎂', Guitar: '🎸', Crown: '👑', Car: '🚗', 'Gift Box': '🎁' };
+        return (
+          <View key={activity.id} style={{ width: '100%', flexDirection: 'row', alignItems: 'flex-start', marginBottom: 8, paddingVertical: 2 }}>
+            {activity.sender_avatar_url
+              ? <Image source={{ uri: activity.sender_avatar_url }} style={{ width: 34, height: 34, borderRadius: 17, marginRight: 8 }} />
+              : <View style={{ width: 34, height: 34, borderRadius: 17, marginRight: 8, backgroundColor: '#27384A', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>👤</Text></View>}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text numberOfLines={1} style={{ color: C.text, fontSize: 11, fontWeight: '900' }}>{activity.sender_name || 'TALKZY User'}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: 3 }}>
+                <Text style={{ color: C.text, fontSize: 11 }}>to {activity.recipient_name || 'Room'} </Text>
+                <Text style={{ fontSize: 22, marginHorizontal: 3 }}>{giftIcons[activity.gift_name] || '🎁'}</Text>
+                <Text style={{ color: C.text, fontSize: 11, fontWeight: '800' }}>×{Number(activity.quantity || 1).toLocaleString()}</Text>
+              </View>
+            </View>
           </View>
         );
       })}
