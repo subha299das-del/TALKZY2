@@ -4619,14 +4619,6 @@ function renderRoomInterior() {
       )}
 
 
-      {worldLuckyBagNotification && (
-        <WorldLuckyBagTicker
-          notification={worldLuckyBagNotification}
-          onPress={() => openWorldLuckyBagRoom(worldLuckyBagNotification)}
-        />
-      )}
-
-
       {/* ROOM HEADER */}
       <View
         style={{
@@ -12407,6 +12399,12 @@ if (screen === 'profile' || profileIncomplete) {
       }}
     >
       <StatusBar barStyle="light-content" />
+      {worldLuckyBagNotification && (
+        <WorldLuckyBagTicker
+          notification={worldLuckyBagNotification}
+          onPress={() => openWorldLuckyBagRoom(worldLuckyBagNotification)}
+        />
+      )}
       {rocketLaunchNotification && (
         <RocketLaunchTicker
           key={rocketLaunchNotification.id}
