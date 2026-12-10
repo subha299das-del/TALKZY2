@@ -283,14 +283,18 @@ function WorldLuckyBagTicker({ notification, onPress }) {
         overflow: 'hidden',
         borderRadius: 11,
         borderWidth: 1,
-        borderColor: '#D99A3D',
-        backgroundColor: '#2B1608',
-        elevation: 6,
+        borderColor: '#FFE2A0',
+        backgroundColor: '#5A2D0B',
+        shadowColor: '#FFD36A',
+        shadowOpacity: 0.62,
+        shadowRadius: 9,
+        elevation: 10,
         flexDirection: 'row',
         alignItems: 'center',
         paddingHorizontal: 5
       }}
     >
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 13, backgroundColor: 'rgba(255,245,214,0.20)', borderBottomWidth: 1, borderBottomColor: 'rgba(255,225,160,0.18)' }} />
       <Image
         source={require('./assets/lucky bag banner.png')}
         resizeMode="contain"
@@ -361,10 +365,14 @@ function GreedyBigWinTicker({ notification }) {
       overflow: 'hidden',
       borderRadius: 10,
       borderWidth: 1,
-      borderColor: '#D9B65D',
-      backgroundColor: '#171326',
-      elevation: 6
+      borderColor: '#F6D98A',
+      backgroundColor: '#30264B',
+      shadowColor: '#D9B65D',
+      shadowOpacity: 0.58,
+      shadowRadius: 9,
+      elevation: 10
     }}>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 12, backgroundColor: 'rgba(255,255,255,0.16)', borderBottomWidth: 1, borderBottomColor: 'rgba(255,226,160,0.22)' }} />
       <Animated.View style={{
         height: 42,
         width: width,
@@ -448,17 +456,18 @@ function RocketLaunchTicker({ notification, onPress }) {
         marginHorizontal: 9,
         borderRadius: 14,
         borderWidth: 1.4,
-        borderColor: '#C7A65C',
-        backgroundColor: '#101D31',
-        shadowColor: '#D6AC58',
-        shadowOpacity: 0.3,
-        shadowRadius: 7,
+        borderColor: '#F4D58A',
+        backgroundColor: '#183454',
+        shadowColor: '#EBC66C',
+        shadowOpacity: 0.58,
+        shadowRadius: 10,
         elevation: 7,
         paddingHorizontal: 7,
         flexDirection: 'row',
         alignItems: 'center',
         transform: [{ translateX }]
       }}>
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 17, backgroundColor: 'rgba(255,255,255,0.17)', borderBottomWidth: 1, borderBottomColor: 'rgba(255,230,180,0.20)' }} />
         <View style={{ width: 37, height: 37, borderRadius: 19, overflow: 'hidden', borderWidth: 1.2, borderColor: '#D7B76B', backgroundColor: '#263A55', alignItems: 'center', justifyContent: 'center' }}>
           {notification.senderAvatarUrl
             ? <Image source={{ uri: notification.senderAvatarUrl }} style={{ width: 35, height: 35, borderRadius: 18 }} />
