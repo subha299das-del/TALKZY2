@@ -7440,7 +7440,7 @@ function renderRoomInterior() {
               <Text style={{ color: C.text, fontSize: 18, fontWeight: '900', marginBottom: 5 }}>{roomGamePermissionPopup || 'Game'} Settings</Text>
               <Text style={{ color: C.muted, fontSize: 11, marginBottom: 16 }}>Who is allowed to start this game in your room?</Text>
               {[
-                { value: 'all_members', label: 'All Members', detail: 'Every room member can start this game.' },
+                { value: 'all_members', label: 'All Members', detail: 'All current and future room members can start this game, even if the room has no members yet.' },
                 { value: 'owner_admins_only', label: 'Room Owner and Admins Only', detail: 'Regular members cannot start this game.' }
               ].map(option => {
                 const active = roomGameStartPermissions[roomGamePermissionPopup] === option.value;
@@ -7448,8 +7448,8 @@ function renderRoomInterior() {
                   const next = { ...roomGameStartPermissions, [roomGamePermissionPopup]: option.value };
                   try {
                     setRoomSettingSaving(true);
-                    await api(`/api/rooms/${selectedRoom.id}/settings`, { method: 'PATCH', body: JSON.stringify({ gameStartPermissions: next }) });
-                    setRoomGameStartPermissions(next);
+                    const saved = await api(`/api/rooms/${selectedRoom.id}/game-permissions`, { method: 'PUT', body: JSON.stringify({ gameStartPermissions: next }) });
+                    setRoomGameStartPermissions(saved.game_start_permissions || next);
                     setRoomGamePermissionPopup(null);
                   } catch (error) {
                     Alert.alert('Game Settings', error.message || 'Could not save this game permission.');
