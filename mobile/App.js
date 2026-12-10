@@ -336,6 +336,82 @@ function WorldLuckyBagTicker({ notification, onPress }) {
   );
 }
 
+function GreedyBigWinTicker({ notification }) {
+  const width = Dimensions.get('window').width;
+  const translateX = useRef(new Animated.Value(width)).current;
+
+  useEffect(() => {
+    translateX.setValue(width);
+    const motion = Animated.timing(translateX, {
+      toValue: -520,
+      duration: 2000,
+      easing: Easing.linear,
+      useNativeDriver: true
+    });
+    motion.start();
+    return () => motion.stop();
+  }, [notification?.id, translateX, width]);
+
+  if (!notification) return null;
+
+  return (
+    <View style={{
+      marginHorizontal: 9,
+      marginTop: 5,
+      marginBottom: 5,
+      height: 50,
+      overflow: 'hidden',
+      borderRadius: 15,
+      borderWidth: 1.5,
+      borderColor: '#F4D47C',
+      backgroundColor: '#241A08',
+      shadowColor: '#F5C451',
+      shadowOpacity: 0.45,
+      shadowRadius: 8,
+      elevation: 8
+    }}>
+      <Animated.View style={{
+        height: 50,
+        width: 520,
+        flexDirection: 'row',
+        alignItems: 'center',
+        transform: [{ translateX }]
+      }}>
+        {notification.winnerAvatarUrl ? (
+          <Image source={{ uri: notification.winnerAvatarUrl }} style={{
+            width: 32, height: 32, borderRadius: 16, marginLeft: 8,
+            borderWidth: 1.5, borderColor: '#FFE7A0'
+          }} />
+        ) : (
+          <View style={{
+            width: 32, height: 32, borderRadius: 16, marginLeft: 8,
+            backgroundColor: '#5B4215', alignItems: 'center', justifyContent: 'center'
+          }}>
+            <Text style={{ color: '#FFE7A0', fontSize: 15, fontWeight: '900' }}>T</Text>
+          </View>
+        )}
+        <Text numberOfLines={1} style={{
+          color: '#FFF1C5', fontSize: 12, fontWeight: '900',
+          marginLeft: 7, maxWidth: 104
+        }}>{notification.winnerName || 'TALKZY User'}</Text>
+        <Text style={{ fontSize: 23, marginHorizontal: 8 }}>{notification.gameSymbol || '🎰'}</Text>
+        <View style={{ maxWidth: 112 }}>
+          <Text numberOfLines={1} style={{ color: '#F9D98B', fontSize: 10, fontWeight: '800' }}>
+            {notification.gameName || 'Greedy Game'}
+          </Text>
+          <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>
+            BIG WIN!
+          </Text>
+        </View>
+        <Text style={{ color: '#FFE08A', fontSize: 14, fontWeight: '900', marginLeft: 9 }}>
+          +{Number(notification.winAmount || 0).toLocaleString()} coins
+        </Text>
+        <Text style={{ color: '#F9D98B', fontSize: 20, fontWeight: '900', marginHorizontal: 12 }}>››</Text>
+      </Animated.View>
+    </View>
+  );
+}
+
 function RocketLaunchTicker({ notification, onPress }) {
   const width = Dimensions.get('window').width;
   const translateX = useRef(new Animated.Value(width)).current;
@@ -1094,6 +1170,9 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
 const [worldLuckyBagQueue, setWorldLuckyBagQueue] = useState([]);
 const [rocketLaunchNotification, setRocketLaunchNotification] = useState(null);
 const [rocketLaunchQueue, setRocketLaunchQueue] = useState([]);
+const [greedyWinNotification, setGreedyWinNotification] = useState(null);
+const [greedyWinQueue, setGreedyWinQueue] = useState([]);
+const greedyWinSeenRef = useRef(new Set());
 const rocketLaunchSeenRef = useRef(new Set());
  const [isRoomMinimized, setIsRoomMinimized] = useState(false);
  const [showRoomMenu, setShowRoomMenu] = useState(false);
@@ -1369,6 +1448,71 @@ useEffect(() => {
   const timer = setTimeout(() => setRocketLaunchNotification(null), 5100);
   return () => clearTimeout(timer);
 }, [rocketLaunchNotification?.id]);
+
+// Global live feed for Greedy wins strictly above 40 million coins.
+useEffect(() => {
+  if (!session?.user?.id) return undefined;
+  let active = true;
+  const enqueueWin = row => {
+    if (!active || !row?.id || greedyWinSeenRef.current.has(row.id)) return;
+    if (Number(row.win_amount || 0) <= 40000000) return;
+    if (row.created_at && new Date(row.created_at).getTime() < Date.now() - 5000) return;
+    greedyWinSeenRef.current.add(row.id);
+    if (greedyWinSeenRef.current.size > 500) {
+      greedyWinSeenRef.current = new Set([...greedyWinSeenRef.current].slice(-250));
+    }
+    const notification = {
+      id: row.id,
+      winnerName: row.winner_name || 'TALKZY User',
+      winnerAvatarUrl: row.winner_avatar_url || null,
+      gameKey: row.game_key,
+      gameName: row.game_name || 'Greedy Game',
+      gameSymbol: row.game_symbol || '🎰',
+      winAmount: Number(row.win_amount || 0)
+    };
+    setGreedyWinQueue(queue => queue.length < 30 ? [...queue, notification] : queue);
+  };
+  const channel = supabase.channel('talkzy-global-greedy-big-wins')
+    .on('postgres_changes', {
+      event: 'INSERT', schema: 'public', table: 'talkzy_greedy_win_announcements'
+    }, payload => enqueueWin(payload?.new))
+    .subscribe();
+  supabase.from('talkzy_greedy_win_announcements')
+    .select('id,winner_name,winner_avatar_url,game_key,game_name,game_symbol,win_amount,created_at')
+    .gte('created_at', new Date(Date.now() - 5000).toISOString())
+    .order('created_at', { ascending: true })
+    .limit(30)
+    .then(({ data, error }) => {
+      if (error) {
+        console.log('Recent Greedy big wins:', error.message);
+        return;
+      }
+      (data || []).forEach(enqueueWin);
+    });
+  return () => {
+    active = false;
+    supabase.removeChannel(channel);
+  };
+}, [session?.user?.id]);
+
+// Queue Greedy notices behind other active global banners; never overlap them.
+useEffect(() => {
+  if (greedyWinNotification || worldLuckyBagNotification || rocketLaunchNotification || !greedyWinQueue.length) return;
+  setGreedyWinNotification(greedyWinQueue[0]);
+  setGreedyWinQueue(queue => queue.slice(1));
+}, [
+  greedyWinNotification?.id,
+  greedyWinQueue.length,
+  worldLuckyBagNotification?.id,
+  rocketLaunchNotification?.id
+]);
+
+// Each Greedy big-win banner is visible for exactly two seconds.
+useEffect(() => {
+  if (!greedyWinNotification) return undefined;
+  const timer = setTimeout(() => setGreedyWinNotification(null), 2000);
+  return () => clearTimeout(timer);
+}, [greedyWinNotification?.id]);
 
 // // APP-WIDE ANDROID BACK: mirror each screen's Back/Close behaviour.
 // Native Modal components continue to use their own onRequestClose handlers.
@@ -12399,6 +12543,12 @@ if (screen === 'profile' || profileIncomplete) {
       }}
     >
       <StatusBar barStyle="light-content" />
+      {greedyWinNotification && (screen === 'main' || screen === 'roomInterior') && (
+        <GreedyBigWinTicker
+          key={greedyWinNotification.id}
+          notification={greedyWinNotification}
+        />
+      )}
       {worldLuckyBagNotification && (screen === 'main' || screen === 'roomInterior') && (
         <WorldLuckyBagTicker
           notification={worldLuckyBagNotification}
