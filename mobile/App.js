@@ -7243,34 +7243,83 @@ function renderRoomInterior() {
               </>
             ) : selectedRoomChatUser ? (
               <>
-                <View style={{ height: 62, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#ECECEC' }}>
-                  <TouchableOpacity onPress={() => setSelectedRoomChatUser(null)} style={{ paddingRight: 13, paddingVertical: 8 }}><Text style={{ color: '#222222', fontSize: 25 }}>‹</Text></TouchableOpacity>
-                  {selectedRoomChatUser.avatar_url ? <Image source={{ uri: selectedRoomChatUser.avatar_url }} style={{ width: 38, height: 38, borderRadius: 19, marginRight: 10 }} /> : <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#E9E9E9', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text>👤</Text></View>}
-                  <Text numberOfLines={1} style={{ color: '#252525', fontSize: 16, fontWeight: '800', flex: 1 }}>{selectedRoomChatUser.display_name || 'TALKZY User'}</Text>
+                <View style={{ height: 66, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#EEEEEE' }}>
+                  <TouchableOpacity onPress={() => setSelectedRoomChatUser(null)} style={{ paddingRight: 14, paddingVertical: 8 }}>
+                    <Text style={{ color: '#333333', fontSize: 29, lineHeight: 32 }}>‹</Text>
+                  </TouchableOpacity>
+                  {selectedRoomChatUser.avatar_url ? <Image source={{ uri: selectedRoomChatUser.avatar_url }} style={{ width: 42, height: 42, borderRadius: 21, marginRight: 12 }} /> : <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#E9E9E9', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ color: '#777777', fontSize: 19 }}>👤</Text></View>}
+                  <Text numberOfLines={1} style={{ color: '#171717', fontSize: 17, fontWeight: '800', flex: 1 }}>{selectedRoomChatUser.display_name || 'TALKZY User'}</Text>
                 </View>
-                <ScrollView ref={undefined} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, flexGrow: 1, justifyContent: 'flex-end', backgroundColor: '#FFFFFF' }}>
-                  {directMessages.filter(item => (item.sender_id === session?.user?.id ? item.recipient_id : item.sender_id) === selectedRoomChatUser.id).slice().reverse().map(item => (
-                    <View key={item.id} style={{ alignSelf: item.sender_id === session?.user?.id ? 'flex-end' : 'flex-start', maxWidth: '82%', backgroundColor: item.sender_id === session?.user?.id ? '#DDEBFF' : '#F0F0F0', borderRadius: 15, paddingHorizontal: 12, paddingVertical: 9, marginBottom: 9 }}>
-                      <Text style={{ color: '#222222', fontSize: 14 }}>{item.body}</Text>
-                      <Text style={{ color: '#777777', fontSize: 9, textAlign: 'right', marginTop: 4 }}>{item.created_at ? new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</Text>
-                    </View>
-                  ))}
+                <ScrollView
+                  ref={undefined}
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 18, paddingBottom: 22, flexGrow: 1, backgroundColor: '#FFFFFF' }}
+                >
+                  {(() => {
+                    const messages = directMessages.filter(item => (item.sender_id === session?.user?.id ? item.recipient_id : item.sender_id) === selectedRoomChatUser.id).slice().reverse();
+                    let previousDay = '';
+                    return messages.map((item, index) => {
+                      const mine = item.sender_id === session?.user?.id;
+                      const day = item.created_at ? new Date(item.created_at).toLocaleDateString() : '';
+                      const showDay = day && day !== previousDay;
+                      previousDay = day || previousDay;
+                      return (
+                        <React.Fragment key={item.id || index}>
+                          {showDay ? <Text style={{ color: '#A7A7A7', fontSize: 13, textAlign: 'center', marginTop: index === 0 ? 18 : 28, marginBottom: 24 }}>{item.created_at ? new Date(item.created_at).toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</Text> : null}
+                          <View style={{ width: '100%', flexDirection: 'row', alignItems: 'flex-start', justifyContent: mine ? 'flex-end' : 'flex-start', marginBottom: 20 }}>
+                            {!mine ? (
+                              selectedRoomChatUser.avatar_url ? <Image source={{ uri: selectedRoomChatUser.avatar_url }} style={{ width: 44, height: 44, borderRadius: 22, marginRight: 10 }} /> : <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#E9E9E9', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text>👤</Text></View>
+                            ) : null}
+                            <View style={{ maxWidth: '72%', minHeight: 44, justifyContent: 'center', borderWidth: mine ? 0 : 1, borderColor: '#E2E2E2', backgroundColor: mine ? '#E6EEFF' : '#FFFFFF', borderRadius: 7, paddingHorizontal: 14, paddingVertical: 10 }}>
+                              <Text style={{ color: '#171717', fontSize: 16, lineHeight: 22 }}>{item.body}</Text>
+                            </View>
+                            {mine ? (
+                              session?.user?.user_metadata?.avatar_url ? <Image source={{ uri: session.user.user_metadata.avatar_url }} style={{ width: 44, height: 44, borderRadius: 22, marginLeft: 10 }} /> : <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#E9E9E9', alignItems: 'center', justifyContent: 'center', marginLeft: 10 }}><Text>👤</Text></View>
+                            ) : null}
+                          </View>
+                        </React.Fragment>
+                      );
+                    });
+                  })()}
                 </ScrollView>
                 <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: 1, borderTopColor: '#EEEEEE', backgroundColor: '#FFFFFF' }}>
-                    <Text style={{ color: '#777777', fontSize: 20, marginRight: 8 }}>🎙</Text>
-                    <TextInput value={roomChatDraft} onChangeText={setRoomChatDraft} placeholder="Message" placeholderTextColor="#999999" multiline style={{ flex: 1, maxHeight: 90, minHeight: 40, borderRadius: 22, backgroundColor: '#F3F4F6', paddingHorizontal: 15, paddingVertical: 9, color: '#222222', fontSize: 14 }} />
-                    <TouchableOpacity disabled={!roomChatDraft.trim() || roomChatSending} onPress={async () => {
+                  <View style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#EEEEEE', backgroundColor: '#FFFFFF' }}>
+                    <TouchableOpacity onPress={() => Alert.alert('Voice message', 'Voice messages are not available yet.')} style={{ width: 34, alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
+                      <Text style={{ color: '#20232A', fontSize: 25 }}>♩</Text>
+                    </TouchableOpacity>
+                    <TextInput
+                      value={roomChatDraft}
+                      onChangeText={setRoomChatDraft}
+                      placeholder=""
+                      placeholderTextColor="#999999"
+                      multiline
+                      blurOnSubmit={false}
+                      onSubmitEditing={async () => {
+                        const body = roomChatDraft.trim();
+                        if (!body || !session?.user?.id || !selectedRoomChatUser?.id || roomChatSending) return;
+                        setRoomChatSending(true);
+                        const { data, error } = await supabase.from('talkzy_direct_messages').insert({ sender_id: session.user.id, recipient_id: selectedRoomChatUser.id, body }).select('id,sender_id,recipient_id,body,created_at,read_at').single();
+                        setRoomChatSending(false);
+                        if (error) { Alert.alert('Message', error.message); return; }
+                        setDirectMessages(current => [{ ...data, otherUser: selectedRoomChatUser, direction: 'sent' }, ...current]);
+                        setRoomChatDraft('');
+                      }}
+                      style={{ flex: 1, maxHeight: 90, minHeight: 42, borderRadius: 24, backgroundColor: '#F4F5FA', paddingHorizontal: 15, paddingVertical: 9, color: '#222222', fontSize: 15 }}
+                    />
+                    <TouchableOpacity onPress={() => setRoomChatDraft(value => value + '😊')} style={{ width: 42, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ color: '#20232A', fontSize: 25 }}>☻</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={async () => {
                       const body = roomChatDraft.trim();
-                      if (!body || !session?.user?.id || !selectedRoomChatUser?.id) return;
+                      if (!body || !session?.user?.id || !selectedRoomChatUser?.id || roomChatSending) return;
                       setRoomChatSending(true);
                       const { data, error } = await supabase.from('talkzy_direct_messages').insert({ sender_id: session.user.id, recipient_id: selectedRoomChatUser.id, body }).select('id,sender_id,recipient_id,body,created_at,read_at').single();
                       setRoomChatSending(false);
                       if (error) { Alert.alert('Message', error.message); return; }
                       setDirectMessages(current => [{ ...data, otherUser: selectedRoomChatUser, direction: 'sent' }, ...current]);
                       setRoomChatDraft('');
-                    }} style={{ marginLeft: 8, backgroundColor: '#3987FF', paddingHorizontal: 13, paddingVertical: 10, borderRadius: 18, opacity: !roomChatDraft.trim() || roomChatSending ? 0.5 : 1 }}>
-                      <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 12 }}>{roomChatSending ? '…' : 'Send'}</Text>
+                    }} style={{ width: 42, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ color: '#20232A', fontSize: 29, fontWeight: '300' }}>＋</Text>
                     </TouchableOpacity>
                   </View>
                 </KeyboardAvoidingView>
