@@ -1371,7 +1371,7 @@ useEffect(() => {
 
 // Rotate queued World Lucky Bag notices instead of overlapping them.
 useEffect(() => {
-  if (!worldLuckyBagNotification) return;
+  if (!worldLuckyBagNotification || greedyWinNotification) return;
   const timer=setTimeout(() => {
     setWorldLuckyBagQueue(queue => {
       if (queue.length) {
@@ -1383,7 +1383,7 @@ useEffect(() => {
     });
   }, 12000);
   return () => clearTimeout(timer);
-}, [worldLuckyBagNotification?.id]);
+}, [worldLuckyBagNotification?.id, greedyWinNotification?.id]);
 
 // WORLD ROCKET LAUNCH BROADCAST: every signed-in user sees the same room launch.
 useEffect(() => {
@@ -1444,10 +1444,10 @@ useEffect(() => {
 
 // Each banner remains visible at the top for five seconds before the next queued launch appears.
 useEffect(() => {
-  if (!rocketLaunchNotification) return undefined;
+  if (!rocketLaunchNotification || greedyWinNotification) return undefined;
   const timer = setTimeout(() => setRocketLaunchNotification(null), 5100);
   return () => clearTimeout(timer);
-}, [rocketLaunchNotification?.id]);
+}, [rocketLaunchNotification?.id, greedyWinNotification?.id]);
 
 // Global live feed for Greedy wins strictly above 40 million coins.
 useEffect(() => {
@@ -1509,10 +1509,10 @@ useEffect(() => {
 
 // Each Greedy big-win banner is visible for exactly two seconds.
 useEffect(() => {
-  if (!greedyWinNotification) return undefined;
+  if (!greedyWinNotification || worldLuckyBagNotification || rocketLaunchNotification) return undefined;
   const timer = setTimeout(() => setGreedyWinNotification(null), 2000);
   return () => clearTimeout(timer);
-}, [greedyWinNotification?.id]);
+}, [greedyWinNotification?.id, worldLuckyBagNotification?.id, rocketLaunchNotification?.id]);
 
 // // APP-WIDE ANDROID BACK: mirror each screen's Back/Close behaviour.
 // Native Modal components continue to use their own onRequestClose handlers.
@@ -12543,19 +12543,19 @@ if (screen === 'profile' || profileIncomplete) {
       }}
     >
       <StatusBar barStyle="light-content" />
-      {greedyWinNotification && (screen === 'main' || screen === 'roomInterior') && (
+      {greedyWinNotification && !worldLuckyBagNotification && !rocketLaunchNotification && (screen === 'main' || screen === 'roomInterior') && (
         <GreedyBigWinTicker
           key={greedyWinNotification.id}
           notification={greedyWinNotification}
         />
       )}
-      {worldLuckyBagNotification && (screen === 'main' || screen === 'roomInterior') && (
+      {worldLuckyBagNotification && !greedyWinNotification && (screen === 'main' || screen === 'roomInterior') && (
         <WorldLuckyBagTicker
           notification={worldLuckyBagNotification}
           onPress={() => openWorldLuckyBagRoom(worldLuckyBagNotification)}
         />
       )}
-      {rocketLaunchNotification && (
+      {rocketLaunchNotification && !greedyWinNotification && (
         <RocketLaunchTicker
           key={rocketLaunchNotification.id}
           notification={rocketLaunchNotification}
