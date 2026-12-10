@@ -5000,7 +5000,7 @@ function renderRoomInterior() {
 <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
   <TouchableOpacity
     onPress={() => openRoomDetails(selectedRoom)}
-    style={{ alignSelf: 'stretch', minWidth: 0 }}
+    style={{ alignSelf: 'stretch', minWidth: 0, flexDirection: 'row', alignItems: 'center' }}
   >
     <Text
       style={{
@@ -5014,21 +5014,21 @@ function renderRoomInterior() {
     >
       {selectedRoom.room_name || selectedRoom.name || 'Room'}
     </Text>
+    {selectedRoom.family_name ? (
+      <Text
+        numberOfLines={1}
+        style={{
+          color: C.text,
+          fontSize: 9,
+          fontWeight: '800',
+          marginLeft: 5,
+          flexShrink: 1
+        }}
+      >
+        🏷️ {selectedRoom.family_name}
+      </Text>
+    ) : null}
   </TouchableOpacity>
-
-  {selectedRoom.family_name ? (
-    <Text
-      numberOfLines={1}
-      style={{
-        color: C.text,
-        fontSize: 9,
-        fontWeight: '800',
-        marginTop: 2
-      }}
-    >
-      🏷️ {selectedRoom.family_name}
-    </Text>
-  ) : null}
 
   <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
     <Text
