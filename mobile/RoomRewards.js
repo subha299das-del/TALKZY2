@@ -204,13 +204,13 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
             <Metric label="This week" value={data?.weekReward} accent={C.green} />
             <Metric label="Last week" value={data?.lastWeekReward} />
           </View>
-          <Text style={{ color: '#778197', fontSize: 11, lineHeight: 17, marginTop: 12 }}>A share of every gift is added automatically to this room account. The owner can transfer the available balance to their main account using GET.</Text>
+          <Text style={{ color: '#778197', fontSize: 11, lineHeight: 17, marginTop: 12 }}>Room Coins accumulate in this room account and remain stored until the owner taps GET. The full available balance is then transferred to the owner’s Gold Coin account.</Text>
           {!data?.isOwner && <Text style={{ color: '#9A7A35', fontSize: 11, marginTop: 8 }}>Only the room owner can collect these coins.</Text>}
         </Panel>
 
         <Panel style={{ backgroundColor: '#FFFFFF', borderColor: '#E1E5EF', borderRadius: 20, shadowColor: '#26334D', shadowOpacity: 0.06, shadowRadius: 10, elevation: 2 }}>
-          <Text style={{ color: '#252D40', fontSize: 16, fontWeight: '900', textAlign: 'center' }}>ROOM TROPHY · {fmt(trophy)}</Text>
-          <Text style={{ color: '#788297', fontSize: 10, textAlign: 'center', marginTop: 4 }}>Weekly trophy determines the room coin reward tier.</Text>
+          <Text style={{ color: '#252D40', fontSize: 16, fontWeight: '900', textAlign: 'center' }}>LIFETIME ROOM TROPHY · {fmt(trophy)}</Text>
+          <Text style={{ color: '#788297', fontSize: 10, textAlign: 'center', marginTop: 4 }}>Permanent lifetime Room Trophy determines the Room Coins percentage tier.</Text>
           <View style={{ marginTop: 13 }}>
             <DataTable
               columns={[
@@ -230,10 +230,10 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
             <Text style={{ color: isCoins ? '#7158D8' : C.gold, fontWeight: '900' }}>{showRules ? '−' : '+'}</Text>
           </TouchableOpacity>
           {showRules && <View style={{ marginTop: 10 }}>
-            <Text style={[sub, isCoins ? { color: '#657087' } : null]}>• The room owner collects the room coin reward.</Text>
-            <Text style={[sub, { marginTop: 6 }, isCoins ? { color: '#657087' } : null]}>• Reward is calculated from eligible weekly room gift trophies and the applicable reward ratio.</Text>
-            <Text style={[sub, { marginTop: 6 }, isCoins ? { color: '#657087' } : null]}>• The weekly reward cannot exceed the limit shown for the room's trophy tier.</Text>
-            <Text style={[sub, { marginTop: 6 }, isCoins ? { color: '#657087' } : null]}>• Once collected, the same weekly reward cannot be claimed again.</Text>
+            <Text style={[sub, isCoins ? { color: '#657087' } : null]}>• Room Coins stay stored in the room account until the owner taps GET.</Text>
+            <Text style={[sub, { marginTop: 6 }, isCoins ? { color: '#657087' } : null]}>• The percentage is selected by the permanent lifetime Room Trophy tier. Eligible Gold Coin gifts sent by anyone inside this room add Room Coins.</Text>
+            <Text style={[sub, { marginTop: 6 }, isCoins ? { color: '#657087' } : null]}>• Weekly earning limits still apply according to the current Room Coins rules.</Text>
+            <Text style={[sub, { marginTop: 6 }, isCoins ? { color: '#657087' } : null]}>• GET transfers the available balance once. After a successful transfer, the room balance becomes zero and new Room Coins continue accumulating.</Text>
             <Text style={[sub, { marginTop: 8 }, isCoins ? { color: '#657087' } : null]}>• Medal tiers by room trophy: 40M, 120M, 400M, 1.2B, 2.4B, 4B, 20B and 40B. The starting 0 tier has no medal.</Text>
             <Text style={[sub, { marginTop: 8 }, isCoins ? { color: '#657087' } : null]}>• Weekly limits by room trophy tier: 0 = 12M, 40M = 16M, 120M = 20M, 400M = 22M, 1.2B = 24M, 2.4B = 26M, 4B = 28M, 20B = 60M and 40B = 120M Room Coins.</Text>
           </View>}
