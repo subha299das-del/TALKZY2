@@ -6618,75 +6618,82 @@ function renderRoomInterior() {
                     <Text style={{ color: '#E84991', fontSize: 22, fontWeight: '900', marginRight: 8 }}>‹</Text>
                     <Text style={{ color: '#303746', fontSize: 17, fontWeight: '900' }}>System Notifications</Text>
                   </TouchableOpacity>
-                  {systemNotificationsLoading && systemNotifications.length === 0 ? (
-                    <Text style={{ color: '#7B8492', textAlign: 'center', paddingVertical: 24 }}>Loading notifications…</Text>
-                  ) : systemNotifications.length > 0 ? (
-                    systemNotifications.map(item => (
-                      <View key={item.id} style={{ flexDirection: 'row', alignItems: 'flex-start', padding: 13, borderRadius: 13, backgroundColor: '#F7F8FA', marginBottom: 10 }}>
-                        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFF0D8', alignItems: 'center', justifyContent: 'center', marginRight: 11 }}>
-                          <Text style={{ fontSize: 21 }}>🔔</Text>
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={{ color: '#252C39', fontWeight: '900', fontSize: 13 }}>{item.title || 'TALKZY System'}</Text>
-                          <Text style={{ color: '#596273', fontSize: 12, marginTop: 5, lineHeight: 18 }}>{item.body}</Text>
-                          <Text style={{ color: '#A0A7B2', fontSize: 10, marginTop: 7 }}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>
-                        </View>
+                  {systemNotifications.length ? systemNotifications.map(item => (
+                    <View key={item.id} style={{ flexDirection: 'row', alignItems: 'flex-start', padding: 13, borderRadius: 13, backgroundColor: '#F7F8FA', marginBottom: 10 }}>
+                      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFF0D8', alignItems: 'center', justifyContent: 'center', marginRight: 11 }}><Text style={{ fontSize: 21 }}>🔔</Text></View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ color: '#252C39', fontWeight: '900', fontSize: 13 }}>{item.title || 'TALKZY System'}</Text>
+                        <Text style={{ color: '#596273', fontSize: 12, marginTop: 5, lineHeight: 18 }}>{item.body}</Text>
+                        <Text style={{ color: '#A0A7B2', fontSize: 10, marginTop: 7 }}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>
                       </View>
-                    ))
-                  ) : (
-                    <View style={{ alignItems: 'center', paddingVertical: 30 }}>
-                      <Text style={{ fontSize: 32 }}>🔔</Text>
-                      <Text style={{ color: '#555F70', fontWeight: '800', marginTop: 9 }}>No notifications yet</Text>
-                      <Text style={{ color: '#929AA6', fontSize: 12, marginTop: 4, textAlign: 'center' }}>Your TALKZY system notifications will appear here.</Text>
                     </View>
-                  )}
+                  )) : <Text style={{ color: '#7B8492', textAlign: 'center', paddingVertical: 25 }}>{systemNotificationsLoading ? 'Loading notifications…' : 'No notifications yet.'}</Text>}
                 </>
               ) : messageTab === 'Message' ? (
                 <>
-                  <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
-                    <TouchableOpacity onPress={() => Alert.alert('Official Notification', 'Official TALKZY notifications will appear here.')} style={{ flex: 1, minHeight: 76, borderRadius: 13, backgroundColor: '#FFF2F7', padding: 12, justifyContent: 'center' }}>
-                      <Text style={{ fontSize: 22 }}>📢</Text>
-                      <Text style={{ color: '#303746', fontSize: 12, fontWeight: '800', marginTop: 5 }}>Official Notification</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={() => Alert.alert('Help and Support', 'Help and Support will be available here.')} style={{ flex: 1, minHeight: 76, borderRadius: 13, backgroundColor: '#F1F5FF', padding: 12, justifyContent: 'center' }}>
-                      <Text style={{ fontSize: 22 }}>🎧</Text>
-                      <Text style={{ color: '#303746', fontSize: 12, fontWeight: '800', marginTop: 5 }}>Help and Support</Text>
-                    </TouchableOpacity>
-                  </View>
-                  <Text style={{ color: '#303746', fontSize: 15, fontWeight: '900', marginBottom: 9 }}>System Notification</Text>
+                  <Text style={{ color: '#303746', fontSize: 15, fontWeight: '900', marginBottom: 9 }}>System Notifications</Text>
                   <TouchableOpacity onPress={() => setShowRoomSystemNotifications(true)} style={{ flexDirection: 'row', alignItems: 'center', padding: 13, borderRadius: 13, backgroundColor: '#F7F8FA', marginBottom: 18 }}>
-                    <View style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: '#FFF0D8', alignItems: 'center', justifyContent: 'center', marginRight: 11 }}>
-                      <Text style={{ fontSize: 22 }}>🔔</Text>
-                    </View>
+                    <View style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: '#FFF0D8', alignItems: 'center', justifyContent: 'center', marginRight: 11 }}><Text style={{ fontSize: 22 }}>🔔</Text></View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: '#252C39', fontWeight: '900', fontSize: 13 }}>TALKZY System</Text>
-                      <Text style={{ color: '#7B8492', fontSize: 12, marginTop: 3 }}>Event updates, rewards and important notifications</Text>
+                      <Text style={{ color: '#252C39', fontWeight: '900', fontSize: 13 }}>TALKZY System ({systemNotifications.length})</Text>
+                      <Text style={{ color: '#7B8492', fontSize: 12, marginTop: 3 }}>The same notifications shown on the main Message page</Text>
                     </View>
-                    <Text style={{ color: '#A0A7B2', fontSize: 11 }}>›</Text>
+                    <Text style={{ color: '#A0A7B2', fontSize: 18 }}>›</Text>
                   </TouchableOpacity>
-                  <Text style={{ color: '#303746', fontSize: 15, fontWeight: '900', marginBottom: 9 }}>Messages</Text>
-                  <View style={{ alignItems: 'center', paddingVertical: 28 }}>
-                    <Text style={{ fontSize: 34 }}>💬</Text>
-                    <Text style={{ color: '#555F70', fontWeight: '800', marginTop: 9 }}>No messages yet</Text>
-                    <Text style={{ color: '#929AA6', fontSize: 12, marginTop: 4, textAlign: 'center' }}>Your conversations will appear here.</Text>
-                  </View>
+
+                  <Text style={{ color: '#303746', fontSize: 15, fontWeight: '900', marginBottom: 9 }}>Official Announcements</Text>
+                  {officialAnnouncements.length ? officialAnnouncements.map(item => (
+                    <View key={item.id} style={{ padding: 13, borderRadius: 13, backgroundColor: '#FFF2F7', marginBottom: 9 }}>
+                      <Text style={{ color: '#303746', fontWeight: '900', fontSize: 13 }}>📢 {item.title}</Text>
+                      <Text style={{ color: '#596273', fontSize: 12, marginTop: 5, lineHeight: 18 }}>{item.body}</Text>
+                      <Text style={{ color: '#A0A7B2', fontSize: 10, marginTop: 6 }}>{item.published_at || item.created_at ? new Date(item.published_at || item.created_at).toLocaleString() : ''}</Text>
+                    </View>
+                  )) : <Text style={{ color: '#7B8492', fontSize: 12, marginBottom: 16 }}>Official updates and announcements will appear here.</Text>}
+
+                  <Text style={{ color: '#303746', fontSize: 15, fontWeight: '900', marginBottom: 9 }}>Moment Notifications</Text>
+                  {momentNotifications.length ? momentNotifications.map(item => (
+                    <View key={item.id} style={{ padding: 13, borderRadius: 13, backgroundColor: '#F7F8FA', marginBottom: 9 }}>
+                      <Text style={{ color: '#303746', fontWeight: '900', fontSize: 13 }}>❤️ {item.actor?.display_name || 'TALKZY User'} {item.event_type === 'like' ? 'liked your moment' : item.event_type === 'comment' ? 'commented on your moment' : 'mentioned you'}</Text>
+                      {!!item.body && <Text style={{ color: '#596273', fontSize: 12, marginTop: 5 }}>{item.body}</Text>}
+                      <Text style={{ color: '#A0A7B2', fontSize: 10, marginTop: 6 }}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>
+                    </View>
+                  )) : <Text style={{ color: '#7B8492', fontSize: 12, marginBottom: 16 }}>Moment likes, comments and mentions will appear here.</Text>}
+
+                  <Text style={{ color: '#303746', fontSize: 15, fontWeight: '900', marginBottom: 9 }}>Friend Messages</Text>
+                  {directMessages.length ? directMessages.map(item => (
+                    <View key={item.id} style={{ padding: 13, borderRadius: 13, backgroundColor: '#F7F8FA', marginBottom: 9 }}>
+                      <Text style={{ color: '#303746', fontWeight: '900', fontSize: 13 }}>{item.direction === 'sent' ? 'You → ' : ''}{item.otherUser?.display_name || 'TALKZY User'}</Text>
+                      <Text style={{ color: '#596273', fontSize: 12, marginTop: 5 }}>{item.body}</Text>
+                      <Text style={{ color: '#A0A7B2', fontSize: 10, marginTop: 6 }}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>
+                    </View>
+                  )) : <Text style={{ color: '#7B8492', fontSize: 12 }}>{messageCenterLoading ? 'Loading messages…' : 'Your friend conversations will appear here.'}</Text>}
                 </>
               ) : (
                 <>
-                  <Text style={{ color: '#303746', fontSize: 15, fontWeight: '900', marginBottom: 10 }}>New Friend</Text>
-                  <View style={{ backgroundColor: '#FFF3F8', borderRadius: 13, padding: 14, flexDirection: 'row', alignItems: 'center', marginBottom: 18 }}>
-                    <Text style={{ fontSize: 24, marginRight: 11 }}>👋</Text>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: '#303746', fontWeight: '800', fontSize: 13 }}>Friend requests</Text>
-                      <Text style={{ color: '#8A929F', fontSize: 11, marginTop: 3 }}>New friend requests will appear here.</Text>
+                  <Text style={{ color: '#303746', fontSize: 15, fontWeight: '900', marginBottom: 10 }}>Friend Requests</Text>
+                  {friendRequests.filter(item => item.status === 'pending').length ? friendRequests.filter(item => item.status === 'pending').map(item => (
+                    <View key={item.id} style={{ backgroundColor: '#FFF3F8', borderRadius: 13, padding: 14, marginBottom: 9 }}>
+                      <Text style={{ color: '#303746', fontWeight: '900', fontSize: 13 }}>{item.otherUser?.display_name || 'TALKZY User'}</Text>
+                      <Text style={{ color: '#8A929F', fontSize: 11, marginTop: 4 }}>{item.direction === 'received' ? 'Sent you a friend request' : 'Friend request sent'}</Text>
+                      {item.direction === 'received' && (
+                        <View style={{ flexDirection: 'row', marginTop: 10 }}>
+                          <TouchableOpacity onPress={async () => { const { error } = await supabase.from('talkzy_friend_requests').update({ status: 'accepted' }).eq('id', item.id).eq('recipient_id', session?.user?.id); if (error) Alert.alert('Friend request', error.message); }} style={{ backgroundColor: '#E84991', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 9, marginRight: 8 }}><Text style={{ color: '#FFF', fontWeight: '800' }}>Accept</Text></TouchableOpacity>
+                          <TouchableOpacity onPress={async () => { const { error } = await supabase.from('talkzy_friend_requests').update({ status: 'declined' }).eq('id', item.id).eq('recipient_id', session?.user?.id); if (error) Alert.alert('Friend request', error.message); }} style={{ backgroundColor: '#E9ECF1', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 9 }}><Text style={{ color: '#303746', fontWeight: '800' }}>Decline</Text></TouchableOpacity>
+                        </View>
+                      )}
                     </View>
-                  </View>
+                  )) : <Text style={{ color: '#7B8492', fontSize: 12, marginBottom: 16 }}>{messageCenterLoading ? 'Loading requests…' : 'No friend requests.'}</Text>}
+
                   <Text style={{ color: '#303746', fontSize: 15, fontWeight: '900', marginBottom: 10 }}>My Friends</Text>
-                  <View style={{ alignItems: 'center', paddingVertical: 28 }}>
-                    <Text style={{ fontSize: 34 }}>👥</Text>
-                    <Text style={{ color: '#555F70', fontWeight: '800', marginTop: 9 }}>No friends to show</Text>
-                    <Text style={{ color: '#929AA6', fontSize: 12, marginTop: 4, textAlign: 'center' }}>Your friend list will appear here.</Text>
-                  </View>
+                  {messageFriends.length ? messageFriends.map(item => (
+                    <View key={item.id} style={{ flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 13, backgroundColor: '#F7F8FA', marginBottom: 9 }}>
+                      {item.profile?.avatar_url ? <Image source={{ uri: item.profile.avatar_url }} style={{ width: 42, height: 42, borderRadius: 21, marginRight: 11 }} /> : <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#E9ECF1', alignItems: 'center', justifyContent: 'center', marginRight: 11 }}><Text style={{ fontSize: 20 }}>👤</Text></View>}
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ color: '#303746', fontWeight: '900', fontSize: 13 }}>{item.profile?.display_name || 'TALKZY User'}</Text>
+                        <Text style={{ color: '#8A929F', fontSize: 11, marginTop: 3 }}>TALKZY ID: {item.profile?.talkzy_id || '—'}</Text>
+                      </View>
+                    </View>
+                  )) : <Text style={{ color: '#7B8492', fontSize: 12 }}>{messageCenterLoading ? 'Loading friends…' : 'No friends to show.'}</Text>}
                 </>
               )}
             </ScrollView>
