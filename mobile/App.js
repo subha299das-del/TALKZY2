@@ -7285,7 +7285,7 @@ function renderRoomInterior() {
                 <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
                   <View style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#EEEEEE', backgroundColor: '#FFFFFF' }}>
                     <TouchableOpacity onPress={() => Alert.alert('Voice message', 'Voice messages are not available yet.')} style={{ width: 34, alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
-                      <Text style={{ color: '#20232A', fontSize: 25 }}>♩</Text>
+                      <Text style={{ color: '#20232A', fontSize: 23 }}>🎙</Text>
                     </TouchableOpacity>
                     <TextInput
                       value={roomChatDraft}
