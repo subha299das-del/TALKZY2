@@ -1986,6 +1986,44 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   const [gameTab, setGameTab] = useState('Hot Games');
   const [momentTab, setMomentTab] = useState('Follow');
   const [messageTab, setMessageTab] = useState('Message');
+  const [systemNotifications, setSystemNotifications] = useState([]);
+  const [systemNotificationsLoading, setSystemNotificationsLoading] = useState(false);
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (activeTab !== 'Message' || messageTab !== 'Message' || !userId) return undefined;
+    let active = true;
+    const loadSystemNotifications = async () => {
+      setSystemNotificationsLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from('talkzy_user_notifications')
+          .select('id,title,body,created_at')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(50);
+        if (error) throw error;
+        if (active) setSystemNotifications(Array.isArray(data) ? data : []);
+      } catch (error) {
+        console.log('System notifications loading:', error?.message || error);
+      } finally {
+        if (active) setSystemNotificationsLoading(false);
+      }
+    };
+    loadSystemNotifications();
+    const channel = supabase.channel('talkzy-user-notifications-' + userId)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'talkzy_user_notifications',
+        filter: 'user_id=eq.' + userId
+      }, loadSystemNotifications)
+      .subscribe();
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, [activeTab, messageTab, session?.user?.id]);
 
   
   // HOT EVENTS AUTO ROTATION
@@ -8642,15 +8680,33 @@ function renderEvents() {
           <>
             <SectionTitle>Notifications</SectionTitle>
 
-            <Card>
-              <Text style={{ color: C.text, fontWeight: '900' }}>
-                🔔 System Notification
-              </Text>
-
-              <Text style={{ color: C.muted, marginTop: 6 }}>
-                Important TALKZY system notifications will appear here.
-              </Text>
-            </Card>
+            {systemNotificationsLoading && systemNotifications.length === 0 ? (
+              <Card>
+                <Text style={{ color: C.muted }}>Loading notifications…</Text>
+              </Card>
+            ) : systemNotifications.length > 0 ? (
+              systemNotifications.map(item => (
+                <Card key={item.id} style={{ marginBottom: 10 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,210,122,0.14)', alignItems: 'center', justifyContent: 'center', marginRight: 11 }}>
+                      <Text style={{ fontSize: 19 }}>🪙</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: C.text, fontWeight: '900' }}>{item.title || 'TALKZY System'}</Text>
+                      <Text style={{ color: C.muted, marginTop: 6, lineHeight: 19 }}>{item.body}</Text>
+                      <Text style={{ color: '#7784A5', fontSize: 10, marginTop: 7 }}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>
+                    </View>
+                  </View>
+                </Card>
+              ))
+            ) : (
+              <Card>
+                <Text style={{ color: C.text, fontWeight: '900' }}>🔔 System Notification</Text>
+                <Text style={{ color: C.muted, marginTop: 6 }}>
+                  {systemNotificationsLoading ? 'Loading notifications…' : 'Your TALKZY system notifications will appear here.'}
+                </Text>
+              </Card>
+            )}
 
             <Card>
               <Text style={{ color: C.text, fontWeight: '900' }}>
