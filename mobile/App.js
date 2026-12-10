@@ -1645,6 +1645,9 @@ useEffect(() => {
     if (showMicControlPopup) { setShowMicControlPopup(false); return true; }
     if (showRoomUsers) { setShowRoomUsers(false); return true; }
     if (showMicCountPicker) { setShowMicCountPicker(false); return true; }
+    if (selectedRoomChatUser) { setSelectedRoomChatUser(null); return true; }
+    if (showRoomSystemNotifications) { setShowRoomSystemNotifications(false); return true; }
+    if (showRoomOfficialNotifications) { setShowRoomOfficialNotifications(false); return true; }
     if (showRoomMessageMenu) { setShowRoomMessageMenu(false); return true; }
     if (showRoomInfo) { setShowRoomInfo(false); return true; }
     if (showRoomGiftQuantityOptions) { setShowRoomGiftQuantityOptions(false); return true; }
