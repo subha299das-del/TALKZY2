@@ -349,6 +349,53 @@ function WorldLuckyBagTicker({ notification, onPress }) {
     </TouchableOpacity>
   );
 }
+function GiftMilestoneTicker({ notification }) {
+  const width = Dimensions.get('window').width;
+  const translateX = useRef(new Animated.Value(width)).current;
+  const shineMotion = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!notification) return undefined;
+    translateX.setValue(width);
+    const travel = Animated.timing(translateX, { toValue: -width, duration: 4000, easing: Easing.linear, useNativeDriver: true });
+    travel.start();
+    return () => travel.stop();
+  }, [notification?.id, translateX, width]);
+  useEffect(() => {
+    if (!notification) return undefined;
+    const shine = Animated.loop(Animated.timing(shineMotion, { toValue: 1, duration: 1050, easing: Easing.linear, useNativeDriver: true }));
+    shine.start();
+    return () => shine.stop();
+  }, [notification?.id, shineMotion]);
+  if (!notification) return null;
+  const recipients = Array.isArray(notification.recipients) ? notification.recipients : [];
+  const receiver = recipients[0];
+  const giftIcons = { Rose: '🌹', Heart: '❤️', Diamond: '💎', Cake: '🎂', Guitar: '🎸', Crown: '👑', Car: '🚗', 'Gift Box': '🎁' };
+  const shineX = shineMotion.interpolate({ inputRange: [0, 1], outputRange: [-90, width + 90] });
+  return (
+    <View pointerEvents="none" style={{ width, height: 54, overflow: 'hidden', justifyContent: 'center', marginBottom: 3 }}>
+      <Animated.View style={{ width: Math.max(300, width - 18), height: 48, marginHorizontal: 9, borderRadius: 11, borderWidth: 1.3, borderColor: '#F5D58B', backgroundColor: '#342342', shadowColor: '#F4C85B', shadowOpacity: 0.65, shadowRadius: 9, elevation: 9, paddingHorizontal: 7, flexDirection: 'row', alignItems: 'center', transform: [{ translateX }] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', width: '27%', minWidth: 0 }}>
+          {notification.sender_avatar_url ? <Image source={{ uri: notification.sender_avatar_url }} style={{ width: 27, height: 27, borderRadius: 14, marginRight: 5 }} /> : <Text style={{ fontSize: 20, marginRight: 4 }}>👤</Text>}
+          <Text numberOfLines={1} style={{ color: '#FFF4D4', fontSize: 9, fontWeight: '900', flexShrink: 1 }}>{notification.sender_name || 'TALKZY User'}</Text>
+        </View>
+        <View style={{ width: '31%', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: '#FFD978', fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>SENT TO</Text>
+          <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '800', maxWidth: '100%' }}>{receiver ? (receiver.display_name || 'User') + (recipients.length > 1 ? ' +' + (recipients.length - 1) : '') : 'Room'}</Text>
+          <Text numberOfLines={1} style={{ color: '#D8C8F2', fontSize: 7, maxWidth: '100%' }}>{notification.room_name || 'TALKZY Room'}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flex: 1, minWidth: 0 }}>
+          <Text style={{ fontSize: 23, marginRight: 4 }}>{giftIcons[notification.gift_name] || '🎁'}</Text>
+          <View style={{ flexShrink: 1 }}>
+            <Text numberOfLines={1} style={{ color: '#FFF4D4', fontSize: 9, fontWeight: '900' }}>{notification.gift_name}</Text>
+            <Text numberOfLines={1} style={{ color: '#FFD978', fontSize: 8, fontWeight: '800' }}>× {Number(notification.quantity || 0).toLocaleString()}</Text>
+          </View>
+        </View>
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', top: -12, bottom: -12, width: 35, backgroundColor: 'rgba(255,255,255,0.18)', transform: [{ translateX: shineX }, { rotate: '18deg' }] }} />
+      </Animated.View>
+    </View>
+  );
+}
+
 function GreedyBigWinTicker({ notification }) {
   const width = Dimensions.get('window').width;
   const translateX = useRef(new Animated.Value(width)).current;
@@ -2101,6 +2148,32 @@ async function claimLuckyBag(bag) {
 }
 
 useEffect(() => {
+  const bannerUserId = session?.user?.id;
+  if (!bannerUserId) { setGiftBannerCurrent(null); setGiftBannerQueue([]); return undefined; }
+  const channel = supabase.channel('talkzy-gift-banner-feed-' + bannerUserId)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talkzy_gift_banner_events' }, payload => {
+      const event = payload?.new;
+      if (!event?.id) return;
+      setGiftBannerQueue(previous => previous.some(item => item.id === event.id) ? previous : [...previous, event]);
+    }).subscribe();
+  return () => { supabase.removeChannel(channel); };
+}, [session?.user?.id]);
+
+useEffect(() => {
+  if (giftBannerCurrent || giftBannerQueue.length === 0) return undefined;
+  const [next, ...remaining] = giftBannerQueue;
+  setGiftBannerCurrent(next);
+  setGiftBannerQueue(remaining);
+  return undefined;
+}, [giftBannerCurrent, giftBannerQueue]);
+
+useEffect(() => {
+  if (!giftBannerCurrent) return undefined;
+  const timer = setTimeout(() => setGiftBannerCurrent(null), 4000);
+  return () => clearTimeout(timer);
+}, [giftBannerCurrent?.id]);
+
+useEffect(() => {
   const walletUserId = session?.user?.id;
   let active = true;
 
@@ -2270,6 +2343,8 @@ const [roomGiftCategory, setRoomGiftCategory] = useState('Popular');
 const [roomGiftQuantity, setRoomGiftQuantity] = useState('1');
 const [showRoomGiftQuantityOptions, setShowRoomGiftQuantityOptions] = useState(false);
 const [roomGiftSending, setRoomGiftSending] = useState(false);
+const [giftBannerCurrent, setGiftBannerCurrent] = useState(null);
+const [giftBannerQueue, setGiftBannerQueue] = useState([]);
 const [roomTreasureProgress, setRoomTreasureProgress] = useState(null);
 const [roomTreasureLaunch, setRoomTreasureLaunch] = useState(null);
 const roomTreasureFlight = useRef(new Animated.Value(0)).current;
@@ -12615,6 +12690,10 @@ function renderMainContent() {
   if (screen === 'roomCoins' || screen === 'roomSupport') {
     return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
       <StatusBar barStyle="light-content" />
+      {(screen === 'main' || screen === 'roomInterior') && giftBannerCurrent && (
+        <GiftMilestoneTicker key={giftBannerCurrent.id} notification={giftBannerCurrent} />
+      )}
+
       <RoomRewards api={api} roomId={selectedRoom?.id} page={screen === 'roomCoins' ? 'coins' : 'support'} onBack={() => setScreen('roomSettings')} />
     </SafeAreaView>;
   }
