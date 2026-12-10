@@ -4506,7 +4506,20 @@ function renderRoomCard(room, showJoin = true) {
       return;
     }
     if (!isCurrentUserRequest()) return;
-    await api(`/api/rooms/${room.id}/chat-session/start`, { method: 'POST' });
+    try {
+      await api(`/api/rooms/${room.id}/chat-session/start`, { method: 'POST' });
+    } catch (chatSessionError) {
+      // A chat-history reset failure must not prevent the room owner from
+      // entering their room. Apply a device-local cutoff as a safe fallback.
+      console.log('Room chat session reset failed on entry:', chatSessionError?.message || chatSessionError);
+      const localCutoff = Date.now();
+      roomChatLocalCutoffRef.current[room.id] = localCutoff;
+      try {
+        await AsyncStorage.setItem(`talkzy-room-chat-cutoff:${requestUserId}:${room.id}`, String(localCutoff));
+      } catch (storageError) {
+        console.log('Could not save local room chat cutoff:', storageError?.message || storageError);
+      }
+    }
     if (!isCurrentUserRequest()) return;
     roomChatActiveRoomIdRef.current = room.id;
     ++roomChatLoadVersionRef.current;
