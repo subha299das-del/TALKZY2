@@ -1173,6 +1173,8 @@ const [rocketLaunchQueue, setRocketLaunchQueue] = useState([]);
 const [greedyWinNotification, setGreedyWinNotification] = useState(null);
 const [greedyWinQueue, setGreedyWinQueue] = useState([]);
 const greedyWinSeenRef = useRef(new Set());
+const greedyWinActiveRef = useRef(false);
+greedyWinActiveRef.current = !!greedyWinNotification;
 const rocketLaunchSeenRef = useRef(new Set());
  const [isRoomMinimized, setIsRoomMinimized] = useState(false);
  const [showRoomMenu, setShowRoomMenu] = useState(false);
@@ -1355,7 +1357,7 @@ useEffect(() => {
             room: cachedRoom || roomFromPayload
           };
           setWorldLuckyBagNotification(current => {
-            if (!current) return nextNotification;
+            if (!current && !greedyWinActiveRef.current) return nextNotification;
             setWorldLuckyBagQueue(queue => queue.length < 20 ? [...queue, nextNotification] : queue);
             return current;
           });
@@ -1368,6 +1370,13 @@ useEffect(() => {
     .subscribe();
   return () => { supabase.removeChannel(channel); };
 }, [session?.user?.id, rooms, joinedRooms, followedRooms, myRooms]);
+
+// Promote World Lucky Bag notices that arrived while a Greedy banner was active.
+useEffect(() => {
+  if (greedyWinNotification || worldLuckyBagNotification || !worldLuckyBagQueue.length) return;
+  setWorldLuckyBagNotification(worldLuckyBagQueue[0]);
+  setWorldLuckyBagQueue(queue => queue.slice(1));
+}, [greedyWinNotification?.id, worldLuckyBagNotification?.id, worldLuckyBagQueue.length]);
 
 // Rotate queued World Lucky Bag notices instead of overlapping them.
 useEffect(() => {
@@ -1437,10 +1446,10 @@ useEffect(() => {
 
 // Promote queued launches without overlapping state updates.
 useEffect(() => {
-  if (rocketLaunchNotification || !rocketLaunchQueue.length) return;
+  if (greedyWinNotification || rocketLaunchNotification || !rocketLaunchQueue.length) return;
   setRocketLaunchNotification(rocketLaunchQueue[0]);
   setRocketLaunchQueue(queue => queue.slice(1));
-}, [rocketLaunchNotification?.id, rocketLaunchQueue.length]);
+}, [greedyWinNotification?.id, rocketLaunchNotification?.id, rocketLaunchQueue.length]);
 
 // Each banner remains visible at the top for five seconds before the next queued launch appears.
 useEffect(() => {
