@@ -3,6 +3,7 @@ import { Modal, View, Text, TouchableOpacity, ScrollView, StatusBar, Dimensions,
 import Svg, { Defs, LinearGradient, Stop, Path, Polygon, Circle, Rect, G, Text as SvgText } from 'react-native-svg';
 
 const LEVELS = [
+  { level: 0, name: 'Room Level 0', color: '#777777', glow: '#D0D0D0', mark: '0' },
   { level: 1, name: 'Bronze Room', color: '#B96818', glow: '#FFD36B', mark: 'Ⅰ' },
   { level: 2, name: 'Silver Room', color: '#176BBE', glow: '#B8E8FF', mark: 'Ⅱ' },
   { level: 3, name: 'Gold Room', color: '#A66A0B', glow: '#FFE08A', mark: 'Ⅲ' },
@@ -33,16 +34,17 @@ const CREST_PALETTES = {
 };
 
 const ROOM_LEVEL_BADGES = {
-  1: require('./assets/room-level-1-bronze.png'),
-  2: require('./assets/room-level-2-silver.png'),
-  3: require('./assets/room-level-3-green.png'),
-  4: require('./assets/room-level-4-blue.png'),
-  5: require('./assets/room-level-5-purple.png'),
-  6: require('./assets/room-level-6-red.png')
+  0: require('./assets/lv 0.png'),
+  1: require('./assets/lv 1.png'),
+  2: require('./assets/lv 2.png'),
+  3: require('./assets/lv 3.png'),
+  4: require('./assets/lv 4.png'),
+  5: require('./assets/lv 5.png'),
+  6: require('./assets/lv 6.png')
 };
 
 function RoomLevelCrest({ level }) {
-  const badge = ROOM_LEVEL_BADGES[Math.max(1, Math.min(6, Number(level || 1)))];
+  const badge = ROOM_LEVEL_BADGES[Math.max(0, Math.min(6, Number(level ?? 0) || 0))];
   return (
     <View style={{ width: 116, height: 116 }} accessibilityLabel={`Room Level ${level} badge`} accessible>
       <Image source={badge} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
@@ -55,7 +57,7 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
   const [liveRoom, setLiveRoom] = useState(room || {});
   const [selectedLevel, setSelectedLevel] = useState(1);
   const [showRules, setShowRules] = useState(false);
-  useEffect(() => { const level = Math.max(0, Math.min(6, Number(room?.room_level ?? room?.level ?? 0) || 0)); setLiveRoom(room || {}); setSelectedLevel(level || 1); }, [room?.id]);
+  useEffect(() => { const level = Math.max(0, Math.min(6, Number(room?.room_level ?? room?.level ?? 0) || 0)); setLiveRoom(room || {}); setSelectedLevel(level); }, [room?.id]);
   useEffect(() => {
     if (!visible || !room?.id || !client) return undefined;
     let active = true;
@@ -64,23 +66,23 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
         let data = null;
         if (typeof api === 'function') data = await api('/api/rooms/' + room.id + '/level');
         if (!data) { const result = await client.from('talkzy_rooms').select('id,room_level,room_exp,room_exp_coin_remainder,room_level_expires_at,room_level_cycle_started_at,room_level_updated_at').eq('id', room.id).maybeSingle(); data = result.data; }
-        if (data && active) { setLiveRoom(previous => ({ ...previous, ...data })); setSelectedLevel(Math.max(1, Math.min(6, Number(data.room_level || 0) || 1))); if (typeof onRoomUpdated === 'function') onRoomUpdated(data); }
+        if (data && active) { setLiveRoom(previous => ({ ...previous, ...data })); setSelectedLevel(Math.max(0, Math.min(6, Number(data.room_level || 0) || 0))); if (typeof onRoomUpdated === 'function') onRoomUpdated(data); }
       } catch (error) { console.log('Room level load:', error.message); }
     };
     load();
     const channel = client.channel('room-level-' + room.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'talkzy_rooms', filter: 'id=eq.' + room.id }, payload => {
-      if (active && payload.new) { setLiveRoom(previous => ({ ...previous, ...payload.new })); setSelectedLevel(Math.max(1, Math.min(6, Number(payload.new.room_level || 0) || 1))); if (typeof onRoomUpdated === 'function') onRoomUpdated(payload.new); }
+      if (active && payload.new) { setLiveRoom(previous => ({ ...previous, ...payload.new })); setSelectedLevel(Math.max(0, Math.min(6, Number(payload.new.room_level || 0) || 0))); if (typeof onRoomUpdated === 'function') onRoomUpdated(payload.new); }
     }).subscribe();
     return () => { active = false; client.removeChannel(channel); };
   }, [visible, room?.id, client, api]);
   const currentLevel = Math.max(0, Math.min(6, Number(liveRoom?.room_level ?? liveRoom?.level ?? 0) || 0));
-  const active = LEVELS[selectedLevel - 1] || LEVELS[0];
+  const active = LEVELS[selectedLevel] || LEVELS[0];
   const required = LEVEL_THRESHOLDS[selectedLevel] || 0;
   const roomExp = Math.max(0, Number(liveRoom?.room_exp || 0));
   const progress = required > 0 ? Math.max(0, Math.min(1, roomExp / required)) : 0;
   const { width, height } = Dimensions.get('window');
 
-  const move = delta => setSelectedLevel(value => Math.max(1, Math.min(6, value + delta)));
+  const move = delta => setSelectedLevel(value => Math.max(0, Math.min(6, value + delta)));
 
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
@@ -105,8 +107,8 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
             </View>
             <View style={{ height: 54, marginTop: 1, position: 'relative' }}>
               <View style={{ position: 'absolute', left: 25, right: 25, top: 11, height: 40, borderTopWidth: 2, borderTopColor: '#B9A17A', borderTopLeftRadius: 150, borderTopRightRadius: 150, opacity: 0.85 }} />
-              <TouchableOpacity onPress={() => move(-1)} disabled={selectedLevel === 1} style={{ position: 'absolute', left: 10, top: 22, alignItems: 'center' }}>
-                <Text style={{ color: '#C6B89E', fontSize: 14 }}>{selectedLevel > 1 ? 'Lv.' + (selectedLevel - 1) : ''}</Text>
+              <TouchableOpacity onPress={() => move(-1)} disabled={selectedLevel === 0} style={{ position: 'absolute', left: 10, top: 22, alignItems: 'center' }}>
+                <Text style={{ color: '#C6B89E', fontSize: 14 }}>{selectedLevel > 0 ? 'Lv.' + (selectedLevel - 1) : ''}</Text>
                 <View style={{ width: 13, height: 13, borderRadius: 7, backgroundColor: '#7C5CFC', marginTop: 2 }} />
               </TouchableOpacity>
               <View style={{ position: 'absolute', top: 4, alignSelf: 'center', width: 17, height: 17, borderRadius: 10, backgroundColor: '#FFFFFF', borderWidth: 3, borderColor: '#7C5CFC', shadowColor: '#8B73FF', shadowOpacity: 1, shadowRadius: 9, elevation: 8 }} />
