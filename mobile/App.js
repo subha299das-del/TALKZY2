@@ -255,95 +255,93 @@ function RoomInteriorRender({ render }) {
 }
 
 function WorldLuckyBagTicker({ notification, onPress }) {
-  const translateX = useRef(new Animated.Value(Dimensions.get('window').width)).current;
+  const coinMotion = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (!notification) return;
-    translateX.setValue(Dimensions.get('window').width);
-    const loop = Animated.loop(
-      Animated.timing(translateX, {
-        toValue: -430,
-        duration: 10500,
-        useNativeDriver: true
-      })
-    );
+    if (!notification) return undefined;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(coinMotion, { toValue: 1, duration: 360, useNativeDriver: true }),
+      Animated.timing(coinMotion, { toValue: -1, duration: 360, useNativeDriver: true }),
+      Animated.timing(coinMotion, { toValue: 0, duration: 360, useNativeDriver: true })
+    ]));
     loop.start();
     return () => loop.stop();
-  }, [notification?.id, translateX]);
+  }, [notification?.id, coinMotion]);
 
   if (!notification) return null;
+  const coinLift = coinMotion.interpolate({ inputRange: [-1, 0, 1], outputRange: [3, 0, -3] });
 
   return (
     <TouchableOpacity
-      activeOpacity={0.88}
+      activeOpacity={0.9}
       onPress={onPress}
       style={{
         marginHorizontal: 9,
-        marginTop: 5,
-        marginBottom: 5,
-        height: 48,
+        marginTop: 4,
+        marginBottom: 4,
+        height: 46,
         overflow: 'hidden',
-        borderRadius: 15,
-        borderWidth: 1.5,
-        borderColor: '#C18BFF',
-        backgroundColor: '#210B43',
-        shadowColor: '#A855F7',
-        shadowOpacity: 0.42,
-        shadowRadius: 8,
-        elevation: 8
+        borderRadius: 11,
+        borderWidth: 1,
+        borderColor: '#D99A3D',
+        backgroundColor: '#2B1608',
+        elevation: 6,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 5
       }}
     >
-      <View style={{
-        position: 'absolute',
-        left: 0, right: 0, top: 0, bottom: 0,
-        backgroundColor: '#3B126C',
-        opacity: 0.72
-      }} />
-      <Animated.View
-        style={{
-          height: 48,
-          flexDirection: 'row',
-          alignItems: 'center',
-          width: 430,
-          transform: [{ translateX }]
-        }}
-      >
-        <Text style={{ fontSize: 25, marginLeft: 7, marginRight: 9 }}>🎁</Text>
-        <Text style={{ color: '#FFE7A0', fontSize: 13, fontWeight: '900' }}>
-          {notification.senderName || 'Someone'}
-        </Text>
-        <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: '#F8D56B', marginHorizontal: 8 }} />
-        <Text style={{ fontSize: 17 }}>🪙</Text>
-        <Text style={{ color: '#FFD95C', fontSize: 14, fontWeight: '900', marginLeft: 4 }}>
-          {Number(notification.coinAmount || 0).toLocaleString()}
-        </Text>
-        <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: '#F8D56B', marginHorizontal: 8 }} />
+      <Image
+        source={require('./assets/lucky bag banner.png')}
+        resizeMode="contain"
+        style={{ width: 62, height: 40 }}
+      />
+      {notification.senderAvatarUrl ? (
+        <Image source={{ uri: notification.senderAvatarUrl }} style={{
+          width: 29, height: 29, borderRadius: 15, marginLeft: 5,
+          borderWidth: 1, borderColor: '#FFD36A'
+        }} />
+      ) : (
         <View style={{
-          backgroundColor: '#5A2497',
-          borderWidth: 1,
-          borderColor: '#C18BFF',
-          borderRadius: 12,
-          paddingHorizontal: 9,
-          paddingVertical: 5
+          width: 29, height: 29, borderRadius: 15, marginLeft: 5,
+          backgroundColor: '#70451B', alignItems: 'center', justifyContent: 'center'
         }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>
-            Room #{notification.roomNumber || '—'}
-          </Text>
+          <Text style={{ color: '#FFE3A0', fontSize: 13, fontWeight: '900' }}>T</Text>
         </View>
-        <Text style={{ color: '#E7C7FF', fontSize: 22, fontWeight: '900', marginLeft: 13, marginRight: 15 }}>››</Text>
+      )}
+      <View style={{ flex: 1, minWidth: 0, marginLeft: 5, justifyContent: 'center' }}>
+        <Text numberOfLines={1} style={{ color: '#FFF0D0', fontSize: 10, fontWeight: '900' }}>
+          {notification.senderName || 'TALKZY User'}
+        </Text>
+        <Text numberOfLines={1} style={{ color: '#FFD36A', fontSize: 10, fontWeight: '900' }}>
+          🪙 {Number(notification.coinAmount || 0).toLocaleString()}
+        </Text>
+      </View>
+      <Animated.View style={{ transform: [{ translateY: coinLift }] }}>
+        <Text style={{ fontSize: 21, marginHorizontal: 5 }}>🪙</Text>
       </Animated.View>
+      <View style={{
+        backgroundColor: '#A95D13',
+        borderWidth: 1,
+        borderColor: '#FFD36A',
+        borderRadius: 7,
+        paddingHorizontal: 10,
+        paddingVertical: 6
+      }}>
+        <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>GO</Text>
+      </View>
     </TouchableOpacity>
   );
 }
-
 function GreedyBigWinTicker({ notification }) {
   const width = Dimensions.get('window').width;
   const translateX = useRef(new Animated.Value(width)).current;
 
   useEffect(() => {
+    if (!notification) return undefined;
     translateX.setValue(width);
     const motion = Animated.timing(translateX, {
-      toValue: -520,
+      toValue: -width,
       duration: 2000,
       easing: Easing.linear,
       useNativeDriver: true
@@ -357,61 +355,59 @@ function GreedyBigWinTicker({ notification }) {
   return (
     <View style={{
       marginHorizontal: 9,
-      marginTop: 5,
-      marginBottom: 5,
-      height: 50,
+      marginTop: 4,
+      marginBottom: 4,
+      height: 42,
       overflow: 'hidden',
-      borderRadius: 15,
-      borderWidth: 1.5,
-      borderColor: '#F4D47C',
-      backgroundColor: '#241A08',
-      shadowColor: '#F5C451',
-      shadowOpacity: 0.45,
-      shadowRadius: 8,
-      elevation: 8
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: '#D9B65D',
+      backgroundColor: '#171326',
+      elevation: 6
     }}>
       <Animated.View style={{
-        height: 50,
-        width: 520,
+        height: 42,
+        width: width,
+        paddingHorizontal: 7,
         flexDirection: 'row',
         alignItems: 'center',
         transform: [{ translateX }]
       }}>
+        <Text style={{ color: '#FFD66B', fontSize: 19, marginRight: 5 }}>♛</Text>
         {notification.winnerAvatarUrl ? (
           <Image source={{ uri: notification.winnerAvatarUrl }} style={{
-            width: 32, height: 32, borderRadius: 16, marginLeft: 8,
-            borderWidth: 1.5, borderColor: '#FFE7A0'
+            width: 29, height: 29, borderRadius: 15,
+            borderWidth: 1, borderColor: '#FFD66B'
           }} />
         ) : (
           <View style={{
-            width: 32, height: 32, borderRadius: 16, marginLeft: 8,
-            backgroundColor: '#5B4215', alignItems: 'center', justifyContent: 'center'
+            width: 29, height: 29, borderRadius: 15,
+            backgroundColor: '#51406C', alignItems: 'center', justifyContent: 'center'
           }}>
-            <Text style={{ color: '#FFE7A0', fontSize: 15, fontWeight: '900' }}>T</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>T</Text>
           </View>
         )}
-        <Text numberOfLines={1} style={{
-          color: '#FFF1C5', fontSize: 12, fontWeight: '900',
-          marginLeft: 7, maxWidth: 104
-        }}>{notification.winnerName || 'TALKZY User'}</Text>
-        <Text style={{ fontSize: 23, marginHorizontal: 8 }}>{notification.gameSymbol || '🎰'}</Text>
-        <View style={{ maxWidth: 112 }}>
-          <Text numberOfLines={1} style={{ color: '#F9D98B', fontSize: 10, fontWeight: '800' }}>
-            {notification.gameName || 'Greedy Game'}
-          </Text>
-          <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>
-            BIG WIN!
-          </Text>
+        <View style={{ flex: 1, minWidth: 0, marginLeft: 6 }}>
+          <Text numberOfLines={1} style={{
+            color: '#FFFFFF', fontSize: 10, fontWeight: '900'
+          }}>{notification.winnerName || 'TALKZY User'}</Text>
+          <Text numberOfLines={1} style={{
+            color: '#FFD66B', fontSize: 10, fontWeight: '900'
+          }}>+{Number(notification.winAmount || 0).toLocaleString()} Coins</Text>
         </View>
-        <Text style={{ color: '#FFE08A', fontSize: 14, fontWeight: '900', marginLeft: 9 }}>
-          +{Number(notification.winAmount || 0).toLocaleString()} coins
-        </Text>
-        <Text style={{ color: '#F9D98B', fontSize: 20, fontWeight: '900', marginHorizontal: 12 }}>››</Text>
+        <Text style={{ fontSize: 20, marginHorizontal: 5 }}>{notification.gameSymbol || '🎰'}</Text>
+        <View style={{
+          backgroundColor: '#7046C5',
+          borderRadius: 7,
+          paddingHorizontal: 10,
+          paddingVertical: 6
+        }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>GO</Text>
+        </View>
       </Animated.View>
     </View>
   );
 }
-
 function RocketLaunchTicker({ notification, onPress }) {
   const width = Dimensions.get('window').width;
   const translateX = useRef(new Animated.Value(width)).current;
@@ -1340,7 +1336,7 @@ useEffect(() => {
             return;
           }
           const { data: sender } = await supabase.from('talkzy_profiles')
-            .select('display_name').eq('id', bag.sender_id).maybeSingle();
+            .select('display_name,avatar_url').eq('id', bag.sender_id).maybeSingle();
           if (activeAuthUserIdRef.current !== notificationUserId) {
             worldLuckyBagSeenRef.current.delete(bagId);
             return;
@@ -1351,6 +1347,7 @@ useEffect(() => {
           const nextNotification = {
             id: bag.id,
             senderName: sender?.display_name || 'TALKZY User',
+            senderAvatarUrl: sender?.avatar_url || null,
             coinAmount: Number(bag.total_coins || 0),
             roomNumber: cachedRoom?.room_talkzy_id || cachedRoom?.room_name || roomFromPayload?.room_talkzy_id || roomFromPayload?.room_name || 'Room',
             roomId: bag.room_id,
