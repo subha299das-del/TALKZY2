@@ -12753,7 +12753,7 @@ if (screen === 'profile' || profileIncomplete) {
                           : member.is_admin
                             ? require('./assets/admin.png')
                             : require('./assets/member.png')}
-                        style={{ width: 16, height: 16, marginRight: 6 }}
+                        style={{ width: 13, height: 13, marginRight: 5 }}
                         resizeMode="contain"
                       />
                       <View style={{ flex: 1 }}>
