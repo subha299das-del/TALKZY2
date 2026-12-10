@@ -5960,18 +5960,39 @@ function renderRoomInterior() {
                             // Invalidate every in-flight history request before the
                             // server deletes messages; an older response must never
                             // repopulate the cleared chat.
+                            const previousCutoff = roomChatLocalCutoffRef.current[clearRoomId] || 0;
+                            const clearStartedAt = Date.now();
                             if (roomChatActiveRoomIdRef.current === clearRoomId) {
+                              // Apply the cutoff before the server request so a history
+                              // fetch already in flight cannot put pre-clear messages back.
+                              roomChatLocalCutoffRef.current[clearRoomId] = clearStartedAt;
                               ++roomChatLoadVersionRef.current;
                               setRoomChatMessages([]);
+                              try {
+                                await AsyncStorage.setItem(
+                                  `talkzy-room-chat-cutoff:${session?.user?.id || 'unknown'}:${clearRoomId}`,
+                                  String(clearStartedAt)
+                                );
+                              } catch {}
                             }
                             try {
                               await api(`/api/rooms/${clearRoomId}/messages`, { method: 'DELETE' });
                               if (roomChatActiveRoomIdRef.current === clearRoomId) {
+                                ++roomChatLoadVersionRef.current;
                                 setRoomChatMessages([]);
                                 await loadRoomMessages(clearRoomId);
                               }
                             } catch (error) {
                               if (roomChatActiveRoomIdRef.current === clearRoomId) {
+                                // Roll back the local cutoff only when the server clear
+                                // failed, then restore the still-existing chat history.
+                                roomChatLocalCutoffRef.current[clearRoomId] = previousCutoff;
+                                try {
+                                  const cutoffKey = `talkzy-room-chat-cutoff:${session?.user?.id || 'unknown'}:${clearRoomId}`;
+                                  if (previousCutoff) await AsyncStorage.setItem(cutoffKey, String(previousCutoff));
+                                  else await AsyncStorage.removeItem(cutoffKey);
+                                } catch {}
+                                ++roomChatLoadVersionRef.current;
                                 await loadRoomMessages(clearRoomId);
                                 Alert.alert('Clear Chat', error.message || 'Could not clear room chat.');
                               }
