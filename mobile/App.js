@@ -5534,7 +5534,8 @@ function renderRoomInterior() {
                   width: youtubeScreenVisible ? 20 : (micCount >= 17 ? 49 : micCount >= 14 ? 53 : 55),
                   height: youtubeScreenVisible ? 20 : (micCount >= 17 ? 49 : micCount >= 14 ? 53 : 57),
                   borderRadius: youtubeScreenVisible ? 10 : (micCount >= 17 ? 24.5 : micCount >= 14 ? 26.5 : 27.5),
-                  resizeMode: 'cover'
+                  resizeMode: 'cover',
+                  opacity: occupiedSeat.avatar_url ? 1 : 0.4
                 }}
               />
 
@@ -5575,7 +5576,8 @@ function renderRoomInterior() {
                     style={{
                       width: 15,
                       height: 15,
-                      resizeMode: 'contain'
+                      resizeMode: 'contain',
+                      opacity: 0.4
                     }}
                   />
                 </View>
@@ -5587,7 +5589,8 @@ function renderRoomInterior() {
               style={{
                 width: 26,
                 height: 26,
-                resizeMode: 'contain'
+                resizeMode: 'contain',
+                opacity: 0.4
               }}
             />
           )}
