@@ -7184,7 +7184,7 @@ function renderRoomInterior() {
               ) : messageTab === 'Message' ? (
                 <>
                   <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
-                    <TouchableOpacity onPress={() => setMessageTab('Message')} style={{ flex: 1, minHeight: 76, borderRadius: 13, backgroundColor: '#FFF2F7', padding: 12, justifyContent: 'center' }}>
+                    <TouchableOpacity onPress={() => Alert.alert('Official Notification', 'Official announcements are listed below.')} style={{ flex: 1, minHeight: 76, borderRadius: 13, backgroundColor: '#FFF2F7', padding: 12, justifyContent: 'center' }}>
                       <Text style={{ fontSize: 22 }}>📢</Text>
                       <Text style={{ color: '#303746', fontSize: 12, fontWeight: '800', marginTop: 5 }}>Official Notification</Text>
                     </TouchableOpacity>
