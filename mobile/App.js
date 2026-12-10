@@ -4524,8 +4524,8 @@ function renderRoomInterior() {
     Room ID: {selectedRoom.room_talkzy_id || '—'}
   </Text>
 
-  <TouchableOpacity onPress={() => setShowRoomLevel(true)} activeOpacity={0.8} style={{ alignSelf: 'flex-start', marginTop: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, borderWidth: 1, borderColor: '#B88B45', backgroundColor: 'rgba(70,43,14,0.65)' }}>
-    <Text style={{ color: '#FFE1A0', fontSize: 11, fontWeight: '900' }}>LV.{Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0}  Room Level ›</Text>
+  <TouchableOpacity onPress={() => setShowRoomLevel(true)} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={`Room Level ${Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0}`} style={{ alignSelf: 'flex-start', marginTop: 3 }}>
+    <Image source={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(0, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0))]} style={{ width: 48, height: 34 }} resizeMode="contain" />
   </TouchableOpacity>
 </View>
 
@@ -12603,18 +12603,11 @@ if (screen === 'profile' || profileIncomplete) {
                   <Text style={{ color: C.muted, fontSize: 11 }}>
                     ROOM LEVEL
                   </Text>
-                  <Text
-                    style={{
-                      color: C.gold,
-                      fontSize: 16,
-                      fontWeight: '900',
-                      marginTop: 5
-                    }}
-                  >
-                    {roomDetails.level ??
-                      roomDetails.room_level ??
-                      1}
-                  </Text>
+                  <Image
+                    source={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(0, Math.min(6, Number(roomDetails.room_level ?? roomDetails.level ?? 0) || 0))]}
+                    style={{ width: 76, height: 48, marginTop: 5 }}
+                    resizeMode="contain"
+                  />
                 </View>
 
                 <View
