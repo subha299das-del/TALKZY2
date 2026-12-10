@@ -1552,6 +1552,7 @@ useEffect(() => {
 const [isRoomSpeakerOn, setIsRoomSpeakerOn] = useState(true);
 const [isRoomBellOn, setIsRoomBellOn] = useState(true);
 const [showRoomMessageMenu, setShowRoomMessageMenu] = useState(false);
+const [showRoomSystemNotifications, setShowRoomSystemNotifications] = useState(false);
 const [showRoomTools, setShowRoomTools] = useState(false);
 const [showSpecialEffectSettings, setShowSpecialEffectSettings] = useState(false);
 const [enterRoomEffectEnabled, setEnterRoomEffectEnabled] = useState(false);
@@ -1991,7 +1992,8 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
 
   useEffect(() => {
     const userId = session?.user?.id;
-    if (activeTab !== 'Message' || messageTab !== 'Message' || !userId) return undefined;
+    const shouldShowNotifications = (activeTab === 'Message' && messageTab === 'Message') || (showRoomMessageMenu && showRoomSystemNotifications);
+    if (!shouldShowNotifications || !userId) return undefined;
     let active = true;
     const loadSystemNotifications = async () => {
       setSystemNotificationsLoading(true);
@@ -2023,7 +2025,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [activeTab, messageTab, session?.user?.id]);
+  }, [activeTab, messageTab, showRoomMessageMenu, showRoomSystemNotifications, session?.user?.id]);
 
   
   // HOT EVENTS AUTO ROTATION
@@ -6550,7 +6552,36 @@ function renderRoomInterior() {
               })}
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 28 }}>
-              {messageTab === 'Message' ? (
+              {showRoomSystemNotifications ? (
+                <>
+                  <TouchableOpacity onPress={() => setShowRoomSystemNotifications(false)} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
+                    <Text style={{ color: '#E84991', fontSize: 22, fontWeight: '900', marginRight: 8 }}>‹</Text>
+                    <Text style={{ color: '#303746', fontSize: 17, fontWeight: '900' }}>System Notifications</Text>
+                  </TouchableOpacity>
+                  {systemNotificationsLoading && systemNotifications.length === 0 ? (
+                    <Text style={{ color: '#7B8492', textAlign: 'center', paddingVertical: 24 }}>Loading notifications…</Text>
+                  ) : systemNotifications.length > 0 ? (
+                    systemNotifications.map(item => (
+                      <View key={item.id} style={{ flexDirection: 'row', alignItems: 'flex-start', padding: 13, borderRadius: 13, backgroundColor: '#F7F8FA', marginBottom: 10 }}>
+                        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFF0D8', alignItems: 'center', justifyContent: 'center', marginRight: 11 }}>
+                          <Text style={{ fontSize: 21 }}>🔔</Text>
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ color: '#252C39', fontWeight: '900', fontSize: 13 }}>{item.title || 'TALKZY System'}</Text>
+                          <Text style={{ color: '#596273', fontSize: 12, marginTop: 5, lineHeight: 18 }}>{item.body}</Text>
+                          <Text style={{ color: '#A0A7B2', fontSize: 10, marginTop: 7 }}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>
+                        </View>
+                      </View>
+                    ))
+                  ) : (
+                    <View style={{ alignItems: 'center', paddingVertical: 30 }}>
+                      <Text style={{ fontSize: 32 }}>🔔</Text>
+                      <Text style={{ color: '#555F70', fontWeight: '800', marginTop: 9 }}>No notifications yet</Text>
+                      <Text style={{ color: '#929AA6', fontSize: 12, marginTop: 4, textAlign: 'center' }}>Your TALKZY system notifications will appear here.</Text>
+                    </View>
+                  )}
+                </>
+              ) : messageTab === 'Message' ? (
                 <>
                   <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
                     <TouchableOpacity onPress={() => Alert.alert('Official Notification', 'Official TALKZY notifications will appear here.')} style={{ flex: 1, minHeight: 76, borderRadius: 13, backgroundColor: '#FFF2F7', padding: 12, justifyContent: 'center' }}>
@@ -6563,7 +6594,7 @@ function renderRoomInterior() {
                     </TouchableOpacity>
                   </View>
                   <Text style={{ color: '#303746', fontSize: 15, fontWeight: '900', marginBottom: 9 }}>System Notification</Text>
-                  <TouchableOpacity onPress={() => Alert.alert('System Notification', 'Your TALKZY event and reward notifications will appear here.')} style={{ flexDirection: 'row', alignItems: 'center', padding: 13, borderRadius: 13, backgroundColor: '#F7F8FA', marginBottom: 18 }}>
+                  <TouchableOpacity onPress={() => setShowRoomSystemNotifications(true)} style={{ flexDirection: 'row', alignItems: 'center', padding: 13, borderRadius: 13, backgroundColor: '#F7F8FA', marginBottom: 18 }}>
                     <View style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: '#FFF0D8', alignItems: 'center', justifyContent: 'center', marginRight: 11 }}>
                       <Text style={{ fontSize: 22 }}>🔔</Text>
                     </View>
