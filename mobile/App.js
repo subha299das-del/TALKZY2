@@ -1907,6 +1907,48 @@ const [showSpecialEffectSettings, setShowSpecialEffectSettings] = useState(false
 const [enterRoomEffectEnabled, setEnterRoomEffectEnabled] = useState(false);
 const [giftEffectEnabled, setGiftEffectEnabled] = useState(false);
 const [giftBannerEnabled, setGiftBannerEnabled] = useState(false);
+const [giftBannerPreferenceLoaded, setGiftBannerPreferenceLoaded] = useState(false);
+
+useEffect(() => {
+  const userId = session?.user?.id;
+  let active = true;
+  setGiftBannerPreferenceLoaded(false);
+  if (!userId) {
+    setGiftBannerEnabled(false);
+    setGiftBannerPreferenceLoaded(true);
+    return undefined;
+  }
+  supabase.from('talkzy_user_effect_preferences')
+    .select('gift_banner_enabled')
+    .eq('user_id', userId)
+    .maybeSingle()
+    .then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        console.warn('Could not load gift banner preference:', error.message);
+      } else {
+        setGiftBannerEnabled(Boolean(data?.gift_banner_enabled));
+      }
+      setGiftBannerPreferenceLoaded(true);
+    });
+  return () => { active = false; };
+}, [session?.user?.id]);
+
+const handleGiftBannerToggle = async () => {
+  if (!session?.user?.id || !giftBannerPreferenceLoaded) return;
+  const nextValue = !giftBannerEnabled;
+  setGiftBannerEnabled(nextValue);
+  const { error } = await supabase.from('talkzy_user_effect_preferences').upsert({
+    user_id: session.user.id,
+    gift_banner_enabled: nextValue,
+    updated_at: new Date().toISOString()
+  }, { onConflict: 'user_id' });
+  if (error) {
+    setGiftBannerEnabled(!nextValue);
+    Alert.alert('Gift banner setting', 'Could not save this setting. Please try again.');
+    console.warn('Could not save gift banner preference:', error.message);
+  }
+};
 const [showLuckyBagPopup, setShowLuckyBagPopup] = useState(false);
 const [showLuckyBagOpenPopup, setShowLuckyBagOpenPopup] = useState(false);
 const [selectedLuckyBag, setSelectedLuckyBag] = useState(null);
@@ -5924,7 +5966,8 @@ function renderRoomInterior() {
                     accessibilityState={{ checked: item.value }}
                     accessibilityLabel={item.label}
                     activeOpacity={0.85}
-                    onPress={() => item.setter(value => !value)}
+                    onPress={() => item.label === 'Gift banner' ? handleGiftBannerToggle() : item.setter(value => !value)}
+                    disabled={item.label === 'Gift banner' && !giftBannerPreferenceLoaded}
                     style={{
                       width: 52, height: 30, borderRadius: 16, padding: 3,
                       backgroundColor: item.value ? '#20B765' : '#777D89',
