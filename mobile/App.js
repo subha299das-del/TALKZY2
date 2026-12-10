@@ -5401,7 +5401,6 @@ function renderRoomInterior() {
                 </TouchableOpacity>
               ))}
             </View>
-            </View>
             {roomTrophyLeaderboardLoading ? <ActivityIndicator color="#D6A64D" style={{ marginTop: 24 }} /> : roomTrophyLeaderboardError ? (
               <Text style={{ color: '#F29AA5', textAlign: 'center', paddingVertical: 22 }}>{roomTrophyLeaderboardError}</Text>
             ) : (
