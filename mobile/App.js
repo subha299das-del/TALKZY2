@@ -5370,9 +5370,6 @@ function renderRoomInterior() {
                 )) : <Text style={{ color: '#AFC4D2', textAlign: 'center', paddingVertical: 28 }}>No Gold Coins sent during this period.</Text>}
               </ScrollView>
             )}
-            <TouchableOpacity onPress={() => setShowRoomTrophyPopup(false)} style={{ marginTop: 12, backgroundColor: '#19364B', borderRadius: 12, paddingVertical: 12, alignItems: 'center' }}>
-              <Text style={{ color: '#E8F2F8', fontWeight: '900', fontSize: 12 }}>CLOSE</Text>
-            </TouchableOpacity>
           </View>
         </View>
       </Modal>
