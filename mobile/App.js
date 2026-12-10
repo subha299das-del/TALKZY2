@@ -6625,10 +6625,10 @@ function renderRoomInterior() {
       setShowRoomGamePanel(false); setShowRocketPanel(false); setShowHotEventsPopup(false);
       setShowRocketPanel(true);
     }}
-    style={{ width: 50, height: 50, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 70, height: 70, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
     <Animated.View style={{ transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}>
-      <Image source={TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]} resizeMode="contain" style={{ width: 50, height: 50 }} />
+      <Image source={TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]} resizeMode="contain" style={{ width: 70, height: 70 }} />
     </Animated.View>
   </TouchableOpacity>
 </View>
