@@ -1897,14 +1897,14 @@ useEffect(() => {
 }, [session?.user?.id]);
 
 useEffect(() => {
-  if (!selectedRoom?.id || !session?.user?.id) { setActiveLuckyBags([]); return; }
+  if (screen !== 'roomInterior' || !selectedRoom?.id || !session?.user?.id) { setActiveLuckyBags([]); return; }
   refreshActiveLuckyBags();
   const channel=supabase.channel('lucky-bag-room-feed-' + selectedRoom.id)
     .on('postgres_changes',{event:'*',schema:'public',table:'talkzy_lucky_bags'},refreshActiveLuckyBags)
     .subscribe();
   const interval=setInterval(refreshActiveLuckyBags,5000);
   return () => { clearInterval(interval); supabase.removeChannel(channel); };
-}, [selectedRoom?.id,session?.user?.id]);
+}, [screen,selectedRoom?.id,session?.user?.id]);
 
 async function sendLuckyBag() {
   if (!session?.user?.id) return Alert.alert('Login required', 'Please sign in again.');
