@@ -2797,7 +2797,7 @@ app.post('/api/rooms/:roomId/support/register', userAuth, async (req,res)=>{
     const isAdmin=await isRoomAdmin(room.id,req.talkzyUser.id);
     if(!isOwner&&!isAdmin) return res.status(403).json({error:'Only this room owner or an admin can register.'});
     const summary=await roomCoinSummary(room);
-    if(summary.roomTrophy<800000) return res.status(400).json({error:'Registration requires at least 800,000 weekly room trophies.'});
+    if(summary.weeklyGiftCoins<800000) return res.status(400).json({error:'Registration requires at least 800,000 Gold Coins sent inside the room this week.'});
     const {count,error:countError}=await supabase.from('talkzy_room_support_candidates').select('id',{count:'exact',head:true}).eq('room_id',room.id).eq('active',true);
     if(countError)throw countError;
     if(count>=20) return res.status(409).json({error:'This room already has the maximum of 20 candidates.'});
