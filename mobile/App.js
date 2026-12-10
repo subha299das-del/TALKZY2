@@ -2542,7 +2542,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
       let profileMap = {};
       if (profileIds.length) {
         const { data: profiles, error } = await supabase.from('talkzy_profiles')
-          .select('id,display_name,avatar_url,talkzy_id')
+          .select('id,display_name,avatar_url,talkzy_id,gender')
           .in('id', profileIds);
         if (!error && Array.isArray(profiles)) {
           profileMap = Object.fromEntries(profiles.map(profile => [profile.id, profile]));
@@ -7226,7 +7226,13 @@ function renderRoomInterior() {
                       {messageFriends.map(item => (
                         <TouchableOpacity key={item.id} onPress={() => setSelectedRoomChatUser({ ...(item.profile || {}), id: item.friend_id })} activeOpacity={0.75} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 76, paddingVertical: 9, borderBottomWidth: 0.5, borderBottomColor: '#292929' }}>
                           {item.profile?.avatar_url ? <Image source={{ uri: item.profile.avatar_url }} style={{ width: 50, height: 50, borderRadius: 25, marginRight: 13 }} /> : <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: '#343434', alignItems: 'center', justifyContent: 'center', marginRight: 13 }}><Text style={{ color: '#FFF', fontSize: 20 }}>👤</Text></View>}
-                          <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: '#F2F2F2', fontSize: 15, fontWeight: '800' }}>{item.profile?.display_name || 'TALKZY User'}</Text><Text style={{ color: '#999999', fontSize: 12, marginTop: 4 }}>ID: {item.profile?.talkzy_id || '—'}</Text></View>
+                          <View style={{ flex: 1, minWidth: 0 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'nowrap' }}>
+                              <Text numberOfLines={1} style={{ color: '#F2F2F2', fontSize: 15, fontWeight: '800', flexShrink: 1 }}>{item.profile?.display_name || 'TALKZY User'}</Text>
+                              {item.profile?.gender ? <Text style={{ color: String(item.profile.gender).toLowerCase() === 'female' ? '#F18AB9' : String(item.profile.gender).toLowerCase() === 'male' ? '#55AFFF' : '#A0A0A0', fontSize: 14, fontWeight: '900', marginLeft: 5 }}>{String(item.profile.gender).toLowerCase() === 'female' ? '♀' : String(item.profile.gender).toLowerCase() === 'male' ? '♂' : ''}</Text> : null}
+                            </View>
+                            <Text style={{ color: '#999999', fontSize: 12, marginTop: 4 }}>ID: {item.profile?.talkzy_id || '—'}</Text>
+                          </View>
                           <TouchableOpacity onPress={() => setSelectedRoomChatUser({ ...(item.profile || {}), id: item.friend_id })} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#F2E9FF', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#A64BE8', fontSize: 21 }}>➤</Text></TouchableOpacity>
                         </TouchableOpacity>
                       ))}
