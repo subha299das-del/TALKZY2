@@ -3969,6 +3969,11 @@ async function toggleFollowRoom(room) {
         await cleanUpStaleVisit();
         return;
       }
+      await api(`/api/rooms/${room.id}/chat-session/start`, { method: 'POST' });
+      if (!isCurrentUserRequest()) {
+        await cleanUpStaleVisit();
+        return;
+      }
       setShowJoinPassword(false); setJoinPassword(''); setJoinTargetRoom(null);
       // A room entry never restores a previous microphone seat. Clear any stale
       // seat for this user before loading the room state, so sitting is manual.
@@ -4459,6 +4464,8 @@ function renderRoomCard(room, showJoin = true) {
       if (isCurrentUserRequest()) Alert.alert('Unable to enter room', presenceError.message || 'Could not establish your room connection. Please try again.');
       return;
     }
+    if (!isCurrentUserRequest()) return;
+    await api(`/api/rooms/${room.id}/chat-session/start`, { method: 'POST' });
     if (!isCurrentUserRequest()) return;
     roomChatActiveRoomIdRef.current = room.id;
     ++roomChatLoadVersionRef.current;
@@ -9063,6 +9070,8 @@ function renderEvents() {
       }
       if (!isCurrentUserRequest()) return;
       await api(`/api/rooms/${room.id}/presence/ping`, { method: 'POST' });
+      if (!isCurrentUserRequest()) return;
+      await api(`/api/rooms/${room.id}/chat-session/start`, { method: 'POST' });
       if (!isCurrentUserRequest()) return;
 
       roomChatActiveRoomIdRef.current = room.id;
