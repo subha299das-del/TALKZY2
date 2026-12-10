@@ -395,11 +395,6 @@ function GiftMilestoneTicker({ notification }) {
           </View>
         </View>
 
-          <Text style={{ fontSize: 23, marginRight: 4 }}>{giftIcons[notification.gift_name] || '🎁'}</Text>
-          <View style={{ flexShrink: 1 }}>
-            <Text numberOfLines={1} style={{ color: '#FFF4D4', fontSize: 9, fontWeight: '900' }}>{notification.gift_name}</Text>
-            <Text numberOfLines={1} style={{ color: '#FFD978', fontSize: 8, fontWeight: '800' }}>× {Number(notification.quantity || 0).toLocaleString()}</Text>
-          </View>
         </View>
         <Animated.View pointerEvents="none" style={{ position: 'absolute', top: -12, bottom: -12, width: 35, backgroundColor: 'rgba(255,255,255,0.18)', transform: [{ translateX: shineX }, { rotate: '18deg' }] }} />
       </Animated.View>
