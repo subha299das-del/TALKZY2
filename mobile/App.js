@@ -12701,9 +12701,6 @@ function renderMainContent() {
   if (screen === 'roomCoins' || screen === 'roomSupport') {
     return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
       <StatusBar barStyle="light-content" />
-      {(screen === 'main' || screen === 'roomInterior') && giftBannerCurrent && (
-        <GiftMilestoneTicker key={giftBannerCurrent.id} notification={giftBannerCurrent} />
-      )}
 
       <RoomRewards api={api} roomId={selectedRoom?.id} page={screen === 'roomCoins' ? 'coins' : 'support'} onBack={() => setScreen('roomSettings')} />
     </SafeAreaView>;
@@ -12840,6 +12837,9 @@ if (screen === 'profile' || profileIncomplete) {
       }}
     >
       <StatusBar barStyle="light-content" />
+      {(screen === 'main' || screen === 'roomInterior') && giftBannerCurrent && (
+        <GiftMilestoneTicker key={giftBannerCurrent.id} notification={giftBannerCurrent} />
+      )}
       {greedyWinNotification && !worldLuckyBagNotification && !rocketLaunchNotification && (screen === 'main' || screen === 'roomInterior') && (
         <GreedyBigWinTicker
           key={greedyWinNotification.id}
