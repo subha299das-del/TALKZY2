@@ -12399,7 +12399,7 @@ if (screen === 'profile' || profileIncomplete) {
       }}
     >
       <StatusBar barStyle="light-content" />
-      {worldLuckyBagNotification && (
+      {worldLuckyBagNotification && (screen === 'main' || screen === 'roomInterior') && (
         <WorldLuckyBagTicker
           notification={worldLuckyBagNotification}
           onPress={() => openWorldLuckyBagRoom(worldLuckyBagNotification)}
