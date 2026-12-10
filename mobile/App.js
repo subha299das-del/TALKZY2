@@ -4996,7 +4996,7 @@ function renderRoomInterior() {
           )}
         </TouchableOpacity>
 
-        {/* ROOM DETAILS */}
+        {/* ROOM DETAILS: name, optional family tag, then ID and level on one row */}
 <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
   <TouchableOpacity
     onPress={() => openRoomDetails(selectedRoom)}
@@ -5010,7 +5010,7 @@ function renderRoomInterior() {
         letterSpacing: 0.15,
         flexShrink: 1
       }}
-      numberOfLines={2}
+      numberOfLines={1}
     >
       {selectedRoom.room_name || selectedRoom.name || 'Room'}
     </Text>
@@ -5018,9 +5018,11 @@ function renderRoomInterior() {
 
   {selectedRoom.family_name ? (
     <Text
+      numberOfLines={1}
       style={{
         color: C.text,
-        fontSize: 11,
+        fontSize: 9,
+        fontWeight: '800',
         marginTop: 2
       }}
     >
@@ -5028,24 +5030,37 @@ function renderRoomInterior() {
     </Text>
   ) : null}
 
+  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+    <Text
+      numberOfLines={1}
+      style={{
+        color: '#C4B89F',
+        fontSize: 9,
+        flexShrink: 1
+      }}
+    >
+      ID: {selectedRoom.room_talkzy_id || '—'}
+    </Text>
+    <TouchableOpacity
+      onPress={() => setShowRoomLevel(true)}
+      activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityLabel={`Room Level ${Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0}`}
+      style={{ marginLeft: 7, flexShrink: 0 }}
+    >
+      <Image
+        source={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(0, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0))]}
+        style={{ width: 34, height: 24 }}
+        resizeMode="contain"
+      />
+    </TouchableOpacity>
+  </View>
+
   {isRoomTourist && (
-    <Text style={{ color: '#F2C56B', fontSize: 9, fontWeight: '900', marginTop: 3, letterSpacing: 1 }}>
+    <Text style={{ color: '#F2C56B', fontSize: 8, fontWeight: '900', marginTop: 1, letterSpacing: 0.5 }}>
       TOURIST VISIT · NOT A MEMBER
     </Text>
   )}
-  <Text
-    style={{
-      color: '#C4B89F',
-      fontSize: 9,
-      marginTop: 2
-    }}
-  >
-    Room ID: {selectedRoom.room_talkzy_id || '—'}
-  </Text>
-
-  <TouchableOpacity onPress={() => setShowRoomLevel(true)} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={`Room Level ${Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0}`} style={{ alignSelf: 'flex-start', marginTop: 3 }}>
-    <Image source={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(0, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0))]} style={{ width: 48, height: 34 }} resizeMode="contain" />
-  </TouchableOpacity>
 </View>
 
         {/* TOP-RIGHT ROOM ACTIONS + LIVE USERS PREVIEW */}
