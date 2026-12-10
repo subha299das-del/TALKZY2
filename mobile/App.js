@@ -6895,9 +6895,9 @@ function renderRoomInterior() {
       width: 32,
       height: 32,
       borderRadius: 16,
-      backgroundColor: isMicMuted ? '#24465A' : '#8A3048',
+      backgroundColor: '#0B2B43',
       borderWidth: 1.2,
-      borderColor: isMicMuted ? '#69CBE6' : '#F18AA2',
+      borderColor: '#3D9BB8',
       alignItems: 'center',
       justifyContent: 'center',
       shadowColor: '#2CB8DF',
@@ -6919,7 +6919,7 @@ function renderRoomInterior() {
 
   {/* MIC EMOJI REACTIONS — visible only while seated on mic */}
 {isOnMic && (
-  <TouchableOpacity onPress={() => setShowMicEmojiPicker(true)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: showMicEmojiPicker ? '#145C79' : '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}>
+  <TouchableOpacity onPress={() => setShowMicEmojiPicker(true)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}>
     <Text style={{ fontSize: 15 }}>😊</Text>
   </TouchableOpacity>
 )}
