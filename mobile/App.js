@@ -6193,9 +6193,9 @@ function renderRoomInterior() {
   <TouchableOpacity
     onPress={() => setIsRoomSpeakerOn(!isRoomSpeakerOn)}
     style={{
-      width: 36,
-      height: 36,
-      borderRadius: 18,
+      width: 32,
+      height: 32,
+      borderRadius: 16,
       backgroundColor: '#0B2B43',
       borderWidth: 1.2,
       borderColor: '#3D9BB8',
@@ -6207,7 +6207,7 @@ function renderRoomInterior() {
       elevation: 4
     }}
   >
-    <Text style={{ fontSize: 17 }}>
+    <Text style={{ fontSize: 16 }}>
       {isRoomSpeakerOn ? '🔊' : '🔇'}
     </Text>
   </TouchableOpacity>
@@ -6270,9 +6270,9 @@ function renderRoomInterior() {
       setShowRoomGiftPanel(value => !value);
     }}
     style={{
-      width: 40,
-      height: 40,
-      borderRadius: 20,
+      width: 36,
+      height: 36,
+      borderRadius: 18,
       marginLeft: 0,
       backgroundColor: '#0B2B43',
       borderWidth: 1.2,
@@ -6289,7 +6289,7 @@ function renderRoomInterior() {
       { rotate: giftShortcutShake.interpolate({ inputRange: [-1, 1], outputRange: ['-11deg', '11deg'] }) },
       { scale: giftShortcutShake.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.04, 1.12, 1.04] }) }
     ] }}>
-      <Text style={{ fontSize: 17, lineHeight: 20 }}>🎁</Text>
+      <Text style={{ fontSize: 18, lineHeight: 21 }}>🎁</Text>
     </Animated.View>
   </TouchableOpacity>
 
