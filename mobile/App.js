@@ -6207,7 +6207,7 @@ function renderRoomInterior() {
       elevation: 4
     }}
   >
-    <Text style={{ fontSize: 16 }}>
+    <Text style={{ fontSize: 15 }}>
       {isRoomSpeakerOn ? '🔊' : '🔇'}
     </Text>
   </TouchableOpacity>
