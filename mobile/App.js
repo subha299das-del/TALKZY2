@@ -2354,7 +2354,7 @@ async function sendRoomGift() {
       method: 'POST',
       body: JSON.stringify({ gift_name: selectedRoomGift, quantity })
     });
-    setWalletBalance(Number(result?.balance ?? walletBalance - quantity * 20));
+    setWalletBalance(Number(result?.balance ?? walletBalance - quantity * 60000));
     setRoomTreasureProgress(current => ({
       ...(current || {}),
       current_level: Number(result?.current_level || current?.current_level || 1),
@@ -2364,7 +2364,7 @@ async function sendRoomGift() {
       launch_sequence: Number(result?.launch_sequence || 0)
     }));
     setShowRoomGiftPanel(false);
-    Alert.alert('Gift sent', selectedRoomGift + ' × ' + quantity + ' sent. ' + (quantity * 20).toLocaleString() + ' coins deducted.');
+    // Gift sends complete silently; the wallet balance updates immediately.
   } catch (error) {
     Alert.alert('Could not send gift', error?.message || 'Please try again.');
   } finally {
@@ -5789,7 +5789,7 @@ function renderRoomInterior() {
                           <Text style={{ fontSize: 25 }}>{gift.icon}</Text>
                         </View>
                         <Text numberOfLines={1} style={{ color: '#E9E8F2', fontSize: 10, fontWeight: '700' }}>{gift.name}</Text>
-                        <Text style={{ color: '#D9A83C', fontSize: 9, fontWeight: '800', marginTop: 2 }}>20 coins</Text>
+                        <Text style={{ color: '#D9A83C', fontSize: 9, fontWeight: '800', marginTop: 2 }}>60,000 coins</Text>
                       </TouchableOpacity>
                     ))}
                   </View>
