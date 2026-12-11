@@ -7950,7 +7950,7 @@ function renderPopular() {
       <View style={{marginBottom:13}}>
         <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:8}}>
           <Text style={{color:'#30363C',fontSize:15,fontWeight:'900'}}>Activity</Text>
-          <Pressable onPress={()=>{setSubscriptionTab('My Subscription');setShowActivityDiscover(false);setShowMySubscription(true);loadCommunityActivities('subscriptions');}}><Text style={{color:'#8B949C',fontSize:12,fontWeight:'600'}}>My subscription ›</Text></Pressable>
+          <Text style={{color:'#20A982',fontSize:9,fontWeight:'900'}}>LIVE NOW</Text>
         </View>
         {loadingCommunityActivities ? <ActivityIndicator color="#20B99A" style={{marginVertical:12}}/> : communityActivities.length ? (
           <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'}}>
