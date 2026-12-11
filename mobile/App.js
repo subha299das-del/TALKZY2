@@ -5450,9 +5450,9 @@ function renderPopular() {
     : new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
   const quickLinks = [
-    { label: 'Rank', emoji: '🏆' },
-    { label: 'CP', emoji: '💞' },
-    { label: 'Family', emoji: '👑' }
+    { label: 'Rank', emoji: '🏆', tint: '#C9F3EF' },
+    { label: 'CP', emoji: '💞', tint: '#FBE3EC' },
+    { label: 'Family', emoji: '👑', tint: '#DDEBFA' }
   ];
 
   return (
@@ -5476,9 +5476,9 @@ function renderPopular() {
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
         {quickLinks.map(item => (
-          <View key={item.label} style={{ width: '32%', minHeight: 52, borderRadius: 8, backgroundColor: '#E8F7F4', alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
-            <Text style={{ fontSize: 20, marginRight: 6 }}>{item.emoji}</Text>
-            <Text style={{ color: '#35434A', fontSize: 11, fontWeight: '900' }}>{item.label}</Text>
+          <View key={item.label} style={{ width: '32%', minHeight: 64, borderRadius: 10, backgroundColor: item.tint, alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
+            <Text style={{ color: '#35434A', fontSize: 15, fontWeight: '900' }}>{item.label}</Text>
+            <Text style={{ fontSize: 23, marginTop: 2 }}>{item.emoji}</Text>
           </View>
         ))}
       </View>
@@ -10325,13 +10325,13 @@ if (screen === 'profile' || profileIncomplete) {
     <SafeAreaView
       style={{
         flex: 1,
-        backgroundColor: screen === 'roomInterior' ? 'transparent' : C.bg,
+        backgroundColor: screen === 'roomInterior' ? 'transparent' : activeTab === 'Room' ? '#F4F5F8' : C.bg,
         paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0
       }}
     >
       <StatusBar barStyle="light-content" />
 
-      <View style={{ flex: 1, backgroundColor: screen === 'roomInterior' ? 'transparent' : C.bg }}>
+      <View style={{ flex: 1, backgroundColor: screen === 'roomInterior' ? 'transparent' : activeTab === 'Room' ? '#F4F5F8' : C.bg }}>
         {screen !== 'roomInterior' && <>
           <View pointerEvents="none" style={{
             position: 'absolute', top: -95, left: -105,
@@ -10354,7 +10354,7 @@ if (screen === 'profile' || profileIncomplete) {
           <View style={{ flex: 1, minHeight: 0 }}>
             {activeTab === 'Room' && screen === 'main' && !showRoomSearch && !showCountryRegion && !showCountryRooms && !showMySubscription && !showCreateRoomActivity && renderRoomNavigation()}
             <ScrollView
-              style={{ flex: 1, backgroundColor: C.bg }}
+              style={{ flex: 1, backgroundColor: activeTab === 'Room' ? '#F4F5F8' : C.bg }}
               contentContainerStyle={{ paddingHorizontal: 15, paddingBottom: 25, flexGrow: 1 }}
               keyboardShouldPersistTaps="handled"
               nestedScrollEnabled
