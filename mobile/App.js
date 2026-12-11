@@ -541,6 +541,13 @@ const [bio, setBio] = useState('');
   const [roomSearchType, setRoomSearchType] = useState('Room');
   const [roomSearchQuery, setRoomSearchQuery] = useState('');
   const [roomSearchHistory, setRoomSearchHistory] = useState([]);
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    AsyncStorage.getItem(`talkzy-room-search-history:${session.user.id}`).then(raw => {
+      const saved = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(saved)) setRoomSearchHistory(saved.slice(0, 10));
+    }).catch(error => console.log('Room search history load:', error?.message || error));
+  }, [session?.user?.id]);
   const [roomSearchResults, setRoomSearchResults] = useState([]);
   const [userSearchResults, setUserSearchResults] = useState([]);
   const [roomSearchLoading, setRoomSearchLoading] = useState(false);
@@ -2382,6 +2389,7 @@ async function toggleFollowRoom(room) {
         body: JSON.stringify({ password })
       });
       await loadJoinedRooms();
+      recordRecentRoom(room);
       setIsRoomTourist(false);
       setShowJoinPassword(false); setJoinPassword(''); setJoinTargetRoom(null);
       Alert.alert('Success', `You have joined ${room.room_name} as a member.`);
@@ -2400,6 +2408,7 @@ async function toggleFollowRoom(room) {
         method: 'POST',
         body: JSON.stringify({ password })
       });
+      recordRecentRoom(room);
       setShowJoinPassword(false); setJoinPassword(''); setJoinTargetRoom(null);
       // A room entry never restores a previous microphone seat. Clear any stale
       // seat for this user before loading the room state, so sitting is manual.
@@ -5443,11 +5452,7 @@ function renderRoomInterior() {
           })}
         </View>
 
-        {mineTab === 'Recent' && roomsForTab.length === 0 && rooms.length > 0 ? (
-          <View>
-            {rooms.map(room => <View key={room.id}>{renderRoomCard(room)}</View>)}
-          </View>
-        ) : roomsForTab.length === 0 ? (
+        {roomsForTab.length === 0 ? (
           <View style={{ paddingVertical: 22, alignItems: 'center' }}>
             <Text style={{ color: '#A2A9B0', fontSize: 12 }}>{emptyTitle}</Text>
             <Text style={{ color: '#A2A9B0', fontSize: 10, marginTop: 5, textAlign: 'center' }}>{emptyDescription}</Text>
@@ -6254,7 +6259,11 @@ function renderEvents() {
 
 function rememberRoomSearch(value) {
   const query = String(value || '').trim();
-  if (query) setRoomSearchHistory(current => [query, ...current.filter(item => item !== query)].slice(0, 10));
+  if (query) setRoomSearchHistory(current => {
+    const next = [query, ...current.filter(item => item !== query)].slice(0, 10);
+    if (session?.user?.id) AsyncStorage.setItem(`talkzy-room-search-history:${session.user.id}`, JSON.stringify(next)).catch(error => console.log('Room search history save:', error?.message || error));
+    return next;
+  });
 }
 
 function renderRoomSearch() {
@@ -6285,7 +6294,7 @@ function renderRoomSearch() {
       {!hasQuery ? <>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 }}>
           <Text style={{ color: '#9298A0', fontSize: 14 }}>History</Text>
-          <TouchableOpacity onPress={() => setRoomSearchHistory([])}><Text style={{ color: '#9298A0', fontSize: 18 }}>▤</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => { setRoomSearchHistory([]); if (session?.user?.id) AsyncStorage.removeItem(`talkzy-room-search-history:${session.user.id}`); }}><Text style={{ color: '#9298A0', fontSize: 18 }}>▤</Text></TouchableOpacity>
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 24 }}>
           {roomSearchHistory.map(item => <TouchableOpacity key={item} onPress={() => { setRoomSearchQuery(item); searchRoomDirectory(item, roomSearchType); }} style={{ borderRadius: 24, backgroundColor: '#E4E5E8', paddingHorizontal: 16, paddingVertical: 10, marginRight: 8, marginBottom: 9 }}>
