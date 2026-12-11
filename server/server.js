@@ -426,6 +426,71 @@ app.get('/api/discover/activities', userAuth, async (req, res) => {
   }
 });
 
+// Popular: rank active public rooms by unique visitor entries in the last 60 minutes.
+app.get('/api/rooms/hourly-top', userAuth, async (req, res) => {
+  try {
+    const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const [{ data: visits, error: visitsError }, { data: rooms, error: roomsError }] = await Promise.all([
+      supabase.from('talkzy_room_visitors')
+        .select('room_id,user_id,visited_at')
+        .gte('visited_at', since)
+        .order('visited_at', { ascending: false })
+        .range(0, 9999),
+      supabase.from('talkzy_rooms')
+        .select('id,owner_id,room_name,description,room_dp_url,room_type,status,created_at,room_talkzy_id,country_name')
+        .eq('status', 'active')
+        .eq('room_type', 'public')
+    ]);
+    if (visitsError) throw visitsError;
+    if (roomsError) throw roomsError;
+    const counts = new Map();
+    for (const visit of visits || []) counts.set(visit.room_id, (counts.get(visit.room_id) || 0) + 1);
+    const ranked = (rooms || [])
+      .map(room => ({ ...room, hourly_visitors: counts.get(room.id) || 0 }))
+      .filter(room => room.hourly_visitors > 0)
+      .sort((a, b) => b.hourly_visitors - a.hourly_visitors || new Date(b.created_at || 0) - new Date(a.created_at || 0))
+      .slice(0, 12);
+    res.set('Cache-Control', 'no-store').json({ rooms: ranked });
+  } catch (error) {
+    console.error('Could not load hourly top rooms:', error.message);
+    res.status(500).json({ error: 'Could not load hourly top rooms.' });
+  }
+});
+
+// Discover: only game wins explicitly recorded as verified are displayed.
+app.get('/api/discover/big-wins', userAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('talkzy_game_win_announcements')
+      .select('id,game_name,winner_name,winner_avatar_url,game_symbol,win_amount,created_at')
+      .eq('verified', true)
+      .order('created_at', { ascending: false })
+      .limit(30);
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ winners: data || [] });
+  } catch (error) {
+    console.error('Could not load verified game wins:', error.message);
+    res.status(500).json({ error: 'Could not load verified game wins.' });
+  }
+});
+
+// Official events are published by the TALKZY management team.
+app.get('/api/events/live', userAuth, async (req, res) => {
+  try {
+    const now = new Date().toISOString();
+    const { data, error } = await supabase.from('talkzy_official_events')
+      .select('id,event_name,description,poster_url,background_url,border_url,starts_at,ends_at,duration,gifts,rules,top_rewards,milestones,status,created_at')
+      .eq('status', 'published')
+      .or('ends_at.is.null,ends_at.gt.' + now)
+      .order('starts_at', { ascending: true, nullsFirst: false })
+      .limit(60);
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ events: data || [] });
+  } catch (error) {
+    console.error('Could not load official events:', error.message);
+    res.status(500).json({ error: 'Could not load official events.' });
+  }
+});
+
 app.get('/api/rooms', async (req, res) => {
   try {
     const { data, error } = await supabase
