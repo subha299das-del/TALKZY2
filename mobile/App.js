@@ -8724,8 +8724,6 @@ function renderEvents() {
 
   function renderGameCoinBalance() {
     return (
-        {/* COIN BALANCE */}
-
         <Card>
           <View
             style={{
