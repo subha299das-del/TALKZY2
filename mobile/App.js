@@ -556,8 +556,14 @@ const [bio, setBio] = useState('');
   const [popularRoomFilter, setPopularRoomFilter] = useState('Hot');
  const [popularBannerIndex, setPopularBannerIndex] = useState(0);
  const [discoverActivityFilter, setDiscoverActivityFilter] = useState('All');
+ const [discoverActivities, setDiscoverActivities] = useState([]);
+ const [discoverActivitiesLoading, setDiscoverActivitiesLoading] = useState(false);
  const [officialEvents, setOfficialEvents] = useState([]);
 const [loadingOfficialEvents, setLoadingOfficialEvents] = useState(false);
+ useEffect(() => {
+  if (activeTab === 'Room' && roomTab === 'Discover') loadDiscoverActivities();
+}, [activeTab, roomTab]);
+
  useEffect(() => {
    if (officialEvents.length < 2 || roomTab !== 'Popular') return;
    const timer = setInterval(() => setPopularBannerIndex(index => (index + 1) % officialEvents.length), 4500);
@@ -2177,6 +2183,18 @@ async function openRoomDetails(room) {
 // =========================================
 // EVENTS: LOAD LIVE OFFICIAL EVENTS
 // =========================================
+
+async function loadDiscoverActivities() {
+  try {
+    setDiscoverActivitiesLoading(true);
+    const result = await api('/api/discover/activities');
+    setDiscoverActivities(Array.isArray(result.activities) ? result.activities : []);
+  } catch (error) {
+    console.log('Discover activities error:', error?.message || error);
+  } finally {
+    setDiscoverActivitiesLoading(false);
+  }
+}
 
 async function loadOfficialEvents() {
   try {
@@ -6073,12 +6091,7 @@ function renderNewRooms() {
   // =========================================
 
 function renderDiscover() {
-  const historyGames = [
-    { title: 'Lucky 777', emoji: '🎰', tint: '#079C63' },
-    { title: 'Fruit Game', emoji: '🍉', tint: '#C12AB2' },
-    { title: 'Greedy Baby', emoji: '🐘', tint: '#55B832' },
-    { title: 'Sphinx', emoji: '🎲', tint: '#2476D2' }
-  ];
+  const historyGames = [];
   const recommendedCountries = [
     ['🇮🇳', 'India'], ['🇵🇰', 'Pakistan'], ['🇧🇩', 'Bangladesh'],
     ['🇱🇰', 'Sri Lanka'], ['🇳🇵', 'Nepal'], ['🇦🇫', 'Afghanistan'],
@@ -6145,10 +6158,37 @@ function renderDiscover() {
           );
         })}
       </ScrollView>
-      <View style={{ minHeight: 116, alignItems: 'center', justifyContent: 'center', padding: 15, borderRadius: 10, backgroundColor: '#ECEEF1', marginBottom: 8 }}>
-        <Text style={{ color: '#8A929B', fontSize: 12, fontWeight: '700' }}>No community activities to display yet</Text>
-        <Text style={{ color: '#A0A6AD', fontSize: 10, marginTop: 5, textAlign: 'center' }}>Published community activity posts will appear here.</Text>
-      </View>
+      {discoverActivitiesLoading ? (
+        <View style={{ padding: 22, alignItems: 'center' }}><ActivityIndicator color="#20C7A4" /><Text style={{ color: '#8A929B', fontSize: 10, marginTop: 7 }}>Loading community activities…</Text></View>
+      ) : discoverActivities.filter(item => {
+        const q = (item.title + ' ' + (item.description || '')).toLowerCase();
+        if (discoverActivityFilter === 'CP celebration') return /cp|couple|love|celebrat/.test(q);
+        if (discoverActivityFilter === 'Chat') return /chat|talk|voice|room/.test(q);
+        if (discoverActivityFilter === 'Lucky') return /lucky|gift|bag|reward|win/.test(q);
+        return true;
+      }).length === 0 ? (
+        <View style={{ minHeight: 116, alignItems: 'center', justifyContent: 'center', padding: 15, borderRadius: 10, backgroundColor: '#ECEEF1', marginBottom: 8 }}>
+          <Text style={{ color: '#8A929B', fontSize: 12, fontWeight: '700' }}>No published community activities yet</Text>
+          <Text style={{ color: '#A0A6AD', fontSize: 10, marginTop: 5, textAlign: 'center' }}>Activities published by room owners will appear here.</Text>
+          <TouchableOpacity onPress={loadDiscoverActivities} style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, backgroundColor: '#D9F5ED', marginTop: 9 }}><Text style={{ color: '#159B7D', fontSize: 10, fontWeight: '900' }}>Refresh activities</Text></TouchableOpacity>
+        </View>
+      ) : discoverActivities.filter(item => {
+        const q = (item.title + ' ' + (item.description || '')).toLowerCase();
+        if (discoverActivityFilter === 'CP celebration') return /cp|couple|love|celebrat/.test(q);
+        if (discoverActivityFilter === 'Chat') return /chat|talk|voice|room/.test(q);
+        if (discoverActivityFilter === 'Lucky') return /lucky|gift|bag|reward|win/.test(q);
+        return true;
+      }).map(item => (
+        <View key={item.id} style={{ backgroundColor: '#FFFFFF', borderRadius: 10, overflow: 'hidden', marginBottom: 9, borderWidth: 1, borderColor: '#E8EAED' }}>
+          {!!item.poster_url && <Image source={{ uri: item.poster_url }} style={{ width: '100%', height: 138 }} resizeMode="cover" />}
+          <View style={{ padding: 11 }}>
+            <Text style={{ color: '#303841', fontSize: 13, fontWeight: '900' }}>{item.title}</Text>
+            {!!item.description && <Text style={{ color: '#69737D', fontSize: 11, marginTop: 4 }}>{item.description}</Text>}
+            <Text style={{ color: '#89929A', fontSize: 10, marginTop: 7 }}>{item.room?.room_name || 'TALKZY Room'} · {item.starts_at ? new Date(item.starts_at).toLocaleString() : 'Time to be announced'}</Text>
+            {item.room && <View style={{ marginTop: 9 }}>{renderRoomCard(item.room, false)}</View>}
+          </View>
+        </View>
+      ))}
     </>
   );
 }
