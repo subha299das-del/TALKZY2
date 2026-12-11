@@ -6387,13 +6387,17 @@ function renderRoomInterior() {
                 { name: 'Crash Rocket', key: 'rocketrush', dp: require('./assets/crush rocket.png'), available: true },
                 { name: 'Billionaire 9 Treasury', key: 'billionaire9', dp: require('./assets/billionaire 9.png'), available: true },
                 { name: '3 Patti', key: 'threepatti', dp: require('./assets/3 patti.png'), available: true }
-              ].map(game => (
+              ].map(game => {
+                const dpSource = Image.resolveAssetSource(game.dp);
+                const dpAspectRatio = dpSource?.width && dpSource?.height ? dpSource.width / dpSource.height : 1;
+                return (
                 <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => { if (game.available && game.key === 'fruitcrown') { setShowGreedyMenu(false); setShowRoyalFruitCrown(true); } else if (game.available && game.key === 'divinejackpot') { setShowGreedyMenu(false); setShowDivineJackpot(true); } else if (game.available && game.key === 'elephant') { setShowGreedyMenu(false); setShowLuckyElephant(true); } else if (game.available && game.key === 'jungle') { setShowGreedyMenu(false); setShowJungleKingdom(true); } else if (game.available && game.key === 'royal77') { setShowGreedyMenu(false); setShowRoyal77(true); } else if (game.available && game.key === 'ruby') { setShowGreedyMenu(false); setShowRubyJackpot(true); } else if (game.available && game.key === 'billionaire9') { setShowGreedyMenu(false); setShowBillionaire9(true); } else if (game.available && game.key === 'lucky777') { setShowGreedyMenu(false); setShowLucky777(true); } else if (game.available && game.key === 'rocketrush') { setShowGreedyMenu(false); setShowRocketRush(true); } else if (game.available && game.key === 'threepatti') { setShowGreedyMenu(false); setShowThreePatti(true); } }} style={{ width: '31.5%', minHeight: 118, marginBottom: 10, padding: 8, borderRadius: 14, borderWidth: 1.2, borderColor: game.available ? '#CBA85D' : '#574C43', backgroundColor: game.available ? '#21172A' : '#17131A', alignItems: 'center', justifyContent: 'center', opacity: game.available ? 1 : 0.58 }}>
-                  <Image source={game.dp} resizeMode="contain" style={{ width: 88, height: 88, marginBottom: 8 }} />
+                  <Image source={game.dp} resizeMode="contain" style={{ width: 88, height: 88 / dpAspectRatio, marginBottom: 8 }} />
                   <Text numberOfLines={2} style={{ color: game.available ? '#F7EBD1' : '#A89B89', fontSize: 11, fontWeight: '900', textAlign: 'center' }}>{game.name}</Text>
                   {!game.available && <Text style={{ color: '#A89B89', fontSize: 7, marginTop: 3 }}>COMING SOON</Text>}
                 </TouchableOpacity>
-              ))}
+                );
+              })}
             </ScrollView>
           </View>
         </View>
