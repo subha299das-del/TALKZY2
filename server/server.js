@@ -3627,7 +3627,7 @@ app.post('/api/rooms/:roomId/activities/:activityId/end', userAuth, async(req,re
 app.get('/api/community-activities', userAuth, async (req, res) => {
   try {
     const userId = req.talkzyUser.id;
-    const tab = ['posts', 'discover'].includes(req.query.tab) ? req.query.tab : 'subscriptions';
+    const tab = ['posts', 'discover', 'live'].includes(req.query.tab) ? req.query.tab : 'subscriptions';
     let activities = [];
     const now = new Date().toISOString();
     let subscribedIds = [];
@@ -3643,12 +3643,13 @@ app.get('/api/community-activities', userAuth, async (req, res) => {
         .order('starts_at', { ascending: true });
       if (error) throw error;
       activities = data || [];
-    } else if (tab === 'discover') {
-      const { data, error } = await supabase.from('talkzy_room_activities')
+    } else if (tab === 'discover' || tab === 'live') {
+      let query = supabase.from('talkzy_room_activities')
         .select('id,room_id,created_by,title,welcome_message,description,poster_url,starts_at,ends_at,status,published_at,created_at')
-        .eq('status', 'published').neq('created_by', userId)
-        .lte('starts_at', now).gt('ends_at', now)
-        .order('starts_at', { ascending: true });
+        .eq('status', 'published')
+        .lte('starts_at', now).gt('ends_at', now);
+      if (tab === 'discover') query = query.neq('created_by', userId);
+      const { data, error } = await query.order('starts_at', { ascending: true });
       if (error) throw error;
       activities = (data || []).map(row => ({ ...row, is_subscribed: subscribedIds.includes(row.id) }));
     } else if (subscribedIds.length) {
