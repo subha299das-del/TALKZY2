@@ -1161,8 +1161,27 @@ const [memberSearch, setMemberSearch] = useState('');
  const [loadingRoomDetailMembers, setLoadingRoomDetailMembers] = useState(false);
   const [joinedRooms, setJoinedRooms] = useState([]);
   const [followedRooms, setFollowedRooms] = useState([]);
+  const [recentRooms, setRecentRooms] = useState([]);
   const [myRooms, setMyRooms] = useState([]);
   const [hasEverCreatedRoom, setHasEverCreatedRoom] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const loadRecentRooms = async () => {
+      if (!session?.user?.id) { setRecentRooms([]); return; }
+      try {
+        const saved = await AsyncStorage.getItem(`talkzy-recent-rooms:${session.user.id}`);
+        const parsed = saved ? JSON.parse(saved) : [];
+        if (active) setRecentRooms(Array.isArray(parsed) ? parsed.filter(room => room?.id) : []);
+      } catch (error) {
+        console.log('Recent rooms load error:', error?.message || error);
+        if (active) setRecentRooms([]);
+      }
+    };
+    loadRecentRooms();
+    return () => { active = false; };
+  }, [session?.user?.id]);
+
   const [roomCreationEligibilityLoaded, setRoomCreationEligibilityLoaded] = useState(false);
   const [roomLoadError, setRoomLoadError] = useState('');
 
@@ -3979,6 +3998,25 @@ async function toggleFollowRoom(room) {
   }
 
   // Entry notices are local system chat items for this joining user only.
+
+  async function saveRecentRoom(room, userId = session?.user?.id) {
+    if (!room?.id || !userId) return;
+    const storageKey = `talkzy-recent-rooms:${userId}`;
+    try {
+      const saved = await AsyncStorage.getItem(storageKey);
+      const parsed = saved ? JSON.parse(saved) : [];
+      const previous = Array.isArray(parsed) ? parsed : [];
+      const next = [
+        { ...room, last_visited_at: new Date().toISOString() },
+        ...previous.filter(item => item?.id && item.id !== room.id)
+      ];
+      await AsyncStorage.setItem(storageKey, JSON.stringify(next));
+      if (activeAuthUserIdRef.current === userId) setRecentRooms(next);
+    } catch (error) {
+      console.log('Recent room save error:', error?.message || error);
+    }
+  }
+
   // They are not written to the shared room-message table or broadcast to members.
   function createRoomEntryNotices(room) {
     const announcement = String(room?.announcement || room?.description || '').trim();
@@ -4081,7 +4119,8 @@ async function toggleFollowRoom(room) {
       ++micSeatActionVersionRef.current;
       setShowRoomChatComposer(false);
       setRoomChatText('');
-      setSelectedRoom(room);
+      await saveRecentRoom(room, requestUserId);
+      setSelectedRoom(room);      setSelectedRoom(room);
       setIsRoomTourist(result.mode === 'tourist');
       setIsRoomMinimized(false); setShowRoomMenu(false);
       setMicCount(8); setMicSeats([]); setIsOnMic(false); setMyMicSeat(null); setIsMicMuted(false);
@@ -4572,7 +4611,8 @@ function renderRoomCard(room, showJoin = true) {
       }
     }
     if (!isCurrentUserRequest()) return;
-    roomChatActiveRoomIdRef.current = room.id;
+    await saveRecentRoom(room, requestUserId);
+    roomChatActiveRoomIdRef.current = room.id;    roomChatActiveRoomIdRef.current = room.id;
     ++roomChatLoadVersionRef.current;
     ++micSeatActionVersionRef.current;
     setShowRoomChatComposer(false);
@@ -7920,15 +7960,15 @@ function renderRoomInterior() {
 
         {mineTab === 'Recent' && (
           <>
-            {rooms.length === 0 ? (
+            {recentRooms.length === 0 ? (
               <ComingSoon
-                title="No rooms available"
-                description="New public rooms will appear here."
+                title="No recent rooms"
+                description="Rooms you enter will appear here, with your latest visit at the top."
               />
             ) : (
-              rooms.map(room => (
+              recentRooms.map(room => (
                 <View key={room.id}>
-                  {renderRoomCard(room)}
+                  {renderRoomCard(room, false)}
                 </View>
               ))
             )}
@@ -9243,7 +9283,8 @@ function renderEvents() {
       await api(`/api/rooms/${room.id}/chat-session/start`, { method: 'POST' });
       if (!isCurrentUserRequest()) return;
 
-      roomChatActiveRoomIdRef.current = room.id;
+      await saveRecentRoom(room, requestUserId);
+      roomChatActiveRoomIdRef.current = room.id;      roomChatActiveRoomIdRef.current = room.id;
       ++roomChatLoadVersionRef.current;
       ++micSeatActionVersionRef.current;
       setShowRoomChatComposer(false);
