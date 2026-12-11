@@ -8611,7 +8611,7 @@ function renderDiscover() {
     <>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:13}} contentContainerStyle={{paddingRight:6}}>
         {discoverBigWins.slice(0,8).map((win,index)=><Pressable key={win.id||index} onPress={()=>openGreedyGame(GREEDY_GAMES.find(game=>game.key===win.game_key)||GREEDY_GAMES[0])} style={{width:128,height:86,marginRight:8,borderRadius:9,overflow:'hidden',backgroundColor:['#07885F','#8A1A9D','#167C58','#175DAD'][index%4]}}>
-          <Image source={{uri:typeof gameArt(win.game_key)==='string'?gameArt(win.game_key):undefined}} style={{width:'100%',height:59}} resizeMode="cover"/>
+          <Image source={gameArt(win.game_key)} style={{width:'100%',height:59}} resizeMode="cover"/>
           <View style={{height:27,backgroundColor:['#087C54','#701184','#126B4E','#154B8E'][index%4],flexDirection:'row',alignItems:'center',justifyContent:'center'}}>
             <Text style={{color:'#FFFFFF',fontSize:11,fontWeight:'900'}}>🪙 {formatWin(win.win_amount)}</Text>
           </View>
