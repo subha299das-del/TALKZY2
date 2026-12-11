@@ -9288,11 +9288,8 @@ function renderEvents() {
   // GAMES SECTION
   // =========================================
 
-  function renderGames() {
-    const games = ROOM_GAME_CATALOG;
-
+  function renderGameCoinBalance() {
     return (
-      <>
         {/* COIN BALANCE */}
 
         <Card>
@@ -9349,6 +9346,14 @@ function renderEvents() {
           </View>
         </Card>
 
+    );
+  }
+
+  function renderGames() {
+    const games = ROOM_GAME_CATALOG;
+
+    return (
+      <>
         {/* HOT SPECIAL GAMES */}
         <Heading>Hot Special Games</Heading>
         <Text style={{ color: C.muted, marginBottom: 10 }}>
@@ -13192,6 +13197,22 @@ if (screen === 'profile' || profileIncomplete) {
               showsVerticalScrollIndicator={false}
             >
               {renderRoomContent()}
+            </ScrollView>
+          </View>
+        ) : screen === 'main' && activeTab === 'Games' ? (
+          <View style={{ flex: 1, minHeight: 0, backgroundColor: C.bg }}>
+            <View style={{ paddingHorizontal: 15 }}>
+              {renderGameCoinBalance()}
+            </View>
+            <ScrollView
+              style={{ flex: 1, minHeight: 0, backgroundColor: C.bg }}
+              contentContainerStyle={{ paddingHorizontal: 15, paddingBottom: Platform.OS === 'android' ? 36 : 25, flexGrow: 1 }}
+              keyboardShouldPersistTaps="handled"
+              nestedScrollEnabled
+              showsVerticalScrollIndicator={false}
+            >
+              {renderMainHeader()}
+              {renderMainContent()}
             </ScrollView>
           </View>
         ) : (
