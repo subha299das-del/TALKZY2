@@ -1161,7 +1161,6 @@ const hotEventsScrollRef = useRef(null);
 const roomHotEventsScrollRef = useRef(null);
 const popularBannerScrollRef = useRef(null);
 const [discoverBigWins, setDiscoverBigWins] = useState([]);
-  const [popularRoomFilter, setPopularRoomFilter] = useState('Hot');
   const [discoverActivityFilter, setDiscoverActivityFilter] = useState('All');
 
   useEffect(() => {
