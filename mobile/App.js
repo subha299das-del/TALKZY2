@@ -9091,10 +9091,8 @@ function renderEvents() {
   // ROOM MAIN SCREEN
   // =========================================
 
-  function renderRoom() {
+  function renderRoomNavigation() {
     return (
-      <>
-        {/* ROOM SECTION NAVIGATION */}
         <View
           style={{
             flexDirection: 'row',
@@ -9166,15 +9164,29 @@ function renderEvents() {
             );
           })}
         </View>
+    );
+  }
 
+  function renderRoomContent() {
+    return (
+      <>
         {roomTab === 'Mine' && renderMine()}
         {roomTab === 'Popular' && renderPopular()}
         {roomTab === 'Discover' && renderDiscover()}
         {roomTab === 'Events' && renderEvents()}
       </>
     );
-          }
-    
+  }
+
+  function renderRoom() {
+    return (
+      <>
+        {renderRoomNavigation()}
+        {renderRoomContent()}
+      </>
+    );
+  }
+
   // Enter the creator's own room for a game and automatically take the first available mic.
   async function enterOwnRoomForGame(room, gameName) {
     if (!room?.id || !session?.user?.id) return;
@@ -13166,6 +13178,21 @@ if (screen === 'profile' || profileIncomplete) {
           // Room interior stays fixed: only designated inner panels may scroll.
           <View style={{ flex: 1, minHeight: 0, backgroundColor: 'transparent' }}>
             {renderMainContent()}
+          </View>
+        ) : screen === 'main' && activeTab === 'Room' ? (
+          <View style={{ flex: 1, minHeight: 0, backgroundColor: C.bg }}>
+            <View style={{ paddingHorizontal: 15 }}>
+              {renderRoomNavigation()}
+            </View>
+            <ScrollView
+              style={{ flex: 1, minHeight: 0, backgroundColor: C.bg }}
+              contentContainerStyle={{ paddingHorizontal: 15, paddingBottom: Platform.OS === 'android' ? 36 : 25, flexGrow: 1 }}
+              keyboardShouldPersistTaps="handled"
+              nestedScrollEnabled
+              showsVerticalScrollIndicator={false}
+            >
+              {renderRoomContent()}
+            </ScrollView>
           </View>
         ) : (
           <ScrollView
