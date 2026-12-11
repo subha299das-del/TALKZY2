@@ -10361,7 +10361,7 @@ if (screen === 'profile' || profileIncomplete) {
               showsVerticalScrollIndicator={false}
               refreshControl={activeTab === 'Room' && !showRoomSearch ? <RefreshControl refreshing={roomRefreshing} onRefresh={refreshRoomDirectory} tintColor="#20C7A4" colors={['#20C7A4']} /> : undefined}
             >
-              {!(activeTab === 'Room' && screen === 'main' && !showRoomSearch && !showCountryRegion && !showCountryRooms && !showMySubscription && !showCreateRoomActivity) && renderMainHeader()}
+              {!(activeTab === 'Room' && screen === 'main') && renderMainHeader()}
               {renderMainContent()}
             </ScrollView>
           </View>
