@@ -1878,7 +1878,7 @@ async function loadUserProfile(currentSession) {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: false,
-        quality: 1
+        quality: 0.82
       });
 
       if (!result.canceled && result.assets?.[0]?.uri) {
@@ -1984,7 +1984,6 @@ setActivityPosterTemplate(null);
     if (!uri) throw new Error('One of the event images is missing.');
     if (/^https?:\/\//i.test(uri)) return uri;
     const response = await fetch(uri);
-    if (!response.ok) throw new Error('Could not read the selected event image.');
     const arrayBuffer = await response.arrayBuffer();
     const filePath = `${userId}/events/${Date.now()}-${label}.jpg`;
     const { error } = await supabase.storage.from(BUCKET).upload(filePath, arrayBuffer, { contentType: 'image/jpeg', upsert: false });
