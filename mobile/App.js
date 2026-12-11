@@ -7934,10 +7934,15 @@ function renderRoomInterior() {
 
   
 function renderPopular() {
-  const sortedRooms = rooms.slice().sort((a,b) => popularRoomFilter === 'Hot'
-    ? (Number(b.active_users)||0)-(Number(a.active_users)||0)
-    : new Date(b.created_at||0)-new Date(a.created_at||0));
-  const hourlyRooms = rooms.slice().sort((a,b)=>(Number(b.active_users)||0)-(Number(a.active_users)||0)).slice(0,8);
+  const hotRooms = rooms.slice()
+    .sort((a,b) => (Number(b.active_users)||0)-(Number(a.active_users)||0))
+    .slice(0,8);
+  const newRooms = rooms.slice()
+    .sort((a,b) => new Date(b.created_at||0)-new Date(a.created_at||0))
+    .slice(0,8);
+  const hourlyRooms = rooms.slice()
+    .sort((a,b)=>(Number(b.active_users)||0)-(Number(a.active_users)||0))
+    .slice(0,8);
   const shortcuts = [{label:'Rank',icon:'🏆'},{label:'CP',icon:'💞'},{label:'Family',icon:'👑'}];
   return (
     <>
@@ -7946,18 +7951,39 @@ function renderPopular() {
           {event.poster_url ? <Image source={{uri:event.poster_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/> : <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:index%2?'#E5C7A4':'#D8BD8D'}}><Text style={{color:'#4B3525',fontSize:18,fontWeight:'900'}}>{event.event_name||event.name||'TALKZY EVENT'}</Text></View>}
         </Pressable>) : <View style={{width:Dimensions.get('window').width-18,height:104,marginHorizontal:9,borderRadius:5,backgroundColor:'#E8D6B8',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#553D2A',fontSize:19,fontWeight:'900'}}>TALKZY COMMUNITY</Text><Text style={{color:'#745A40',fontSize:10,marginTop:4}}>Talk. Connect. Belong.</Text></View>}
       </ScrollView>
-      <View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:10}}>
-        {shortcuts.map((item,index)=><TouchableOpacity key={item.label} onPress={()=>setRoomTab('Discover')} style={{width:'32%',height:65,borderRadius:10,backgroundColor:index===0?'#DDF7F2':index===1?'#FCE8F3':'#E6F0FF',alignItems:'center',justifyContent:'center',paddingTop:5}}>
+
+      {/* Rank, CP and Family stay display-only, directly below TALKZY Community. */}
+      <View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:12}}>
+        {shortcuts.map((item,index)=><View key={item.label} style={{width:'32%',height:65,borderRadius:10,backgroundColor:index===0?'#DDF7F2':index===1?'#FCE8F3':'#E6F0FF',alignItems:'center',justifyContent:'center',paddingTop:5}}>
           <Text style={{color:'#323A40',fontSize:13,fontWeight:'900',marginBottom:3}}>{item.label}</Text>
           <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center'}}>{(index===0?['🥈','👑','🥉']:index===1?['👩','💗','👨']:['🏅','👑','🏅']).map((face,i)=><View key={i} style={{width:26,height:26,borderRadius:13,backgroundColor:'#FFFFFF',borderWidth:1.5,borderColor:i===1?'#E8B94F':'#C8D4DC',alignItems:'center',justifyContent:'center',marginHorizontal:1}}><Text style={{fontSize:13}}>{face}</Text></View>)}</View>
-        </TouchableOpacity>)}
+        </View>)}
       </View>
-      <View style={{flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:'#E6E9EC',marginBottom:8}}>
-        {['Hot','New'].map(item=>{const active=popularRoomFilter===item;return <TouchableOpacity key={item} onPress={()=>{setPopularRoomFilter(item);loadPublicRooms();}} style={{flex:1,alignItems:'center',minHeight:31,justifyContent:'center'}}><Text style={{color:active?'#252A30':'#929AA2',fontSize:11,fontWeight:active?'900':'600'}}>{item}</Text>{active&&<View style={{width:22,height:2,backgroundColor:'#20B99A',marginTop:4}}/>}</TouchableOpacity>;})}
+
+      {/* HOT ROOMS section */}
+      <View style={{marginBottom:12}}>
+        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:7}}>
+          <Text style={{color:'#30363C',fontSize:13,fontWeight:'900'}}>🔥 Hot Rooms</Text>
+          <Text style={{color:'#8B949C',fontSize:9}}>Most active rooms</Text>
+        </View>
+        {loadingRooms ? <ActivityIndicator color="#20B99A"/> : hotRooms.length===0
+          ? <Text style={{color:'#929AA2',textAlign:'center',paddingVertical:14,fontSize:11}}>No hot rooms available.</Text>
+          : hotRooms.map(room=><View key={'hot-'+room.id}>{renderRoomCard(room,false)}</View>)}
       </View>
-      {loadingRooms?<ActivityIndicator color="#20B99A" style={{marginTop:20}}/>:sortedRooms.length===0?<Text style={{color:'#929AA2',textAlign:'center',paddingVertical:22,fontSize:11}}>No {popularRoomFilter.toLowerCase()} rooms available.</Text>:sortedRooms.map(room=><View key={room.id}>{renderRoomCard(room,false)}</View>)}
+
+      {/* NEW ROOMS section */}
+      <View style={{marginBottom:12}}>
+        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:7}}>
+          <Text style={{color:'#30363C',fontSize:13,fontWeight:'900'}}>✨ New Rooms</Text>
+          <Text style={{color:'#8B949C',fontSize:9}}>Recently created rooms</Text>
+        </View>
+        {loadingRooms ? <ActivityIndicator color="#20B99A"/> : newRooms.length===0
+          ? <Text style={{color:'#929AA2',textAlign:'center',paddingVertical:14,fontSize:11}}>No new rooms available.</Text>
+          : newRooms.map(room=><View key={'new-'+room.id}>{renderRoomCard(room,false)}</View>)}
+      </View>
+
       <View style={{marginTop:4,marginBottom:4}}>
-        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:7}}><Text style={{color:'#30363C',fontSize:12,fontWeight:'900'}}>🔥 Hourly Top Rooms</Text><Text style={{color:'#8B949C',fontSize:9}}>Top active rooms</Text></View>
+        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:7}}><Text style={{color:'#30363C',fontSize:12,fontWeight:'900'}}>🏆 Hourly Top Rooms</Text><Text style={{color:'#8B949C',fontSize:9}}>Top active rooms</Text></View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>{hourlyRooms.map(room=><TouchableOpacity key={room.id} onPress={()=>{if(room.room_type==='locked'&&room.owner_id!==session?.user?.id&&!joinedRooms.some(item=>item.id===room.id)){setJoinTargetRoom(room);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);}else submitRoomVisit(room,'');}} style={{width:92,marginRight:8,alignItems:'center',padding:7,backgroundColor:'#FFFFFF',borderRadius:7,borderWidth:1,borderColor:'#E8EAED'}}>
           {room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:42,height:42,borderRadius:8}}/>:<View style={{width:42,height:42,borderRadius:8,backgroundColor:'#EAF7F4',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:22}}>🎙️</Text></View>}
           <Text numberOfLines={1} style={{color:'#30363C',fontSize:9,fontWeight:'800',marginTop:5}}>{room.room_name}</Text><Text style={{color:'#8B949C',fontSize:8,marginTop:2}}>👥 {room.active_users||0}</Text>
@@ -7966,7 +7992,6 @@ function renderPopular() {
     </>
   );
 }
-
 
 
 function renderCountryRegion() {
