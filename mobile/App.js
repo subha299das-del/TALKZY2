@@ -3939,7 +3939,11 @@ async function refreshCurrentAppContent() {
       return;
     }
     if (activeTab === 'Room') {
-      if (roomTab === 'Mine') await refreshMineRoomList();
+      if (roomTab === 'Mine') {
+        if (mineTab === 'Joined') await loadJoinedRooms();
+        else if (mineTab === 'Follow') await loadFollowedRooms();
+        else await loadMyRooms();
+      }
       else if (roomTab === 'Popular') await Promise.all([loadPublicRooms(), loadOfficialEvents()]);
       else if (roomTab === 'Events') await loadOfficialEvents();
       else if (roomTab === 'Discover') await Promise.all([loadPublicRooms(), loadOfficialEvents()]);
