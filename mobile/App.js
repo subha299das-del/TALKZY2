@@ -8563,7 +8563,6 @@ function renderDiscover() {
     if (amount >= 1000) return (amount / 1000).toFixed(1) + 'K';
     return amount.toLocaleString();
   };
-  const filteredActivities = communityActivities;
   return (
     <>
       <View style={{flexDirection:'row',alignItems:'center',marginBottom:8}}><Text style={{fontSize:18,marginRight:6}}>🏆</Text><Text style={{color:'#252A30',fontSize:16,fontWeight:'900'}}>Hot Games</Text></View>
@@ -8582,13 +8581,7 @@ function renderDiscover() {
         {countries.slice(0,9).map(item=><Pressable key={item[1]} onPress={()=>{setSelectedCountry({flag:item[0],name:item[1]});setCountryRoomsFromRegion(false);loadPublicRooms();setShowCountryRooms(true);}} style={{width:'19%',alignItems:'center',marginBottom:12}}><Text style={{fontSize:22}}>{item[0]}</Text><Text numberOfLines={1} style={{color:'#737D85',fontSize:10,marginTop:7}}>{item[1]}</Text></Pressable>)}
         <Pressable onPress={()=>{setCountrySearch('');setShowCountryRegion(true);}} style={{width:'19%',alignItems:'center',marginBottom:12}}><Text style={{fontSize:22,color:'#A0A8AE'}}>•••</Text><Text style={{color:'#737D85',fontSize:10,marginTop:7}}>All</Text></Pressable>
       </View>
-      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:9}}><Text style={{color:'#30363C',fontSize:15,fontWeight:'900'}}>Activity</Text><TouchableOpacity onPress={()=>{setSubscriptionTab('Discover');setShowActivityDiscover(true);setShowMySubscription(true);loadCommunityActivities('discover');}}><Text style={{color:'#6E777F',fontSize:11}}>My subscription ›</Text></TouchableOpacity></View>
-      {loadingCommunityActivities?<ActivityIndicator color="#20B99A" style={{marginVertical:18}}/>:filteredActivities.length?<View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'}}>
-        {filteredActivities.map(activity=><Pressable key={activity.id} onPress={()=>{setSubscriptionTab('Discover');setShowActivityDiscover(true);setShowMySubscription(true);loadCommunityActivities('discover');}} style={{width:'49%',marginBottom:9,borderRadius:9,backgroundColor:'#FFFFFF',overflow:'hidden'}}>
-          {activity.poster_url?<Image source={{uri:activity.poster_url}} style={{width:'100%',height:105}} resizeMode="cover"/>:<View style={{height:105,alignItems:'center',justifyContent:'center',backgroundColor:'#E9F2F4'}}><Text style={{fontSize:34}}>🎉</Text></View>}
-          <Text numberOfLines={2} style={{color:'#3F474D',fontSize:10,fontWeight:'800',padding:7}}>{activity.title||activity.activity_name||'TALKZY Activity'}</Text>
-        </Pressable>)}
-      </View>:<Text style={{color:'#929AA2',fontSize:10,textAlign:'center',paddingVertical:16}}>No activities in this category.</Text>}
+
     </>
   );
 }
