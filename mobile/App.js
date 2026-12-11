@@ -1160,23 +1160,7 @@ const [activityEndTime, setActivityEndTime] = useState('');
 const hotEventsScrollRef = useRef(null);
 const roomHotEventsScrollRef = useRef(null);
 const popularBannerScrollRef = useRef(null);
-const [popularBannerIndex, setPopularBannerIndex] = useState(0);
 const [discoverBigWins, setDiscoverBigWins] = useState([]);
-
-useEffect(() => {
-  if (activeTab !== 'Room' || screen !== 'main' || roomTab !== 'Popular' || officialEvents.length < 2) {
-    return undefined;
-  }
-  const count = Math.min(officialEvents.length, 8);
-  const timer = setInterval(() => {
-    setPopularBannerIndex(current => {
-      const next = (current + 1) % count;
-      popularBannerScrollRef.current?.scrollTo({ x: next * Dimensions.get('window').width, animated: true });
-      return next;
-    });
-  }, 4500);
-  return () => clearInterval(timer);
-}, [activeTab, screen, roomTab, officialEvents.length]);
 
   const [rooms, setRooms] = useState([]);
  const [roomDetailsVisible, setRoomDetailsVisible] = useState(false);
@@ -2744,9 +2728,10 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
     }
   }, [screen, selectedRoom?.id]);
 
-  // HOT EVENTS AUTO ROTATION — both sections follow the same live event list.
+  // HOT EVENTS AUTO ROTATION — one shared event index and timer for both areas.
+  // The room banner stays compact; Popular uses its larger original banner dimensions.
   useEffect(() => {
-    const eventCount = officialEvents.length;
+    const eventCount = Math.min(officialEvents.length, 8);
     if (eventCount < 2) {
       setHotEventIndex(0);
       return undefined;
@@ -2757,6 +2742,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
         const next = (current + 1) % eventCount;
         hotEventsScrollRef.current?.scrollTo({ x: next * 270, animated: true });
         roomHotEventsScrollRef.current?.scrollTo({ x: next * 235, animated: true });
+        popularBannerScrollRef.current?.scrollTo({ x: next * Dimensions.get('window').width, animated: true });
         return next;
       });
     }, 4500);
@@ -7946,7 +7932,7 @@ function renderPopular() {
   const shortcuts = [{label:'Rank',icon:'🏆'},{label:'CP',icon:'💞'},{label:'Family',icon:'👑'}];
   return (
     <>
-      <ScrollView ref={popularBannerScrollRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={event => setPopularBannerIndex(Math.round(event.nativeEvent.contentOffset.x / Dimensions.get('window').width))} style={{ marginHorizontal:-12, marginBottom:10 }}>
+      <ScrollView ref={popularBannerScrollRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={event => setHotEventIndex(Math.round(event.nativeEvent.contentOffset.x / Dimensions.get('window').width))} style={{ marginHorizontal:-12, marginBottom:10 }}>
         {officialEvents.length ? officialEvents.slice(0,8).map((event,index)=><Pressable key={event.id||index} onPress={()=>openHotEventFront(event)} style={{ width:Dimensions.get('window').width-24,height:78,marginHorizontal:9,borderRadius:5,overflow:'hidden',borderWidth:1.5,borderColor:'#E6BD62',backgroundColor:'#21183D',elevation:5,shadowColor:'#D6A84F',shadowOpacity:0.45,shadowRadius:5 }}>
           {event.poster_url ? <Image source={{uri:event.poster_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/> : <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#21183D'}}><Text style={{color:'#F1D38E',fontSize:18,fontWeight:'900',letterSpacing:1}}>HOT EVENT</Text><Text style={{color:'#D6A84F',fontSize:10,marginTop:3}}>{loadingOfficialEvents?'LOADING…':'TAP TO VIEW'}</Text></View>}
         </Pressable>) : <Pressable onPress={()=>{if(!loadingOfficialEvents)loadOfficialEvents();}} style={{width:Dimensions.get('window').width-24,height:78,marginHorizontal:9,borderRadius:5,overflow:'hidden',borderWidth:1.5,borderColor:'#E6BD62',backgroundColor:'#21183D',alignItems:'center',justifyContent:'center',elevation:5,shadowColor:'#D6A84F',shadowOpacity:0.45,shadowRadius:5}}><Text style={{color:'#F1D38E',fontSize:18,fontWeight:'900',letterSpacing:1}}>HOT EVENT</Text><Text style={{color:'#D6A84F',fontSize:10,marginTop:3}}>{loadingOfficialEvents?'LOADING…':'TAP TO VIEW'}</Text></Pressable>}
