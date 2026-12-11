@@ -19,7 +19,8 @@ Platform,
 Animated,
 Dimensions,
   BackHandler,
-  Keyboard
+  Keyboard,
+  RefreshControl
 
 } from 'react-native';
 
@@ -536,6 +537,14 @@ const [bio, setBio] = useState('');
   // ---------------------------------
 
   const [roomTab, setRoomTab] = useState('Mine');
+  const [showRoomSearch, setShowRoomSearch] = useState(false);
+  const [roomSearchType, setRoomSearchType] = useState('Room');
+  const [roomSearchQuery, setRoomSearchQuery] = useState('');
+  const [roomSearchHistory, setRoomSearchHistory] = useState([]);
+  const [roomSearchResults, setRoomSearchResults] = useState([]);
+  const [userSearchResults, setUserSearchResults] = useState([]);
+  const [roomSearchLoading, setRoomSearchLoading] = useState(false);
+  const [roomRefreshing, setRoomRefreshing] = useState(false);
   const [recentRooms, setRecentRooms] = useState([]);
   const [popularRoomFilter, setPopularRoomFilter] = useState('Hot');
  const [officialEvents, setOfficialEvents] = useState([]);
@@ -5461,9 +5470,9 @@ function renderPopular() {
     : new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
   const quickLinks = [
-    { label: 'Rank', emoji: '🏆', action: () => Alert.alert('Rank', 'TALKZY rankings will open here.') },
-    { label: 'CP', emoji: '💞', action: () => Alert.alert('CP', 'CP rankings will open here.') },
-    { label: 'Family', emoji: '👑', action: () => Alert.alert('Family', 'Family rankings will open here.') }
+    { label: 'Rank', emoji: '🏆' },
+    { label: 'CP', emoji: '💞' },
+    { label: 'Family', emoji: '👑' }
   ];
 
   return (
@@ -5487,10 +5496,10 @@ function renderPopular() {
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
         {quickLinks.map(item => (
-          <TouchableOpacity key={item.label} onPress={item.action} style={{ width: '32%', minHeight: 52, borderRadius: 8, backgroundColor: '#E8F7F4', alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
+          <View key={item.label} style={{ width: '32%', minHeight: 52, borderRadius: 8, backgroundColor: '#E8F7F4', alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
             <Text style={{ fontSize: 20, marginRight: 6 }}>{item.emoji}</Text>
             <Text style={{ color: '#35434A', fontSize: 11, fontWeight: '900' }}>{item.label}</Text>
-          </TouchableOpacity>
+          </View>
         ))}
       </View>
 
@@ -6216,7 +6225,95 @@ function renderEvents() {
   // ROOM MAIN SCREEN
   // =========================================
 
-  function renderRoom() {
+  async function searchRoomDirectory(query = roomSearchQuery, type = roomSearchType) {
+  const value = String(query || '').trim();
+  if (!value) { setRoomSearchResults([]); setUserSearchResults([]); return; }
+  if (type === 'Room') {
+    const lower = value.toLowerCase();
+    setRoomSearchResults(rooms.filter(room =>
+      String(room.room_name || '').toLowerCase().includes(lower) ||
+      String(room.room_talkzy_id || '').toLowerCase().includes(lower)
+    ));
+    return;
+  }
+  setRoomSearchLoading(true);
+  try {
+    const [nameResult, idResult] = await Promise.all([
+      supabase.from('talkzy_profiles').select('id, display_name, avatar_url, talkzy_id, country').ilike('display_name', '%' + value + '%').limit(20),
+      supabase.from('talkzy_profiles').select('id, display_name, avatar_url, talkzy_id, country').ilike('talkzy_id', '%' + value + '%').limit(20)
+    ]);
+    if (nameResult.error) throw nameResult.error;
+    if (idResult.error) throw idResult.error;
+    const merged = [...(nameResult.data || []), ...(idResult.data || [])];
+    setUserSearchResults(merged.filter((item, index) => merged.findIndex(other => other.id === item.id) === index).slice(0, 20));
+  } catch (error) {
+    console.log('Room user search:', error?.message || error);
+    setUserSearchResults([]);
+  } finally { setRoomSearchLoading(false); }
+}
+
+function rememberRoomSearch(value) {
+  const query = String(value || '').trim();
+  if (query) setRoomSearchHistory(current => [query, ...current.filter(item => item !== query)].slice(0, 10));
+}
+
+function renderRoomSearch() {
+  const hasQuery = !!roomSearchQuery.trim();
+  const results = roomSearchType === 'Room' ? roomSearchResults : userSearchResults;
+  return (
+    <View style={{ flex: 1, minHeight: 520, marginHorizontal: -15, paddingHorizontal: 16, paddingTop: 10, backgroundColor: '#F4F5F8' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 13 }}>
+        <View style={{ flex: 1, height: 40, borderRadius: 22, backgroundColor: '#ECEDEF', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13 }}>
+          <Text style={{ color: '#A5A9AF', fontSize: 20, marginRight: 7 }}>⌕</Text>
+          <TextInput value={roomSearchQuery} onChangeText={value => {
+            setRoomSearchQuery(value);
+            if (roomSearchType === 'Room') {
+              const lower = value.trim().toLowerCase();
+              setRoomSearchResults(lower ? rooms.filter(room => String(room.room_name || '').toLowerCase().includes(lower) || String(room.room_talkzy_id || '').toLowerCase().includes(lower)) : []);
+            } else if (!value.trim()) setUserSearchResults([]);
+          }} placeholder="Search for rooms or users" placeholderTextColor="#A5A9AF" style={{ flex: 1, color: '#252A30', fontSize: 13, paddingVertical: 0 }} returnKeyType="search" onSubmitEditing={() => { rememberRoomSearch(roomSearchQuery); searchRoomDirectory(roomSearchQuery, roomSearchType); }} />
+        </View>
+        <TouchableOpacity onPress={() => { setShowRoomSearch(false); setRoomSearchQuery(''); setRoomSearchResults([]); setUserSearchResults([]); }} style={{ paddingLeft: 12, paddingVertical: 8 }}>
+          <Text style={{ color: '#30343A', fontSize: 13 }}>Cancel</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#E1E3E7', marginBottom: 18 }}>
+        {['Room', 'User'].map(tab => <TouchableOpacity key={tab} onPress={() => { setRoomSearchType(tab); setRoomSearchResults([]); setUserSearchResults([]); if (roomSearchQuery.trim()) searchRoomDirectory(roomSearchQuery, tab); }} style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: roomSearchType === tab ? 3 : 0, borderBottomColor: '#20C7A4' }}>
+          <Text style={{ color: roomSearchType === tab ? '#252A30' : '#9299A1', fontSize: 14, fontWeight: roomSearchType === tab ? '900' : '500' }}>{tab}</Text>
+        </TouchableOpacity>)}
+      </View>
+      {!hasQuery ? <>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 }}>
+          <Text style={{ color: '#9298A0', fontSize: 14 }}>History</Text>
+          <TouchableOpacity onPress={() => setRoomSearchHistory([])}><Text style={{ color: '#9298A0', fontSize: 18 }}>▤</Text></TouchableOpacity>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 24 }}>
+          {roomSearchHistory.map(item => <TouchableOpacity key={item} onPress={() => { setRoomSearchQuery(item); searchRoomDirectory(item, roomSearchType); }} style={{ borderRadius: 24, backgroundColor: '#E4E5E8', paddingHorizontal: 16, paddingVertical: 10, marginRight: 8, marginBottom: 9 }}>
+            <Text style={{ color: '#777E86', fontSize: 12 }}>{item}</Text>
+          </TouchableOpacity>)}
+        </View>
+        <Text style={{ color: '#9298A0', fontSize: 14, marginBottom: 12 }}>{roomSearchType === 'Room' ? 'You may like' : 'People you might want to know'}</Text>
+        {roomSearchType === 'Room' && rooms.slice(0, 5).map(room => <View key={room.id}>{renderRoomCard(room)}</View>)}
+      </> : roomSearchLoading ? <ActivityIndicator color="#20C7A4" style={{ marginTop: 25 }} /> : results.length ? (
+        roomSearchType === 'Room' ? results.map(room => <View key={room.id}>{renderRoomCard(room)}</View>) :
+        results.map(person => <View key={person.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#E5E6E9' }}>
+          {person.avatar_url ? <Image source={{ uri: person.avatar_url }} style={{ width: 44, height: 44, borderRadius: 22, marginRight: 12 }} /> : <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#DDEFEA', marginRight: 12 }} />}
+          <View style={{ flex: 1 }}><Text style={{ color: '#252A30', fontSize: 13, fontWeight: '800' }}>{person.display_name || 'TALKZY User'}</Text><Text style={{ color: '#9298A0', fontSize: 11, marginTop: 3 }}>{person.talkzy_id || ''}</Text></View>
+        </View>)
+      ) : <Text style={{ color: '#A1A6AD', fontSize: 12, textAlign: 'center', marginTop: 30 }}>No {roomSearchType.toLowerCase()} results found</Text>}
+    </View>
+  );
+}
+
+async function refreshRoomDirectory() {
+  setRoomRefreshing(true);
+  try {
+    await Promise.all([loadPublicRooms(), loadMyRooms(), loadJoinedRooms(), loadFollowedRooms(), (roomTab === 'Popular' || roomTab === 'Events') ? loadOfficialEvents() : Promise.resolve()]);
+  } finally { setRoomRefreshing(false); }
+}
+
+function renderRoom() {
+    if (showRoomSearch) return renderRoomSearch();
     return (
       <>
         {/* REFERENCE-STYLE ROOM SECTION NAVIGATION */}
@@ -6290,6 +6387,9 @@ function renderEvents() {
               </TouchableOpacity>
             );
           })}
+          <TouchableOpacity onPress={() => { setRoomSearchQuery(''); setRoomSearchType('Room'); setShowRoomSearch(true); loadPublicRooms(); }} style={{ width: 38, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: '#111111', fontSize: 27, fontWeight: '700' }}>⌕</Text>
+          </TouchableOpacity>
         </View>
 
         {roomTab === 'Mine' && renderMine()}
@@ -10321,6 +10421,7 @@ if (screen === 'profile' || profileIncomplete) {
             keyboardShouldPersistTaps="handled"
             nestedScrollEnabled
             showsVerticalScrollIndicator={false}
+            refreshControl={activeTab === 'Room' && !showRoomSearch ? <RefreshControl refreshing={roomRefreshing} onRefresh={refreshRoomDirectory} tintColor="#20C7A4" colors={['#20C7A4']} /> : undefined}
           >
             {renderMainHeader()}
             {renderMainContent()}
