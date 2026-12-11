@@ -1418,6 +1418,109 @@ app.put('/api/config', ownerAuth, async (req, res) => {
 });
 
 // List active public rooms. Locked rooms are never listed here.
+// Official TALKZY events are published by the platform owner and read by signed-in users.
+app.get('/api/events/live', userAuth, async (req, res) => {
+  try {
+    const now = new Date().toISOString();
+    const { data, error } = await supabase
+      .from('talkzy_official_events')
+      .select('id,event_name,poster_url,background_url,border_url,duration,start_at,end_at,rules,gifts,top_rewards,milestones,status,published_at,created_at')
+      .eq('status', 'published')
+      .gte('end_at', now)
+      .order('start_at', { ascending: true })
+      .limit(60);
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ events: data || [] });
+  } catch (error) {
+    console.error('Could not load official events:', error.message);
+    res.status(500).json({ error: 'Could not load official events.' });
+  }
+});
+
+app.get('/api/owner/events', ownerAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('talkzy_official_events')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ events: data || [] });
+  } catch (error) {
+    console.error('Could not load owner event list:', error.message);
+    res.status(500).json({ error: 'Could not load official event management data.' });
+  }
+});
+
+app.post('/api/owner/events', ownerAuth, async (req, res) => {
+  const body = req.body || {};
+  const eventName = String(body.event_name || '').trim();
+  const posterUrl = String(body.poster_url || '').trim();
+  const startAt = new Date(body.start_at);
+  const endAt = new Date(body.end_at);
+  const duration = body.duration === '1_month' ? '1_month' : body.duration === '7_days' ? '7_days' : null;
+  const status = body.status === 'published' ? 'published' : body.status === 'draft' ? 'draft' : null;
+  const validUrl = value => { try { return new URL(value).protocol === 'https:'; } catch { return false; } };
+  const gifts = Array.isArray(body.gifts) ? body.gifts : [];
+  const rewards = Array.isArray(body.top_rewards) ? body.top_rewards : [];
+  const milestones = Array.isArray(body.milestones) ? body.milestones : [];
+  if (!eventName || eventName.length > 120 || !validUrl(posterUrl) ||
+      !Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || endAt <= startAt ||
+      !duration || !status || gifts.length !== 3 || rewards.length !== 3 ||
+      gifts.some(g => !g || !String(g.name || '').trim() || !validUrl(String(g.image_url || '')) || !Number.isSafeInteger(Number(g.coin_value)) || Number(g.coin_value) < 1) ||
+      rewards.some(r => !r || !String(r.description || '').trim()) ||
+      milestones.some(m => !m || !Number.isSafeInteger(Number(m.target)) || Number(m.target) < 1 || !['gift','coins','vip'].includes(m.reward_type) || !String(m.reward_description || '').trim())) {
+    return res.status(400).json({ error: 'Complete the event name, secure poster URL, schedule, exactly three gifts, three winner rewards, and valid milestones.' });
+  }
+  const optionalHttps = value => !value || validUrl(String(value));
+  if (!optionalHttps(body.background_url) || !optionalHttps(body.border_url)) {
+    return res.status(400).json({ error: 'Event background and border must use secure HTTPS URLs.' });
+  }
+  try {
+    const now = new Date().toISOString();
+    const payload = {
+      event_name: eventName,
+      poster_url: posterUrl,
+      background_url: body.background_url || null,
+      border_url: body.border_url || null,
+      duration,
+      start_at: startAt.toISOString(),
+      end_at: endAt.toISOString(),
+      rules: String(body.rules || '').slice(0, 12000),
+      gifts: gifts.map(g => ({ name: String(g.name).trim().slice(0, 80), coin_value: Number(g.coin_value), image_url: String(g.image_url) })),
+      top_rewards: rewards.map(r => ({ description: String(r.description).trim().slice(0, 500) })),
+      milestones: milestones.map(m => ({ target: Number(m.target), reward_type: m.reward_type, reward_description: String(m.reward_description).trim().slice(0, 500) })),
+      status,
+      created_by: OWNER_EMAIL,
+      published_at: status === 'published' ? now : null
+    };
+    const { data, error } = await supabase.from('talkzy_official_events').insert(payload).select('*').single();
+    if (error) throw error;
+    res.status(201).set('Cache-Control', 'no-store').json({ event: data });
+  } catch (error) {
+    console.error('Could not create official event:', error.message);
+    res.status(500).json({ error: 'Could not create official event.' });
+  }
+});
+
+app.patch('/api/owner/events/:eventId/status', ownerAuth, async (req, res) => {
+  const status = ['draft','published','cancelled'].includes(req.body?.status) ? req.body.status : null;
+  if (!status || !/^[0-9a-f-]{36}$/i.test(String(req.params.eventId || ''))) {
+    return res.status(400).json({ error: 'Choose a valid event and status.' });
+  }
+  try {
+    const patch = { status, updated_at: new Date().toISOString(), published_at: status === 'published' ? new Date().toISOString() : null };
+    const { data, error } = await supabase.from('talkzy_official_events')
+      .update(patch).eq('id', req.params.eventId).select('id,status,published_at,updated_at').maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Event not found.' });
+    res.set('Cache-Control', 'no-store').json({ event: data });
+  } catch (error) {
+    console.error('Could not update official event status:', error.message);
+    res.status(500).json({ error: 'Could not update official event status.' });
+  }
+});
+
 app.get('/api/discover/big-wins', userAuth, async (req, res) => {
   try {
     const { data, error } = await supabase
