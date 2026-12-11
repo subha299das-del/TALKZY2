@@ -7920,8 +7920,6 @@ function renderRoomInterior() {
 
         {mineTab === 'Recent' && (
           <>
-             <SectionTitle>Public Rooms</SectionTitle>
-
             {rooms.length === 0 ? (
               <ComingSoon
                 title="No rooms available"
