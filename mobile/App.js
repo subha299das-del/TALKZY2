@@ -6368,16 +6368,16 @@ function renderRoomInterior() {
           )}
         </View>
       )}
-      <RoyalFruitCrownPanel visible={showRoyalFruitCrown && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowRoyalFruitCrown(false)} api={api} />
-      <DivineJackpotPanel visible={showDivineJackpot && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowDivineJackpot(false)} api={api} />
-      <Royal77Panel visible={showRoyal77 && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowRoyal77(false)} api={api} />
-      <Lucky777Panel visible={showLucky777 && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowLucky777(false)} api={api} />
-      <RubyJackpotPanel visible={showRubyJackpot && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowRubyJackpot(false)} api={api} />
-      <Billionaire9Panel visible={showBillionaire9 && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowBillionaire9(false)} api={api} />
+      <RoyalFruitCrownPanel visible={showRoyalFruitCrown} onClose={() => setShowRoyalFruitCrown(false)} api={api} />
+      <DivineJackpotPanel visible={showDivineJackpot} onClose={() => setShowDivineJackpot(false)} api={api} />
+      <Royal77Panel visible={showRoyal77} onClose={() => setShowRoyal77(false)} api={api} />
+      <Lucky777Panel visible={showLucky777} onClose={() => setShowLucky777(false)} api={api} />
+      <RubyJackpotPanel visible={showRubyJackpot} onClose={() => setShowRubyJackpot(false)} api={api} />
+      <Billionaire9Panel visible={showBillionaire9} onClose={() => setShowBillionaire9(false)} api={api} />
       <RocketRushPanel visible={showRocketRush} onClose={() => setShowRocketRush(false)} balance={walletBalance} api={api} />
       <ThreePattiPanel visible={showThreePatti} onClose={() => setShowThreePatti(false)} balance={walletBalance} api={api} />
-      <LuckyElephantPanel visible={showLuckyElephant && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowLuckyElephant(false)} api={api} />
-      <JungleKingdomPanel visible={showJungleKingdom && screen === 'roomInterior' && !!selectedRoom} onClose={() => setShowJungleKingdom(false)} api={api} />
+      <LuckyElephantPanel visible={showLuckyElephant} onClose={() => setShowLuckyElephant(false)} api={api} />
+      <JungleKingdomPanel visible={showJungleKingdom} onClose={() => setShowJungleKingdom(false)} api={api} />
       <RoomGames visible={showRoomGamePanel && screen === 'roomInterior' && !!selectedRoom} initialGameName={gameToOpenInRoom} onInitialGameOpened={() => setGameToOpenInRoom(null)} onClose={() => setShowRoomGamePanel(false)} onGameAvailable={() => setShowRoomGamePanel(true)} suppressRoomGameScreen={greedyPanelVisible} roomId={selectedRoom?.id} creatorName={profile?.display_name || displayName || session?.user?.user_metadata?.full_name || 'Player'} userId={session?.user?.id} supabase={supabase} isAuthorisedStarter={selectedRoom?.owner_id===session?.user?.id || roomPresence.some(person=>person.user_id===session?.user?.id && person.presence_role==='admin')} gameStartPermissions={roomGameStartPermissions} hasRoomSeat={micSeats.some(seat=>seat.user_id===session?.user?.id)} roomMembers={roomPresence} selfProfile={profile} />
 
 
