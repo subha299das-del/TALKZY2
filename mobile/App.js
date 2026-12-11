@@ -2612,6 +2612,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   const [roomChatSending, setRoomChatSending] = useState(false);
   const [showRoomOfficialNotifications, setShowRoomOfficialNotifications] = useState(false);
   const [messageCenterLoading, setMessageCenterLoading] = useState(false);
+  const [messageCenterRefreshKey, setMessageCenterRefreshKey] = useState(0);
   const [systemNotificationsLoading, setSystemNotificationsLoading] = useState(false);
 
   useEffect(() => {
@@ -2696,7 +2697,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [activeTab, showRoomMessageMenu, session?.user?.id]);
+  }, [activeTab, showRoomMessageMenu, session?.user?.id, messageCenterRefreshKey]);
 
   
   // HOT EVENTS AUTO ROTATION — both sections follow the same live event list.
@@ -3916,6 +3917,45 @@ async function refreshMineRoomList() {
   try {
     if (mineTab === 'Joined') await loadJoinedRooms();
     else if (mineTab === 'Follow') await loadFollowedRooms();
+    else await loadMyRooms();
+  } finally {
+    setMineRoomsRefreshing(false);
+  }
+}
+
+async function refreshCurrentAppContent() {
+  if (mineRoomsRefreshing) return;
+  setMineRoomsRefreshing(true);
+  try {
+    if (screen !== 'main') {
+      if (screen === 'profile' || screen === 'editProfile') await refreshProfile();
+      else if (screen === 'walletGold') {
+        const { data } = await supabase.from('talkzy_wallets').select('balance').eq('user_id', session?.user?.id).maybeSingle();
+        setWalletBalance(Number(data?.balance || 0));
+      } else if (screen === 'walletDiamond') {
+        const { data } = await supabase.from('talkzy_diamond_wallets').select('balance').eq('user_id', session?.user?.id).maybeSingle();
+        setDiamondBalance(Number(data?.balance || 0));
+      } else if (screen === 'eventDetail' || screen === 'eventFront') await loadOfficialEvents();
+      return;
+    }
+    if (activeTab === 'Room') {
+      if (roomTab === 'Mine') await refreshMineRoomList();
+      else if (roomTab === 'Popular') await Promise.all([loadPublicRooms(), loadOfficialEvents()]);
+      else if (roomTab === 'Events') await loadOfficialEvents();
+      else if (roomTab === 'Discover') await Promise.all([loadPublicRooms(), loadOfficialEvents()]);
+    } else if (activeTab === 'Moment') {
+      await loadCommunityActivities('subscriptions');
+    } else if (activeTab === 'Message') {
+      setMessageCenterRefreshKey(value => value + 1);
+      await Promise.resolve();
+    } else if (activeTab === 'Games') {
+      const { data } = await supabase.from('talkzy_wallets').select('balance').eq('user_id', session?.user?.id).maybeSingle();
+      setWalletBalance(Number(data?.balance || 0));
+    } else if (activeTab === 'Profile') {
+      await refreshProfile();
+    }
+  } catch (error) {
+    console.log('Pull to refresh:', error?.message || error);
   } finally {
     setMineRoomsRefreshing(false);
   }
@@ -13292,8 +13332,7 @@ if (screen === 'profile' || profileIncomplete) {
               refreshControl={
                 <RefreshControl
                   refreshing={mineRoomsRefreshing}
-                  onRefresh={refreshMineRoomList}
-                  enabled={roomTab === 'Mine' && (mineTab === 'Joined' || mineTab === 'Follow')}
+                  onRefresh={refreshCurrentAppContent}
                   tintColor={C.accent}
                   colors={[C.accent]}
                   progressBackgroundColor={C.panel}
