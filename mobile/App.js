@@ -8557,13 +8557,13 @@ function renderDiscover() {
   });
   return (
     <>
-      <View style={{flexDirection:'row',alignItems:'center',marginBottom:8}}><Text style={{fontSize:18,marginRight:6}}>🏆</Text><Text style={{color:'#252A30',fontSize:16,fontWeight:'900'}}>History big win</Text></View>
+      <View style={{flexDirection:'row',alignItems:'center',marginBottom:8}}><Text style={{fontSize:18,marginRight:6}}>🏆</Text><Text style={{color:'#252A30',fontSize:16,fontWeight:'900'}}>Hot Games</Text></View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:14}}>
         {discoverBigWins.map(win=>{const game=GREEDY_GAMES.find(item=>item.key===win.game_key);return <Pressable key={win.id} onPress={()=>{if(game)openGreedyGame(game);}} style={{width:82,height:97,marginRight:7,borderRadius:9,overflow:'hidden',backgroundColor:'#E9F4EC'}}>
           {game?.dp?<Image source={game.dp} resizeMode="cover" style={{width:'100%',height:72}}/>:<View style={{height:72,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:34}}>{win.game_symbol||'🎰'}</Text></View>}
           <View style={{height:25,backgroundColor:'#087C54',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#FFFFFF',fontSize:10,fontWeight:'900'}}>🪙 {formatWin(win.win_amount)}</Text></View>
         </Pressable>;})}
-        {!discoverBigWins.length&&<Text style={{color:'#9AA2A9',fontSize:10,paddingVertical:22}}>No recent big wins</Text>}
+        
       </ScrollView>
       <Text style={{color:'#30363C',fontSize:15,fontWeight:'900',marginBottom:7}}>Rank</Text>
       <Pressable onPress={()=>setRoomTab('Popular')} style={{height:78,borderRadius:10,overflow:'hidden',backgroundColor:'#4A2B16',marginBottom:14,flexDirection:'row',alignItems:'center',paddingHorizontal:12}}>
