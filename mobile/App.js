@@ -36,7 +36,7 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { WebView } from 'react-native-webview';
 import RoomMusicPanel from './RoomMusicPanel';
-import RoomGames from './RoomGames';
+import RoomGames, { GAMES as ROOM_GAME_CATALOG, RoyalGameArtwork } from './RoomGames';
 import RoyalFruitCrownPanel from './RoyalFruitCrownPanel';
 import DivineJackpotPanel from './DivineJackpotPanel';
 import LuckyElephantPanel from './LuckyElephantPanel';
@@ -9283,18 +9283,7 @@ function renderEvents() {
   // =========================================
 
   function renderGames() {
-    const games = [
-      { name: 'Ludo', emoji: '🎯' },
-      { name: 'Carrom', emoji: '🔴' },
-      { name: 'Playcards – Breez', emoji: '🃏' },
-      { name: 'UNO', emoji: '🎴' },
-      { name: 'Monster Crush', emoji: '👾' },
-      { name: 'Truth and Dare', emoji: '🎭' },
-      { name: 'Snakes and Ladders', emoji: '🐍' },
-      { name: 'Jackaroo', emoji: '♟️' },
-      { name: 'Brainstorm', emoji: '🧠' },
-      { name: '29', emoji: '🂡' }
-    ];
+    const games = ROOM_GAME_CATALOG;
 
     return (
       <>
@@ -9377,7 +9366,9 @@ function renderEvents() {
                 justifyContent: 'center'
               }}
             >
-              <Text style={{ fontSize: 32 }}>{game.emoji}</Text>
+              <View style={{ height: 58, alignItems: 'center', justifyContent: 'center' }}>
+                <RoyalGameArtwork art={game.art} />
+              </View>
               <Text style={{ color: C.text, fontWeight: '900', marginTop: 8, textAlign: 'center' }} numberOfLines={2}>
                 {game.name}
               </Text>
