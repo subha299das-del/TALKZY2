@@ -559,10 +559,12 @@ const [bio, setBio] = useState('');
  const [discoverActivityFilter, setDiscoverActivityFilter] = useState('All');
  const [discoverActivities, setDiscoverActivities] = useState([]);
  const [discoverActivitiesLoading, setDiscoverActivitiesLoading] = useState(false);
+ const [discoverBigWins, setDiscoverBigWins] = useState([]);
+ const [discoverBigWinsLoading, setDiscoverBigWinsLoading] = useState(false);
  const [officialEvents, setOfficialEvents] = useState([]);
 const [loadingOfficialEvents, setLoadingOfficialEvents] = useState(false);
  useEffect(() => {
-  if (activeTab === 'Room' && roomTab === 'Discover') loadDiscoverActivities();
+  if (activeTab === 'Room' && roomTab === 'Discover') { loadDiscoverActivities(); loadDiscoverBigWins(); }
 }, [activeTab, roomTab]);
 
  useEffect(() => {
@@ -2132,7 +2134,7 @@ loadFollowedRooms(session);
         loadJoinedRooms(),
         loadFollowedRooms(),
         loadOfficialEvents(),
-        ...(roomTab === 'Discover' ? [loadDiscoverActivities()] : [])
+        ...(roomTab === 'Discover' ? [loadDiscoverActivities(), loadDiscoverBigWins()] : [])
       ]);
     } finally {
       setRoomRefreshing(false);
@@ -2244,6 +2246,19 @@ async function openRoomDetails(room) {
 // =========================================
 // EVENTS: LOAD LIVE OFFICIAL EVENTS
 // =========================================
+
+async function loadDiscoverBigWins() {
+  try {
+    setDiscoverBigWinsLoading(true);
+    const result = await api('/api/discover/big-wins');
+    setDiscoverBigWins(Array.isArray(result.winners) ? result.winners : []);
+  } catch (error) {
+    console.log('Discover big-win history error:', error?.message || error);
+    setDiscoverBigWins([]);
+  } finally {
+    setDiscoverBigWinsLoading(false);
+  }
+}
 
 async function loadDiscoverActivities() {
   try {
@@ -6154,7 +6169,7 @@ function renderNewRooms() {
   // =========================================
 
 function renderDiscover() {
-  const historyGames = [];
+  const historyGames = discoverBigWins;
   const recommendedCountries = [
     ['🇮🇳', 'India'], ['🇵🇰', 'Pakistan'], ['🇧🇩', 'Bangladesh'],
     ['🇱🇰', 'Sri Lanka'], ['🇳🇵', 'Nepal'], ['🇦🇫', 'Afghanistan'],
@@ -6169,20 +6184,31 @@ function renderDiscover() {
   return (
     <>
       <Text style={{ color: '#353B42', fontSize: 17, fontWeight: '900', marginBottom: 10 }}>🏆 History big win</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 18 }}>
-        {historyGames.length ? historyGames.map(item => (
-          <TouchableOpacity key={item.title} activeOpacity={0.9} onPress={() => setActiveTab('Games')} style={{ width: 112, height: 124, marginRight: 9, borderRadius: 11, backgroundColor: item.tint, alignItems: 'center', justifyContent: 'space-between', paddingVertical: 9, overflow: 'hidden' }}>
-            <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{item.title}</Text>
-            <Text style={{ fontSize: 49 }}>{item.emoji}</Text>
-            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>TALKZY WIN</Text>
-          </TouchableOpacity>
-        )) : (
-          <View style={{ width: '100%', minHeight: 68, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 9, backgroundColor: '#ECEEF1' }}>
-            <Text style={{ color: '#8A929B', fontSize: 11, fontWeight: '800' }}>No verified big-win records yet</Text>
-            <Text style={{ color: '#A0A6AD', fontSize: 9, marginTop: 4 }}>Verified results will appear here when the official game-results feed is connected.</Text>
-          </View>
-        )}
-      </ScrollView>
+      {discoverBigWinsLoading ? (
+        <View style={{ minHeight: 72, justifyContent: 'center', alignItems: 'center', marginBottom: 18 }}>
+          <ActivityIndicator color="#20C7A4" />
+        </View>
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 18 }}>
+          {historyGames.length ? historyGames.map(item => (
+            <View key={item.id} style={{ width: 124, minHeight: 132, marginRight: 9, borderRadius: 11, backgroundColor: '#24334A', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 9, paddingHorizontal: 7, overflow: 'hidden' }}>
+              <Text numberOfLines={1} style={{ color: '#F7D98B', fontSize: 10, fontWeight: '900' }}>{item.game_name || 'TALKZY WIN'}</Text>
+              {item.winner_avatar_url ? (
+                <Image source={{ uri: item.winner_avatar_url }} style={{ width: 42, height: 42, borderRadius: 21 }} />
+              ) : (
+                <Text style={{ fontSize: 32 }}>{item.game_symbol || '🏆'}</Text>
+              )}
+              <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>{item.winner_name || 'TALKZY Winner'}</Text>
+              <Text style={{ color: '#F7D98B', fontSize: 12, fontWeight: '900' }}>{Number(item.win_amount || 0).toLocaleString()} Coins</Text>
+            </View>
+          )) : (
+            <View style={{ width: 280, minHeight: 72, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 9, backgroundColor: '#ECEEF1' }}>
+              <Text style={{ color: '#8A929B', fontSize: 11, fontWeight: '800' }}>No verified big-win records yet</Text>
+              <Text style={{ color: '#A0A6AD', fontSize: 9, marginTop: 4 }}>Official game wins will appear here automatically when a qualifying win is recorded.</Text>
+            </View>
+          )}
+        </ScrollView>
+      )}
 
       <Text style={{ color: '#343A40', fontSize: 17, fontWeight: '900', marginBottom: 9 }}>Rank</Text>
       <View style={{ marginBottom: 18, height: 84, borderRadius: 9, overflow: 'hidden', backgroundColor: '#56351B', alignItems: 'center', justifyContent: 'center' }}>
