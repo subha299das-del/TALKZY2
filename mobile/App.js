@@ -7982,13 +7982,7 @@ function renderPopular() {
         </View>
       </View>
 
-      <View style={{marginTop:4,marginBottom:4}}>
-        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:7}}><Text style={{color:'#30363C',fontSize:12,fontWeight:'900'}}>🏆 Hourly Top Rooms</Text><Text style={{color:'#8B949C',fontSize:9}}>Top active rooms</Text></View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>{hourlyRooms.map(room=><TouchableOpacity key={room.id} onPress={()=>{if(room.room_type==='locked'&&room.owner_id!==session?.user?.id&&!joinedRooms.some(item=>item.id===room.id)){setJoinTargetRoom(room);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);}else submitRoomVisit(room,'');}} style={{width:92,marginRight:8,alignItems:'center',padding:7,backgroundColor:'#FFFFFF',borderRadius:7,borderWidth:1,borderColor:'#E8EAED'}}>
-          {room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:42,height:42,borderRadius:8}}/>:<View style={{width:42,height:42,borderRadius:8,backgroundColor:'#EAF7F4',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:22}}>🎙️</Text></View>}
-          <Text numberOfLines={1} style={{color:'#30363C',fontSize:9,fontWeight:'800',marginTop:5}}>{room.room_name}</Text><Text style={{color:'#8B949C',fontSize:8,marginTop:2}}>👥 {room.active_users||0}</Text>
-        </TouchableOpacity>)}</ScrollView>
-      </View>
+
     </>
   );
 }
