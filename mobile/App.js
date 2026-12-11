@@ -4194,6 +4194,9 @@ async function toggleFollowRoom(room) {
         body: JSON.stringify({ password })
       });
       if (!isCurrentUserRequest()) return false;
+      // Joining a room also places it in the user's Recent list.
+      await saveRecentRoom(room, requestUserId);
+      if (!isCurrentUserRequest()) return false;
       await loadJoinedRooms();
       if (!isCurrentUserRequest()) return false;
       if (roomDetailsIdRef.current === room.id) {
