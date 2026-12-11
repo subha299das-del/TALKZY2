@@ -12813,9 +12813,6 @@ if (screen === 'profile' || profileIncomplete) {
   </SafeAreaView>
 </Modal>
 
-
-</Modal>
-
 <Modal
   visible={roomDetailsVisible}
   transparent
