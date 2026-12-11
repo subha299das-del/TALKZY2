@@ -7960,6 +7960,30 @@ function renderHourlyRoomEntry(room) {
   }catch(error){Alert.alert('Unable to enter room',error.message||'Please try again.');}})();
 }
 
+function renderPopularRoomCard(room) {
+  const flag=countries.find(item=>String(item[1]).toLowerCase()===String(room.country_name||'').toLowerCase())?.[0]||room.country_flag||'🌍';
+  const medalText=Array.isArray(room.medals)?room.medals.join(' '):(room.medals||'🏅');
+  return <TouchableOpacity key={'popular-room-'+room.id} activeOpacity={0.88} onPress={()=>renderHourlyRoomEntry(room)} style={{minHeight:112,marginBottom:8,padding:9,borderRadius:11,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:'#EEF0F2'}}>
+    {room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:92,height:92,borderRadius:10,marginRight:11}} resizeMode="cover"/>:<View style={{width:92,height:92,borderRadius:10,marginRight:11,backgroundColor:'#E1F7F2',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:34}}>🏠</Text></View>}
+    <View style={{flex:1,minWidth:0,justifyContent:'center'}}>
+      <View style={{flexDirection:'row',alignItems:'center'}}>
+        <Text numberOfLines={1} style={{color:'#20252B',fontSize:14,fontWeight:'800',flexShrink:1}}>{room.room_name||'TALKZY Room'}</Text>
+        {!!room.family_name&&<View style={{marginLeft:4,backgroundColor:'#FFF1D8',borderRadius:8,paddingHorizontal:5,paddingVertical:2}}><Text numberOfLines={1} style={{color:'#B77A25',fontSize:8,fontWeight:'900'}}>{room.family_name}</Text></View>}
+      </View>
+      <View style={{flexDirection:'row',alignItems:'center',marginTop:7}}>
+        <Text style={{fontSize:13}}>{flag}</Text>
+        <Text numberOfLines={1} style={{color:'#A37B36',fontSize:10,marginLeft:6}}>{medalText}</Text>
+        {!!room.level&&<Text style={{color:'#B27B2E',fontSize:9,marginLeft:5}}>Lv.{room.level}</Text>}
+      </View>
+      <Text numberOfLines={1} style={{color:'#9299A0',fontSize:10,marginTop:10}}>{room.description||'Welcome to my room'}</Text>
+    </View>
+    <View style={{alignItems:'center',alignSelf:'flex-start',marginTop:4,marginLeft:5}}>
+      <Text style={{color:'#20C99A',fontSize:14,fontWeight:'900',letterSpacing:-3}}>▂▄▆</Text>
+      <Text style={{color:'#777F87',fontSize:10}}>{room.active_users??0}</Text>
+    </View>
+  </TouchableOpacity>;
+}
+
 function renderPopular() {
   const hotRooms = rooms.slice().sort((a,b)=>(Number(b.active_users)||0)-(Number(a.active_users)||0));
   const newRooms = rooms.slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
@@ -8002,7 +8026,7 @@ function renderPopular() {
       {loadingRooms?<ActivityIndicator color="#20B99A" style={{padding:20}}/>:visibleRooms.length===0?<Text style={{color:'#929AA2',textAlign:'center',padding:20,fontSize:12}}>No {popularRoomFilter.toLowerCase()} rooms available.</Text>:
         visibleRooms.map((room,index)=><React.Fragment key={(popularRoomFilter==='Hot'?'hot-':'new-')+room.id}>
           {popularRoomFilter==='Hot'&&index===3&&renderHourlyRooms()}
-          {renderRoomCard(room,false)}
+          {renderPopularRoomCard(room)}
         </React.Fragment>)}
       {popularRoomFilter==='Hot'&&visibleRooms.length>0&&visibleRooms.length<=3&&renderHourlyRooms()}
     </>
