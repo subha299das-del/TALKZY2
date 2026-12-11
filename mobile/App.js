@@ -2816,12 +2816,12 @@ loadRoomMessages(room.id);
 setScreen('roomInterior');
   }}
 >
-  <Card
-      style={{
-        padding: 12, marginBottom: 11, borderRadius: 18,
-        borderColor: '#2B385B'
-      }}
-    >
+  <View style={{
+      padding: 8, marginBottom: 7, borderRadius: 10,
+      backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7EAED',
+      shadowColor: '#000000', shadowOpacity: 0.045, shadowRadius: 4,
+      shadowOffset: { width: 0, height: 2 }, elevation: 1
+    }}>
       <View
         style={{
           flexDirection: 'row',
@@ -2833,25 +2833,25 @@ setScreen('roomInterior');
           <Image
             source={{ uri: room.room_dp_url }}
             style={{
-              width: 62,
-              height: 62,
-              borderRadius: 10,
-              marginRight: 11
+              width: 56,
+              height: 56,
+              borderRadius: 9,
+              marginRight: 9
             }}
           />
         ) : (
           <View
             style={{
               width: 62,
-              height: 62,
+              height: 56,
               borderRadius: 10,
-              backgroundColor: C.line,
+              backgroundColor: '#DDF6EF',
               alignItems: 'center',
               justifyContent: 'center',
               marginRight: 11
             }}
           >
-            <Text style={{ fontSize: 25 }}>🎙️</Text>
+            <Text style={{ fontSize: 27, color: '#20B99A' }}>{isOwner ? '⌂' : '🎙️'}</Text>
           </View>
         )}
 
@@ -2874,8 +2874,8 @@ setScreen('roomInterior');
     <Text
       numberOfLines={1}
       style={{
-        color: C.text,
-        fontSize: 14,
+        color: '#252A30',
+        fontSize: 12,
         fontWeight: '900',
         flexShrink: 1
       }}
@@ -2887,7 +2887,7 @@ setScreen('roomInterior');
       <Text
         numberOfLines={1}
         style={{
-          color: C.accent,
+          color: '#20A98F',
           fontSize: 8,
           fontWeight: '900',
           marginLeft: 5,
@@ -2913,29 +2913,9 @@ setScreen('roomInterior');
     )}
   </View>
 
-  {/* ROOM ID */}
-  <Text
-    numberOfLines={1}
-    style={{
-      color: C.gold,
-      fontSize: 10,
-      fontWeight: '800',
-      marginTop: 3
-    }}
-  >
-    Room ID: {room.room_talkzy_id || '—'}
-  </Text>
-
-  {/* CREATOR'S COUNTRY */}
-  <Text
-    numberOfLines={1}
-    style={{
-      color: C.muted,
-      fontSize: 10,
-      marginTop: 2
-    }}
-  >
-    🌍 {room.country_name || 'Country not set'}
+  {/* COUNTRY AND ROOM MEDALS */}
+  <Text numberOfLines={1} style={{ color: '#8A9299', fontSize: 9, marginTop: 3 }}>
+    {room.country_flag || '🌍'}  {room.medals || '🏅'}
   </Text>
 
   {/* ANNOUNCEMENT - ONE LINE */}
@@ -2943,8 +2923,8 @@ setScreen('roomInterior');
     numberOfLines={1}
     ellipsizeMode="tail"
     style={{
-      color: C.muted,
-      fontSize: 10,
+      color: '#929AA1',
+      fontSize: 9,
       marginTop: 2
     }}
   >
@@ -2955,23 +2935,22 @@ setScreen('roomInterior');
         {/* CURRENT ACTIVE USERS */}
 <View
   style={{
-    backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.line,
-    borderRadius: 10,
-    paddingHorizontal: 9,
-    paddingVertical: 7,
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    borderRadius: 0,
+    paddingHorizontal: 3,
+    paddingVertical: 2,
     marginLeft: 6,
     alignItems: 'center',
     justifyContent: 'center'
   }}
 >
-  <Text style={{ fontSize: 15 }}>👥</Text>
+  <Text style={{ fontSize: 12, color: '#20C99A' }}>▮▮▮</Text>
 
   <Text
     style={{
-      color: C.text,
-      fontSize: 12,
+      color: '#59636B',
+      fontSize: 10,
       fontWeight: '900',
       marginTop: 2
     }}
@@ -2981,7 +2960,7 @@ setScreen('roomInterior');
 </View>
 
       </View>
-    </Card>
+    </View>
   </TouchableOpacity>
   );
 }
