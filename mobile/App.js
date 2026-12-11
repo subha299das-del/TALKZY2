@@ -1157,6 +1157,24 @@ const [activityEndTime, setActivityEndTime] = useState('');
   const [hotEventIndex, setHotEventIndex] = useState(0);
 const hotEventsScrollRef = useRef(null);
 const roomHotEventsScrollRef = useRef(null);
+const popularBannerScrollRef = useRef(null);
+const [popularBannerIndex, setPopularBannerIndex] = useState(0);
+const [discoverBigWins, setDiscoverBigWins] = useState([]);
+
+useEffect(() => {
+  if (activeTab !== 'Room' || screen !== 'main' || roomTab !== 'Popular' || officialEvents.length < 2) {
+    return undefined;
+  }
+  const count = Math.min(officialEvents.length, 8);
+  const timer = setInterval(() => {
+    setPopularBannerIndex(current => {
+      const next = (current + 1) % count;
+      popularBannerScrollRef.current?.scrollTo({ x: next * Dimensions.get('window').width, animated: true });
+      return next;
+    });
+  }, 4500);
+  return () => clearInterval(timer);
+}, [activeTab, screen, roomTab, officialEvents.length]);
 
   const [rooms, setRooms] = useState([]);
  const [roomDetailsVisible, setRoomDetailsVisible] = useState(false);
@@ -3648,6 +3666,21 @@ loadFollowedRooms(session);
   // ROOM: LOAD PUBLIC ROOMS
   // =========================================
 
+  async function loadDiscoverBigWins() {
+    try {
+      const { data, error } = await supabase
+        .from('talkzy_greedy_win_announcements')
+        .select('id,game_key,game_name,game_symbol,winner_name,win_amount,created_at')
+        .order('created_at', { ascending: false })
+        .limit(8);
+      if (error) throw error;
+      setDiscoverBigWins(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.log('Discover big wins:', error?.message || error);
+      setDiscoverBigWins([]);
+    }
+  }
+
   async function loadPublicRooms() {
     try {
       setLoadingRooms(true);
@@ -3682,8 +3715,13 @@ loadFollowedRooms(session);
         AsyncStorage.setItem(`talkzy-room-search-history:${session.user.id}`, JSON.stringify(next)).catch(() => {});
       }
       if (typeValue === 'Room') {
-        if (!rooms.length) await loadPublicRooms();
-        const all = [...rooms, ...recentRooms, ...joinedRooms, ...followedRooms, ...myRooms];
+        let publicDirectory = rooms;
+        if (!publicDirectory.length) {
+          const publicResult = await api('/api/rooms');
+          publicDirectory = Array.isArray(publicResult.rooms) ? publicResult.rooms : [];
+          setRooms(publicDirectory);
+        }
+        const all = [...publicDirectory, ...recentRooms, ...joinedRooms, ...followedRooms, ...myRooms];
         const unique = Array.from(new Map(all.filter(item => item?.id).map(item => [item.id, item])).values());
         const q = query.toLowerCase();
         setRoomSearchResults(unique.filter(room => [room.room_name, room.room_talkzy_id, room.country_name, room.family_name].some(v => String(v || '').toLowerCase().includes(q))));
@@ -8037,7 +8075,7 @@ function renderPopular() {
   const shortcuts = [{label:'Rank',icon:'🏆'},{label:'CP',icon:'💞'},{label:'Family',icon:'👑'}];
   return (
     <>
-      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ marginHorizontal:-9, marginBottom:8 }}>
+      <ScrollView ref={popularBannerScrollRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={event => setPopularBannerIndex(Math.round(event.nativeEvent.contentOffset.x / Dimensions.get('window').width))} style={{ marginHorizontal:-9, marginBottom:8 }}>
         {officialEvents.length ? officialEvents.slice(0,8).map((event,index)=><Pressable key={event.id||index} onPress={()=>openOfficialEvent(event)} style={{ width:Dimensions.get('window').width-18,height:104,marginHorizontal:9,borderRadius:5,overflow:'hidden',backgroundColor:'#E8D6B8' }}>
           {event.poster_url ? <Image source={{uri:event.poster_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/> : <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:index%2?'#E5C7A4':'#D8BD8D'}}><Text style={{color:'#4B3525',fontSize:18,fontWeight:'900'}}>{event.event_name||event.name||'TALKZY EVENT'}</Text></View>}
         </Pressable>) : <View style={{width:Dimensions.get('window').width-18,height:104,marginHorizontal:9,borderRadius:5,backgroundColor:'#E8D6B8',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#553D2A',fontSize:19,fontWeight:'900'}}>TALKZY COMMUNITY</Text><Text style={{color:'#745A40',fontSize:10,marginTop:4}}>Talk. Connect. Belong.</Text></View>}
@@ -8628,14 +8666,17 @@ function renderNewRooms() {
   // =========================================
 
 function renderDiscover() {
-  const historyGames = GREEDY_GAMES.slice(0,5);
   return (
     <>
       <Text style={{color:'#30363C',fontSize:11,fontWeight:'900',marginBottom:6}}>History big win</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:10}}>
-        {historyGames.map(game=><Pressable key={game.key} onPress={()=>openGreedyGame(game)} style={{width:72,height:62,marginRight:7,borderRadius:7,backgroundColor:'#F0F2F4',alignItems:'center',justifyContent:'center'}}>
-          <Image source={game.dp} resizeMode="contain" style={{width:45,height:38}}/><Text numberOfLines={1} style={{color:'#41464C',fontSize:8,fontWeight:'900',marginTop:2}}>{game.name}</Text>
-        </Pressable>)}
+        {discoverBigWins.length ? discoverBigWins.map(win => (
+          <View key={win.id} style={{width:112,minHeight:65,marginRight:7,borderRadius:7,backgroundColor:'#F0F2F4',padding:7,justifyContent:'center'}}>
+            <Text numberOfLines={1} style={{color:'#30363C',fontSize:9,fontWeight:'900'}}>{win.game_symbol || '🎰'} {win.game_name || 'Greedy Game'}</Text>
+            <Text numberOfLines={1} style={{color:'#69747D',fontSize:8,marginTop:4}}>{win.winner_name || 'TALKZY User'}</Text>
+            <Text style={{color:'#D18B20',fontSize:9,fontWeight:'900',marginTop:3}}>{Number(win.win_amount || 0).toLocaleString()} coins</Text>
+          </View>
+        )) : <Text style={{color:'#929AA2',fontSize:9,paddingVertical:14}}>No recent big wins</Text>}
       </ScrollView>
       <Text style={{color:'#30363C',fontSize:11,fontWeight:'900',marginBottom:7}}>Greedy Games</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:10}}>
@@ -8683,7 +8724,7 @@ function renderEvents() {
         setRoomTab(item);
         if(item==='Popular'||item==='Mine'){loadPublicRooms();loadMyRooms();if(item==='Mine')loadFollowedRooms();if(item==='Popular')loadOfficialEvents();}
         if(item==='Events')loadOfficialEvents();
-        if(item==='Discover'){loadPublicRooms();loadCommunityActivities('discover');}
+        if(item==='Discover'){loadPublicRooms();loadCommunityActivities('discover');loadDiscoverBigWins();}
       }} style={{flex:1,minWidth:0,minHeight:37,alignItems:'center',justifyContent:'center',paddingHorizontal:1}}>
         <Text numberOfLines={1} adjustsFontSizeToFit style={{color:active?'#20252B':'#8D969F',fontSize:active?13:11,fontWeight:active?'900':'600'}}>{item}</Text>
         {active&&<View style={{width:21,height:2,borderRadius:2,backgroundColor:'#20B99A',marginTop:4}/>}
@@ -12686,7 +12727,7 @@ if (screen === 'profile' || profileIncomplete) {
         paddingBottom: Platform.OS === 'android' ? 24 : 0
       }}
     >
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle={screen === 'main' && activeTab === 'Room' ? 'dark-content' : 'light-content'} backgroundColor={screen === 'main' && activeTab === 'Room' ? '#F7F8FA' : undefined} />
       {(screen === 'main' || screen === 'roomInterior') && giftBannerCurrent && (
         <GiftMilestoneTicker key={giftBannerCurrent.id} notification={giftBannerCurrent} />
       )}
@@ -12913,7 +12954,7 @@ if (screen === 'profile' || profileIncomplete) {
       <TouchableOpacity onPress={()=>setShowRoomSearch(false)} style={{paddingLeft:11,paddingVertical:8}}><Text style={{color:'#3E474F',fontSize:12}}>Cancel</Text></TouchableOpacity>
     </View>
     <View style={{flexDirection:'row',backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#E8EAED'}}>
-      {['Room','User'].map(item=><TouchableOpacity key={item} onPress={()=>{setRoomSearchType(item);setRoomSearchResults([]);setRoomUserSearchResults([]);}} style={{flex:1,alignItems:'center',paddingVertical:11}}><Text style={{color:roomSearchType===item?'#20252B':'#929AA2',fontSize:12,fontWeight:roomSearchType===item?'900':'600'}}>{item}</Text>{roomSearchType===item&&<View style={{width:22,height:2,backgroundColor:'#20B99A',marginTop:5}}/>}</TouchableOpacity>)}
+      {['Room','User'].map(item=><TouchableOpacity key={item} onPress={()=>{setRoomSearchType(item);setRoomSearchResults([]);setRoomUserSearchResults([]);if(roomSearchQuery.trim())runRoomSearch(roomSearchQuery,item);}} style={{flex:1,alignItems:'center',paddingVertical:11}}><Text style={{color:roomSearchType===item?'#20252B':'#929AA2',fontSize:12,fontWeight:roomSearchType===item?'900':'600'}}>{item}</Text>{roomSearchType===item&&<View style={{width:22,height:2,backgroundColor:'#20B99A',marginTop:5}}/>}</TouchableOpacity>)}
     </View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:12,paddingBottom:24}}>
       {roomSearchLoading&&<ActivityIndicator color="#20B99A" style={{marginTop:20}}/>}
