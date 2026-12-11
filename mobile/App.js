@@ -9530,11 +9530,9 @@ function renderEvents() {
   // MESSAGE SECTION
   // =========================================
 
-  function renderMessage() {
-    const currentUserId = session?.user?.id;
-    const formatMessageDate = value => value ? new Date(value).toLocaleString() : '';
-    const messagePersonName = person => person?.display_name || 'TALKZY User';
+  function renderMessageNavigation() {
     return (
+      <>
       <>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Heading>{messageTab === 'Message' ? 'Messages' : 'Friends'}</Heading>
@@ -9559,6 +9557,16 @@ function renderEvents() {
           })}
         </View>
 
+      </>
+    );
+  }
+
+  function renderMessageContent() {
+    const currentUserId = session?.user?.id;
+    const formatMessageDate = value => value ? new Date(value).toLocaleString() : '';
+    const messagePersonName = person => person?.display_name || 'TALKZY User';
+    return (
+      <>
         {messageTab === 'Message' ? (
           <>
             <SectionTitle>System Notifications</SectionTitle>
@@ -13040,7 +13048,7 @@ function renderMainContent() {
   if (activeTab === 'Room') return renderRoom();
   if (activeTab === 'Games') return renderGames();
   if (activeTab === 'Moment') return renderMoment();
-  if (activeTab === 'Message') return renderMessage();
+  if (activeTab === 'Message') return renderMessageContent();
   if (activeTab === 'Me') return renderProfile();
 
   return renderRoom();
@@ -13223,6 +13231,22 @@ if (screen === 'profile' || profileIncomplete) {
               showsVerticalScrollIndicator={false}
             >
               {renderMomentContent()}
+            </ScrollView>
+          </View>
+        ) : screen === 'main' && activeTab === 'Message' ? (
+          <View style={{ flex: 1, minHeight: 0, backgroundColor: C.bg }}>
+            <View style={{ paddingHorizontal: 15 }}>
+              {renderMainHeader()}
+              {renderMessageNavigation()}
+            </View>
+            <ScrollView
+              style={{ flex: 1, minHeight: 0, backgroundColor: C.bg }}
+              contentContainerStyle={{ paddingHorizontal: 15, paddingBottom: Platform.OS === 'android' ? 36 : 25, flexGrow: 1 }}
+              keyboardShouldPersistTaps="handled"
+              nestedScrollEnabled
+              showsVerticalScrollIndicator={false}
+            >
+              {renderMessageContent()}
             </ScrollView>
           </View>
         ) : screen === 'main' && activeTab === 'Games' ? (
