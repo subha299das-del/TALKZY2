@@ -1114,12 +1114,14 @@ const [loadingOfficialEvents, setLoadingOfficialEvents] = useState(false);
   const [popularPage, setPopularPage] = useState('main');
   const [mineTab, setMineTab] = useState('Recent');
   const [popularRoomFilter, setPopularRoomFilter] = useState('Hot');
+  const [discoverActivityCategory, setDiscoverActivityCategory] = useState('All');
   const [showRoomSearch, setShowRoomSearch] = useState(false);
   const [roomSearchType, setRoomSearchType] = useState('Room');
   const [roomSearchQuery, setRoomSearchQuery] = useState('');
   const [roomSearchHistory, setRoomSearchHistory] = useState([]);
   const [roomSearchResults, setRoomSearchResults] = useState([]);
   const [roomUserSearchResults, setRoomUserSearchResults] = useState([]);
+  const [suggestedRoomUsers, setSuggestedRoomUsers] = useState([]);
   const [roomSearchLoading, setRoomSearchLoading] = useState(false);
   const [countrySearch, setCountrySearch] = useState('');
  
@@ -3704,6 +3706,20 @@ loadFollowedRooms(session);
 // ROOM: OPEN ROOM DETAILS
 // =========================================
 
+  async function loadSuggestedRoomUsers() {
+    if (!session?.user?.id) { setSuggestedRoomUsers([]); return; }
+    try {
+      const { data, error } = await supabase.from('talkzy_profiles')
+        .select('id,talkzy_id,display_name,avatar_url,country')
+        .neq('id', session.user.id).limit(12);
+      if (error) throw error;
+      setSuggestedRoomUsers(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.log('Suggested users:', error?.message || error);
+      setSuggestedRoomUsers([]);
+    }
+  }
+
   async function runRoomSearch(queryValue = roomSearchQuery, typeValue = roomSearchType) {
     const query = String(queryValue || '').trim();
     if (!query) { setRoomSearchResults([]); setRoomUserSearchResults([]); return; }
@@ -4710,263 +4726,81 @@ setScreen('main');
   // =========================================
 
   
-function renderRoomCard(room, showJoin = true) {
-  const isOwner =
-    room.owner_id === session?.user?.id;
-
-  return (
-  <TouchableOpacity
-  key={room.id}
-  activeOpacity={0.85}
-  onPress={async () => {
-    if (showJoin) {
-      joinRoom(room);
-      return;
-    }
-
-    const isRoomMember = room.owner_id === session?.user?.id || joinedRooms.some(item => item.id === room.id);
+function renderRoomCard(room, showJoin = true, isMineHeader = false) {
+  const isOwner = room.owner_id === session?.user?.id;
+  const countryFlag = countries.find(item => String(item[1]).toLowerCase() === String(room.country_name || '').toLowerCase())?.[0] || '🌍';
+  const enterRoom = async () => {
+    if (showJoin) { joinRoom(room); return; }
+    const isRoomMember = isOwner || joinedRooms.some(item => item.id === room.id);
     if (room.room_type === 'locked' && !isRoomMember) {
-      setJoinTargetRoom(room);
-      setJoinMode('tourist');
-      setJoinPassword('');
-      setShowJoinPassword(true);
-      return;
+      setJoinTargetRoom(room); setJoinMode('tourist'); setJoinPassword(''); setShowJoinPassword(true); return;
     }
-
     const requestUserId = session?.user?.id;
     if (!requestUserId) return;
     const isCurrentUserRequest = () => activeAuthUserIdRef.current === requestUserId;
-    // Finish the previous room's server cleanup before entering again.
     const pendingLeave = roomLeaveCleanupRef.current[room.id];
     if (pendingLeave) {
-      // A failed previous-room cleanup must not become an unhandled rejection
-      // that can terminate the Android app while opening this room.
-      try { await pendingLeave; } catch (leaveError) {
-        console.log('Previous room cleanup before entry:', leaveError?.message || leaveError);
-      }
+      try { await pendingLeave; } catch (leaveError) { console.log('Previous room cleanup before entry:', leaveError?.message || leaveError); }
     }
     if (!isCurrentUserRequest()) return;
-    // Never carry a previous microphone seat into a new room entry.
-    try { await api(`/api/rooms/${room.id}/mic-seats`, { method: 'DELETE' }); } catch (seatCleanupError) {
-      console.log('Stale mic seat cleanup on entry:', seatCleanupError.message);
-    }
+    try { await api(`/api/rooms/${room.id}/mic-seats`, { method: 'DELETE' }); } catch (error) { console.log('Stale mic seat cleanup:', error?.message || error); }
     if (!isCurrentUserRequest()) return;
-    try {
-      await api(`/api/rooms/${room.id}/presence/ping`, { method: 'POST' });
-    } catch (presenceError) {
-      if (isCurrentUserRequest()) Alert.alert('Unable to enter room', presenceError.message || 'Could not establish your room connection. Please try again.');
-      return;
-    }
+    try { await api(`/api/rooms/${room.id}/presence/ping`, { method: 'POST' }); }
+    catch (error) { if (isCurrentUserRequest()) Alert.alert('Unable to enter room', error.message || 'Could not establish your room connection.'); return; }
     if (!isCurrentUserRequest()) return;
-    try {
-      await api(`/api/rooms/${room.id}/chat-session/start`, { method: 'POST' });
-    } catch (chatSessionError) {
-      // A chat-history reset failure must not prevent the room owner from
-      // entering their room. Apply a device-local cutoff as a safe fallback.
-      console.log('Room chat session reset failed on entry:', chatSessionError?.message || chatSessionError);
-      const localCutoff = Date.now();
-      roomChatLocalCutoffRef.current[room.id] = localCutoff;
-      try {
-        await AsyncStorage.setItem(`talkzy-room-chat-cutoff:${requestUserId}:${room.id}`, String(localCutoff));
-      } catch (storageError) {
-        console.log('Could not save local room chat cutoff:', storageError?.message || storageError);
-      }
+    try { await api(`/api/rooms/${room.id}/chat-session/start`, { method: 'POST' }); }
+    catch (error) {
+      console.log('Room chat session reset failed:', error?.message || error);
+      const cutoff = Date.now(); roomChatLocalCutoffRef.current[room.id] = cutoff;
+      try { await AsyncStorage.setItem(`talkzy-room-chat-cutoff:${requestUserId}:${room.id}`, String(cutoff)); } catch (storageError) { console.log(storageError?.message || storageError); }
     }
     if (!isCurrentUserRequest()) return;
     await saveRecentRoom(room, requestUserId);
     roomChatActiveRoomIdRef.current = room.id;
-    ++roomChatLoadVersionRef.current;
-    ++micSeatActionVersionRef.current;
-    setShowRoomChatComposer(false);
-    setRoomChatText('');
-    setSelectedRoom(room);
-setIsRoomTourist(false);
-setIsRoomMinimized(false);
-
-// Reset previous room microphone data
-setMicCount(8);
-setMicSeats([]);
-setIsOnMic(false);
-setMyMicSeat(null);
-setIsMicMuted(false);
-
-// Seed this user's chat with private, local room-entry notices before loading history.
-setRoomChatMessages(createRoomEntryNotices(room));
-// Load this room's microphone data and room chat
-loadRoomMicSeats(room.id);
-loadRoomMessages(room.id);
-
-setScreen('roomInterior');
-  }}
->
-  <View
-      style={{
-        padding: 8, marginBottom: 7, borderRadius: 8,
-        borderColor: '#E6E9EC', borderWidth: 1, backgroundColor: '#FFFFFF'
-      }}
-    >
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center'
-        }}
-      >
-        {/* ROOM DP */}
-        {room.room_dp_url ? (
-          <Image
-            source={{ uri: room.room_dp_url }}
-            style={{
-              width: 43,
-              height: 43,
-              borderRadius: 7,
-              marginRight: 9
-            }}
-          />
-        ) : (
-          <View
-            style={{
-              width: 43,
-              height: 43,
-              borderRadius: 7,
-              backgroundColor: '#EAF7F4',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginRight: 11
-            }}
-          >
-            <Text style={{ fontSize: 25 }}>🎙️</Text>
+    ++roomChatLoadVersionRef.current; ++micSeatActionVersionRef.current;
+    setShowRoomChatComposer(false); setRoomChatText(''); setSelectedRoom(room);
+    setIsRoomTourist(false); setIsRoomMinimized(false);
+    setMicCount(8); setMicSeats([]); setIsOnMic(false); setMyMicSeat(null); setIsMicMuted(false);
+    setRoomChatMessages(createRoomEntryNotices(room));
+    loadRoomMicSeats(room.id); loadRoomMessages(room.id);
+    setScreen('roomInterior');
+  };
+  const photoSize = isMineHeader ? 52 : 62;
+  return (
+    <TouchableOpacity key={room.id} activeOpacity={0.86} onPress={enterRoom}>
+      <View style={{
+        flexDirection:'row',alignItems:'center',padding:isMineHeader?12:6,
+        minHeight:isMineHeader?78:74,marginBottom:7,borderRadius:isMineHeader?12:10,
+        backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#EEF0F2',
+        shadowColor:'#000000',shadowOpacity:0.035,shadowRadius:3,elevation:1
+      }}>
+        <View style={{width:photoSize,height:photoSize,marginRight:10}}>
+          {room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:photoSize,height:photoSize,borderRadius:9}} resizeMode="cover"/>:
+            <View style={{width:photoSize,height:photoSize,borderRadius:9,backgroundColor:'#E1F7F2',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:29}}>🏠</Text></View>}
+          {room.room_type==='locked'&&<View style={{position:'absolute',right:-2,bottom:-2,width:19,height:19,borderRadius:10,backgroundColor:'#68727A',borderWidth:1,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#FFFFFF',fontSize:10}}>🔒</Text></View>}
+        </View>
+        <View style={{flex:1,minWidth:0,justifyContent:'center',marginRight:6}}>
+          <View style={{flexDirection:'row',alignItems:'center',minWidth:0}}>
+            <Text numberOfLines={1} style={{color:'#242A30',fontSize:isMineHeader?16:14,fontWeight:'700',flexShrink:1}}>{room.room_name||'TALKZY Room'}</Text>
+            {!isMineHeader&&!!room.family_name&&<View style={{marginLeft:5,backgroundColor:'#FFF2D6',borderRadius:10,paddingHorizontal:5,paddingVertical:2,maxWidth:116}}><Text numberOfLines={1} style={{color:'#B8791D',fontSize:8,fontWeight:'900'}}>👑 {room.family_name}</Text></View>}
+            {isOwner&&<TouchableOpacity onPress={event=>{event.stopPropagation?.();openRoomSettings(room);}} style={{marginLeft:5,paddingHorizontal:3}}><Text style={{color:'#A68A4D',fontSize:14}}>⚙</Text></TouchableOpacity>}
           </View>
-        )}
-
-        {/* ROOM INFORMATION */}
-<View
-  style={{
-    flex: 1,
-    height: 48,
-    justifyContent: 'center',
-    marginRight: 4
-  }}
->
-  {/* ROOM NAME + FAMILY TAG */}
-  <View
-    style={{
-      flexDirection: 'row',
-      alignItems: 'center'
-    }}
-  >
-    <Text
-      numberOfLines={1}
-      style={{
-        color: '#20252B',
-        fontSize: 12,
-        fontWeight: '900',
-        flexShrink: 1
-      }}
-    >
-      {room.room_name}
-    </Text>
-
-    {room.family_name ? (
-      <Text
-        numberOfLines={1}
-        style={{
-          color: '#20B99A',
-          fontSize: 8,
-          fontWeight: '900',
-          marginLeft: 5,
-          flexShrink: 1
-        }}
-      >
-        [{room.family_name}]
-      </Text>
-    ) : null}
-
-    {isOwner && (
-      <TouchableOpacity
-        onPress={(event) => {
-          event.stopPropagation?.();
-          openRoomSettings(room);
-        }}
-        style={{ marginLeft: 5 }}
-      >
-        <Text style={{ color: C.gold, fontSize: 15 }}>
-          ⚙
-        </Text>
-      </TouchableOpacity>
-    )}
-  </View>
-
-  {/* ROOM ID */}
-  <Text
-    numberOfLines={1}
-    style={{
-      color: '#6C7780',
-      fontSize: 9,
-      fontWeight: '800',
-      marginTop: 3
-    }}
-  >
-    Room ID: {room.room_talkzy_id || '—'}
-  </Text>
-
-  {/* CREATOR'S COUNTRY */}
-  <Text
-    numberOfLines={1}
-    style={{
-      color: '#89929B',
-      fontSize: 9,
-      marginTop: 2
-    }}
-  >
-    🌍 {room.country_name || 'Country not set'}
-  </Text>
-
-  {/* ANNOUNCEMENT - ONE LINE */}
-  <Text
-    numberOfLines={1}
-    ellipsizeMode="tail"
-    style={{
-      color: C.muted,
-      fontSize: 10,
-      marginTop: 2
-    }}
-  >
-    {room.description || 'Welcome to TALKZY'}
-  </Text>
-</View>
-
-        {/* CURRENT ACTIVE USERS */}
-<View
-  style={{
-    backgroundColor: '#F3F5F6',
-    borderWidth: 0,
-    borderRadius: 8,
-    paddingHorizontal: 7,
-    paddingVertical: 5,
-    marginLeft: 6,
-    alignItems: 'center',
-    justifyContent: 'center'
-  }}
->
-  <Text style={{ fontSize: 15 }}>👥</Text>
-
-  <Text
-    style={{
-      color: '#56616A',
-      fontSize: 10,
-      fontWeight: '900',
-      marginTop: 2
-    }}
-  >
-    {room.active_users ?? 0}
-    </Text>
-</View>
-
+          {!isMineHeader&&<View style={{flexDirection:'row',alignItems:'center',marginTop:5}}>
+            <Text style={{fontSize:13}}>{countryFlag}</Text>
+            {!!room.country_name&&<Text numberOfLines={1} style={{color:'#A0A7AE',fontSize:9,marginLeft:4}}>{room.country_name}</Text>}
+          </View>}
+          <Text numberOfLines={1} ellipsizeMode="tail" style={{color:'#9AA1A8',fontSize:isMineHeader?12:10,marginTop:isMineHeader?8:7}}>{room.description||'welcome'}</Text>
+        </View>
+        <View style={{flexDirection:'row',alignItems:'center',alignSelf:'flex-start',marginTop:isMineHeader?20:5}}>
+          <Text style={{color:'#20C99A',fontSize:14,fontWeight:'900',letterSpacing:-3}}>▂▄▆</Text>
+          <Text style={{color:'#777F87',fontSize:11,marginLeft:6}}>{room.active_users??0}</Text>
+        </View>
       </View>
-    </Card>
-  </TouchableOpacity>
+    </TouchableOpacity>
   );
 }
+
+
 
 // =========================================
 // ROOM: ROOM INTERIOR
@@ -8051,7 +7885,7 @@ function renderRoomInterior() {
     const emptyDescription = mineTab === 'Recent' ? 'Rooms you visit will appear here.' : mineTab === 'Joined' ? 'Rooms you join will appear here.' : 'Rooms you follow will appear here.';
     return (
       <>
-        {myRooms.length > 0 ? <View style={{ marginBottom: 8 }}>{renderRoomCard(myRooms[0], false)}</View>
+        {myRooms.length > 0 ? <View style={{ marginBottom: 8 }}>{renderRoomCard(myRooms[0], false, true)}</View>
           : !roomCreationEligibilityLoaded ? <View style={{ paddingVertical: 12, alignItems: 'center' }}><ActivityIndicator color="#20B99A" /></View>
           : !hasEverCreatedRoom ? <TouchableOpacity onPress={() => setScreen('createRoom')} style={{ backgroundColor: '#20B99A', borderRadius: 7, paddingVertical: 10, marginBottom: 9, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>＋ Create Your Room</Text></TouchableOpacity>
           : null}
@@ -8087,13 +7921,16 @@ function renderPopular() {
   const shortcuts = [{label:'Rank',icon:'🏆'},{label:'CP',icon:'💞'},{label:'Family',icon:'👑'}];
   return (
     <>
-      <ScrollView ref={popularBannerScrollRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={event => setPopularBannerIndex(Math.round(event.nativeEvent.contentOffset.x / Dimensions.get('window').width))} style={{ marginHorizontal:-9, marginBottom:8 }}>
-        {officialEvents.length ? officialEvents.slice(0,8).map((event,index)=><Pressable key={event.id||index} onPress={()=>openOfficialEvent(event)} style={{ width:Dimensions.get('window').width-18,height:104,marginHorizontal:9,borderRadius:5,overflow:'hidden',backgroundColor:'#E8D6B8' }}>
+      <ScrollView ref={popularBannerScrollRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={event => setPopularBannerIndex(Math.round(event.nativeEvent.contentOffset.x / Dimensions.get('window').width))} style={{ marginHorizontal:-12, marginBottom:10 }}>
+        {officialEvents.length ? officialEvents.slice(0,8).map((event,index)=><Pressable key={event.id||index} onPress={()=>openOfficialEvent(event)} style={{ width:Dimensions.get('window').width-24,height:78,marginHorizontal:9,borderRadius:5,overflow:'hidden',backgroundColor:'#E8D6B8' }}>
           {event.poster_url ? <Image source={{uri:event.poster_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/> : <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:index%2?'#E5C7A4':'#D8BD8D'}}><Text style={{color:'#4B3525',fontSize:18,fontWeight:'900'}}>{event.event_name||event.name||'TALKZY EVENT'}</Text></View>}
         </Pressable>) : <View style={{width:Dimensions.get('window').width-18,height:104,marginHorizontal:9,borderRadius:5,backgroundColor:'#E8D6B8',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#553D2A',fontSize:19,fontWeight:'900'}}>TALKZY COMMUNITY</Text><Text style={{color:'#745A40',fontSize:10,marginTop:4}}>Talk. Connect. Belong.</Text></View>}
       </ScrollView>
-      <View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:8}}>
-        {shortcuts.map(item=><TouchableOpacity key={item.label} onPress={()=>setRoomTab('Discover')} style={{width:'32%',minHeight:53,borderRadius:6,backgroundColor:'#E8F7F4',alignItems:'center',justifyContent:'center',flexDirection:'row'}}><Text style={{fontSize:21,marginRight:6}}>{item.icon}</Text><Text style={{color:'#35434A',fontSize:11,fontWeight:'900'}}>{item.label}</Text></TouchableOpacity>)}
+      <View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:10}}>
+        {shortcuts.map((item,index)=><TouchableOpacity key={item.label} onPress={()=>setRoomTab('Discover')} style={{width:'32%',height:65,borderRadius:10,backgroundColor:index===0?'#DDF7F2':index===1?'#FCE8F3':'#E6F0FF',alignItems:'center',justifyContent:'center',paddingTop:5}}>
+          <Text style={{color:'#323A40',fontSize:13,fontWeight:'900',marginBottom:3}}>{item.label}</Text>
+          <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center'}}>{(index===0?['🥈','👑','🥉']:index===1?['👩','💗','👨']:['🏅','👑','🏅']).map((face,i)=><View key={i} style={{width:26,height:26,borderRadius:13,backgroundColor:'#FFFFFF',borderWidth:1.5,borderColor:i===1?'#E8B94F':'#C8D4DC',alignItems:'center',justifyContent:'center',marginHorizontal:1}}><Text style={{fontSize:13}}>{face}</Text></View>)}</View>
+        </TouchableOpacity>)}
       </View>
       <View style={{flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:'#E6E9EC',marginBottom:8}}>
         {['Hot','New'].map(item=>{const active=popularRoomFilter===item;return <TouchableOpacity key={item} onPress={()=>{setPopularRoomFilter(item);loadPublicRooms();}} style={{flex:1,alignItems:'center',minHeight:31,justifyContent:'center'}}><Text style={{color:active?'#252A30':'#929AA2',fontSize:11,fontWeight:active?'900':'600'}}>{item}</Text>{active&&<View style={{width:22,height:2,backgroundColor:'#20B99A',marginTop:4}}/>}</TouchableOpacity>;})}
@@ -8678,34 +8515,50 @@ function renderNewRooms() {
   // =========================================
 
 function renderDiscover() {
+  const formatWin = value => {
+    const amount = Number(value || 0);
+    if (amount >= 1000000000) return (amount / 1000000000).toFixed(2) + 'B';
+    if (amount >= 1000000) return (amount / 1000000).toFixed(2) + 'M';
+    if (amount >= 1000) return (amount / 1000).toFixed(1) + 'K';
+    return amount.toLocaleString();
+  };
+  const activityFilters = ['All', '💞 CP celebration', '💬 Chat', '🎁 Lucky Bag'];
+  const filteredActivities = discoverActivityCategory === 'All' ? communityActivities : communityActivities.filter(activity => {
+    const source = [activity.category, activity.activity_type, activity.title, activity.description].join(' ').toLowerCase();
+    if (discoverActivityCategory.includes('CP')) return source.includes('cp') || source.includes('couple');
+    if (discoverActivityCategory.includes('Chat')) return source.includes('chat') || source.includes('voice');
+    if (discoverActivityCategory.includes('Lucky')) return source.includes('lucky') || source.includes('bag');
+    return true;
+  });
   return (
     <>
-      <Text style={{color:'#30363C',fontSize:11,fontWeight:'900',marginBottom:6}}>History big win</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:10}}>
-        {discoverBigWins.length ? discoverBigWins.map(win => (
-          <View key={win.id} style={{width:112,minHeight:65,marginRight:7,borderRadius:7,backgroundColor:'#F0F2F4',padding:7,justifyContent:'center'}}>
-            <Text numberOfLines={1} style={{color:'#30363C',fontSize:9,fontWeight:'900'}}>{win.game_symbol || '🎰'} {win.game_name || 'Greedy Game'}</Text>
-            <Text numberOfLines={1} style={{color:'#69747D',fontSize:8,marginTop:4}}>{win.winner_name || 'TALKZY User'}</Text>
-            <Text style={{color:'#D18B20',fontSize:9,fontWeight:'900',marginTop:3}}>{Number(win.win_amount || 0).toLocaleString()} coins</Text>
-          </View>
-        )) : <Text style={{color:'#929AA2',fontSize:9,paddingVertical:14}}>No recent big wins</Text>}
+      <View style={{flexDirection:'row',alignItems:'center',marginBottom:8}}><Text style={{fontSize:18,marginRight:6}}>🏆</Text><Text style={{color:'#252A30',fontSize:16,fontWeight:'900'}}>History big win</Text></View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:14}}>
+        {discoverBigWins.map(win=>{const game=GREEDY_GAMES.find(item=>item.key===win.game_key);return <Pressable key={win.id} onPress={()=>{if(game)openGreedyGame(game);}} style={{width:82,height:97,marginRight:7,borderRadius:9,overflow:'hidden',backgroundColor:'#E9F4EC'}}>
+          {game?.dp?<Image source={game.dp} resizeMode="cover" style={{width:'100%',height:72}}/>:<View style={{height:72,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:34}}>{win.game_symbol||'🎰'}</Text></View>}
+          <View style={{height:25,backgroundColor:'#087C54',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#FFFFFF',fontSize:10,fontWeight:'900'}}>🪙 {formatWin(win.win_amount)}</Text></View>
+        </Pressable>;})}
+        {!discoverBigWins.length&&<Text style={{color:'#9AA2A9',fontSize:10,paddingVertical:22}}>No recent big wins</Text>}
       </ScrollView>
-      <Text style={{color:'#30363C',fontSize:11,fontWeight:'900',marginBottom:7}}>Greedy Games</Text>
+      <Text style={{color:'#30363C',fontSize:15,fontWeight:'900',marginBottom:7}}>Rank</Text>
+      <Pressable onPress={()=>setRoomTab('Popular')} style={{height:78,borderRadius:10,overflow:'hidden',backgroundColor:'#4A2B16',marginBottom:14,flexDirection:'row',alignItems:'center',paddingHorizontal:12}}>
+        <Text style={{fontSize:43,marginRight:10}}>👑</Text><View style={{flex:1}}><Text style={{color:'#F9E7BD',fontSize:16,fontWeight:'900'}}>TALKZY Ranking</Text><Text style={{color:'#D9BD8D',fontSize:9,marginTop:4}}>Top players · Rank 1 · Rank 2 · Rank 3</Text></View><Text style={{fontSize:27}}>🏆</Text>
+      </Pressable>
+      <Text style={{color:'#30363C',fontSize:15,fontWeight:'900',marginBottom:8}}>Recommend Country</Text>
+      <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginBottom:12}}>
+        {countries.slice(0,9).map(item=><Pressable key={item[1]} onPress={()=>{setSelectedCountry({flag:item[0],name:item[1]});setCountryRoomsFromRegion(false);loadPublicRooms();setShowCountryRooms(true);}} style={{width:'19%',alignItems:'center',marginBottom:12}}><Text style={{fontSize:22}}>{item[0]}</Text><Text numberOfLines={1} style={{color:'#737D85',fontSize:10,marginTop:7}}>{item[1]}</Text></Pressable>)}
+        <Pressable onPress={()=>{setCountrySearch('');setShowCountryRegion(true);}} style={{width:'19%',alignItems:'center',marginBottom:12}}><Text style={{fontSize:22,color:'#A0A8AE'}}>•••</Text><Text style={{color:'#737D85',fontSize:10,marginTop:7}}>All</Text></Pressable>
+      </View>
+      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:9}}><Text style={{color:'#30363C',fontSize:15,fontWeight:'900'}}>Activity</Text><TouchableOpacity onPress={()=>{setSubscriptionTab('Discover');setShowActivityDiscover(true);setShowMySubscription(true);loadCommunityActivities('discover');}}><Text style={{color:'#6E777F',fontSize:11}}>My subscription ›</Text></TouchableOpacity></View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:10}}>
-        {GREEDY_GAMES.map(game=>{const dp=Image.resolveAssetSource(game.dp);const ratio=dp?.width&&dp?.height?dp.width/dp.height:1;return <Pressable key={game.key} disabled={!game.available} onPress={()=>openGreedyGame(game)} style={{width:75,marginRight:8,alignItems:'center',opacity:game.available?1:0.55}}><Image source={game.dp} resizeMode="contain" style={{width:68,height:68/ratio}}/><Text numberOfLines={2} style={{color:'#3C4748',fontSize:8,fontWeight:'900',textAlign:'center',marginTop:4}}>{game.name}</Text></Pressable>;})}
+        {activityFilters.map((item,index)=>{const value=index===0?'All':item;const active=discoverActivityCategory===value;return <TouchableOpacity key={item} onPress={()=>setDiscoverActivityCategory(value)} style={{paddingHorizontal:14,paddingVertical:8,borderRadius:18,backgroundColor:active?'#22C69A':'#E8EAED',marginRight:8}}><Text style={{color:active?'#FFFFFF':'#737D85',fontSize:11,fontWeight:active?'900':'600'}}>{item}</Text></TouchableOpacity>;})}
       </ScrollView>
-      <Pressable onPress={()=>setRoomTab('Popular')} style={{marginBottom:10,height:82,borderRadius:7,overflow:'hidden',backgroundColor:'#D8BD8D',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#523B22',fontSize:18,fontWeight:'900'}}>🏆 TALKZY RANKING</Text><Text style={{color:'#725A3A',fontSize:9,marginTop:3}}>Monthly Top 30 Players</Text></Pressable>
-      <Text style={{color:'#30363C',fontSize:11,fontWeight:'900',marginBottom:7}}>Recommend Country</Text>
-      <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'}}>
-        {countries.slice(0,9).map(item=><Pressable key={item[1]} onPress={()=>{setSelectedCountry({flag:item[0],name:item[1]});setCountryRoomsFromRegion(false);loadPublicRooms();setShowCountryRooms(true);}} style={{width:'19%',alignItems:'center',marginBottom:9}}><Text style={{fontSize:23}}>{item[0]}</Text><Text numberOfLines={1} style={{color:'#515A61',fontSize:8,marginTop:3}}>{item[1]}</Text></Pressable>)}
-        <Pressable onPress={()=>{setCountrySearch('');setShowCountryRegion(true);}} style={{width:'19%',alignItems:'center',marginBottom:9}}><Text style={{fontSize:23,color:'#20B99A',fontWeight:'900'}}>•••</Text><Text style={{color:'#515A61',fontSize:8,marginTop:3}}>All</Text></Pressable>
-      </View>
-      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:5,marginBottom:7}}>
-        <Text style={{color:'#30363C',fontSize:11,fontWeight:'900'}}>Activity</Text>
-        <TouchableOpacity onPress={()=>{setSubscriptionTab('Discover');setShowActivityDiscover(true);setShowMySubscription(true);loadCommunityActivities('discover');}}><Text style={{color:'#20B99A',fontSize:9,fontWeight:'800'}}>More ›</Text></TouchableOpacity>
-      </View>
-      {communityActivities.length? <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'}}>{communityActivities.slice(0,4).map(activity=><Pressable key={activity.id} onPress={()=>{setSubscriptionTab('Discover');setShowActivityDiscover(true);setShowMySubscription(true);loadCommunityActivities('discover');}} style={{width:'49%',marginBottom:7,borderRadius:7,backgroundColor:'#E8F2F5',overflow:'hidden'}}>{activity.poster_url?<Image source={{uri:activity.poster_url}} style={{width:'100%',height:82}} resizeMode="cover"/>:<View style={{height:82,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:28}}>🎉</Text></View>}<Text numberOfLines={2} style={{color:'#414B50',fontSize:9,fontWeight:'900',padding:7}}>{activity.title||activity.activity_name||'TALKZY Activity'}</Text></Pressable>)}</View>
-      : <TouchableOpacity onPress={()=>{setSubscriptionTab('Discover');setShowActivityDiscover(true);setShowMySubscription(true);loadCommunityActivities('discover');}} style={{backgroundColor:'#E8F2F5',borderRadius:7,padding:14,alignItems:'center'}}><Text style={{color:'#53616A',fontSize:10}}>Explore community activities</Text></TouchableOpacity>}
+      {loadingCommunityActivities?<ActivityIndicator color="#20B99A" style={{marginVertical:18}}/>:filteredActivities.length?<View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'}}>
+        {filteredActivities.map(activity=><Pressable key={activity.id} onPress={()=>{setSubscriptionTab('Discover');setShowActivityDiscover(true);setShowMySubscription(true);loadCommunityActivities('discover');}} style={{width:'49%',marginBottom:9,borderRadius:9,backgroundColor:'#FFFFFF',overflow:'hidden'}}>
+          {activity.poster_url?<Image source={{uri:activity.poster_url}} style={{width:'100%',height:105}} resizeMode="cover"/>:<View style={{height:105,alignItems:'center',justifyContent:'center',backgroundColor:'#E9F2F4'}}><Text style={{fontSize:34}}>🎉</Text></View>}
+          <Text numberOfLines={2} style={{color:'#3F474D',fontSize:10,fontWeight:'800',padding:7}}>{activity.title||activity.activity_name||'TALKZY Activity'}</Text>
+        </Pressable>)}
+      </View>:<Text style={{color:'#929AA2',fontSize:10,textAlign:'center',paddingVertical:16}}>No activities in this category.</Text>}
     </>
   );
 }
@@ -8719,7 +8572,7 @@ function renderDiscover() {
 function renderEvents() {
   if (loadingOfficialEvents) return <View style={{padding:28,alignItems:'center'}}><ActivityIndicator color="#20B99A"/><Text style={{color:'#929AA2',fontSize:10,marginTop:8}}>Loading events...</Text></View>;
   if (!officialEvents.length) return <Text style={{color:'#929AA2',fontSize:11,textAlign:'center',paddingVertical:28}}>Official TALKZY events will appear here.</Text>;
-  return <View>{officialEvents.map((event,index)=><Pressable key={event.id||event.event_name||index} onPress={()=>openOfficialEvent(event)} style={{width:'100%',height:58,marginBottom:7,borderRadius:4,overflow:'hidden',backgroundColor:'#E9E2D4'}}>
+  return <View>{officialEvents.map((event,index)=><Pressable key={event.id||event.event_name||index} onPress={()=>openOfficialEvent(event)} style={{width:'100%',height:78,marginBottom:12,borderRadius:10,overflow:'hidden',backgroundColor:'#E9E2D4'}}>
     {event.poster_url?<Image source={{uri:event.poster_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center',backgroundColor:'#D7C5A2'}}><Text style={{color:'#59432D',fontSize:15,fontWeight:'900'}}>{event.event_name||event.name||'TALKZY EVENT'}</Text></View>}
   </Pressable>)}</View>;
 }
@@ -8731,7 +8584,7 @@ function renderEvents() {
   // =========================================
 
   function renderRoomNavigation() {
-    return <View style={{flexDirection:'row',alignItems:'center',paddingTop:1,paddingBottom:5,borderBottomWidth:1,borderBottomColor:'#E7E9EC',backgroundColor:'#F7F8FA'}}>
+    return <View style={{flexDirection:'row',alignItems:'center',paddingTop:1,paddingBottom:5,borderBottomWidth:1,borderBottomColor:'#E7E9EC',backgroundColor:'#E4F8F2'}}>
       {['Mine','Popular','Discover','Events'].map(item=>{const active=roomTab===item;return <TouchableOpacity key={item} activeOpacity={0.8} onPress={()=>{
         setRoomTab(item);
         if(item==='Popular'||item==='Mine'){loadPublicRooms();loadMyRooms();if(item==='Mine')loadFollowedRooms();if(item==='Popular')loadOfficialEvents();}
@@ -8741,7 +8594,7 @@ function renderEvents() {
         <Text numberOfLines={1} adjustsFontSizeToFit style={{color:active?'#20252B':'#8D969F',fontSize:active?13:11,fontWeight:active?'900':'600'}}>{item}</Text>
         {active&&<View style={{width:21,height:2,borderRadius:2,backgroundColor:'#20B99A',marginTop:4}/>}
       </TouchableOpacity>;})}
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Search rooms and users" onPress={()=>{setRoomSearchQuery('');setRoomSearchType('Room');setRoomSearchResults([]);setRoomUserSearchResults([]);setShowRoomSearch(true);if(!rooms.length)loadPublicRooms();}} style={{width:34,height:36,alignItems:'center',justifyContent:'center',marginLeft:2}}><Text style={{color:'#30363C',fontSize:22,fontWeight:'700'}}>⌕</Text></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Search rooms and users" onPress={()=>{setRoomSearchQuery('');setRoomSearchType('Room');setRoomSearchResults([]);setRoomUserSearchResults([]);setShowRoomSearch(true);if(!rooms.length)loadPublicRooms();loadSuggestedRoomUsers();}} style={{width:34,height:36,alignItems:'center',justifyContent:'center',marginLeft:2}}><Text style={{color:'#30363C',fontSize:22,fontWeight:'700'}}>⌕</Text></TouchableOpacity>
     </View>;
   }
 
@@ -9636,61 +9489,16 @@ function renderEvents() {
   // =========================================
 
   function renderBottomNavigation() {
-    const tabs = [
-      { name: 'Room', icon: '🎙️' },
-      { name: 'Games', icon: '🎮' },
-      { name: 'Moment', icon: '📸' },
-      { name: 'Message', icon: '💬' },
-      { name: 'Me', icon: '👤' }
-    ];
-
-    return (
-      <View
-        style={{
-          flexDirection: 'row',
-          backgroundColor: '#0D1326',
-          paddingTop: 9,
-          paddingBottom: Platform.OS === 'android' ? 28 : 10,
-          paddingHorizontal: 7
-        }}
-      >
-        {tabs.map(tab => {
-          const active = activeTab === tab.name;
-
-          return (
-            <TouchableOpacity
-              key={tab.name}
-              onPress={() => setActiveTab(tab.name)}
-              style={{
-                flex: 1,
-                alignItems: 'center', justifyContent: 'center',
-                paddingVertical: 7, marginHorizontal: 6, borderRadius: 15,
-                backgroundColor: active ? 'rgba(147,102,255,0.16)' : 'transparent',
-                borderWidth: 1,
-                borderColor: active ? 'rgba(147,102,255,0.30)' : 'transparent'
-              }}
-            >
-              <Text style={{ fontSize: 20, opacity: active ? 1 : 0.72 }}>
-                {tab.icon}
-              </Text>
-
-              <Text
-                style={{
-                  color: active ? '#D9CBFF' : '#8793B2',
-                  fontWeight: active ? '900' : '700',
-                  fontSize: 10, marginTop: 4, letterSpacing: 0.2
-                }}
-              >
-                {tab.name}
-              </Text>
-              {active && <View style={{ width: 13, height: 3, borderRadius: 2,
-                backgroundColor: C.teal, marginTop: 4 }} />}
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-    );
+    const tabs=[{name:'Room',icon:'🏠'},{name:'Games',icon:'🎮'},{name:'Moment',icon:'🧭'},{name:'Message',icon:'💬'},{name:'Me',icon:'👤'}];
+    return <View style={{flexDirection:'row',backgroundColor:'#FFFFFF',paddingTop:4,paddingBottom:Platform.OS==='android'?7:5,paddingHorizontal:7,borderTopWidth:1,borderTopColor:'#F0F1F2'}}>
+      {tabs.map(tab=>{const active=activeTab===tab.name;return <TouchableOpacity key={tab.name} onPress={()=>setActiveTab(tab.name)} style={{flex:1,alignItems:'center',justifyContent:'center',paddingVertical:3,marginHorizontal:4}}>
+        <View style={{width:34,height:29,borderRadius:16,alignItems:'center',justifyContent:'center',backgroundColor:active?'#D9F8ED':'transparent'}}><Text style={{fontSize:19,opacity:active?1:0.62}}>{tab.icon}</Text></View>
+        <Text style={{color:active?'#20252B':'#A3AAB1',fontWeight:active?'900':'600',fontSize:10,marginTop:2}}>{tab.name}</Text>
+      </TouchableOpacity>;})}
+    </View>;
   }
+
+
 
   // =========================================
   // MAIN HEADER
@@ -12784,12 +12592,12 @@ if (screen === 'profile' || profileIncomplete) {
           </View>
         ) : screen === 'main' && activeTab === 'Room' ? (
           <View style={{ flex: 1, minHeight: 0, backgroundColor: '#F7F8FA' }}>
-            <View style={{ paddingHorizontal: 9, backgroundColor: '#F7F8FA' }}>
+            <View style={{ paddingHorizontal: 12, backgroundColor: '#E4F8F2' }}>
               {renderRoomNavigation()}
             </View>
             <ScrollView
               style={{ flex: 1, minHeight: 0, backgroundColor: '#F7F8FA' }}
-              contentContainerStyle={{ paddingHorizontal: 9, paddingTop: 2, paddingBottom: Platform.OS === 'android' ? 36 : 25, flexGrow: 1 }}
+              contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 2, paddingBottom: Platform.OS === 'android' ? 36 : 25, flexGrow: 1 }}
               keyboardShouldPersistTaps="handled"
               nestedScrollEnabled
               showsVerticalScrollIndicator={false}
@@ -12957,37 +12765,57 @@ if (screen === 'profile' || profileIncomplete) {
 
 <Modal visible={showRoomSearch} animationType="slide" onRequestClose={()=>setShowRoomSearch(false)}>
   <SafeAreaView style={{flex:1,backgroundColor:'#F7F8FA'}}>
-    <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:12,paddingVertical:9,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#E8EAED'}}>
-      <View style={{flex:1,flexDirection:'row',alignItems:'center',backgroundColor:'#F1F3F5',borderRadius:9,paddingHorizontal:10,height:38}}>
-        <Text style={{color:'#87919A',fontSize:18,marginRight:6}}>⌕</Text>
-        <TextInput value={roomSearchQuery} onChangeText={setRoomSearchQuery} onSubmitEditing={()=>runRoomSearch()} returnKeyType="search" placeholder={roomSearchType==='Room'?'Search for rooms':'Search TALKZY ID or name'} placeholderTextColor="#9AA2AA" autoCapitalize="none" style={{flex:1,color:'#20252B',fontSize:12,paddingVertical:0}}/>
+    <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:12,paddingVertical:9,backgroundColor:'#FFFFFF'}}>
+      <View style={{flex:1,flexDirection:'row',alignItems:'center',backgroundColor:'#F1F3F5',borderRadius:20,paddingHorizontal:12,height:38}}>
+        <Text style={{color:'#A4ADB4',fontSize:18,marginRight:6}}>⌕</Text>
+        <TextInput value={roomSearchQuery} onChangeText={setRoomSearchQuery} onSubmitEditing={()=>runRoomSearch()} returnKeyType="search" placeholder="Search for rooms or users" placeholderTextColor="#B0B7BD" autoCapitalize="none" style={{flex:1,color:'#20252B',fontSize:12,paddingVertical:0}}/>
         {!!roomSearchQuery&&<TouchableOpacity onPress={()=>{setRoomSearchQuery('');setRoomSearchResults([]);setRoomUserSearchResults([]);}}><Text style={{color:'#7E8992',fontSize:17}}>×</Text></TouchableOpacity>}
       </View>
-      <TouchableOpacity onPress={()=>setShowRoomSearch(false)} style={{paddingLeft:11,paddingVertical:8}}><Text style={{color:'#3E474F',fontSize:12}}>Cancel</Text></TouchableOpacity>
+      <TouchableOpacity onPress={()=>setShowRoomSearch(false)} style={{paddingLeft:12,paddingVertical:8}}><Text style={{color:'#353D44',fontSize:14}}>Cancel</Text></TouchableOpacity>
     </View>
     <View style={{flexDirection:'row',backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#E8EAED'}}>
-      {['Room','User'].map(item=><TouchableOpacity key={item} onPress={()=>{setRoomSearchType(item);setRoomSearchResults([]);setRoomUserSearchResults([]);if(roomSearchQuery.trim())runRoomSearch(roomSearchQuery,item);}} style={{flex:1,alignItems:'center',paddingVertical:11}}><Text style={{color:roomSearchType===item?'#20252B':'#929AA2',fontSize:12,fontWeight:roomSearchType===item?'900':'600'}}>{item}</Text>{roomSearchType===item&&<View style={{width:22,height:2,backgroundColor:'#20B99A',marginTop:5}}/>}</TouchableOpacity>)}
+      {['Room','User'].map(item=><TouchableOpacity key={item} onPress={()=>{setRoomSearchType(item);setRoomSearchResults([]);setRoomUserSearchResults([]);if(roomSearchQuery.trim())runRoomSearch(roomSearchQuery,item);else if(item==='User')loadSuggestedRoomUsers();}} style={{flex:1,alignItems:'center',paddingVertical:11}}>
+        <Text style={{color:roomSearchType===item?'#20252B':'#929AA2',fontSize:15,fontWeight:roomSearchType===item?'900':'500'}}>{item}</Text>
+        {roomSearchType===item&&<View style={{width:24,height:3,borderRadius:3,backgroundColor:'#20C99A',marginTop:5}}/>}
+      </TouchableOpacity>)}
     </View>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:12,paddingBottom:24}}>
-      {roomSearchLoading&&<ActivityIndicator color="#20B99A" style={{marginTop:20}}/>}
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:13,paddingTop:14,paddingBottom:25}}>
+      {roomSearchLoading&&<ActivityIndicator color="#20B99A" style={{marginVertical:16}}/>}
       {!roomSearchQuery.trim()?<>
-        {!!roomSearchHistory.length&&<><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:9}}><Text style={{color:'#424A51',fontSize:12,fontWeight:'900'}}>History</Text><TouchableOpacity onPress={()=>{setRoomSearchHistory([]);if(session?.user?.id)AsyncStorage.removeItem(`talkzy-room-search-history:${session.user.id}`).catch(()=>{});}}><Text style={{color:'#929AA2',fontSize:10}}>Clear</Text></TouchableOpacity></View><View style={{flexDirection:'row',flexWrap:'wrap',marginBottom:15}}>{roomSearchHistory.map((item,index)=><TouchableOpacity key={item+index} onPress={()=>selectRoomSearchHistory(item)} style={{backgroundColor:'#FFFFFF',borderRadius:15,paddingHorizontal:11,paddingVertical:7,marginRight:7,marginBottom:7,borderWidth:1,borderColor:'#E8EAED'}}><Text style={{color:'#65717A',fontSize:10}}>{item}</Text></TouchableOpacity>)}</View></>}
-        <Text style={{color:'#424A51',fontSize:12,fontWeight:'900',marginBottom:9}}>You may like</Text>
-        {rooms.slice(0,8).map(room=><TouchableOpacity key={room.id} onPress={()=>{setShowRoomSearch(false);if(room.room_type==='locked'){setJoinTargetRoom(room);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);}else submitRoomVisit(room,'');}} style={{flexDirection:'row',alignItems:'center',backgroundColor:'#FFFFFF',borderRadius:8,padding:8,marginBottom:7,borderWidth:1,borderColor:'#E8EAED'}}>
-          {room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:38,height:38,borderRadius:7,marginRight:9}}/>:<View style={{width:38,height:38,borderRadius:7,marginRight:9,backgroundColor:'#EAF7F4',alignItems:'center',justifyContent:'center'}}><Text>🎙️</Text></View>}
-          <View style={{flex:1}}><Text numberOfLines={1} style={{color:'#30363C',fontSize:11,fontWeight:'900'}}>{room.room_name}</Text><Text style={{color:'#929AA2',fontSize:9,marginTop:3}}>{room.country_name||'TALKZY Room'}</Text></View><Text style={{color:'#929AA2',fontSize:10}}>›</Text>
-        </TouchableOpacity>)}
+        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12}}>
+          <Text style={{color:'#8A9299',fontSize:14}}>History</Text>
+          <TouchableOpacity accessibilityLabel="Clear search history" onPress={()=>{setRoomSearchHistory([]);if(session?.user?.id)AsyncStorage.removeItem(`talkzy-room-search-history:${session.user.id}`).catch(()=>{});}}><Text style={{color:'#89929A',fontSize:18}}>▤</Text></TouchableOpacity>
+        </View>
+        <View style={{flexDirection:'row',flexWrap:'wrap',marginBottom:20}}>
+          {roomSearchHistory.map((item,index)=><TouchableOpacity key={item+index} onPress={()=>selectRoomSearchHistory(item)} style={{backgroundColor:'#E8E9EC',borderRadius:20,paddingHorizontal:15,paddingVertical:9,marginRight:7,marginBottom:9}}><Text style={{color:'#737B83',fontSize:12}}>{item}</Text></TouchableOpacity>)}
+        </View>
+        {roomSearchType==='Room'?<>
+          <Text style={{color:'#8A9299',fontSize:14,marginBottom:10}}>You may like</Text>
+          {rooms.slice(0,8).map(room=><TouchableOpacity key={room.id} onPress={()=>{setShowRoomSearch(false);if(room.room_type==='locked'){setJoinTargetRoom(room);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);}else submitRoomVisit(room,'');}} style={{flexDirection:'row',alignItems:'center',backgroundColor:'#FFFFFF',borderRadius:8,padding:8,marginBottom:7}}>
+            {room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:42,height:42,borderRadius:8,marginRight:10}}/>:<View style={{width:42,height:42,borderRadius:8,marginRight:10,backgroundColor:'#E1F7F2',alignItems:'center',justifyContent:'center'}}><Text>🏠</Text></View>}
+            <View style={{flex:1}}><Text numberOfLines={1} style={{color:'#30363C',fontSize:12,fontWeight:'800'}}>{room.room_name}</Text><Text style={{color:'#929AA2',fontSize:10,marginTop:3}}>{room.country_name||'TALKZY Room'}</Text></View>
+          </TouchableOpacity>)}
+        </>:<>
+          <Text style={{color:'#8A9299',fontSize:14,marginBottom:10}}>People you might want to know</Text>
+          {suggestedRoomUsers.map(user=><View key={user.id} style={{flexDirection:'row',alignItems:'center',paddingVertical:9}}>
+            {user.avatar_url?<Image source={{uri:user.avatar_url}} style={{width:42,height:42,borderRadius:21,marginRight:10}}/>:<View style={{width:42,height:42,borderRadius:21,marginRight:10,backgroundColor:'#E5F4F0',alignItems:'center',justifyContent:'center'}}><Text>👤</Text></View>}
+            <View style={{flex:1}}><Text style={{color:'#4B535A',fontSize:12,fontWeight:'700'}}>{user.display_name||'TALKZY User'}</Text><Text style={{color:'#A1A8AE',fontSize:10,marginTop:3}}>TALKZY ID: {user.talkzy_id||'—'}</Text></View>
+          </View>)}
+        </>}
       </>:roomSearchType==='Room'?(
-        roomSearchResults.length?roomSearchResults.map(room=><TouchableOpacity key={room.id} onPress={()=>{setShowRoomSearch(false);if(room.room_type==='locked'){setJoinTargetRoom(room);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);}else submitRoomVisit(room,'');}} style={{flexDirection:'row',alignItems:'center',backgroundColor:'#FFFFFF',borderRadius:8,padding:8,marginBottom:7,borderWidth:1,borderColor:'#E8EAED'}}>
-          {room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:40,height:40,borderRadius:7,marginRight:9}}/>:<View style={{width:40,height:40,borderRadius:7,marginRight:9,backgroundColor:'#EAF7F4',alignItems:'center',justifyContent:'center'}}><Text>🎙️</Text></View>}
-          <View style={{flex:1}}><Text style={{color:'#30363C',fontSize:11,fontWeight:'900'}}>{room.room_name}</Text><Text style={{color:'#929AA2',fontSize:9,marginTop:3}}>ID: {room.room_talkzy_id||'—'}</Text></View><Text style={{color:'#20B99A',fontSize:10}}>GO ›</Text>
+        roomSearchResults.length?roomSearchResults.map(room=><TouchableOpacity key={room.id} onPress={()=>{setShowRoomSearch(false);if(room.room_type==='locked'){setJoinTargetRoom(room);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);}else submitRoomVisit(room,'');}} style={{flexDirection:'row',alignItems:'center',backgroundColor:'#FFFFFF',borderRadius:8,padding:9,marginBottom:7}}>
+          {room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:42,height:42,borderRadius:8,marginRight:10}}/>:<View style={{width:42,height:42,borderRadius:8,marginRight:10,backgroundColor:'#E1F7F2',alignItems:'center',justifyContent:'center'}}><Text>🏠</Text></View>}
+          <View style={{flex:1}}><Text style={{color:'#30363C',fontSize:12,fontWeight:'800'}}>{room.room_name}</Text><Text style={{color:'#929AA2',fontSize:10,marginTop:3}}>ID: {room.room_talkzy_id||'—'}</Text></View>
         </TouchableOpacity>):!roomSearchLoading?<Text style={{color:'#929AA2',fontSize:11,textAlign:'center',padding:24}}>No rooms found.</Text>:null
-      ):roomUserSearchResults.length?roomUserSearchResults.map(user=><View key={user.id} style={{flexDirection:'row',alignItems:'center',backgroundColor:'#FFFFFF',borderRadius:8,padding:9,marginBottom:7,borderWidth:1,borderColor:'#E8EAED'}}>
-        {user.avatar_url?<Image source={{uri:user.avatar_url}} style={{width:40,height:40,borderRadius:20,marginRight:9}}/>:<View style={{width:40,height:40,borderRadius:20,marginRight:9,backgroundColor:'#EAF7F4',alignItems:'center',justifyContent:'center'}}><Text>👤</Text></View>}
-        <View style={{flex:1}}><Text style={{color:'#30363C',fontSize:11,fontWeight:'900'}}>{user.display_name||'TALKZY User'}</Text><Text style={{color:'#929AA2',fontSize:9,marginTop:3}}>TALKZY ID: {user.talkzy_id||'—'}</Text></View>
+      ):roomUserSearchResults.length?roomUserSearchResults.map(user=><View key={user.id} style={{flexDirection:'row',alignItems:'center',paddingVertical:9}}>
+        {user.avatar_url?<Image source={{uri:user.avatar_url}} style={{width:42,height:42,borderRadius:21,marginRight:10}}/>:<View style={{width:42,height:42,borderRadius:21,marginRight:10,backgroundColor:'#E5F4F0',alignItems:'center',justifyContent:'center'}}><Text>👤</Text></View>}
+        <View style={{flex:1}}><Text style={{color:'#4B535A',fontSize:12,fontWeight:'700'}}>{user.display_name||'TALKZY User'}</Text><Text style={{color:'#A1A8AE',fontSize:10,marginTop:3}}>TALKZY ID: {user.talkzy_id||'—'}</Text></View>
       </View>):!roomSearchLoading?<Text style={{color:'#929AA2',fontSize:11,textAlign:'center',padding:24}}>No users found.</Text>:null}
     </ScrollView>
   </SafeAreaView>
+</Modal>
+
+
 </Modal>
 
 <Modal
