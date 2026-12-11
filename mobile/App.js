@@ -2163,8 +2163,7 @@ loadFollowedRooms(session);
         loadFollowedRooms(),
         loadOfficialEvents(),
         ...(roomTab === 'Popular' ? [loadHourlyTopRooms()] : []),
-        ...(roomTab === 'Discover' ? [loadDiscoverActivities(), loadDiscoverBigWins()] : []),
-        ...(screen === 'hotRooms' || screen === 'newRooms' ? [loadPublicRooms()] : [])
+        ...(roomTab === 'Discover' ? [loadDiscoverActivities(), loadDiscoverBigWins()] : [])
       ]);
     } finally {
       setRoomRefreshing(false);
@@ -6208,7 +6207,6 @@ function renderDiscover() {
         <View style={{ minHeight: 116, alignItems: 'center', justifyContent: 'center', padding: 15, borderRadius: 10, backgroundColor: '#ECEEF1', marginBottom: 8 }}>
           <Text style={{ color: '#8A929B', fontSize: 12, fontWeight: '700' }}>No published community activities yet</Text>
           <Text style={{ color: '#A0A6AD', fontSize: 10, marginTop: 5, textAlign: 'center' }}>Activities published by room owners will appear here.</Text>
-          <TouchableOpacity onPress={loadDiscoverActivities} style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, backgroundColor: '#D9F5ED', marginTop: 9 }}><Text style={{ color: '#159B7D', fontSize: 10, fontWeight: '900' }}>Refresh activities</Text></TouchableOpacity>
         </View>
       ) : discoverActivities.filter(item => {
         const q = (item.title + ' ' + (item.description || '')).toLowerCase();
@@ -8615,7 +8613,7 @@ function renderRoomNavigation() {
         if(item==='Events')loadOfficialEvents();
         if(item==='Discover'){loadPublicRooms();loadDiscoverActivities();}
       }} style={{flex:1,minWidth:0,minHeight:37,alignItems:'center',justifyContent:'center',paddingHorizontal:1}}>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={{color:active?'#20252B':'#8D969F',fontSize:active?13:11,fontWeight:active?'900':'600'}}>{item}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={{color:active?'#20252B':'#8D969F',fontSize:active?13:11,fontWeight:active?'900':'600'}}>{item === 'Events' ? 'Event' : item}</Text>
         {active&&<View style={{width:21,height:2,borderRadius:2,backgroundColor:'#20B99A',marginTop:4}}/>}
       </TouchableOpacity>;})}
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Search rooms and users" onPress={()=>{setRoomSearchQuery('');setRoomSearchType('Room');setRoomSearchResults([]);setRoomUserSearchResults([]);setShowRoomSearch(true);if(!rooms.length)loadPublicRooms();loadSuggestedRoomUsers();}} style={{width:34,height:36,alignItems:'center',justifyContent:'center',marginLeft:2}}><Text style={{color:'#30363C',fontSize:22,fontWeight:'700'}}>⌕</Text></TouchableOpacity>
