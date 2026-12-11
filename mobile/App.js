@@ -1172,7 +1172,7 @@ const [memberSearch, setMemberSearch] = useState('');
       try {
         const saved = await AsyncStorage.getItem(`talkzy-recent-rooms:${session.user.id}`);
         const parsed = saved ? JSON.parse(saved) : [];
-        if (active) setRecentRooms(Array.isArray(parsed) ? parsed.filter(room => room?.id) : []);
+        if (active) setRecentRooms((Array.isArray(parsed) ? parsed.filter(room => room?.id) : []).sort((a, b) => (Date.parse(b.last_visited_at || '') || 0) - (Date.parse(a.last_visited_at || '') || 0)));
       } catch (error) {
         console.log('Recent rooms load error:', error?.message || error);
         if (active) setRecentRooms([]);
@@ -4009,7 +4009,7 @@ async function toggleFollowRoom(room) {
       const next = [
         { ...room, last_visited_at: new Date().toISOString() },
         ...previous.filter(item => item?.id && item.id !== room.id)
-      ];
+      ].sort((a, b) => (Date.parse(b.last_visited_at || '') || 0) - (Date.parse(a.last_visited_at || '') || 0));
       await AsyncStorage.setItem(storageKey, JSON.stringify(next));
       if (activeAuthUserIdRef.current === userId) setRecentRooms(next);
     } catch (error) {
