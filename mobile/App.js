@@ -5555,7 +5555,7 @@ function renderPopular() {
 
       {loadingRooms ? <ActivityIndicator color="#20C7A4" style={{ marginTop: 20 }} /> : sortedRooms.length === 0 ? (
         <Text style={{ color: '#929AA2', textAlign: 'center', paddingVertical: 22, fontSize: 11 }}>No {popularRoomFilter.toLowerCase()} rooms available.</Text>
-      ) : sortedRooms.map(room => <View key={room.id}>{renderRoomCard(room)}</View>)}
+      ) : sortedRooms.map(room => <View key={room.id}>{renderRoomCard(room, false)}</View>)}
 
       <View style={{ marginTop: 5, marginBottom: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
@@ -5937,7 +5937,7 @@ function renderHotRooms() {
           description="Public rooms will appear here when owners create them."
         />
       ) : (
-        rooms.slice().sort((a, b) => (Number(b.active_users) || 0) - (Number(a.active_users) || 0)).map(room => renderRoomCard(room))
+        rooms.slice().sort((a, b) => (Number(b.active_users) || 0) - (Number(a.active_users) || 0)).map(room => renderRoomCard(room, false))
       )}
 
       <Button
