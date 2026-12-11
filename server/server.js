@@ -430,27 +430,27 @@ app.get('/api/discover/activities', userAuth, async (req, res) => {
 app.get('/api/rooms/hourly-top', userAuth, async (req, res) => {
   try {
     const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const [{ data: visits, error: visitsError }, { data: rooms, error: roomsError }] = await Promise.all([
-      supabase.from('talkzy_room_visitors')
-        .select('room_id,user_id,visited_at')
-        .gte('visited_at', since)
-        .order('visited_at', { ascending: false })
-        .range(0, 9999),
-      supabase.from('talkzy_rooms')
-        .select('id,owner_id,room_name,description,room_dp_url,room_type,status,created_at,room_talkzy_id,country_name')
-        .eq('status', 'active')
-        .eq('room_type', 'public')
-    ]);
-    if (visitsError) throw visitsError;
-    if (roomsError) throw roomsError;
-    const counts = new Map();
-    for (const visit of visits || []) counts.set(visit.room_id, (counts.get(visit.room_id) || 0) + 1);
-    const ranked = (rooms || [])
-      .map(room => ({ ...room, hourly_visitors: counts.get(room.id) || 0 }))
-      .filter(room => room.hourly_visitors > 0)
-      .sort((a, b) => b.hourly_visitors - a.hourly_visitors || new Date(b.created_at || 0) - new Date(a.created_at || 0))
-      .slice(0, 12);
-    res.set('Cache-Control', 'no-store').json({ rooms: ranked });
+    const { data, error } = await supabase
+      .from('talkzy_room_visit_events')
+      .select('room_id, user_id, entered_at, room:talkzy_rooms(id, owner_id, room_name, description, room_dp_url, room_type, status, room_talkzy_id, country_name)')
+      .gte('entered_at', since)
+      .order('entered_at', { ascending: false })
+      .range(0, 9999);
+    if (error) throw error;
+    const grouped = new Map();
+    for (const visit of data || []) {
+      const room = visit.room;
+      if (!room || room.status !== 'active' || room.room_type !== 'public') continue;
+      if (!grouped.has(room.id)) grouped.set(room.id, { ...room, hourly_visitors: 0, hourly_visits: 0, _users: new Set() });
+      const item = grouped.get(room.id);
+      item.hourly_visits += 1;
+      item._users.add(visit.user_id);
+    }
+    const rooms = Array.from(grouped.values())
+      .map(({ _users, ...room }) => ({ ...room, hourly_visitors: _users.size }))
+      .sort((a, b) => b.hourly_visitors - a.hourly_visitors || b.hourly_visits - a.hourly_visits)
+      .slice(0, 8);
+    res.set('Cache-Control', 'no-store').json({ rooms, window_minutes: 60 });
   } catch (error) {
     console.error('Could not load hourly top rooms:', error.message);
     res.status(500).json({ error: 'Could not load hourly top rooms.' });
@@ -460,16 +460,16 @@ app.get('/api/rooms/hourly-top', userAuth, async (req, res) => {
 // Discover: only game wins explicitly recorded as verified are displayed.
 app.get('/api/discover/big-wins', userAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.from('talkzy_game_win_announcements')
-      .select('id,game_name,winner_name,winner_avatar_url,game_symbol,win_amount,created_at')
-      .eq('verified', true)
+    const { data, error } = await supabase
+      .from('talkzy_greedy_win_announcements')
+      .select('id, winner_name, winner_avatar_url, game_key, game_name, game_symbol, win_amount, created_at')
       .order('created_at', { ascending: false })
-      .limit(30);
+      .limit(24);
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json({ winners: data || [] });
   } catch (error) {
-    console.error('Could not load verified game wins:', error.message);
-    res.status(500).json({ error: 'Could not load verified game wins.' });
+    console.error('Could not load Discover big-win history:', error.message);
+    res.status(500).json({ error: 'Could not load verified big-win history.' });
   }
 });
 
@@ -477,11 +477,12 @@ app.get('/api/discover/big-wins', userAuth, async (req, res) => {
 app.get('/api/events/live', userAuth, async (req, res) => {
   try {
     const now = new Date().toISOString();
-    const { data, error } = await supabase.from('talkzy_official_events')
-      .select('id,event_name,description,poster_url,background_url,border_url,start_at,end_at,duration,gifts,rules,top_rewards,milestones,status,created_at')
+    const { data, error } = await supabase
+      .from('talkzy_official_events')
+      .select('id,event_name,poster_url,background_url,border_url,duration,start_at,end_at,rules,gifts,top_rewards,milestones,status,published_at,created_at')
       .eq('status', 'published')
-      .or('end_at.is.null,end_at.gt.' + now)
-      .order('start_at', { ascending: true, nullsFirst: false })
+      .gte('end_at', now)
+      .order('start_at', { ascending: true })
       .limit(60);
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json({ events: data || [] });
