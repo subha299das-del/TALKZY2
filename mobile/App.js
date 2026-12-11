@@ -7954,7 +7954,7 @@ function renderPopular() {
         </View>
         {loadingCommunityActivities ? <ActivityIndicator color="#20B99A" style={{marginVertical:12}}/> : communityActivities.length ? (
           <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'}}>
-            {communityActivities.map(activity=><Pressable key={'popular-activity-'+activity.id} onPress={()=>{setSubscriptionTab('Discover');setShowActivityDiscover(true);setShowMySubscription(true);loadCommunityActivities('discover');}} style={{width:'49%',marginBottom:9,borderRadius:9,backgroundColor:'#FFFFFF',overflow:'hidden'}}>
+            {communityActivities.map(activity=><Pressable key={'popular-activity-'+activity.id} onPress={()=>{setSubscriptionTab('My Subscription');setShowActivityDiscover(false);setShowMySubscription(true);loadCommunityActivities('subscriptions');}} style={{width:'49%',marginBottom:9,borderRadius:9,backgroundColor:'#FFFFFF',overflow:'hidden'}}>
               {activity.poster_url ? <Image source={{uri:activity.poster_url}} style={{width:'100%',height:105}} resizeMode="cover"/> : <View style={{height:105,alignItems:'center',justifyContent:'center',backgroundColor:'#E9F2F4'}}><Text style={{fontSize:34}}>🎉</Text></View>}
               <Text numberOfLines={2} style={{color:'#3F474D',fontSize:10,fontWeight:'800',padding:7}}>{activity.title||activity.activity_name||'TALKZY Activity'}</Text>
             </Pressable>)}
