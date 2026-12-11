@@ -38,7 +38,7 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { WebView } from 'react-native-webview';
 import RoomMusicPanel from './RoomMusicPanel';
-import RoomGames, { GAMES as ROOM_GAME_CATALOG, RoyalGameArtwork } from './RoomGames';
+import RoomGames, { GAMES as ROOM_GAME_CATALOG } from './RoomGames';
 import RoyalFruitCrownPanel from './RoyalFruitCrownPanel';
 import DivineJackpotPanel from './DivineJackpotPanel';
 import LuckyElephantPanel from './LuckyElephantPanel';
