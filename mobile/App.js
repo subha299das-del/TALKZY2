@@ -5395,31 +5395,6 @@ function renderRoomInterior() {
 
     return (
       <>
-        <TouchableOpacity
-          activeOpacity={0.9}
-          onPress={() => setScreen('profile')}
-          style={{
-            flexDirection: 'row', alignItems: 'center',
-            backgroundColor: '#FFFFFF', borderRadius: 10,
-            padding: 9, marginBottom: 9, borderWidth: 1, borderColor: '#E5E7EB'
-          }}
-        >
-          {profile?.avatar_url ? (
-            <Image source={{ uri: profile.avatar_url }} style={{ width: 43, height: 43, borderRadius: 9, marginRight: 9 }} />
-          ) : (
-            <View style={{ width: 43, height: 43, borderRadius: 9, marginRight: 9, backgroundColor: '#DDF7F1', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#20C7A4', fontSize: 23, fontWeight: '900' }}>⌂</Text>
-            </View>
-          )}
-          <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={{ color: '#20252B', fontSize: 13, fontWeight: '900' }}>
-              {profile?.display_name || displayName || 'TALKZY User'}
-            </Text>
-            <Text style={{ color: '#8A929B', fontSize: 9, marginTop: 3 }}>Welcome</Text>
-          </View>
-          <Text style={{ color: '#20C7A4', fontSize: 11, fontWeight: '900' }}>›</Text>
-        </TouchableOpacity>
-
         {myRooms.length > 0 ? (
           <View style={{ marginBottom: 10 }}>
             {renderRoomCard(myRooms[0], false)}
@@ -6214,9 +6189,9 @@ function renderEvents() {
       {officialEvents.map((event, index) => (
         <Pressable key={event.id || event.event_name || index} onPress={() => openOfficialEvent(event)} style={{ width: '100%', marginBottom: 8, borderRadius: 7, overflow: 'hidden', backgroundColor: '#E9E2D4' }}>
           {event.poster_url ? (
-            <Image source={{ uri: event.poster_url }} style={{ width: '100%', aspectRatio: 2.55 }} resizeMode="cover" />
+            <Image source={{ uri: event.poster_url }} style={{ width: '100%', aspectRatio: 3.55 }} resizeMode="cover" />
           ) : (
-            <View style={{ width: '100%', aspectRatio: 2.55, alignItems: 'center', justifyContent: 'center', backgroundColor: '#D7C5A2' }}>
+            <View style={{ width: '100%', aspectRatio: 3.55, alignItems: 'center', justifyContent: 'center', backgroundColor: '#D7C5A2' }}>
               <Text style={{ color: '#59432D', fontSize: 16, fontWeight: '900' }}>{event.event_name || 'TALKZY EVENT'}</Text>
             </View>
           )}
