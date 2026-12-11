@@ -2130,7 +2130,8 @@ loadFollowedRooms(session);
         loadMyRooms(),
         loadJoinedRooms(),
         loadFollowedRooms(),
-        loadOfficialEvents()
+        loadOfficialEvents(),
+        ...(roomTab === 'Discover' ? [loadDiscoverActivities()] : [])
       ]);
     } finally {
       setRoomRefreshing(false);
