@@ -409,6 +409,23 @@ app.put('/api/config', ownerAuth, async (req, res) => {
 });
 
 // List active public rooms. Locked rooms are never listed here.
+app.get('/api/discover/activities', userAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('talkzy_room_activities')
+      .select('id, room_id, title, description, poster_url, starts_at, ends_at, published_at, created_at, room:talkzy_rooms(id, owner_id, room_name, room_dp_url, room_type, status)')
+      .in('status', ['published', 'completed'])
+      .order('published_at', { ascending: false, nullsFirst: false })
+      .limit(60);
+    if (error) throw error;
+    const activities = (data || []).filter(item => item.room && item.room.status === 'active' && item.room.room_type === 'public');
+    res.set('Cache-Control', 'no-store').json({ activities });
+  } catch (error) {
+    console.error('Could not load Discover activities:', error.message);
+    res.status(500).json({ error: 'Could not load Discover activities.' });
+  }
+});
+
 app.get('/api/rooms', async (req, res) => {
   try {
     const { data, error } = await supabase
