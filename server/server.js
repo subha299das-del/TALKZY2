@@ -3527,14 +3527,17 @@ app.delete('/api/rooms/:roomId/activities/:activityId', userAuth, async (req, re
 app.get('/api/rooms/:roomId/activities/:activityId/details', userAuth, async (req,res) => {
   try {
     const room=await requireRoom(req,res); if(!room) return;
-    const owner=room.owner_id===req.talkzyUser.id;
-    const member=owner||await isRoomMember(room.id,req.talkzyUser.id);
-    const tourist=!member&&await isRoomVisitor(room.id,req.talkzyUser.id);
-    if(!member&&!tourist) return res.status(403).json({error:'Enter the room to view this activity.'});
     const {data:activity,error}=await supabase.from('talkzy_room_activities').select('*')
       .eq('id',req.params.activityId).eq('room_id',room.id).in('status',['published','completed']).maybeSingle();
     if(error) throw error;
     if(!activity) return res.status(404).json({error:'Activity not found.'});
+    const owner=room.owner_id===req.talkzyUser.id;
+    const member=owner||await isRoomMember(room.id,req.talkzyUser.id);
+    const tourist=!member&&await isRoomVisitor(room.id,req.talkzyUser.id);
+    const {data:subscription,error:subscriptionError}=await supabase.from('talkzy_community_activity_subscriptions')
+      .select('activity_id').eq('activity_id',activity.id).eq('user_id',req.talkzyUser.id).maybeSingle();
+    if(subscriptionError) throw subscriptionError;
+    if(!member&&!tourist&&!subscription) return res.status(403).json({error:'Subscribe to this activity or enter the room to view its details.'});
     const [{data:invites,error:inviteError},{data:contributions,error:contributionError}] = await Promise.all([
       supabase.from('talkzy_room_activity_invites').select('user_id,created_at').eq('activity_id',activity.id).order('created_at'),
       supabase.from('talkzy_room_activity_contributions').select('sender_id,total_coins').eq('activity_id',activity.id)
