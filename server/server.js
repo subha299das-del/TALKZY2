@@ -1480,35 +1480,6 @@ app.get('/api/rooms/hourly-top', userAuth, async (req, res) => {
   }
 });
 
-app.get('/api/discover/hourly-top-rooms', userAuth, async (req, res) => {
-  try {
-    const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const { data, error } = await supabase
-      .from('talkzy_room_presence')
-      .select('room_id, user_id, last_seen_at, room:talkzy_rooms!inner(id, owner_id, room_name, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name, room_level)')
-      .gte('last_seen_at', since)
-      .order('last_seen_at', { ascending: false })
-      .limit(5000);
-    if (error) throw error;
-
-    const byRoom = new Map();
-    for (const presence of data || []) {
-      const room = presence.room;
-      if (!room || room.status !== 'active' || room.room_type !== 'public') continue;
-      const current = byRoom.get(room.id) || { ...room, active_users: 0 };
-      current.active_users += 1;
-      byRoom.set(room.id, current);
-    }
-    const rooms = [...byRoom.values()]
-      .sort((a, b) => b.active_users - a.active_users)
-      .slice(0, 8);
-    res.set('Cache-Control', 'no-store').json({ rooms, window_minutes: 60 });
-  } catch (error) {
-    console.error('Could not load hourly top rooms:', error.message);
-    res.status(500).json({ error: 'Could not load hourly top rooms.' });
-  }
-});
-
 app.get('/api/rooms', async (req, res) => {
   try {
     const { data, error } = await supabase
