@@ -1450,6 +1450,36 @@ app.get('/api/discover/activities', userAuth, async (req, res) => {
   }
 });
 
+app.get('/api/rooms/hourly-top', userAuth, async (req, res) => {
+  try {
+    const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const { data, error } = await supabase
+      .from('talkzy_room_visit_events')
+      .select('room_id, user_id, entered_at, room:talkzy_rooms(id, owner_id, room_name, description, room_dp_url, room_type, status, room_talkzy_id, country_name)')
+      .gte('entered_at', since)
+      .order('entered_at', { ascending: false })
+      .range(0, 9999);
+    if (error) throw error;
+    const grouped = new Map();
+    for (const visit of data || []) {
+      const room = visit.room;
+      if (!room || room.status !== 'active' || room.room_type !== 'public') continue;
+      if (!grouped.has(room.id)) grouped.set(room.id, { ...room, hourly_visitors: 0, hourly_visits: 0, _users: new Set() });
+      const item = grouped.get(room.id);
+      item.hourly_visits += 1;
+      item._users.add(visit.user_id);
+    }
+    const rooms = Array.from(grouped.values())
+      .map(({ _users, ...room }) => ({ ...room, hourly_visitors: _users.size }))
+      .sort((a, b) => b.hourly_visitors - a.hourly_visitors || b.hourly_visits - a.hourly_visits)
+      .slice(0, 8);
+    res.set('Cache-Control', 'no-store').json({ rooms, window_minutes: 60 });
+  } catch (error) {
+    console.error('Could not load hourly top rooms:', error.message);
+    res.status(500).json({ error: 'Could not load hourly top rooms.' });
+  }
+});
+
 app.get('/api/rooms', async (req, res) => {
   try {
     const { data, error } = await supabase
@@ -1585,6 +1615,9 @@ app.post('/api/rooms/:roomId/visit', userAuth, roomEntryLimiter, async (req, res
       if (/room_not_found/i.test(error.message || '')) return res.status(404).json({ error: 'Room not found.' });
       throw error;
     }
+    const { error: visitEventError } = await supabase.from('talkzy_room_visit_events')
+      .insert({ room_id: room.id, user_id: userId });
+    if (visitEventError) console.error('Could not record hourly room visit:', visitEventError.message);
     res.set('Cache-Control', 'no-store').json(data || { visited: true, mode: 'tourist', roomId: room.id });
   } catch (error) {
     console.error('Could not enter room as tourist:', error.message);
