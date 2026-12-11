@@ -549,7 +549,8 @@ const [bio, setBio] = useState('');
     }).catch(error => console.log('Room search history load:', error?.message || error));
   }, [session?.user?.id]);
   const [roomSearchResults, setRoomSearchResults] = useState([]);
-  const [userSearchResults, setUserSearchResults] = useState([]);
+  const [roomUserSearchResults, setRoomUserSearchResults] = useState([]);
+  const [suggestedRoomUsers, setSuggestedRoomUsers] = useState([]);
   const [roomSearchLoading, setRoomSearchLoading] = useState(false);
   const [roomRefreshing, setRoomRefreshing] = useState(false);
   const [recentRooms, setRecentRooms] = useState([]);
@@ -2156,6 +2157,65 @@ loadFollowedRooms(session);
       setLoadingRooms(false);
     }
   }
+
+async function loadSuggestedRoomUsers() {
+    if (!session?.user?.id) { setSuggestedRoomUsers([]); return; }
+    try {
+      const { data, error } = await supabase.from('talkzy_profiles')
+        .select('id,talkzy_id,display_name,avatar_url,country')
+        .neq('id', session.user.id).limit(12);
+      if (error) throw error;
+      setSuggestedRoomUsers(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.log('Suggested users:', error?.message || error);
+      setSuggestedRoomUsers([]);
+    }
+  }
+
+  async function runRoomSearch(queryValue = roomSearchQuery, typeValue = roomSearchType) {
+    const query = String(queryValue || '').trim();
+    if (!query) { setRoomSearchResults([]); setRoomUserSearchResults([]); return; }
+    setRoomSearchLoading(true);
+    try {
+      if (session?.user?.id) {
+        const next = [query, ...roomSearchHistory.filter(item => item.toLowerCase() !== query.toLowerCase())].slice(0, 12);
+        setRoomSearchHistory(next);
+        AsyncStorage.setItem(`talkzy-room-search-history:${session.user.id}`, JSON.stringify(next)).catch(() => {});
+      }
+      if (typeValue === 'Room') {
+        let publicDirectory = rooms;
+        if (!publicDirectory.length) {
+          const publicResult = await api('/api/rooms');
+          publicDirectory = Array.isArray(publicResult.rooms) ? publicResult.rooms : [];
+          setRooms(publicDirectory);
+        }
+        const all = [...publicDirectory, ...recentRooms, ...joinedRooms, ...followedRooms, ...myRooms];
+        const unique = Array.from(new Map(all.filter(item => item?.id).map(item => [item.id, item])).values());
+        const q = query.toLowerCase();
+        setRoomSearchResults(unique.filter(room => [room.room_name, room.room_talkzy_id, room.country_name, room.family_name].some(v => String(v || '').toLowerCase().includes(q))));
+        setRoomUserSearchResults([]);
+      } else {
+        const safe = query.replace(/[,%()]/g, ' ').trim();
+        const { data, error } = await supabase.from('talkzy_profiles')
+          .select('id,talkzy_id,display_name,avatar_url,country')
+          .or(`talkzy_id.ilike.%${safe}%,display_name.ilike.%${safe}%`).limit(20);
+        if (error) throw error;
+        setRoomUserSearchResults(Array.isArray(data) ? data : []);
+        setRoomSearchResults([]);
+      }
+    } catch (error) {
+      console.log('Room search:', error?.message || error);
+      setRoomSearchResults([]); setRoomUserSearchResults([]);
+      Alert.alert('Search', error?.message || 'Could not complete this search.');
+    } finally { setRoomSearchLoading(false); }
+  }
+
+  function selectRoomSearchHistory(value) {
+    setRoomSearchQuery(value);
+    runRoomSearch(value, roomSearchType);
+  }
+
+
 
 // =========================================
 // ROOM: OPEN ROOM DETAILS
@@ -8523,6 +8583,57 @@ function renderEventDetail() {
 }
 
 
+function renderEvents() {
+  if (loadingOfficialEvents) return <View style={{padding:28,alignItems:'center'}}><ActivityIndicator color="#20B99A"/><Text style={{color:'#929AA2',fontSize:10,marginTop:8}}>Loading events...</Text></View>;
+  if (!officialEvents.length) return <Text style={{color:'#929AA2',fontSize:11,textAlign:'center',paddingVertical:28}}>Official TALKZY events will appear here.</Text>;
+  return <View>{officialEvents.map((event,index)=><Pressable key={event.id||event.event_name||index} onPress={()=>openOfficialEvent(event)} style={{width:'100%',height:78,marginBottom:12,borderRadius:10,overflow:'hidden',backgroundColor:'#E9E2D4'}}>
+    {event.poster_url?<Image source={{uri:event.poster_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center',backgroundColor:'#D7C5A2'}}><Text style={{color:'#59432D',fontSize:15,fontWeight:'900'}}>{event.event_name||event.name||'TALKZY EVENT'}</Text></View>}
+  </Pressable>)}</View>;
+}
+
+
+
+  
+
+function renderRoomNavigation() {
+    return <View style={{flexDirection:'row',alignItems:'center',paddingTop:1,paddingBottom:5,borderBottomWidth:1,borderBottomColor:'#E7E9EC',backgroundColor:'#E4F8F2'}}>
+      {['Mine','Popular','Discover','Events'].map(item=>{const active=roomTab===item;return <TouchableOpacity key={item} activeOpacity={0.8} onPress={()=>{
+        setRoomTab(item);
+        if(item==='Popular'||item==='Mine'){loadPublicRooms();loadMyRooms();if(item==='Mine')loadFollowedRooms();if(item==='Popular')loadOfficialEvents();}
+        if(item==='Events')loadOfficialEvents();
+        if(item==='Discover'){loadPublicRooms();loadDiscoverActivities();}
+      }} style={{flex:1,minWidth:0,minHeight:37,alignItems:'center',justifyContent:'center',paddingHorizontal:1}}>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={{color:active?'#20252B':'#8D969F',fontSize:active?13:11,fontWeight:active?'900':'600'}}>{item}</Text>
+        {active&&<View style={{width:21,height:2,borderRadius:2,backgroundColor:'#20B99A',marginTop:4}/>}
+      </TouchableOpacity>;})}
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Search rooms and users" onPress={()=>{setRoomSearchQuery('');setRoomSearchType('Room');setRoomSearchResults([]);setRoomUserSearchResults([]);setShowRoomSearch(true);if(!rooms.length)loadPublicRooms();loadSuggestedRoomUsers();}} style={{width:34,height:36,alignItems:'center',justifyContent:'center',marginLeft:2}}><Text style={{color:'#30363C',fontSize:22,fontWeight:'700'}}>⌕</Text></TouchableOpacity>
+    </View>;
+  }
+
+
+
+  function renderRoomContent() {
+    return (
+      <>
+        {roomTab === 'Mine' && renderMine()}
+        {roomTab === 'Popular' && renderPopular()}
+        {roomTab === 'Discover' && renderDiscover()}
+        {roomTab === 'Events' && renderEvents()}
+      </>
+    );
+  }
+
+  function renderRoom() {
+    return (
+      <>
+        {renderRoomNavigation()}
+        {renderRoomContent()}
+      </>
+    );
+  }
+
+  
+
 function renderMainContent() {
     if (screen === 'eventManagementList') {
     return renderEventManagementList();
@@ -8850,6 +8961,58 @@ if (screen === 'profile' || profileIncomplete) {
 {/* =========================================
     ROOM DETAILS POPUP
 ========================================= */}
+
+<Modal visible={showRoomSearch} animationType="slide" onRequestClose={()=>setShowRoomSearch(false)}>
+  <SafeAreaView style={{flex:1,backgroundColor:'#F7F8FA'}}>
+    <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:12,paddingVertical:9,backgroundColor:'#FFFFFF'}}>
+      <View style={{flex:1,flexDirection:'row',alignItems:'center',backgroundColor:'#F1F3F5',borderRadius:20,paddingHorizontal:12,height:38}}>
+        <Text style={{color:'#A4ADB4',fontSize:18,marginRight:6}}>⌕</Text>
+        <TextInput value={roomSearchQuery} onChangeText={setRoomSearchQuery} onSubmitEditing={()=>runRoomSearch()} returnKeyType="search" placeholder="Search for rooms or users" placeholderTextColor="#B0B7BD" autoCapitalize="none" style={{flex:1,color:'#20252B',fontSize:12,paddingVertical:0}}/>
+        {!!roomSearchQuery&&<TouchableOpacity onPress={()=>{setRoomSearchQuery('');setRoomSearchResults([]);setRoomUserSearchResults([]);}}><Text style={{color:'#7E8992',fontSize:17}}>×</Text></TouchableOpacity>}
+      </View>
+      <TouchableOpacity onPress={()=>setShowRoomSearch(false)} style={{paddingLeft:12,paddingVertical:8}}><Text style={{color:'#353D44',fontSize:14}}>Cancel</Text></TouchableOpacity>
+    </View>
+    <View style={{flexDirection:'row',backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#E8EAED'}}>
+      {['Room','User'].map(item=><TouchableOpacity key={item} onPress={()=>{setRoomSearchType(item);setRoomSearchResults([]);setRoomUserSearchResults([]);if(roomSearchQuery.trim())runRoomSearch(roomSearchQuery,item);else if(item==='User')loadSuggestedRoomUsers();}} style={{flex:1,alignItems:'center',paddingVertical:11}}>
+        <Text style={{color:roomSearchType===item?'#20252B':'#929AA2',fontSize:15,fontWeight:roomSearchType===item?'900':'500'}}>{item}</Text>
+        {roomSearchType===item&&<View style={{width:24,height:3,borderRadius:3,backgroundColor:'#20C99A',marginTop:5}}/>}
+      </TouchableOpacity>)}
+    </View>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:13,paddingTop:14,paddingBottom:25}}>
+      {roomSearchLoading&&<ActivityIndicator color="#20B99A" style={{marginVertical:16}}/>}
+      {!roomSearchQuery.trim()?<>
+        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12}}>
+          <Text style={{color:'#8A9299',fontSize:14}}>History</Text>
+          <TouchableOpacity accessibilityLabel="Clear search history" onPress={()=>{setRoomSearchHistory([]);if(session?.user?.id)AsyncStorage.removeItem(`talkzy-room-search-history:${session.user.id}`).catch(()=>{});}}><Text style={{color:'#89929A',fontSize:18}}>▤</Text></TouchableOpacity>
+        </View>
+        <View style={{flexDirection:'row',flexWrap:'wrap',marginBottom:20}}>
+          {roomSearchHistory.map((item,index)=><TouchableOpacity key={item+index} onPress={()=>selectRoomSearchHistory(item)} style={{backgroundColor:'#E8E9EC',borderRadius:20,paddingHorizontal:15,paddingVertical:9,marginRight:7,marginBottom:9}}><Text style={{color:'#737B83',fontSize:12}}>{item}</Text></TouchableOpacity>)}
+        </View>
+        {roomSearchType==='Room'?<>
+          <Text style={{color:'#8A9299',fontSize:14,marginBottom:10}}>You may like</Text>
+          {rooms.slice(0,8).map(room=><TouchableOpacity key={room.id} onPress={()=>{setShowRoomSearch(false);if(room.room_type==='locked'){setJoinTargetRoom(room);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);}else submitRoomVisit(room,'');}} style={{flexDirection:'row',alignItems:'center',backgroundColor:'#FFFFFF',borderRadius:8,padding:8,marginBottom:7}}>
+            {room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:42,height:42,borderRadius:8,marginRight:10}}/>:<View style={{width:42,height:42,borderRadius:8,marginRight:10,backgroundColor:'#E1F7F2',alignItems:'center',justifyContent:'center'}}><Text>🏠</Text></View>}
+            <View style={{flex:1}}><Text numberOfLines={1} style={{color:'#30363C',fontSize:12,fontWeight:'800'}}>{room.room_name}</Text><Text style={{color:'#929AA2',fontSize:10,marginTop:3}}>{room.country_name||'TALKZY Room'}</Text></View>
+          </TouchableOpacity>)}
+        </>:<>
+          <Text style={{color:'#8A9299',fontSize:14,marginBottom:10}}>People you might want to know</Text>
+          {suggestedRoomUsers.map(user=><View key={user.id} style={{flexDirection:'row',alignItems:'center',paddingVertical:9}}>
+            {user.avatar_url?<Image source={{uri:user.avatar_url}} style={{width:42,height:42,borderRadius:21,marginRight:10}}/>:<View style={{width:42,height:42,borderRadius:21,marginRight:10,backgroundColor:'#E5F4F0',alignItems:'center',justifyContent:'center'}}><Text>👤</Text></View>}
+            <View style={{flex:1}}><Text style={{color:'#4B535A',fontSize:12,fontWeight:'700'}}>{user.display_name||'TALKZY User'}</Text><Text style={{color:'#A1A8AE',fontSize:10,marginTop:3}}>TALKZY ID: {user.talkzy_id||'—'}</Text></View>
+          </View>)}
+        </>}
+      </>:roomSearchType==='Room'?(
+        roomSearchResults.length?roomSearchResults.map(room=><TouchableOpacity key={room.id} onPress={()=>{setShowRoomSearch(false);if(room.room_type==='locked'){setJoinTargetRoom(room);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);}else submitRoomVisit(room,'');}} style={{flexDirection:'row',alignItems:'center',backgroundColor:'#FFFFFF',borderRadius:8,padding:9,marginBottom:7}}>
+          {room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:42,height:42,borderRadius:8,marginRight:10}}/>:<View style={{width:42,height:42,borderRadius:8,marginRight:10,backgroundColor:'#E1F7F2',alignItems:'center',justifyContent:'center'}}><Text>🏠</Text></View>}
+          <View style={{flex:1}}><Text style={{color:'#30363C',fontSize:12,fontWeight:'800'}}>{room.room_name}</Text><Text style={{color:'#929AA2',fontSize:10,marginTop:3}}>ID: {room.room_talkzy_id||'—'}</Text></View>
+        </TouchableOpacity>):!roomSearchLoading?<Text style={{color:'#929AA2',fontSize:11,textAlign:'center',padding:24}}>No rooms found.</Text>:null
+      ):roomUserSearchResults.length?roomUserSearchResults.map(user=><View key={user.id} style={{flexDirection:'row',alignItems:'center',paddingVertical:9}}>
+        {user.avatar_url?<Image source={{uri:user.avatar_url}} style={{width:42,height:42,borderRadius:21,marginRight:10}}/>:<View style={{width:42,height:42,borderRadius:21,marginRight:10,backgroundColor:'#E5F4F0',alignItems:'center',justifyContent:'center'}}><Text>👤</Text></View>}
+        <View style={{flex:1}}><Text style={{color:'#4B535A',fontSize:12,fontWeight:'700'}}>{user.display_name||'TALKZY User'}</Text><Text style={{color:'#A1A8AE',fontSize:10,marginTop:3}}>TALKZY ID: {user.talkzy_id||'—'}</Text></View>
+      </View>):!roomSearchLoading?<Text style={{color:'#929AA2',fontSize:11,textAlign:'center',padding:24}}>No users found.</Text>:null}
+    </ScrollView>
+  </SafeAreaView>
+</Modal>
 
 <Modal
   visible={roomDetailsVisible}
