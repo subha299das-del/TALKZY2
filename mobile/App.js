@@ -565,6 +565,13 @@ const [bio, setBio] = useState('');
  const [hourlyTopRoomsLoading, setHourlyTopRoomsLoading] = useState(false);
  const [officialEvents, setOfficialEvents] = useState([]);
 const [loadingOfficialEvents, setLoadingOfficialEvents] = useState(false);
+ const [canManageOfficialEvents, setCanManageOfficialEvents] = useState(false);
+ useEffect(() => {
+   let active = true;
+   if (!session?.access_token) { setCanManageOfficialEvents(false); return () => { active = false; }; }
+   api('/api/events/management-access').then(result => { if (active) setCanManageOfficialEvents(result.can_manage === true); }).catch(() => { if (active) setCanManageOfficialEvents(false); });
+   return () => { active = false; };
+ }, [session?.user?.id]);
  useEffect(() => {
   if (activeTab === 'Room' && roomTab === 'Discover') { loadDiscoverActivities(); loadDiscoverBigWins(); }
 }, [activeTab, roomTab]);
@@ -8580,13 +8587,31 @@ function renderEventDetail() {
 
 
 function renderEvents() {
-  if (loadingOfficialEvents) return <View style={{padding:28,alignItems:'center'}}><ActivityIndicator color="#20B99A"/><Text style={{color:'#929AA2',fontSize:10,marginTop:8}}>Loading events...</Text></View>;
-  if (!officialEvents.length) return <Text style={{color:'#929AA2',fontSize:11,textAlign:'center',paddingVertical:28}}>Official TALKZY events will appear here.</Text>;
-  return <View>{officialEvents.map((event,index)=><Pressable key={event.id||event.event_name||index} onPress={()=>openOfficialEvent(event)} style={{width:'100%',height:138,marginBottom:12,borderRadius:10,overflow:'hidden',backgroundColor:'#E9E2D4'}}>
-    {event.poster_url?<Image source={{uri:event.poster_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center',backgroundColor:'#D7C5A2'}}><Text style={{color:'#59432D',fontSize:15,fontWeight:'900'}}>{event.event_name||event.name||'TALKZY EVENT'}</Text></View>}
-  </Pressable>)}</View>;
+  return (
+    <View>
+      {canManageOfficialEvents && (
+        <TouchableOpacity onPress={() => setScreen('eventManagementList')} style={{ alignSelf: 'flex-end', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, backgroundColor: '#DDF7EF', marginBottom: 10 }}>
+          <Text style={{ color: '#159B7D', fontSize: 11, fontWeight: '900' }}>Manage Official Events</Text>
+        </TouchableOpacity>
+      )}
+      {loadingOfficialEvents ? (
+        <View style={{ padding: 28, alignItems: 'center' }}><ActivityIndicator color="#20B99A" /><Text style={{ color: '#929AA2', fontSize: 10, marginTop: 8 }}>Loading events...</Text></View>
+      ) : officialEvents.length === 0 ? (
+        <Text style={{ color: '#929AA2', fontSize: 11, textAlign: 'center', paddingVertical: 28 }}>Official TALKZY events will appear here.</Text>
+      ) : (
+        <View>{officialEvents.map((event, index) => (
+          <Pressable key={event.id || event.event_name || index} onPress={() => openOfficialEvent(event)} style={{ width: '100%', height: 138, marginBottom: 12, borderRadius: 10, overflow: 'hidden', backgroundColor: '#E9E2D4' }}>
+            {event.poster_url ? <Image source={{ uri: event.poster_url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : (
+              <View style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: '#D7C5A2' }}>
+                <Text style={{ color: '#59432D', fontSize: 15, fontWeight: '900' }}>{event.event_name || 'TALKZY EVENT'}</Text>
+              </View>
+            )}
+          </Pressable>
+        ))}</View>
+      )}
+    </View>
+  );
 }
-
 
 
   
