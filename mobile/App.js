@@ -596,6 +596,8 @@ const [loadingOfficialEvents, setLoadingOfficialEvents] = useState(false);
 });
  
  const [showEventPreview, setShowEventPreview] = useState(false);
+ const [eventPublishing, setEventPublishing] = useState(false);
+ useEffect(() => { if (screen === 'eventManagementList') loadOfficialEvents(); }, [screen]);
   const [popularPage, setPopularPage] = useState('main');
   const [mineTab, setMineTab] = useState('Recent');
   const [countrySearch, setCountrySearch] = useState('');
@@ -1975,6 +1977,19 @@ setActivityPosterTemplate(null);
       .from(BUCKET)
       .getPublicUrl(filePath);
 
+    return data.publicUrl;
+  }
+
+  async function uploadEventAsset(uri, userId, label) {
+    if (!uri) throw new Error('One of the event images is missing.');
+    if (/^https?:\/\//i.test(uri)) return uri;
+    const response = await fetch(uri);
+    if (!response.ok) throw new Error('Could not read the selected event image.');
+    const arrayBuffer = await response.arrayBuffer();
+    const filePath = `${userId}/events/${Date.now()}-${label}.jpg`;
+    const { error } = await supabase.storage.from(BUCKET).upload(filePath, arrayBuffer, { contentType: 'image/jpeg', upsert: false });
+    if (error) throw error;
+    const { data } = supabase.storage.from(BUCKET).getPublicUrl(filePath);
     return data.publicUrl;
   }
 
@@ -7331,27 +7346,11 @@ function renderEventPreview() {
 
       {/* PUBLISH EVENT BUTTON */}
       <TouchableOpacity
-        disabled={true}
-        style={{
-          backgroundColor: C.panel2,
-          borderWidth: 1,
-          borderColor: C.line,
-          borderRadius: 12,
-          padding: 17,
-          alignItems: 'center',
-          marginTop: 22,
-          opacity: 0.55
-        }}
+        disabled={eventPublishing}
+        onPress={publishOfficialEventDraft}
+        style={{ backgroundColor: eventPublishing ? C.panel2 : C.accent, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 17, alignItems: 'center', marginTop: 22, opacity: eventPublishing ? 0.7 : 1 }}
       >
-        <Text
-          style={{
-            color: C.muted,
-            fontSize: 16,
-            fontWeight: '900'
-          }}
-        >
-          Publish Event
-        </Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }}>{eventPublishing ? 'Publishing…' : 'Publish Event'}</Text>
       </TouchableOpacity>
 
          
@@ -7359,6 +7358,15 @@ function renderEventPreview() {
   );
          }
            
+function calculateEventEndAt() {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(eventDraft.start_at || '').trim());
+  if (!match) return '';
+  const [, year, month, day, hour, minute] = match;
+  const end = new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute));
+  if (eventDraft.duration === '1_month') end.setMonth(end.getMonth() + 1); else end.setDate(end.getDate() + 7);
+  return Number.isNaN(end.getTime()) ? '' : end.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
 function handlePreviewEvent() {
   if (!eventDraft.event_name.trim()) {
     Alert.alert('Missing Information', 'Please enter the event name.');
@@ -7469,6 +7477,38 @@ function handlePreviewEvent() {
                 }
 
            
+async function publishOfficialEventDraft() {
+  if (eventPublishing) return;
+  if (!session?.user?.id) return Alert.alert('Login required', 'Please sign in again.');
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(eventDraft.start_at || '').trim());
+  if (!match) return Alert.alert('Invalid start time', 'Use YYYY-MM-DDTHH:MM.');
+  const [, year, month, day, hour, minute] = match;
+  const startDate = new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute));
+  if (startDate.getTime() <= Date.now()) return Alert.alert('Invalid start time', 'The event must start in the future.');
+  const endDate = new Date(startDate);
+  if (eventDraft.duration === '1_month') endDate.setMonth(endDate.getMonth() + 1); else endDate.setDate(endDate.getDate() + 7);
+  try {
+    setEventPublishing(true);
+    const userId = session.user.id;
+    const [posterUrl, backgroundUrl, borderUrl, ...giftUrls] = await Promise.all([
+      uploadEventAsset(eventDraft.poster_uri, userId, 'poster'),
+      uploadEventAsset(eventDraft.background_uri, userId, 'background'),
+      uploadEventAsset(eventDraft.border_uri, userId, 'border'),
+      ...eventDraft.gifts.map((gift, index) => uploadEventAsset(gift.image_uri, userId, `gift-${index + 1}`))
+    ]);
+    const payload = {
+      event_name: eventDraft.event_name.trim(), poster_url: posterUrl, background_url: backgroundUrl, border_url: borderUrl,
+      duration: eventDraft.duration, start_at: startDate.toISOString(), end_at: endDate.toISOString(), rules: eventDraft.rules.trim(),
+      gifts: eventDraft.gifts.map((gift, index) => ({ name: gift.name.trim(), coin_value: Number(gift.coin_value), image_url: giftUrls[index] })),
+      top_rewards: eventDraft.top_rewards, milestones: eventDraft.milestones
+    };
+    await api('/api/events', { method: 'POST', body: JSON.stringify(payload) });
+    await loadOfficialEvents(); setShowEventPreview(false); setScreen('eventManagementList');
+    Alert.alert('Event published', 'Your official event is now visible in the Room Events section.');
+  } catch (error) { Alert.alert('Could not publish event', error.message || 'Please try again.'); }
+  finally { setEventPublishing(false); }
+}
+
 // =========================================
 // EVENTS: HOT EVENT FRONT PAGE
 // =========================================
