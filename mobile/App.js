@@ -2116,6 +2116,21 @@ loadFollowedRooms(session);
   // ROOM: LOAD PUBLIC ROOMS
   // =========================================
 
+  async function refreshRoomDirectory() {
+    setRoomRefreshing(true);
+    try {
+      await Promise.all([
+        loadPublicRooms(),
+        loadMyRooms(),
+        loadJoinedRooms(),
+        loadFollowedRooms(),
+        loadOfficialEvents()
+      ]);
+    } finally {
+      setRoomRefreshing(false);
+    }
+  }
+
   async function loadPublicRooms() {
     try {
       setLoadingRooms(true);
