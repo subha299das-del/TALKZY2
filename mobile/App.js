@@ -2162,7 +2162,7 @@ loadFollowedRooms(session);
         loadJoinedRooms(),
         loadFollowedRooms(),
         loadOfficialEvents(),
-        ...(roomTab === 'Popular' ? [loadDiscoverActivities()] : []),
+        
         ...(roomTab === 'Discover' ? [loadDiscoverActivities(), loadDiscoverBigWins()] : [])
       ]);
     } finally {
@@ -5510,27 +5510,6 @@ function renderPopular() {
         ))}
       </View>
 
-      <View style={{ marginTop: 2, marginBottom: 10 }}>
-        <Text style={{ color: '#30363C', fontSize: 14, fontWeight: '900', marginBottom: 8 }}>Activity</Text>
-        {discoverActivitiesLoading ? (
-          <ActivityIndicator color="#20C7A4" style={{ paddingVertical: 12 }} />
-        ) : liveActivities.length === 0 ? (
-          <Text style={{ color: '#929AA2', fontSize: 10, paddingVertical: 10 }}>No live activities right now.</Text>
-        ) : (
-          liveActivities.map(item => (
-            <View key={item.id} style={{ backgroundColor: '#FFFFFF', borderRadius: 10, overflow: 'hidden', marginBottom: 8, borderWidth: 1, borderColor: '#E8EAED' }}>
-              {!!item.poster_url && <Image source={{ uri: item.poster_url }} style={{ width: '100%', height: 112 }} resizeMode="cover" />}
-              <View style={{ padding: 10 }}>
-                <Text style={{ color: '#303841', fontSize: 12, fontWeight: '900' }}>{item.title}</Text>
-                {!!item.description && <Text style={{ color: '#69737D', fontSize: 10, marginTop: 4 }}>{item.description}</Text>}
-                <Text style={{ color: '#89929A', fontSize: 9, marginTop: 6 }}>{item.room?.room_name || 'TALKZY Room'} · LIVE NOW</Text>
-                {item.room && <View style={{ marginTop: 8 }}>{renderRoomCard(item.room, false)}</View>}
-              </View>
-            </View>
-          ))
-        )}
-      </View>
-
       <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#E6E9EC', marginBottom: 8 }}>
         {['Hot', 'New'].map(item => {
           const active = popularRoomFilter === item;
@@ -8605,7 +8584,7 @@ function renderRoomNavigation() {
     return <View style={{flexDirection:'row',alignItems:'center',paddingTop:1,paddingBottom:5,borderBottomWidth:1,borderBottomColor:'#E7E9EC',backgroundColor:'#E4F8F2'}}>
       {['Mine','Popular','Discover','Events'].map(item=>{const active=roomTab===item;return <TouchableOpacity key={item} activeOpacity={0.8} onPress={()=>{
         setRoomTab(item);
-        if(item==='Popular'||item==='Mine'){loadPublicRooms();loadMyRooms();if(item==='Mine'){loadJoinedRooms();loadFollowedRooms();}if(item==='Popular'){loadOfficialEvents();loadDiscoverActivities();}}
+        if(item==='Popular'||item==='Mine'){loadPublicRooms();loadMyRooms();if(item==='Mine'){loadJoinedRooms();loadFollowedRooms();}if(item==='Popular'){loadOfficialEvents();}}
         if(item==='Events')loadOfficialEvents();
         if(item==='Discover'){loadPublicRooms();loadDiscoverActivities();}
       }} style={{flex:1,minWidth:0,minHeight:37,alignItems:'center',justifyContent:'center',paddingHorizontal:1}}>
