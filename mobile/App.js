@@ -2269,8 +2269,9 @@ async function loadOfficialEvents() {
         : []
     );
   } catch (error) {
-    console.log('Official events error:', error.message);
-    Alert.alert('Events', 'Could not load official events.');
+    // Keep the directory usable when the official-events feed is not configured.
+    console.log('Official events feed unavailable:', error?.message || error);
+    setOfficialEvents([]);
   } finally {
     setLoadingOfficialEvents(false);
   }
