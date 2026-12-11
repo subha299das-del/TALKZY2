@@ -9094,12 +9094,6 @@ function renderEvents() {
   function renderRoom() {
     return (
       <>
-        {/* ROOM SCREEN INTRO */}
-        <View style={{ paddingTop: 3, paddingBottom: 10 }}>
-          <Text style={{ color: C.text, fontSize: 25, fontWeight: '900', letterSpacing: -0.5 }}>Voice Rooms</Text>
-          <Text style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>Find your people. Share your voice.</Text>
-        </View>
-
         {/* ROOM SECTION NAVIGATION */}
         <View
           style={{
