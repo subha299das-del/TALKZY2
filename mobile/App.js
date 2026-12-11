@@ -9403,13 +9403,9 @@ function renderEvents() {
   // MOMENT SECTION
   // =========================================
 
-  function renderMoment() {
+  function renderMomentNavigation() {
     const momentTabs = ['Follow', 'Trending', 'Topic'];
-
     return (
-      <>
-        {/* MOMENT TABS */}
-
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 15, paddingHorizontal: 4 }}>
           {momentTabs.map(item => {
             const active = momentTab === item;
@@ -9428,7 +9424,12 @@ function renderEvents() {
             );
           })}
         </View>
+    );
+  }
 
+  function renderMomentContent() {
+    return (
+      <>
         {/* WEEKLY TOPIC */}
 
         <SectionTitle>🔥 Weekly Topic Activity</SectionTitle>
@@ -9512,6 +9513,15 @@ function renderEvents() {
             +
           </Text>
         </TouchableOpacity>
+      </>
+    );
+  }
+
+  function renderMoment() {
+    return (
+      <>
+        {renderMomentNavigation()}
+        {renderMomentContent()}
       </>
     );
   }
@@ -13197,6 +13207,22 @@ if (screen === 'profile' || profileIncomplete) {
               showsVerticalScrollIndicator={false}
             >
               {renderRoomContent()}
+            </ScrollView>
+          </View>
+        ) : screen === 'main' && activeTab === 'Moment' ? (
+          <View style={{ flex: 1, minHeight: 0, backgroundColor: C.bg }}>
+            <View style={{ paddingHorizontal: 15 }}>
+              {renderMainHeader()}
+              {renderMomentNavigation()}
+            </View>
+            <ScrollView
+              style={{ flex: 1, minHeight: 0, backgroundColor: C.bg }}
+              contentContainerStyle={{ paddingHorizontal: 15, paddingBottom: Platform.OS === 'android' ? 36 : 25, flexGrow: 1 }}
+              keyboardShouldPersistTaps="handled"
+              nestedScrollEnabled
+              showsVerticalScrollIndicator={false}
+            >
+              {renderMomentContent()}
             </ScrollView>
           </View>
         ) : screen === 'main' && activeTab === 'Games' ? (
