@@ -6296,94 +6296,46 @@ async function refreshRoomDirectory() {
   } finally { setRoomRefreshing(false); }
 }
 
-function renderRoom() {
-    if (showRoomSearch) return renderRoomSearch();
-    return (
-      <>
-        {/* REFERENCE-STYLE ROOM SECTION NAVIGATION */}
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingHorizontal: 2,
-            paddingTop: 2,
-            paddingBottom: 5,
-            marginBottom: 7,
-            borderBottomWidth: 1,
-            borderBottomColor: '#E7E9EC'
-          }}
-        >
-          {['Mine', 'Popular', 'Discover', 'Events'].map(item => {
-            const active = roomTab === item;
-            return (
-              <TouchableOpacity
-                key={item}
-                activeOpacity={0.8}
-                onPress={() => {
-                  setRoomTab(item);
-
-                  if (item === 'Popular' || item === 'Mine') {
-                    loadPublicRooms();
-                    loadMyRooms();
-                    if (item === 'Mine') loadFollowedRooms();
-                    if (item === 'Popular') loadOfficialEvents();
-                  }
-
-                  if (item === 'Events') {
-                    loadOfficialEvents();
-                  }
-                }}
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  minHeight: 38,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  paddingHorizontal: 1,
-                  paddingVertical: 5
-                }}
-              >
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  style={{
-                    color: active ? '#20252B' : '#8D969F',
-                    fontSize: active ? 12 : 10,
-                    fontWeight: active ? '900' : '600',
-                    letterSpacing: active ? 0.2 : 0,
-                    transform: [{ scale: active ? 1.06 : 1 }]
-                  }}
-                >
-                  {item}
-                </Text>
-                {active && (
-                  <View
-                    style={{
-                      width: 18,
-                      height: 2,
-                      borderRadius: 2,
-                      backgroundColor: '#20C7A4',
-                      marginTop: 4
-                    }}
-                  />
-                )}
-              </TouchableOpacity>
-            );
-          })}
-          <TouchableOpacity onPress={() => { setRoomSearchQuery(''); setRoomSearchType('Room'); setShowRoomSearch(true); loadPublicRooms(); }} style={{ width: 38, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#111111', fontSize: 27, fontWeight: '700' }}>⌕</Text>
-          </TouchableOpacity>
-        </View>
-
-        {roomTab === 'Mine' && renderMine()}
-        {roomTab === 'Popular' && renderPopular()}
-        {roomTab === 'Discover' && renderDiscover()}
-        {roomTab === 'Events' && renderEvents()}
-      </>
-    );
+function renderRoomNavigation() {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2, paddingTop: 2, paddingBottom: 5, borderBottomWidth: 1, borderBottomColor: '#E7E9EC', backgroundColor: '#F7FBFA' }}>
+      {['Mine', 'Popular', 'Discover', 'Events'].map(item => {
+        const active = roomTab === item;
+        return <TouchableOpacity key={item} activeOpacity={0.8} onPress={() => {
+          setRoomTab(item);
+          if (item === 'Popular' || item === 'Mine') {
+            loadPublicRooms();
+            loadMyRooms();
+            if (item === 'Mine') { loadJoinedRooms(); loadFollowedRooms(); }
+            if (item === 'Popular') loadOfficialEvents();
           }
-    
+          if (item === 'Events') loadOfficialEvents();
+        }} style={{ flex: 1, minWidth: 0, minHeight: 42, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1, paddingVertical: 5 }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: active ? '#20252B' : '#8D969F', fontSize: active ? 17 : 14, fontWeight: active ? '900' : '600', letterSpacing: active ? 0.2 : 0 }}>{item}</Text>
+          {active && <View style={{ width: 28, height: 4, borderRadius: 3, backgroundColor: '#20C7A4', marginTop: 3 }} />}
+        </TouchableOpacity>;
+      })}
+      <TouchableOpacity onPress={() => {
+        setRoomSearchQuery('');
+        setRoomSearchType('Room');
+        setShowRoomSearch(true);
+        loadPublicRooms();
+      }} style={{ width: 42, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#111111', fontSize: 27, fontWeight: '700' }}>⌕</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+function renderRoom() {
+  if (showRoomSearch) return renderRoomSearch();
+  if (roomTab === 'Mine') return renderMine();
+  if (roomTab === 'Popular') return renderPopular();
+  if (roomTab === 'Discover') return renderDiscover();
+  if (roomTab === 'Events') return renderEvents();
+  return renderMine();
+}
+
   // =========================================
   // GAMES SECTION
   // =========================================
@@ -10399,17 +10351,20 @@ if (screen === 'profile' || profileIncomplete) {
             {renderMainContent()}
           </View>
         ) : (
-          <ScrollView
-            style={{ flex: 1, backgroundColor: C.bg }}
-            contentContainerStyle={{ paddingHorizontal: 15, paddingBottom: 25, flexGrow: 1 }}
-            keyboardShouldPersistTaps="handled"
-            nestedScrollEnabled
-            showsVerticalScrollIndicator={false}
-            refreshControl={activeTab === 'Room' && !showRoomSearch ? <RefreshControl refreshing={roomRefreshing} onRefresh={refreshRoomDirectory} tintColor="#20C7A4" colors={['#20C7A4']} /> : undefined}
-          >
-            {renderMainHeader()}
-            {renderMainContent()}
-          </ScrollView>
+          <View style={{ flex: 1, minHeight: 0 }}>
+            {activeTab === 'Room' && screen === 'main' && !showRoomSearch && !showCountryRegion && !showCountryRooms && !showMySubscription && !showCreateRoomActivity && renderRoomNavigation()}
+            <ScrollView
+              style={{ flex: 1, backgroundColor: C.bg }}
+              contentContainerStyle={{ paddingHorizontal: 15, paddingBottom: 25, flexGrow: 1 }}
+              keyboardShouldPersistTaps="handled"
+              nestedScrollEnabled
+              showsVerticalScrollIndicator={false}
+              refreshControl={activeTab === 'Room' && !showRoomSearch ? <RefreshControl refreshing={roomRefreshing} onRefresh={refreshRoomDirectory} tintColor="#20C7A4" colors={['#20C7A4']} /> : undefined}
+            >
+              {!(activeTab === 'Room' && screen === 'main' && !showRoomSearch && !showCountryRegion && !showCountryRooms && !showMySubscription && !showCreateRoomActivity) && renderMainHeader()}
+              {renderMainContent()}
+            </ScrollView>
+          </View>
         )}
       </View>
 
