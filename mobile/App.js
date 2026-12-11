@@ -6197,13 +6197,18 @@ function renderDiscover() {
     <>
       <Text style={{ color: '#353B42', fontSize: 17, fontWeight: '900', marginBottom: 10 }}>🏆 History big win</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 18 }}>
-        {historyGames.map(item => (
+        {historyGames.length ? historyGames.map(item => (
           <TouchableOpacity key={item.title} activeOpacity={0.9} onPress={() => setActiveTab('Games')} style={{ width: 112, height: 124, marginRight: 9, borderRadius: 11, backgroundColor: item.tint, alignItems: 'center', justifyContent: 'space-between', paddingVertical: 9, overflow: 'hidden' }}>
             <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{item.title}</Text>
             <Text style={{ fontSize: 49 }}>{item.emoji}</Text>
             <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>TALKZY WIN</Text>
           </TouchableOpacity>
-        ))}
+        )) : (
+          <View style={{ width: '100%', minHeight: 68, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 9, backgroundColor: '#ECEEF1' }}>
+            <Text style={{ color: '#8A929B', fontSize: 11, fontWeight: '800' }}>No verified big-win records yet</Text>
+            <Text style={{ color: '#A0A6AD', fontSize: 9, marginTop: 4 }}>Verified results will appear here when the official game-results feed is connected.</Text>
+          </View>
+        )}
       </ScrollView>
 
       <Text style={{ color: '#343A40', fontSize: 17, fontWeight: '900', marginBottom: 9 }}>Rank</Text>
