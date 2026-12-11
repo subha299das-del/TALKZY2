@@ -5490,8 +5490,8 @@ function renderRoomInterior() {
         <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#E7E9EC', marginBottom: 8 }}>
           {[
             { label: 'Recent', value: 'Recent' },
-            { label: 'Join', value: 'Joined' },
-            { label: 'Follow', value: 'Follow' }
+            { label: 'Joined', value: 'Joined' },
+            { label: 'Followed', value: 'Follow' }
           ].map(item => {
             const active = mineTab === item.value;
             return (
@@ -8620,7 +8620,7 @@ function renderEventDetail() {
 function renderEvents() {
   if (loadingOfficialEvents) return <View style={{padding:28,alignItems:'center'}}><ActivityIndicator color="#20B99A"/><Text style={{color:'#929AA2',fontSize:10,marginTop:8}}>Loading events...</Text></View>;
   if (!officialEvents.length) return <Text style={{color:'#929AA2',fontSize:11,textAlign:'center',paddingVertical:28}}>Official TALKZY events will appear here.</Text>;
-  return <View>{officialEvents.map((event,index)=><Pressable key={event.id||event.event_name||index} onPress={()=>openOfficialEvent(event)} style={{width:'100%',height:78,marginBottom:12,borderRadius:10,overflow:'hidden',backgroundColor:'#E9E2D4'}}>
+  return <View>{officialEvents.map((event,index)=><Pressable key={event.id||event.event_name||index} onPress={()=>openOfficialEvent(event)} style={{width:'100%',height:138,marginBottom:12,borderRadius:10,overflow:'hidden',backgroundColor:'#E9E2D4'}}>
     {event.poster_url?<Image source={{uri:event.poster_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center',backgroundColor:'#D7C5A2'}}><Text style={{color:'#59432D',fontSize:15,fontWeight:'900'}}>{event.event_name||event.name||'TALKZY EVENT'}</Text></View>}
   </Pressable>)}</View>;
 }
