@@ -5946,7 +5946,7 @@ function renderNewRooms() {
           description="Recently created public rooms will appear here."
         />
       ) : (
-        newRooms.map(room => renderRoomCard(room))
+        newRooms.map(room => renderRoomCard(room, false))
       )}
 
     </>
