@@ -1164,6 +1164,19 @@ const [discoverBigWins, setDiscoverBigWins] = useState([]);
   const [popularRoomFilter, setPopularRoomFilter] = useState('Hot');
   const [discoverActivityFilter, setDiscoverActivityFilter] = useState('All');
 
+  useEffect(() => {
+    if (roomTab !== 'Popular' || officialEvents.length < 2) return undefined;
+    const timer = setInterval(() => {
+      setHotEventIndex(current => {
+        const next = (current + 1) % Math.min(officialEvents.length, 8);
+        popularBannerScrollRef.current?.scrollTo({ x: next * Dimensions.get('window').width, animated: true });
+        return next;
+      });
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [roomTab, officialEvents.length]);
+
+
   const [rooms, setRooms] = useState([]);
  const [roomDetailsVisible, setRoomDetailsVisible] = useState(false);
 const [roomDetailsTab, setRoomDetailsTab] = useState('Information');
@@ -3364,6 +3377,14 @@ async function loadUserProfile(currentSession) {
   // SELECT ACTIVITY POSTER
   // ---------------------------------
 
+
+  function openCommunityActivityDetails(activity) {
+    if (!activity?.id) return;
+    setSubscriptionTab('My Subscription');
+    setShowActivityDiscover(true);
+    setShowMySubscription(true);
+    loadCommunityActivities('discover');
+  }
 
   async function loadCommunityActivities(tab = 'subscriptions') {
     if (!session?.user?.id) return;
