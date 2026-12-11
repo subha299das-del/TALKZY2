@@ -9546,9 +9546,12 @@ function renderMySubscription() {
         <Text style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>{activity.starts_at ? new Date(activity.starts_at).toLocaleString() : 'Schedule pending'}</Text>
         {!!activity.welcome_message && <Text style={{ color: C.text, fontSize: 13, marginTop: 9 }}>{activity.welcome_message}</Text>}
         {!!activity.description && <Text style={{ color: C.muted, fontSize: 12, marginTop: 5 }}>{activity.description}</Text>}
+        {!showActivityDiscover && subscriptionTab === 'My Subscription' && <Pressable onPress={() => openRoomActivityDetails(activity)} style={{ backgroundColor: C.accent, padding: 11, borderRadius: 10, alignItems: 'center', marginTop: 12 }}>
+          <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>View Activity</Text>
+        </Pressable>}
         {showActivityDiscover ? <Pressable onPress={() => subscribeToCommunityActivity(activity, !activity.is_subscribed)} style={{ backgroundColor: activity.is_subscribed ? C.panel2 : C.accent, padding: 11, borderRadius: 10, alignItems: 'center', marginTop: 12 }}>
           <Text style={{ color: C.text, fontWeight: '900' }}>{activity.is_subscribed ? 'Subscribed ✓' : 'Subscribe'}</Text>
-        </Pressable> : subscriptionTab === 'My Subscription' ? <Pressable onPress={() => subscribeToCommunityActivity(activity, false)} style={{ backgroundColor: C.panel2, padding: 10, borderRadius: 10, alignItems: 'center', marginTop: 12 }}>
+        </Pressable> : subscriptionTab === 'My Subscription' ? <Pressable onPress={() => subscribeToCommunityActivity(activity, false)} style={{ backgroundColor: C.panel2, padding: 10, borderRadius: 10, alignItems: 'center', marginTop: 8 }}>
           <Text style={{ color: C.text, fontWeight: '800' }}>Unsubscribe</Text>
         </Pressable> : null}
       </View>
@@ -13252,7 +13255,7 @@ if (screen === 'profile' || profileIncomplete) {
                   <Text style={{ color: C.text, fontWeight: '900' }}>Hosting Room</Text>
                   <Text style={{ color: C.muted, marginTop: 5 }}>{roomActivityDetailsData?.hosting_room?.room_name || selectedRoom?.room_name || 'Room'}</Text>
                   <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>Room ID: {roomActivityDetailsData?.hosting_room?.room_number || selectedRoom?.room_number || '—'}</Text>
-                  <TouchableOpacity onPress={() => { const host=roomDetails; setRoomActivityDetailsVisible(false); setRoomDetailsVisible(false); if(host?.id){ if(host.room_type==='locked'){setJoinTargetRoom(host);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);} else {submitRoomVisit(host,'');} } }} style={{ alignSelf: 'flex-start', backgroundColor: C.accent, borderRadius: 10, paddingHorizontal: 20, paddingVertical: 9, marginTop: 10 }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>GO</Text></TouchableOpacity>
+                  <TouchableOpacity onPress={() => { const host=roomActivityDetailsData?.hosting_room || roomDetails; setRoomActivityDetailsVisible(false); setRoomDetailsVisible(false); if(host?.id){ if(host.room_type==='locked'){setJoinTargetRoom(host);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);} else {submitRoomVisit(host,'');} } }} style={{ alignSelf: 'flex-start', backgroundColor: C.accent, borderRadius: 10, paddingHorizontal: 20, paddingVertical: 9, marginTop: 10 }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>GO</Text></TouchableOpacity>
                 </View>
                 <Text style={{ color: C.text, fontSize: 15, fontWeight: '900', marginTop: 18 }}>Invited Guests ({roomActivityDetailsData?.invited_guests?.length || 0})</Text>
                 {(roomActivityDetailsData?.invited_guests || []).length ? roomActivityDetailsData.invited_guests.map(guest => (
@@ -13821,12 +13824,13 @@ if (screen === 'profile' || profileIncomplete) {
     ]);
   }
   async function openRoomActivityDetails(activity) {
-    const activityRoomId = selectedRoom?.id || roomDetails?.id;
+    const activityRoomId = activity?.room_id || activity?.hosting_room?.id || selectedRoom?.id || roomDetails?.id;
     if (!activityRoomId || !activity?.id) return;
     setRoomActivityDetails(activity); setRoomActivityDetailsData(null);
     setRoomActivityDetailsVisible(true); setRoomActivityDetailsLoading(true);
     try {
       const result = await api(`/api/rooms/${activityRoomId}/activities/${activity.id}/details`);
+      setRoomActivityDetails(result.activity || activity);
       setRoomActivityDetailsData(result); setRoomActivityInviteIds((result.invited_guests||[]).map(g=>g.user_id));
     } catch (error) { Alert.alert('Activity', error.message || 'Could not load activity details.'); }
     finally { setRoomActivityDetailsLoading(false); }
