@@ -561,6 +561,8 @@ const [bio, setBio] = useState('');
  const [discoverActivitiesLoading, setDiscoverActivitiesLoading] = useState(false);
  const [discoverBigWins, setDiscoverBigWins] = useState([]);
  const [discoverBigWinsLoading, setDiscoverBigWinsLoading] = useState(false);
+ const [hourlyTopRooms, setHourlyTopRooms] = useState([]);
+ const [hourlyTopRoomsLoading, setHourlyTopRoomsLoading] = useState(false);
  const [officialEvents, setOfficialEvents] = useState([]);
 const [loadingOfficialEvents, setLoadingOfficialEvents] = useState(false);
  useEffect(() => {
@@ -2134,6 +2136,7 @@ loadFollowedRooms(session);
         loadJoinedRooms(),
         loadFollowedRooms(),
         loadOfficialEvents(),
+        ...(roomTab === 'Popular' ? [loadHourlyTopRooms()] : []),
         ...(roomTab === 'Discover' ? [loadDiscoverActivities(), loadDiscoverBigWins()] : [])
       ]);
     } finally {
@@ -2246,6 +2249,19 @@ async function openRoomDetails(room) {
 // =========================================
 // EVENTS: LOAD LIVE OFFICIAL EVENTS
 // =========================================
+
+async function loadHourlyTopRooms() {
+  try {
+    setHourlyTopRoomsLoading(true);
+    const result = await api('/api/rooms/hourly-top');
+    setHourlyTopRooms(Array.isArray(result.rooms) ? result.rooms : []);
+  } catch (error) {
+    console.log('Hourly top rooms error:', error?.message || error);
+    setHourlyTopRooms([]);
+  } finally {
+    setHourlyTopRoomsLoading(false);
+  }
+}
 
 async function loadDiscoverBigWins() {
   try {
@@ -5517,7 +5533,7 @@ function renderPopular() {
     ? (Number(b.active_users) || 0) - (Number(a.active_users) || 0)
     : new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
-  const topActiveRooms = rooms.slice().sort((a, b) => (Number(b.active_users) || 0) - (Number(a.active_users) || 0)).slice(0, 8);
+  const topActiveRooms = hourlyTopRooms;
 
   const quickLinks = [
     { label: 'Rank', emoji: '🏆', tint: '#C9F3EF' },
@@ -5576,9 +5592,11 @@ function renderPopular() {
       <View style={{ marginTop: 5, marginBottom: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
           <Text style={{ color: '#30363C', fontSize: 13, fontWeight: '900' }}>🔥 Hourly Top Rooms</Text>
-          <Text style={{ color: '#8B949C', fontSize: 9 }}>Live active-room preview</Text>
+          <Text style={{ color: '#8B949C', fontSize: 9 }}>Unique visitors · last 60 minutes</Text>
         </View>
-        {topActiveRooms.length === 0 ? (
+        {hourlyTopRoomsLoading ? (
+          <ActivityIndicator color="#20C7A4" style={{ paddingVertical: 12 }} />
+        ) : topActiveRooms.length === 0 ? (
           <Text style={{ color: '#929AA2', fontSize: 10, paddingVertical: 12 }}>No active rooms to show yet.</Text>
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -5593,7 +5611,7 @@ function renderPopular() {
               }} style={{ width: 94, marginRight: 8, alignItems: 'center', padding: 8, backgroundColor: '#FFFFFF', borderRadius: 9, borderWidth: 1, borderColor: '#E8EAED' }}>
                 {room.room_dp_url ? <Image source={{ uri: room.room_dp_url }} style={{ width: 44, height: 44, borderRadius: 9 }} /> : <View style={{ width: 44, height: 44, borderRadius: 9, backgroundColor: '#EAF7F4', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 22 }}>🎙️</Text></View>}
                 <Text numberOfLines={1} style={{ color: '#30363C', fontSize: 9, fontWeight: '800', marginTop: 6 }}>{room.room_name}</Text>
-                <Text style={{ color: '#8B949C', fontSize: 8, marginTop: 3 }}>👥 {room.active_users || 0}</Text>
+                <Text style={{ color: '#8B949C', fontSize: 8, marginTop: 3 }}>👥 {room.hourly_visitors || 0} visitors</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -8632,7 +8650,7 @@ function renderRoomNavigation() {
     return <View style={{flexDirection:'row',alignItems:'center',paddingTop:1,paddingBottom:5,borderBottomWidth:1,borderBottomColor:'#E7E9EC',backgroundColor:'#E4F8F2'}}>
       {['Mine','Popular','Discover','Events'].map(item=>{const active=roomTab===item;return <TouchableOpacity key={item} activeOpacity={0.8} onPress={()=>{
         setRoomTab(item);
-        if(item==='Popular'||item==='Mine'){loadPublicRooms();loadMyRooms();if(item==='Mine'){loadJoinedRooms();loadFollowedRooms();}if(item==='Popular')loadOfficialEvents();}
+        if(item==='Popular'||item==='Mine'){loadPublicRooms();loadMyRooms();if(item==='Mine'){loadJoinedRooms();loadFollowedRooms();}if(item==='Popular'){loadOfficialEvents();loadHourlyTopRooms();}}
         if(item==='Events')loadOfficialEvents();
         if(item==='Discover'){loadPublicRooms();loadDiscoverActivities();}
       }} style={{flex:1,minWidth:0,minHeight:37,alignItems:'center',justifyContent:'center',paddingHorizontal:1}}>
