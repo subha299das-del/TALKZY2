@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   Pressable,
   ScrollView,
+  RefreshControl,
   StatusBar,
     Alert,
   Share,
@@ -1161,6 +1162,7 @@ const [memberSearch, setMemberSearch] = useState('');
  const [loadingRoomDetailMembers, setLoadingRoomDetailMembers] = useState(false);
   const [joinedRooms, setJoinedRooms] = useState([]);
   const [followedRooms, setFollowedRooms] = useState([]);
+  const [mineRoomsRefreshing, setMineRoomsRefreshing] = useState(false);
   const [recentRooms, setRecentRooms] = useState([]);
   const [myRooms, setMyRooms] = useState([]);
   const [hasEverCreatedRoom, setHasEverCreatedRoom] = useState(false);
@@ -3908,6 +3910,17 @@ async function loadJoinedRooms(currentSession = session) {
   }
 }
   
+async function refreshMineRoomList() {
+  if (mineRoomsRefreshing) return;
+  setMineRoomsRefreshing(true);
+  try {
+    if (mineTab === 'Joined') await loadJoinedRooms();
+    else if (mineTab === 'Follow') await loadFollowedRooms();
+  } finally {
+    setMineRoomsRefreshing(false);
+  }
+}
+
 async function loadFollowedRooms(currentSession = session) {
   try {
     if (!currentSession?.access_token) return;
@@ -7990,11 +8003,6 @@ function renderRoomInterior() {
       )
     )}
 
-    <Button
-      title="Refresh Joined Rooms"
-      secondary
-      onPress={loadJoinedRooms}
-    />
   </>
 )}
 
@@ -8021,11 +8029,6 @@ function renderRoomInterior() {
       ))
     )}
 
-    <Button
-      title="Refresh Followed Rooms"
-      secondary
-      onPress={loadFollowedRooms}
-    />
   </>
 )}
       </>
@@ -13286,6 +13289,16 @@ if (screen === 'profile' || profileIncomplete) {
               keyboardShouldPersistTaps="handled"
               nestedScrollEnabled
               showsVerticalScrollIndicator={false}
+              refreshControl={
+                <RefreshControl
+                  refreshing={mineRoomsRefreshing}
+                  onRefresh={refreshMineRoomList}
+                  enabled={roomTab === 'Mine' && (mineTab === 'Joined' || mineTab === 'Follow')}
+                  tintColor={C.accent}
+                  colors={[C.accent]}
+                  progressBackgroundColor={C.panel}
+                />
+              }
             >
               {renderRoomContent()}
             </ScrollView>
