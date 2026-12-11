@@ -5513,6 +5513,22 @@ function renderPopular() {
         <Text style={{ color: '#929AA2', textAlign: 'center', paddingVertical: 22, fontSize: 11 }}>No {popularRoomFilter.toLowerCase()} rooms available.</Text>
       ) : sortedRooms.map(room => <View key={room.id}>{renderRoomCard(room)}</View>)}
 
+      <View style={{ marginTop: 7, marginBottom: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+          <Text style={{ color: '#343A40', fontSize: 11, fontWeight: '900' }}>🔥 Hourly Top Rooms</Text>
+          <Text style={{ color: '#8D969F', fontSize: 8 }}>Most active now</Text>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: 4 }}>
+          {rooms.slice().sort((a, b) => (Number(b.active_users) || 0) - (Number(a.active_users) || 0)).slice(0, 6).map(room => (
+            <TouchableOpacity key={room.id} activeOpacity={0.88} onPress={() => joinRoom(room)} style={{ width: 104, marginRight: 8, borderRadius: 8, backgroundColor: '#EAF7F4', padding: 7, alignItems: 'center' }}>
+              {room.room_dp_url ? <Image source={{ uri: room.room_dp_url }} style={{ width: 52, height: 52, borderRadius: 8 }} /> : <View style={{ width: 52, height: 52, borderRadius: 8, backgroundColor: '#D6EEE8', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 22 }}>🎙️</Text></View>}
+              <Text numberOfLines={1} style={{ color: '#35434A', fontSize: 9, fontWeight: '900', marginTop: 5, width: '100%', textAlign: 'center' }}>{room.room_name || 'TALKZY Room'}</Text>
+              <Text style={{ color: '#20A98F', fontSize: 8, marginTop: 3 }}>👥 {Number(room.active_users) || 0} online</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+
       {officialEvents.length > 0 && (
         <TouchableOpacity onPress={() => setRoomTab('Events')} style={{ alignSelf: 'center', padding: 8 }}>
           <Text style={{ color: '#20B99A', fontSize: 10, fontWeight: '800' }}>View all events ›</Text>
@@ -6089,42 +6105,46 @@ function renderNewRooms() {
 
 function renderDiscover() {
   const historyGames = [
-    { title: 'Lucky 777', emoji: '🎰', color: '#E4F4D7' },
-    { title: 'Fruit Crown', emoji: '🍉', color: '#FBE7D7' },
-    { title: 'Greedy', emoji: '🎲', color: '#E8E2F7' },
-    { title: 'Ruby', emoji: '💎', color: '#F7E0E8' }
+    { title: 'Lucky 777', key: 'lucky777', emoji: '🎰' },
+    { title: 'Fruit Crown', key: 'fruit', emoji: '🍉' },
+    { title: 'Greedy', key: 'greedy', emoji: '🎲' },
+    { title: 'Ruby', key: 'ruby', emoji: '💎' }
   ];
+  const discoverGames = (GREEDY_GAMES || []).filter(game => game.available !== false).slice(0, 8);
   return (
     <>
-      <Text style={{ color: '#353B42', fontSize: 10, fontWeight: '700', marginBottom: 6 }}>History big win</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
-        {historyGames.map(item => (
-          <TouchableOpacity key={item.title} onPress={() => Alert.alert(item.title, 'Winner history will appear here.')} style={{ width: 76, height: 62, marginRight: 7, borderRadius: 7, backgroundColor: item.color, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 23 }}>{item.emoji}</Text>
+      <Text style={{ color: '#353B42', fontSize: 10, fontWeight: '700', marginBottom: 6 }}>🏆 History big win</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 11 }}>
+        {historyGames.map((item, index) => (
+          <TouchableOpacity key={item.key} onPress={() => {
+            const game = discoverGames.find(g => String(g.key || '').toLowerCase().includes(item.key) || String(g.name || '').toLowerCase().includes(item.title.split(' ')[0].toLowerCase()));
+            if (game) openGreedyGame(game);
+            else setActiveTab('Games');
+          }} style={{ width: 82, height: 67, marginRight: 7, borderRadius: 7, backgroundColor: ['#E4F4D7','#FBE7D7','#E8E2F7','#F7E0E8'][index], alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 24 }}>{item.emoji}</Text>
             <Text numberOfLines={1} style={{ color: '#41464C', fontSize: 8, fontWeight: '900', marginTop: 3 }}>{item.title}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
 
-      <Text style={{ color: '#343A40', fontSize: 11, fontWeight: '900', marginBottom: 6 }}>Greedy Games</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 9 }}>
-        {[
-          { title: 'Royal Fruit Crown', emoji: '🍓' },
-          { title: 'Lucky Elephant', emoji: '🐘' },
-          { title: 'Ruby', emoji: '💎' },
-          { title: 'Billionaire 9', emoji: '🎰' }
-        ].map(item => (
-          <TouchableOpacity key={item.title} onPress={() => setActiveTab('Games')} style={{ width: '24%', minHeight: 65, borderRadius: 7, backgroundColor: '#E9F5F2', alignItems: 'center', justifyContent: 'center', marginBottom: 5 }}>
-            <Text style={{ fontSize: 25 }}>{item.emoji}</Text>
-            <Text numberOfLines={2} style={{ color: '#3C4748', fontSize: 7, fontWeight: '900', textAlign: 'center', marginTop: 3 }}>{item.title}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <Text style={{ color: '#343A40', fontSize: 11, fontWeight: '900', marginBottom: 7 }}>Greedy Games</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+        {discoverGames.map(game => {
+          const source = game.dp ? Image.resolveAssetSource(game.dp) : null;
+          const ratio = source?.width && source?.height ? source.width / source.height : 1;
+          return (
+            <TouchableOpacity key={game.key} activeOpacity={0.86} onPress={() => openGreedyGame(game)} style={{ width: 76, marginRight: 8, alignItems: 'center' }}>
+              {game.dp ? <Image source={game.dp} resizeMode="contain" style={{ width: 68, height: Math.max(58, 68 / ratio) }} /> : <View style={{ width: 64, height: 64, borderRadius: 9, backgroundColor: '#E9F5F2', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 27 }}>🎮</Text></View>}
+              <Text numberOfLines={2} style={{ color: '#3C4748', fontSize: 8, fontWeight: '900', textAlign: 'center', marginTop: 4 }}>{game.name}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
 
-      <Pressable onPress={() => Alert.alert('TALKZY Ranking', 'Full ranking page will be connected next.')} style={{ marginBottom: 10, height: 84, borderRadius: 7, overflow: 'hidden', backgroundColor: '#D7B77A', alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ marginBottom: 10, height: 84, borderRadius: 7, overflow: 'hidden', backgroundColor: '#D7B77A', alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: '#523B22', fontSize: 18, fontWeight: '900' }}>🏆 TALKZY RANKING</Text>
         <Text style={{ color: '#725A3A', fontSize: 9, marginTop: 3 }}>Monthly Top 30 Players</Text>
-      </Pressable>
+      </View>
 
       <Text style={{ color: '#343A40', fontSize: 11, fontWeight: '900', marginBottom: 7 }}>Recommend Country</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
@@ -6153,24 +6173,21 @@ function renderDiscover() {
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
         {[
-          { title: 'CP Celebration', emoji: '💞' },
-          { title: 'Family Activity', emoji: '👑' },
-          { title: 'Voice Party', emoji: '🎤' },
-          { title: 'Game Party', emoji: '🎮' }
+          { title: 'All', emoji: '🌐' },
+          { title: 'CP celebration', emoji: '💞' },
+          { title: 'Family activity', emoji: '👑' },
+          { title: 'Chat', emoji: '💬' }
         ].map(item => (
-          <Pressable key={item.title} onPress={() => Alert.alert(item.title, 'Activity details will be available soon.')} style={{ width: '49%', height: 86, marginBottom: 7, borderRadius: 7, backgroundColor: '#E8F2F5', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 27 }}>{item.emoji}</Text>
-            <Text style={{ color: '#414B50', fontSize: 9, fontWeight: '900', marginTop: 4 }}>{item.title}</Text>
+          <Pressable key={item.title} onPress={() => { setSubscriptionTab('My Subscription'); setShowMySubscription(true); }} style={{ width: '24%', minHeight: 35, marginBottom: 7, borderRadius: 18, backgroundColor: '#E8F2F5', alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
+            <Text style={{ fontSize: 11, marginRight: 3 }}>{item.emoji}</Text>
+            <Text style={{ color: '#414B50', fontSize: 8, fontWeight: '900' }}>{item.title}</Text>
           </Pressable>
         ))}
       </View>
+      <Text style={{ color: '#8A929B', fontSize: 10, paddingVertical: 9 }}>Official community activities appear here. Tap My subscription to view or manage activity subscriptions.</Text>
     </>
   );
 }
-
-  // =========================================
-// ROOM: EVENTS
-// =========================================
 
 function renderEvents() {
   if (loadingOfficialEvents) {
