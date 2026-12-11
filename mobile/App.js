@@ -2737,6 +2737,13 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   }, [activeTab, showRoomMessageMenu, session?.user?.id, messageCenterRefreshKey]);
 
   
+  // Load live event posters when a room is opened so the in-room banner is populated.
+  useEffect(() => {
+    if (screen === 'roomInterior' && selectedRoom && !loadingOfficialEvents) {
+      loadOfficialEvents();
+    }
+  }, [screen, selectedRoom?.id]);
+
   // HOT EVENTS AUTO ROTATION — both sections follow the same live event list.
   useEffect(() => {
     const eventCount = officialEvents.length;
@@ -6772,16 +6779,29 @@ function renderRoomInterior() {
 <View style={{ position: 'absolute', right: 1, bottom: Platform.OS === 'android' ? 76 : 60, zIndex: 20, elevation: 8, alignItems: 'center', gap: 2, flexDirection: 'column' }}>
   <TouchableOpacity
     accessibilityRole="button"
-    accessibilityLabel="Open Hot Events"
+    accessibilityLabel="Open current Hot Event"
     onPress={() => {
       setShowRoomGiftPanel(false); setShowRoomTools(false);
       setShowRoomGamePanel(false); setShowRocketPanel(false);
-      setShowHotEventsPopup(true);
-      if (!loadingOfficialEvents) loadOfficialEvents();
+      const currentEvent = officialEvents[hotEventIndex] || officialEvents[0];
+      if (currentEvent) openHotEventFront(currentEvent);
+      else {
+        setShowHotEventsPopup(true);
+        if (!loadingOfficialEvents) loadOfficialEvents();
+      }
     }}
-    style={{ width: 60, height: 60, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
+    style={{ width: 116, height: 58, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center', marginRight: 0 }}
   >
-    <Text style={{ fontSize: 42, includeFontPadding: false }}>🔥</Text>
+    <View style={{ width: 112, height: 56, borderRadius: 8, overflow: 'hidden', borderWidth: 1.5, borderColor: '#E6BD62', backgroundColor: '#21183D', alignItems: 'center', justifyContent: 'center', elevation: 5, shadowColor: '#D6A84F', shadowOpacity: 0.45, shadowRadius: 5 }}>
+      {officialEvents[hotEventIndex]?.poster_url ? (
+        <Image source={{ uri: officialEvents[hotEventIndex].poster_url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+      ) : (
+        <View style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: '#21183D' }}>
+          <Text style={{ color: '#F1D38E', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>HOT EVENT</Text>
+          <Text style={{ color: '#D6A84F', fontSize: 9, marginTop: 2 }}>{loadingOfficialEvents ? 'LOADING…' : 'TAP TO VIEW'}</Text>
+        </View>
+      )}
+    </View>
   </TouchableOpacity>
 
   <TouchableOpacity
