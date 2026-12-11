@@ -2928,7 +2928,6 @@ function renderRoomCard(room, showJoin = true) {
   const isFollowing = followedRooms.some(item => item.id === room.id);
 
   const openRoom = async () => {
-    recordRecentRoom(room);
     if (room.room_type === 'locked' && !isOwner && !isMember) {
       setJoinTargetRoom(room);
       setJoinMode('tourist');
@@ -5528,7 +5527,6 @@ function renderPopular() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             {topActiveRooms.map(room => (
               <TouchableOpacity key={room.id} onPress={() => {
-                recordRecentRoom(room);
                 if (room.room_type === 'locked' && room.owner_id !== session?.user?.id && !joinedRooms.some(item => item.id === room.id)) {
                   setJoinTargetRoom(room); setJoinMode('tourist'); setJoinPassword(''); setShowJoinPassword(true);
                 } else {
