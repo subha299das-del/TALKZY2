@@ -7962,24 +7962,26 @@ function renderHourlyRoomEntry(room) {
 
 function renderPopularRoomCard(room) {
   const flag=countries.find(item=>String(item[1]).toLowerCase()===String(room.country_name||'').toLowerCase())?.[0]||room.country_flag||'🌍';
-  const medalText=Array.isArray(room.medals)?room.medals.join(' '):(room.medals||'🏅');
-  return <TouchableOpacity key={'popular-room-'+room.id} activeOpacity={0.88} onPress={()=>renderHourlyRoomEntry(room)} style={{minHeight:112,marginBottom:8,padding:9,borderRadius:11,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:'#EEF0F2'}}>
-    {room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:92,height:92,borderRadius:10,marginRight:11}} resizeMode="cover"/>:<View style={{width:92,height:92,borderRadius:10,marginRight:11,backgroundColor:'#E1F7F2',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:34}}>🏠</Text></View>}
+  const medalText=Array.isArray(room.medals)?room.medals.join(' '):(room.medals||'');
+  const isOwner=room.owner_id===session?.user?.id;
+  const enter=()=>{const member=isOwner||joinedRooms.some(item=>item.id===room.id);if(room.room_type==='locked'&&!member){setJoinTargetRoom(room);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);}else renderHourlyRoomEntry(room);};
+  return <TouchableOpacity key={'popular-room-'+room.id} activeOpacity={0.88} onPress={enter} style={{minHeight:112,marginBottom:8,padding:9,borderRadius:11,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:'#EEF0F2'}}>
+    {room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:100,height:100,borderRadius:9,marginRight:11}} resizeMode="cover"/>:<View style={{width:100,height:100,borderRadius:9,marginRight:11,backgroundColor:'#E1F7F2',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:34}}>🏠</Text></View>}
     <View style={{flex:1,minWidth:0,justifyContent:'center'}}>
       <View style={{flexDirection:'row',alignItems:'center'}}>
-        <Text numberOfLines={1} style={{color:'#20252B',fontSize:14,fontWeight:'800',flexShrink:1}}>{room.room_name||'TALKZY Room'}</Text>
-        {!!room.family_name&&<View style={{marginLeft:4,backgroundColor:'#FFF1D8',borderRadius:8,paddingHorizontal:5,paddingVertical:2}}><Text numberOfLines={1} style={{color:'#B77A25',fontSize:8,fontWeight:'900'}}>{room.family_name}</Text></View>}
+        <Text numberOfLines={1} style={{color:'#20252B',fontSize:15,fontWeight:'700',flexShrink:1}}>{room.room_name||'TALKZY Room'}</Text>
+        {!!room.family_name&&<View style={{marginLeft:4,backgroundColor:'#FFF1D8',borderRadius:8,paddingHorizontal:5,paddingVertical:2,maxWidth:104}}><Text numberOfLines={1} style={{color:'#B77A25',fontSize:8,fontWeight:'900'}}>👑 {room.family_name}</Text></View>}
       </View>
-      <View style={{flexDirection:'row',alignItems:'center',marginTop:7}}>
-        <Text style={{fontSize:13}}>{flag}</Text>
-        <Text numberOfLines={1} style={{color:'#A37B36',fontSize:10,marginLeft:6}}>{medalText}</Text>
+      <View style={{flexDirection:'row',alignItems:'center',marginTop:8}}>
+        <Text style={{fontSize:14}}>{flag}</Text>
+        {!!medalText&&<Text numberOfLines={1} style={{color:'#A37B36',fontSize:12,marginLeft:7}}>{medalText}</Text>}
         {!!room.level&&<Text style={{color:'#B27B2E',fontSize:9,marginLeft:5}}>Lv.{room.level}</Text>}
       </View>
-      <Text numberOfLines={1} style={{color:'#9299A0',fontSize:10,marginTop:10}}>{room.description||'Welcome to my room'}</Text>
+      <Text numberOfLines={1} style={{color:'#9299A0',fontSize:11,marginTop:12}}>{room.description||'Welcome to my room'}</Text>
     </View>
-    <View style={{alignItems:'center',alignSelf:'flex-start',marginTop:4,marginLeft:5}}>
+    <View style={{alignItems:'center',alignSelf:'flex-start',marginTop:5,marginLeft:4}}>
       <Text style={{color:'#20C99A',fontSize:14,fontWeight:'900',letterSpacing:-3}}>▂▄▆</Text>
-      <Text style={{color:'#777F87',fontSize:10}}>{room.active_users??0}</Text>
+      <Text style={{color:'#777F87',fontSize:11}}>{room.active_users??0}</Text>
     </View>
   </TouchableOpacity>;
 }
@@ -8607,45 +8609,47 @@ function renderDiscover() {
   const gameArt = key => GREEDY_GAMES.find(game=>game.key===key)?.dp || GREEDY_GAMES[0].dp;
   return (
     <>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:10}} contentContainerStyle={{paddingRight:6}}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:13}} contentContainerStyle={{paddingRight:6}}>
         {discoverBigWins.slice(0,8).map((win,index)=><Pressable key={win.id||index} onPress={()=>openGreedyGame(GREEDY_GAMES.find(game=>game.key===win.game_key)||GREEDY_GAMES[0])} style={{width:128,height:86,marginRight:8,borderRadius:9,overflow:'hidden',backgroundColor:['#07885F','#8A1A9D','#167C58','#175DAD'][index%4]}}>
-          <Image source={gameArt(win.game_key)} style={{width:'100%',height:59}} resizeMode="cover"/>
+          <Image source={{uri:typeof gameArt(win.game_key)==='string'?gameArt(win.game_key):undefined}} style={{width:'100%',height:59}} resizeMode="cover"/>
           <View style={{height:27,backgroundColor:['#087C54','#701184','#126B4E','#154B8E'][index%4],flexDirection:'row',alignItems:'center',justifyContent:'center'}}>
             <Text style={{color:'#FFFFFF',fontSize:11,fontWeight:'900'}}>🪙 {formatWin(win.win_amount)}</Text>
           </View>
         </Pressable>)}
       </ScrollView>
       <Text style={{color:'#242A30',fontSize:15,fontWeight:'900',marginBottom:8}}>Rank</Text>
-      <Pressable onPress={()=>setRoomTab('Popular')} style={{height:58,borderRadius:9,overflow:'hidden',backgroundColor:'#56351D',marginBottom:14,flexDirection:'row',alignItems:'center',paddingHorizontal:10}}>
-        <Text style={{fontSize:34,marginRight:7}}>👑</Text>
-        <View style={{flex:1}}><Text style={{color:'#FFF0D2',fontSize:14,fontWeight:'900'}}>Falla Celebrity</Text><Text style={{color:'#E9D0A6',fontSize:8}}>TALKZY Rank · Top Celebrities</Text></View>
-        <Text style={{fontSize:23}}>🥇  🥈  🥉</Text>
+      <Pressable onPress={()=>setRoomTab('Popular')} style={{height:64,borderRadius:9,overflow:'hidden',backgroundColor:'#57371F',marginBottom:15,flexDirection:'row',alignItems:'center',paddingHorizontal:10}}>
+        <Text style={{fontSize:38,marginRight:7}}>👑</Text>
+        <View style={{flex:1}}><Text style={{color:'#FFF0D2',fontSize:15,fontWeight:'900'}}>Falla Celebrity</Text><Text style={{color:'#E9D0A6',fontSize:9}}>›  ›  ›</Text></View>
+        <Text style={{fontSize:27}}>🥈  🥇  🥉</Text>
       </Pressable>
-      <Text style={{color:'#242A30',fontSize:15,fontWeight:'900',marginBottom:9}}>Recommend Country</Text>
-      <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginBottom:11}}>
-        {recommended.map(item=><Pressable key={item[1]} onPress={()=>{setSelectedCountry({flag:item[0],name:item[1]});setCountryRoomsFromRegion(false);loadPublicRooms();setShowCountryRooms(true);}} style={{width:'19%',alignItems:'center',marginBottom:12}}>
-          <Text style={{fontSize:22}}>{item[0]}</Text><Text numberOfLines={1} style={{color:'#737D85',fontSize:10,marginTop:6}}>{item[1]}</Text>
+      <Text style={{color:'#242A30',fontSize:15,fontWeight:'900',marginBottom:10}}>Recommend Country</Text>
+      <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginBottom:12}}>
+        {recommended.map(item=><Pressable key={item[1]} onPress={()=>{setSelectedCountry({flag:item[0],name:item[1]});setCountryRoomsFromRegion(false);loadPublicRooms();setShowCountryRooms(true);}} style={{width:'19%',alignItems:'center',marginBottom:13}}>
+          <Text style={{fontSize:22}}>{item[0]}</Text><Text numberOfLines={1} style={{color:'#737D85',fontSize:11,marginTop:7}}>{item[1]}</Text>
         </Pressable>)}
-        <Pressable onPress={()=>{setCountrySearch('');setShowCountryRegion(true);}} style={{width:'19%',alignItems:'center',marginBottom:12}}><Text style={{fontSize:22,color:'#A0A8AE'}}>•••</Text><Text style={{color:'#737D85',fontSize:10,marginTop:6}}>All</Text></Pressable>
+        <Pressable onPress={()=>{setCountrySearch('');setShowCountryRegion(true);}} style={{width:'19%',alignItems:'center',marginBottom:13}}><Text style={{fontSize:22,color:'#A0A8AE'}}>•••</Text><Text style={{color:'#737D85',fontSize:11,marginTop:7}}>All</Text></Pressable>
       </View>
-      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:9}}>
-        <Text style={{color:'#242A30',fontSize:15,fontWeight:'900'}}>Activity</Text>
-        <TouchableOpacity onPress={()=>{setSubscriptionTab('My Subscription');setShowActivityDiscover(false);setShowMySubscription(true);loadCommunityActivities('subscriptions');}}><Text style={{color:'#737D85',fontSize:11}}>My subscription ›</Text></TouchableOpacity>
+      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:11}}>
+        <Text style={{color:'#242A30',fontSize:16,fontWeight:'900'}}>Activity</Text>
+        <TouchableOpacity onPress={()=>{setSubscriptionTab('My Subscription');setShowActivityDiscover(false);setShowMySubscription(true);loadCommunityActivities('subscriptions');}}><Text style={{color:'#737D85',fontSize:12}}>My subscription ›</Text></TouchableOpacity>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:10}}>
-        {filters.map(filter=><TouchableOpacity key={filter.key} onPress={()=>setDiscoverActivityFilter(filter.key)} style={{paddingHorizontal:13,paddingVertical:8,marginRight:7,borderRadius:22,backgroundColor:discoverActivityFilter===filter.key?'#27C99E':'#F0F1F3',flexDirection:'row',alignItems:'center'}}>
-          {!!filter.icon&&<Text style={{fontSize:12,marginRight:5}}>{filter.icon}</Text>}
-          <Text style={{color:discoverActivityFilter===filter.key?'#FFFFFF':'#858C93',fontSize:11,fontWeight:'700'}}>{filter.label}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:11}}>
+        {filters.map(filter=><TouchableOpacity key={filter.key} onPress={()=>setDiscoverActivityFilter(filter.key)} style={{paddingHorizontal:14,paddingVertical:8,marginRight:7,borderRadius:22,backgroundColor:discoverActivityFilter===filter.key?'#27C99E':'#F0F1F3',flexDirection:'row',alignItems:'center'}}>
+          {!!filter.icon&&<Text style={{fontSize:13,marginRight:5}}>{filter.icon}</Text>}
+          <Text style={{color:discoverActivityFilter===filter.key?'#FFFFFF':'#858C93',fontSize:12,fontWeight:'700'}}>{filter.label}</Text>
         </TouchableOpacity>)}
       </ScrollView>
       {loadingCommunityActivities?<ActivityIndicator color="#20B99A" style={{marginTop:12}}/>:
         visibleActivities.length?(
           <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'}}>
-            {visibleActivities.map((activity,index)=><Pressable key={activity.id||index} onPress={()=>openCommunityActivityDetails(activity)} style={{width:'49%',marginBottom:12,borderRadius:10,overflow:'hidden',backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E9ECEF'}}>
-              {activity.poster_url?<Image source={{uri:activity.poster_url}} style={{width:'100%',height:160}} resizeMode="cover"/>:<View style={{width:'100%',height:160,backgroundColor:'#F4EAF0',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:34}}>🎉</Text></View>}
-              <View style={{padding:7}}>
-                <Text numberOfLines={1} style={{color:'#30363C',fontSize:10,fontWeight:'800'}}>{activity.title||activity.activity_name||'Room Activity'}</Text>
-                <Text numberOfLines={1} style={{color:'#8A9299',fontSize:8,marginTop:4}}>💬 Chat  ·  Room ID: {activity.room_id||activity.hosting_room_id||'—'}</Text>
+            {visibleActivities.map((activity,index)=><Pressable key={activity.id||index} onPress={()=>openCommunityActivityDetails(activity)} style={{width:'49%',height:210,marginBottom:12,borderRadius:10,overflow:'hidden',backgroundColor:'#FFFFFF'}}>
+              {activity.poster_url?<Image source={{uri:activity.poster_url}} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="cover"/>:<View style={{width:'100%',height:'100%',backgroundColor:'#F4EAF0',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:34}}>🎉</Text></View>}
+              <View style={{position:'absolute',left:7,bottom:7,right:7,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
+                <View style={{backgroundColor:'rgba(20,24,31,0.62)',borderRadius:12,paddingHorizontal:7,paddingVertical:4,flex:1,marginRight:5}}>
+                  <Text numberOfLines={1} style={{color:'#FFFFFF',fontSize:9,fontWeight:'700'}}>💬 {activity.activity_type||activity.category||'Chat'}  ·  Room ID: {activity.room_id||activity.hosting_room_id||'—'}</Text>
+                </View>
+                <View style={{backgroundColor:'#D9B9FF',borderRadius:14,paddingHorizontal:8,paddingVertical:5}}><Text style={{color:'#FFFFFF',fontSize:10,fontWeight:'900'}}>🎙</Text></View>
               </View>
             </Pressable>)}
           </View>
@@ -8653,7 +8657,6 @@ function renderDiscover() {
     </>
   );
 }
-
 
 
 // =========================================
