@@ -1288,12 +1288,14 @@ const rocketLaunchSeenRef = useRef(new Set());
    };
  });
  const miniRoomDragStart = useRef({ x: 0, y: 0 });
+ const miniRoomPositionRef = useRef(miniRoomPosition);
+ miniRoomPositionRef.current = miniRoomPosition;
  const miniRoomPanResponder = useRef(PanResponder.create({
    onStartShouldSetPanResponder: () => false,
    onMoveShouldSetPanResponder: (_, gesture) =>
      Math.abs(gesture.dx) > 4 || Math.abs(gesture.dy) > 4,
    onPanResponderGrant: () => {
-     miniRoomDragStart.current = miniRoomPosition;
+     miniRoomDragStart.current = miniRoomPositionRef.current;
    },
    onPanResponderMove: (_, gesture) => {
      const { width, height } = Dimensions.get('window');
