@@ -5529,6 +5529,8 @@ function renderPopular() {
     ? (Number(b.active_users) || 0) - (Number(a.active_users) || 0)
     : new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
+  const topActiveRooms = rooms.slice().sort((a, b) => (Number(b.active_users) || 0) - (Number(a.active_users) || 0)).slice(0, 8);
+
   const quickLinks = [
     { label: 'Rank', emoji: '🏆', tint: '#C9F3EF' },
     { label: 'CP', emoji: '💞', tint: '#FBE3EC' },
@@ -5582,6 +5584,33 @@ function renderPopular() {
       {loadingRooms ? <ActivityIndicator color="#20C7A4" style={{ marginTop: 20 }} /> : sortedRooms.length === 0 ? (
         <Text style={{ color: '#929AA2', textAlign: 'center', paddingVertical: 22, fontSize: 11 }}>No {popularRoomFilter.toLowerCase()} rooms available.</Text>
       ) : sortedRooms.map(room => <View key={room.id}>{renderRoomCard(room)}</View>)}
+
+      <View style={{ marginTop: 5, marginBottom: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+          <Text style={{ color: '#30363C', fontSize: 13, fontWeight: '900' }}>🔥 Hourly Top Rooms</Text>
+          <Text style={{ color: '#8B949C', fontSize: 9 }}>Live active-room preview</Text>
+        </View>
+        {topActiveRooms.length === 0 ? (
+          <Text style={{ color: '#929AA2', fontSize: 10, paddingVertical: 12 }}>No active rooms to show yet.</Text>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {topActiveRooms.map(room => (
+              <TouchableOpacity key={room.id} onPress={() => {
+                recordRecentRoom(room);
+                if (room.room_type === 'locked' && room.owner_id !== session?.user?.id && !joinedRooms.some(item => item.id === room.id)) {
+                  setJoinTargetRoom(room); setJoinMode('tourist'); setJoinPassword(''); setShowJoinPassword(true);
+                } else {
+                  submitRoomVisit(room, '');
+                }
+              }} style={{ width: 94, marginRight: 8, alignItems: 'center', padding: 8, backgroundColor: '#FFFFFF', borderRadius: 9, borderWidth: 1, borderColor: '#E8EAED' }}>
+                {room.room_dp_url ? <Image source={{ uri: room.room_dp_url }} style={{ width: 44, height: 44, borderRadius: 9 }} /> : <View style={{ width: 44, height: 44, borderRadius: 9, backgroundColor: '#EAF7F4', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 22 }}>🎙️</Text></View>}
+                <Text numberOfLines={1} style={{ color: '#30363C', fontSize: 9, fontWeight: '800', marginTop: 6 }}>{room.room_name}</Text>
+                <Text style={{ color: '#8B949C', fontSize: 8, marginTop: 3 }}>👥 {room.active_users || 0}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
+      </View>
 
     </>
   );
