@@ -7926,9 +7926,6 @@ function renderPopular() {
   const newRooms = rooms.slice()
     .sort((a,b) => new Date(b.created_at||0)-new Date(a.created_at||0))
     .slice(0,8);
-  const hourlyRooms = rooms.slice()
-    .sort((a,b)=>(Number(b.active_users)||0)-(Number(a.active_users)||0))
-    .slice(0,8);
   const shortcuts = [{label:'Rank',icon:'🏆'},{label:'CP',icon:'💞'},{label:'Family',icon:'👑'}];
   return (
     <>
@@ -7944,22 +7941,6 @@ function renderPopular() {
           <Text style={{color:'#323A40',fontSize:13,fontWeight:'900',marginBottom:3}}>{item.label}</Text>
           <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center'}}>{(index===0?['🥈','👑','🥉']:index===1?['👩','💗','👨']:['🏅','👑','🏅']).map((face,i)=><View key={i} style={{width:26,height:26,borderRadius:13,backgroundColor:'#FFFFFF',borderWidth:1.5,borderColor:i===1?'#E8B94F':'#C8D4DC',alignItems:'center',justifyContent:'center',marginHorizontal:1}}><Text style={{fontSize:13}}>{face}</Text></View>)}</View>
         </View>)}
-      </View>
-
-      {/* Live community activities */}
-      <View style={{marginBottom:13}}>
-        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:8}}>
-          <Text style={{color:'#30363C',fontSize:15,fontWeight:'900'}}>Activity</Text>
-          <Text style={{color:'#20A982',fontSize:9,fontWeight:'900'}}>LIVE NOW</Text>
-        </View>
-        {loadingCommunityActivities ? <ActivityIndicator color="#20B99A" style={{marginVertical:12}}/> : communityActivities.length ? (
-          <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'}}>
-            {communityActivities.map(activity=><Pressable key={'popular-activity-'+activity.id} onPress={()=>{setSubscriptionTab('Discover');setShowActivityDiscover(true);setShowMySubscription(true);loadCommunityActivities('discover');}} style={{width:'49%',marginBottom:9,borderRadius:9,backgroundColor:'#FFFFFF',overflow:'hidden'}}>
-              {activity.poster_url ? <Image source={{uri:activity.poster_url}} style={{width:'100%',height:105}} resizeMode="cover"/> : <View style={{height:105,alignItems:'center',justifyContent:'center',backgroundColor:'#E9F2F4'}}><Text style={{fontSize:34}}>🎉</Text></View>}
-              <Text numberOfLines={2} style={{color:'#3F474D',fontSize:10,fontWeight:'800',padding:7}}>{activity.title||activity.activity_name||'TALKZY Activity'}</Text>
-            </Pressable>)}
-          </View>
-        ) : <Text style={{color:'#929AA2',fontSize:10,textAlign:'center',paddingVertical:12}}>No live activities right now.</Text>}
       </View>
 
       {/* Existing Hot Rooms and New Rooms sections, positioned side by side. */}
@@ -8565,6 +8546,18 @@ function renderDiscover() {
   };
   return (
     <>
+      <View style={{marginBottom:13}}>
+        <Text style={{color:'#30363C',fontSize:15,fontWeight:'900',marginBottom:8}}>History Big Win</Text>
+        {discoverBigWins.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {discoverBigWins.map((win,index)=><View key={win.id||index} style={{width:176,marginRight:8,padding:10,borderRadius:10,backgroundColor:'#FFF4D8',borderWidth:1,borderColor:'#E7C778'}}>
+              <Text numberOfLines={1} style={{color:'#72501B',fontSize:11,fontWeight:'900'}}>{win.game_name||win.game_key||'Greedy Game'}</Text>
+              <Text numberOfLines={1} style={{color:'#4A3A20',fontSize:12,fontWeight:'800',marginTop:5}}>{win.game_symbol||'🏆'} {win.winner_name||'Winner'}</Text>
+              <Text style={{color:'#9A6817',fontSize:14,fontWeight:'900',marginTop:5}}>{formatWin(win.win_amount)} coins</Text>
+            </View>)}
+          </ScrollView>
+        ) : <Text style={{color:'#929AA2',fontSize:10,paddingVertical:8}}>No big wins yet.</Text>}
+      </View>
       <View style={{flexDirection:'row',alignItems:'center',marginBottom:8}}><Text style={{fontSize:18,marginRight:6}}>🏆</Text><Text style={{color:'#252A30',fontSize:16,fontWeight:'900'}}>Hot Games</Text></View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:14}}>
         {GREEDY_GAMES.map(game=><Pressable key={game.key} onPress={()=>openGreedyGame(game)} style={{width:82,height:97,marginRight:7,borderRadius:9,overflow:'hidden',backgroundColor:'#E9F4EC'}}>
@@ -12773,7 +12766,6 @@ if (screen === 'profile' || profileIncomplete) {
         !showEventPreview &&
         !showCountryRooms &&
         !showCountryRegion &&
-        !showMySubscription &&
         !showCreateRoomActivity &&
         !showPosterOptions &&
         !showPosterTemplates &&
