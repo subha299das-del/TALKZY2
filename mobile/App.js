@@ -561,8 +561,6 @@ const [bio, setBio] = useState('');
  const [discoverActivitiesLoading, setDiscoverActivitiesLoading] = useState(false);
  const [discoverBigWins, setDiscoverBigWins] = useState([]);
  const [discoverBigWinsLoading, setDiscoverBigWinsLoading] = useState(false);
- const [hourlyTopRooms, setHourlyTopRooms] = useState([]);
- const [hourlyTopRoomsLoading, setHourlyTopRoomsLoading] = useState(false);
  const [officialEvents, setOfficialEvents] = useState([]);
 const [loadingOfficialEvents, setLoadingOfficialEvents] = useState(false);
  const [canManageOfficialEvents, setCanManageOfficialEvents] = useState(false);
@@ -2275,19 +2273,6 @@ async function openRoomDetails(room) {
 // =========================================
 // EVENTS: LOAD LIVE OFFICIAL EVENTS
 // =========================================
-
-async function loadHourlyTopRooms() {
-  try {
-    setHourlyTopRoomsLoading(true);
-    const result = await api('/api/rooms/hourly-top');
-    setHourlyTopRooms(Array.isArray(result.rooms) ? result.rooms : []);
-  } catch (error) {
-    console.log('Hourly top rooms error:', error?.message || error);
-    setHourlyTopRooms([]);
-  } finally {
-    setHourlyTopRoomsLoading(false);
-  }
-}
 
 async function loadDiscoverBigWins() {
   try {
