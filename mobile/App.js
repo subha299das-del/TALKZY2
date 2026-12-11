@@ -2895,171 +2895,81 @@ setScreen('main');
   // =========================================
 
   
-function renderRoomCard(room, showJoin = true) {
-  const isOwner =
-    room.owner_id === session?.user?.id;
+async function leaveRoomFromDirectory(room) {
+  if (!room?.id || !session?.access_token) return;
+  try {
+    await api(`/api/rooms/${room.id}/leave`, { method: 'POST' });
+    await loadJoinedRooms();
+    // Following is independent from membership and is deliberately retained.
+    Alert.alert('Room', 'You have left this room. Your Follow status is unchanged.');
+  } catch (error) {
+    Alert.alert('Unable to unjoin', error?.message || 'Could not leave this room.');
+  }
+}
 
-  return (
-  <TouchableOpacity
-  key={room.id}
-  activeOpacity={0.85}
-  onPress={async () => {
+function renderRoomCard(room, showJoin = true) {
+  const isOwner = room.owner_id === session?.user?.id;
+  const isMember = joinedRooms.some(item => item.id === room.id);
+  const isFollowing = followedRooms.some(item => item.id === room.id);
+
+  const openRoom = async () => {
     recordRecentRoom(room);
+    if (room.room_type === 'locked' && !isOwner && !isMember) {
+      setJoinTargetRoom(room);
+      setJoinMode('tourist');
+      setJoinPassword('');
+      setShowJoinPassword(true);
+      return;
+    }
     if (showJoin) {
       await joinRoom(room);
       return;
     }
-    // Recent, Joined and Followed cards use the same server-backed entry
-    // flow so a followed non-member is correctly entered as a visitor.
     await submitRoomVisit(room, '');
-  }}
->
-  <View style={{
-      padding: 8, marginBottom: 7, borderRadius: 10,
+  };
+
+  return (
+    <View key={room.id} style={{
+      padding: 8, marginBottom: 8, borderRadius: 10,
       backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7EAED',
       shadowColor: '#000000', shadowOpacity: 0.045, shadowRadius: 4,
       shadowOffset: { width: 0, height: 2 }, elevation: 1
     }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center'
-        }}
-      >
-        {/* ROOM DP */}
-        {room.room_dp_url ? (
-          <Image
-            source={{ uri: room.room_dp_url }}
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: 9,
-              marginRight: 9
-            }}
-          />
-        ) : (
-          <View
-            style={{
-              width: 62,
-              height: 56,
-              borderRadius: 10,
-              backgroundColor: '#DDF6EF',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginRight: 11
-            }}
-          >
-            <Text style={{ fontSize: 27, color: '#20B99A' }}>{isOwner ? '⌂' : '🎙️'}</Text>
+      <TouchableOpacity activeOpacity={0.85} onPress={openRoom}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          {room.room_dp_url ? (
+            <Image source={{ uri: room.room_dp_url }} style={{ width: 56, height: 56, borderRadius: 9, marginRight: 9 }} />
+          ) : (
+            <View style={{ width: 56, height: 56, borderRadius: 9, backgroundColor: '#DDF6EF', alignItems: 'center', justifyContent: 'center', marginRight: 9 }}>
+              <Text style={{ fontSize: 27, color: '#20B99A' }}>{isOwner ? '⌂' : '🎙️'}</Text>
+            </View>
+          )}
+          <View style={{ flex: 1, minWidth: 0, height: 58, justifyContent: 'center', marginRight: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Text numberOfLines={1} style={{ color: '#252A30', fontSize: 12, fontWeight: '900', flexShrink: 1 }}>{room.room_name}</Text>
+              {room.family_name ? <Text numberOfLines={1} style={{ color: '#20A98F', fontSize: 8, fontWeight: '900', marginLeft: 5, flexShrink: 1 }}>[{room.family_name}]</Text> : null}
+              {isOwner && <TouchableOpacity onPress={() => openRoomSettings(room)} style={{ marginLeft: 6, padding: 2 }}><Text style={{ color: C.gold, fontSize: 15 }}>⚙</Text></TouchableOpacity>}
+            </View>
+            <Text numberOfLines={1} style={{ color: '#8A9299', fontSize: 9, marginTop: 3 }}>{room.country_flag || '🌍'}  {room.medals || '🏅'}</Text>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={{ color: '#929AA1', fontSize: 9, marginTop: 2 }}>{room.description || 'Welcome to TALKZY'}</Text>
           </View>
-        )}
-
-        {/* ROOM INFORMATION */}
-<View
-  style={{
-    flex: 1,
-    height: 62,
-    justifyContent: 'center',
-    marginRight: 4
-  }}
->
-  {/* ROOM NAME + FAMILY TAG */}
-  <View
-    style={{
-      flexDirection: 'row',
-      alignItems: 'center'
-    }}
-  >
-    <Text
-      numberOfLines={1}
-      style={{
-        color: '#252A30',
-        fontSize: 12,
-        fontWeight: '900',
-        flexShrink: 1
-      }}
-    >
-      {room.room_name}
-    </Text>
-
-    {room.family_name ? (
-      <Text
-        numberOfLines={1}
-        style={{
-          color: '#20A98F',
-          fontSize: 8,
-          fontWeight: '900',
-          marginLeft: 5,
-          flexShrink: 1
-        }}
-      >
-        [{room.family_name}]
-      </Text>
-    ) : null}
-
-    {isOwner && (
-      <TouchableOpacity
-        onPress={(event) => {
-          event.stopPropagation?.();
-          openRoomSettings(room);
-        }}
-        style={{ marginLeft: 5 }}
-      >
-        <Text style={{ color: C.gold, fontSize: 15 }}>
-          ⚙
-        </Text>
+          <View style={{ paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', marginLeft: 6 }}>
+            <Text style={{ fontSize: 12, color: '#20C99A' }}>▮▮▮</Text>
+            <Text style={{ color: '#59636B', fontSize: 10, fontWeight: '900', marginTop: 2 }}>{room.active_users ?? 0}</Text>
+          </View>
+        </View>
       </TouchableOpacity>
-    )}
-  </View>
-
-  {/* COUNTRY AND ROOM MEDALS */}
-  <Text numberOfLines={1} style={{ color: '#8A9299', fontSize: 9, marginTop: 3 }}>
-    {room.country_flag || '🌍'}  {room.medals || '🏅'}
-  </Text>
-
-  {/* ANNOUNCEMENT - ONE LINE */}
-  <Text
-    numberOfLines={1}
-    ellipsizeMode="tail"
-    style={{
-      color: '#929AA1',
-      fontSize: 9,
-      marginTop: 2
-    }}
-  >
-    {room.description || 'Welcome to TALKZY'}
-  </Text>
-</View>
-
-        {/* CURRENT ACTIVE USERS */}
-<View
-  style={{
-    backgroundColor: 'transparent',
-    borderWidth: 0,
-    borderRadius: 0,
-    paddingHorizontal: 3,
-    paddingVertical: 2,
-    marginLeft: 6,
-    alignItems: 'center',
-    justifyContent: 'center'
-  }}
->
-  <Text style={{ fontSize: 12, color: '#20C99A' }}>▮▮▮</Text>
-
-  <Text
-    style={{
-      color: '#59636B',
-      fontSize: 10,
-      fontWeight: '900',
-      marginTop: 2
-    }}
-  >
-    {room.active_users ?? 0}
-    </Text>
-</View>
-
-      </View>
+      {!isOwner && (
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', marginTop: 8, paddingTop: 7, borderTopWidth: 1, borderTopColor: '#F0F1F3' }}>
+          <TouchableOpacity onPress={() => isMember ? leaveRoomFromDirectory(room) : joinRoom(room)} style={{ minWidth: 72, alignItems: 'center', paddingHorizontal: 13, paddingVertical: 6, borderRadius: 15, backgroundColor: isMember ? '#F1F2F4' : '#DDF7EF', marginRight: 7 }}>
+            <Text style={{ color: isMember ? '#626B73' : '#159B7D', fontSize: 10, fontWeight: '900' }}>{isMember ? 'Unjoin' : 'Join'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => toggleFollowRoom(room)} style={{ minWidth: 72, alignItems: 'center', paddingHorizontal: 13, paddingVertical: 6, borderRadius: 15, backgroundColor: isFollowing ? '#F1F2F4' : '#E9F0FF' }}>
+            <Text style={{ color: isFollowing ? '#626B73' : '#506FC3', fontSize: 10, fontWeight: '900' }}>{isFollowing ? 'Unfollow' : 'Follow'}</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
-  </TouchableOpacity>
   );
 }
 
