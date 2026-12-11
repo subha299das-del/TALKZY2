@@ -10478,6 +10478,7 @@ if (screen === 'profile' || profileIncomplete) {
         !showPosterOptions &&
         !showPosterTemplates &&
         !showPosterEditor &&
+        !showRoomSearch &&
         renderBottomNavigation()}
 
 
