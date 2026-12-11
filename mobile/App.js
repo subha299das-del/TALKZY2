@@ -2163,7 +2163,8 @@ loadFollowedRooms(session);
         loadFollowedRooms(),
         loadOfficialEvents(),
         ...(roomTab === 'Popular' ? [loadHourlyTopRooms()] : []),
-        ...(roomTab === 'Discover' ? [loadDiscoverActivities(), loadDiscoverBigWins()] : [])
+        ...(roomTab === 'Discover' ? [loadDiscoverActivities(), loadDiscoverBigWins()] : []),
+        ...(screen === 'hotRooms' || screen === 'newRooms' ? [loadPublicRooms()] : [])
       ]);
     } finally {
       setRoomRefreshing(false);
@@ -5909,11 +5910,6 @@ function renderHotRooms() {
         rooms.slice().sort((a, b) => (Number(b.active_users) || 0) - (Number(a.active_users) || 0)).map(room => renderRoomCard(room, false))
       )}
 
-      <Button
-        title="Refresh Hot Rooms"
-        secondary
-        onPress={loadPublicRooms}
-      />
     </>
   );
 }
@@ -5953,11 +5949,6 @@ function renderNewRooms() {
         newRooms.map(room => renderRoomCard(room))
       )}
 
-      <Button
-        title="Refresh New Rooms"
-        secondary
-        onPress={loadPublicRooms}
-      />
     </>
   );
 }
