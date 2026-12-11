@@ -5529,8 +5529,9 @@ function renderRoomInterior() {
 
   
 function renderPopular() {
+  const hourlyVisitorCounts = new Map(hourlyTopRooms.map(room => [room.id, Number(room.hourly_visitors) || 0]));
   const sortedRooms = rooms.slice().sort((a, b) => popularRoomFilter === 'Hot'
-    ? (Number(b.active_users) || 0) - (Number(a.active_users) || 0)
+    ? (hourlyVisitorCounts.get(b.id) || 0) - (hourlyVisitorCounts.get(a.id) || 0)
     : new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
   const topActiveRooms = hourlyTopRooms;
