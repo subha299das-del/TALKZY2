@@ -6776,9 +6776,9 @@ function renderRoomInterior() {
         if (!loadingOfficialEvents) loadOfficialEvents();
       }
     }}
-    style={{ width: 116, height: 58, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center', marginRight: 0 }}
+    style={{ width: 94, height: 47, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center', marginRight: 0 }}
   >
-    <View style={{ width: 112, height: 56, borderRadius: 8, overflow: 'hidden', borderWidth: 1.5, borderColor: '#E6BD62', backgroundColor: '#21183D', alignItems: 'center', justifyContent: 'center', elevation: 5, shadowColor: '#D6A84F', shadowOpacity: 0.45, shadowRadius: 5 }}>
+    <View style={{ width: 90, height: 45, borderRadius: 7, overflow: 'hidden', borderWidth: 1.5, borderColor: '#E6BD62', backgroundColor: '#21183D', alignItems: 'center', justifyContent: 'center', elevation: 5, shadowColor: '#D6A84F', shadowOpacity: 0.45, shadowRadius: 5 }}>
       {officialEvents[hotEventIndex]?.poster_url ? (
         <Image source={{ uri: officialEvents[hotEventIndex].poster_url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
       ) : (
