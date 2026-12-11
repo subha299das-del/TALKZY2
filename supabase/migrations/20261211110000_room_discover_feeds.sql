@@ -1,26 +1,11 @@
--- Discover feeds: official management events and verified game-win announcements.
-create table if not exists public.talkzy_official_events (
-  id uuid primary key default gen_random_uuid(),
-  event_name text not null check (length(trim(event_name)) between 1 and 120),
-  description text not null default '',
-  poster_url text,
-  background_url text,
-  border_url text,
-  starts_at timestamptz,
-  ends_at timestamptz,
-  duration text not null default '7_days' check (duration in ('7_days','1_month')),
-  gifts jsonb not null default '[]'::jsonb,
-  rules text not null default '',
-  top_rewards jsonb not null default '[]'::jsonb,
-  milestones jsonb not null default '[]'::jsonb,
-  status text not null default 'draft' check (status in ('draft','published','completed','cancelled')),
-  created_by uuid references auth.users(id) on delete set null,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  check (ends_at is null or starts_at is null or ends_at > starts_at)
-);
+-- Extend the existing official event feed schema and add verified win announcements.
+alter table public.talkzy_official_events
+  add column if not exists description text not null default '',
+  add column if not exists updated_at timestamptz not null default now();
+
 create index if not exists talkzy_official_events_live_idx
-  on public.talkzy_official_events(status, starts_at, ends_at);
+  on public.talkzy_official_events(status, start_at, end_at);
+
 alter table public.talkzy_official_events enable row level security;
 revoke all on public.talkzy_official_events from anon, authenticated;
 grant all on public.talkzy_official_events to service_role;
