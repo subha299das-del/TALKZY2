@@ -474,6 +474,11 @@ app.get('/api/discover/big-wins', userAuth, async (req, res) => {
 });
 
 // Official events are published by the TALKZY management team.
+app.get('/api/events/management-access', userAuth, (req, res) => {
+  const email = String(req.talkzyUser.email || '').trim().toLowerCase();
+  res.set('Cache-Control', 'no-store').json({ can_manage: Boolean(OWNER_EMAIL && email === OWNER_EMAIL) });
+});
+
 app.get('/api/events/live', userAuth, async (req, res) => {
   try {
     const now = new Date().toISOString();
