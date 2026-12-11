@@ -478,10 +478,10 @@ app.get('/api/events/live', userAuth, async (req, res) => {
   try {
     const now = new Date().toISOString();
     const { data, error } = await supabase.from('talkzy_official_events')
-      .select('id,event_name,description,poster_url,background_url,border_url,starts_at,ends_at,duration,gifts,rules,top_rewards,milestones,status,created_at')
+      .select('id,event_name,description,poster_url,background_url,border_url,start_at,end_at,duration,gifts,rules,top_rewards,milestones,status,created_at')
       .eq('status', 'published')
-      .or('ends_at.is.null,ends_at.gt.' + now)
-      .order('starts_at', { ascending: true, nullsFirst: false })
+      .or('end_at.is.null,end_at.gt.' + now)
+      .order('start_at', { ascending: true, nullsFirst: false })
       .limit(60);
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json({ events: data || [] });
