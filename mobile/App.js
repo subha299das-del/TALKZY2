@@ -6237,6 +6237,15 @@ function renderDiscover() {
   // =========================================
 
   function renderEventManagementList() {
+    const now = Date.now();
+    const scheduledEvents = officialEvents.filter(event => event.start_at && new Date(event.start_at).getTime() > now);
+    const liveEvents = officialEvents.filter(event => (!event.start_at || new Date(event.start_at).getTime() <= now) && (!event.end_at || new Date(event.end_at).getTime() > now));
+    const renderManagedEvent = event => (
+      <TouchableOpacity key={event.id} onPress={() => openOfficialEvent(event)} style={{ backgroundColor: C.panel, borderRadius: 10, padding: 10, marginBottom: 9, flexDirection: 'row', alignItems: 'center' }}>
+        {event.poster_url ? <Image source={{ uri: event.poster_url }} style={{ width: 66, height: 44, borderRadius: 6, marginRight: 10 }} /> : null}
+        <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: C.text, fontWeight: '800' }}>{event.event_name}</Text><Text style={{ color: C.muted, fontSize: 10, marginTop: 4 }}>{event.start_at ? new Date(event.start_at).toLocaleString() : 'Start time pending'}</Text></View>
+      </TouchableOpacity>
+    );
     return (
       <View style={{ padding: 16, paddingBottom: 30 }}>
 
@@ -6323,17 +6332,8 @@ function renderDiscover() {
           Scheduled Events
         </Text>
 
-        <View
-          style={{
-            backgroundColor: C.panel,
-            padding: 20,
-            borderRadius: 12,
-            marginBottom: 25
-          }}
-        >
-          <Text style={{ color: C.muted, textAlign: 'center' }}>
-            No Scheduled Events
-          </Text>
+        <View style={{ marginBottom: 25 }}>
+          {scheduledEvents.length ? scheduledEvents.map(renderManagedEvent) : <Text style={{ color: C.muted, textAlign: 'center', padding: 18 }}>No Scheduled Events</Text>}
         </View>
 
         {/* LIVE EVENTS */}
@@ -6348,16 +6348,8 @@ function renderDiscover() {
           Live Events
         </Text>
 
-        <View
-          style={{
-            backgroundColor: C.panel,
-            padding: 20,
-            borderRadius: 12
-          }}
-        >
-          <Text style={{ color: C.muted, textAlign: 'center' }}>
-            No Live Events
-          </Text>
+        <View>
+          {liveEvents.length ? liveEvents.map(renderManagedEvent) : <Text style={{ color: C.muted, textAlign: 'center', padding: 18 }}>No Live Events</Text>}
         </View>
 
       </View>
