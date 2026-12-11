@@ -1133,6 +1133,7 @@ const [activityEndTime, setActivityEndTime] = useState('');
  
   const [hotEventIndex, setHotEventIndex] = useState(0);
 const hotEventsScrollRef = useRef(null);
+const roomHotEventsScrollRef = useRef(null);
 
   const [rooms, setRooms] = useState([]);
  const [roomDetailsVisible, setRoomDetailsVisible] = useState(false);
@@ -2629,23 +2630,25 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   }, [activeTab, showRoomMessageMenu, session?.user?.id]);
 
   
-  // HOT EVENTS AUTO ROTATION
+  // HOT EVENTS AUTO ROTATION — both sections follow the same live event list.
   useEffect(() => {
+    const eventCount = officialEvents.length;
+    if (eventCount < 2) {
+      setHotEventIndex(0);
+      return undefined;
+    }
+
     const timer = setInterval(() => {
       setHotEventIndex(current => {
-        const next = (current + 1) % 3;
-
-        hotEventsScrollRef.current?.scrollTo({
-          x: next * 270,
-          animated: true
-        });
-
+        const next = (current + 1) % eventCount;
+        hotEventsScrollRef.current?.scrollTo({ x: next * 270, animated: true });
+        roomHotEventsScrollRef.current?.scrollTo({ x: next * 235, animated: true });
         return next;
       });
     }, 4500);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [officialEvents.length]);
   
 
   // ---------------------------------
@@ -6807,17 +6810,24 @@ function renderRoomInterior() {
             ) : officialEvents.length === 0 ? (
               <Text style={{ color: C.muted, textAlign: 'center', paddingVertical: 22, fontSize: 12 }}>No live events available right now.</Text>
             ) : (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', alignItems: 'stretch' }}>
+              <ScrollView
+                ref={roomHotEventsScrollRef}
+                horizontal
+                snapToInterval={235}
+                decelerationRate="fast"
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ flexDirection: 'row', alignItems: 'stretch' }}
+              >
                 {officialEvents.map((event, index) => (
                   <Pressable
                     key={event.id || event.event_name || index}
-                    onPress={() => openHotEventFront(event)}
+                    onPress={() => openOfficialEvent(event)}
                     style={{ width: 225, marginRight: 10, borderRadius: 12, overflow: 'hidden', backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line }}
                   >
                     {event.poster_url ? (
-                      <Image source={{ uri: event.poster_url }} style={{ width: '100%', height: 112 }} resizeMode="cover" />
+                      <Image source={{ uri: event.poster_url }} style={{ width: '100%', height: 112.5 }} resizeMode="cover" />
                     ) : (
-                      <View style={{ width: '100%', height: 112, alignItems: 'center', justifyContent: 'center', backgroundColor: '#21183D' }}>
+                      <View style={{ width: '100%', height: 112.5, alignItems: 'center', justifyContent: 'center', backgroundColor: '#21183D' }}>
                         <Text style={{ color: '#D6A84F', fontSize: 26 }}>🏆</Text>
                         <Text style={{ color: C.muted, fontSize: 10 }}>EVENT POSTER</Text>
                       </View>
@@ -7964,14 +7974,21 @@ function renderPopular() {
       ) : officialEvents.length === 0 ? (
         <Text style={{ color: C.muted, fontSize: 12, marginBottom: 18 }}>No live events right now.</Text>
       ) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 18 }}>
+        <ScrollView
+          ref={hotEventsScrollRef}
+          horizontal
+          snapToInterval={270}
+          decelerationRate="fast"
+          showsHorizontalScrollIndicator={false}
+          style={{ marginBottom: 18 }}
+        >
           {officialEvents.map((event, index) => (
             <Pressable
               key={event.id || event.event_name || index}
               onPress={() => openOfficialEvent(event)}
               style={{
                 width: 260,
-                minHeight: 125,
+                minHeight: 163,
                 backgroundColor: C.panel,
                 borderRadius: 15,
                 overflow: 'hidden',
@@ -7981,9 +7998,9 @@ function renderPopular() {
               }}
             >
               {event.poster_url ? (
-                <Image source={{ uri: event.poster_url }} style={{ width: '100%', height: 92 }} resizeMode="cover" />
+                <Image source={{ uri: event.poster_url }} style={{ width: '100%', height: 130 }} resizeMode="cover" />
               ) : (
-                <View style={{ height: 92, backgroundColor: '#21183D', alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ height: 130, backgroundColor: '#21183D', alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ color: '#D6A84F', fontSize: 22 }}>🏆</Text>
                 </View>
               )}
