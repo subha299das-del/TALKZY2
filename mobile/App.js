@@ -8653,12 +8653,9 @@ function renderRoomNavigation() {
   }
 
   function renderRoom() {
-    return (
-      <>
-        {renderRoomNavigation()}
-        {renderRoomContent()}
-      </>
-    );
+    // Room navigation is rendered once above the content ScrollView so the
+    // Mine / Popular / Discover / Events tabs remain fixed while lists scroll.
+    return renderRoomContent();
   }
 
   
