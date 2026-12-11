@@ -13282,104 +13282,73 @@ if (screen === 'profile' || profileIncomplete) {
       {isRoomMinimized && selectedRoom && screen !== 'roomInterior' && (
         <View
           style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            backgroundColor: C.card,
-            borderWidth: 1,
-            borderColor: C.line,
-            borderRadius: 14,
+            width: 60,
+            height: 60,
             marginHorizontal: 12,
             marginBottom: 8,
-            padding: 10
+            position: 'relative'
           }}
         >
-          {/* RESTORE ROOM */}
           <TouchableOpacity
             onPress={() => {
-  setIsRoomMinimized(false);
+              setIsRoomMinimized(false);
 
-  if (selectedRoom?.id) {
-    loadRoomMicSeats(selectedRoom.id);
-  }
+              if (selectedRoom?.id) {
+                loadRoomMicSeats(selectedRoom.id);
+              }
 
-  setScreen('roomInterior');
-}}
+              setScreen('roomInterior');
+            }}
+            activeOpacity={0.85}
             style={{
-              flexDirection: 'row',
+              width: 60,
+              height: 60,
+              borderRadius: 8,
+              overflow: 'hidden',
+              backgroundColor: C.card,
+              borderWidth: 1,
+              borderColor: C.line,
               alignItems: 'center',
-              flex: 1
+              justifyContent: 'center'
             }}
           >
             {selectedRoom.room_dp_url ? (
               <Image
                 source={{ uri: selectedRoom.room_dp_url }}
-                style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: 10,
-                  marginRight: 10
-                }}
+                style={{ width: 60, height: 60 }}
+                resizeMode="cover"
               />
             ) : (
-              <View
-                style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: 10,
-                  backgroundColor: C.line,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginRight: 10
-                }}
-              >
-                <Text style={{ fontSize: 20 }}>🎙️</Text>
-              </View>
+              <Text style={{ fontSize: 28 }}>🎙️</Text>
             )}
-
-            <View style={{ flex: 1 }}>
-              <Text
-                style={{
-                  color: C.text,
-                  fontWeight: 'bold',
-                  fontSize: 14
-                }}
-                numberOfLines={1}
-              >
-                {selectedRoom.room_name}
-              </Text>
-
-              <Text
-                style={{
-                  color: C.muted,
-                  fontSize: 11,
-                  marginTop: 3
-                }}
-              >
-                Tap to return to room
-              </Text>
-            </View>
-
-            <Text style={{ fontSize: 20, marginRight: 8 }}>
-              {isOnMic ? '🎙️' : '🔊'}
-            </Text>
           </TouchableOpacity>
 
-          {/* EXIT MINI ROOM */}
           <TouchableOpacity
             onPress={exitCurrentRoom}
+            activeOpacity={0.8}
+            hitSlop={{ top: 6, right: 6, bottom: 6, left: 6 }}
             style={{
-              paddingHorizontal: 8,
-              paddingVertical: 6
+              position: 'absolute',
+              top: -7,
+              right: -7,
+              width: 22,
+              height: 22,
+              borderRadius: 11,
+              backgroundColor: '#FF5B5B',
+              borderWidth: 2,
+              borderColor: C.bg,
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 2,
+              elevation: 4
             }}
           >
-            <Text style={{ color: '#FF5B5B', fontSize: 20 }}>
-              ✕
-            </Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 14, lineHeight: 16, fontWeight: '900' }}>×</Text>
           </TouchableOpacity>
         </View>
       )}
 
-{!['roomInterior', 'roomSettings', 'roomCoins', 'roomSupport', 'createRoom', 'hotRooms', 'newRooms', 'eventDetail', 'eventManagement', 'eventManagementList'].includes(screen) &&
+      {!['roomInterior', 'roomSettings', 'roomCoins', 'roomSupport', 'createRoom', 'hotRooms', 'newRooms', 'eventDetail', 'eventManagement', 'eventManagementList'].includes(screen) &&
         !showEventPreview &&
         !showCountryRooms &&
         !showCountryRegion &&
