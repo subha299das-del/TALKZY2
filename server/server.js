@@ -1418,6 +1418,21 @@ app.put('/api/config', ownerAuth, async (req, res) => {
 });
 
 // List active public rooms. Locked rooms are never listed here.
+app.get('/api/discover/big-wins', userAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('talkzy_greedy_win_announcements')
+      .select('id, winner_name, winner_avatar_url, game_key, game_name, game_symbol, win_amount, created_at')
+      .order('created_at', { ascending: false })
+      .limit(24);
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ winners: data || [] });
+  } catch (error) {
+    console.error('Could not load Discover big-win history:', error.message);
+    res.status(500).json({ error: 'Could not load verified big-win history.' });
+  }
+});
+
 app.get('/api/discover/activities', userAuth, async (req, res) => {
   try {
     const { data, error } = await supabase
