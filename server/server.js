@@ -1595,9 +1595,25 @@ app.get('/api/rooms', async (req, res) => {
 
     if (error) throw error;
 
+    const roomRows = data || [];
+    let activeCounts = new Map();
+    if (roomRows.length) {
+      const { data: presence, error: presenceError } = await supabase
+        .from('talkzy_room_presence')
+        .select('room_id,user_id')
+        .in('room_id', roomRows.map(room => room.id))
+        .gte('last_seen_at', new Date(Date.now() - 2 * 60 * 1000).toISOString())
+        .range(0, 9999);
+      if (presenceError) throw presenceError;
+      activeCounts = new Map();
+      for (const person of presence || []) {
+        activeCounts.set(person.room_id, (activeCounts.get(person.room_id) || 0) + 1);
+      }
+    }
+
     res.set('Cache-Control', 'no-store').json({
-      rooms: data || [],
-      count: data?.length || 0
+      rooms: roomRows.map(room => ({ ...room, active_users: activeCounts.get(room.id) || 0 })),
+      count: roomRows.length
     });
   } catch (error) {
     console.error('Could not load public rooms:', error.message);
