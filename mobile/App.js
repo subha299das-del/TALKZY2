@@ -20,7 +20,8 @@ Animated,
 Easing,
 Dimensions,
   BackHandler,
-  Keyboard
+  Keyboard,
+  PanResponder
 
 } from 'react-native';
 
@@ -1279,6 +1280,38 @@ const greedyWinActiveRef = useRef(false);
 greedyWinActiveRef.current = !!greedyWinNotification;
 const rocketLaunchSeenRef = useRef(new Set());
  const [isRoomMinimized, setIsRoomMinimized] = useState(false);
+ const [miniRoomPosition, setMiniRoomPosition] = useState(() => {
+   const { width, height } = Dimensions.get('window');
+   return {
+     x: Math.max(8, width - 68),
+     y: Math.max(72, height - 220)
+   };
+ });
+ const miniRoomDragStart = useRef({ x: 0, y: 0 });
+ const miniRoomPanResponder = useRef(PanResponder.create({
+   onStartShouldSetPanResponder: () => false,
+   onMoveShouldSetPanResponder: (_, gesture) =>
+     Math.abs(gesture.dx) > 4 || Math.abs(gesture.dy) > 4,
+   onPanResponderGrant: () => {
+     miniRoomDragStart.current = miniRoomPosition;
+   },
+   onPanResponderMove: (_, gesture) => {
+     const { width, height } = Dimensions.get('window');
+     const maxX = Math.max(0, width - 60);
+     const maxY = Math.max(72, height - 60 - 120);
+     setMiniRoomPosition({
+       x: Math.max(0, Math.min(maxX, miniRoomDragStart.current.x + gesture.dx)),
+       y: Math.max(72, Math.min(maxY, miniRoomDragStart.current.y + gesture.dy))
+     });
+   },
+   onPanResponderRelease: () => {
+     const { width } = Dimensions.get('window');
+     setMiniRoomPosition(current => ({
+       ...current,
+       x: current.x + 30 < width / 2 ? 8 : Math.max(8, width - 68)
+     }));
+   }
+ })).current;
  const [showRoomMenu, setShowRoomMenu] = useState(false);
  const [isOnMic, setIsOnMic] = useState(false);
  const [myMicSeat, setMyMicSeat] = useState(null);
@@ -13278,25 +13311,26 @@ if (screen === 'profile' || profileIncomplete) {
         )}
       </View>
 
-                 {/* FLOATING MINI ROOM */}
+                 {/* DRAGGABLE FLOATING MINI ROOM */}
       {isRoomMinimized && selectedRoom && screen !== 'roomInterior' && (
         <View
+          {...miniRoomPanResponder.panHandlers}
           style={{
+            position: 'absolute',
+            left: miniRoomPosition.x,
+            top: miniRoomPosition.y,
             width: 60,
             height: 60,
-            marginHorizontal: 12,
-            marginBottom: 8,
-            position: 'relative'
+            zIndex: 1000,
+            elevation: 12
           }}
         >
           <TouchableOpacity
             onPress={() => {
               setIsRoomMinimized(false);
-
               if (selectedRoom?.id) {
                 loadRoomMicSeats(selectedRoom.id);
               }
-
               setScreen('roomInterior');
             }}
             activeOpacity={0.85}
