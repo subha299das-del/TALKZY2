@@ -1419,6 +1419,11 @@ app.put('/api/config', ownerAuth, async (req, res) => {
 
 // List active public rooms. Locked rooms are never listed here.
 // Official TALKZY events are published by the platform owner and read by signed-in users.
+app.get('/api/events/management-access', userAuth, (req, res) => {
+  const email = String(req.talkzyUser.email || '').trim().toLowerCase();
+  res.set('Cache-Control', 'no-store').json({ can_manage: Boolean(OWNER_EMAIL && email === OWNER_EMAIL) });
+});
+
 app.get('/api/events/live', userAuth, async (req, res) => {
   try {
     const now = new Date().toISOString();
