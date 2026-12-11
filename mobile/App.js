@@ -2470,15 +2470,10 @@ async function toggleFollowRoom(room) {
       setShowJoinPassword(true);
       return;
     }
-    Alert.alert(
-      room.room_name,
-      'How would you like to enter this room?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Visit as Tourist', onPress: () => submitRoomVisit(room, '') },
-        { text: 'Join as Member', onPress: () => submitRoomJoin(room, '') }
-      ]
-    );
+    // Public-room entry joins directly; do not interrupt entry with a
+    // tourist/member choice dialog. Tourist entry remains available through
+    // the explicit visit flow used by discovery previews.
+    await submitRoomJoin(room, '');
   }
 
   async function submitRoomJoin(room, password) {
@@ -2879,35 +2874,12 @@ function renderRoomCard(room, showJoin = true) {
   onPress={async () => {
     recordRecentRoom(room);
     if (showJoin) {
-      joinRoom(room);
+      await joinRoom(room);
       return;
     }
-
-    // Finish the previous room's server cleanup before entering again.
-    const pendingLeave = roomLeaveCleanupRef.current[room.id];
-    if (pendingLeave) await pendingLeave;
-    // Never carry a previous microphone seat into a new room entry.
-    try { await api(`/api/rooms/${room.id}/mic-seats`, { method: 'DELETE' }); } catch (seatCleanupError) {
-      console.log('Stale mic seat cleanup on entry:', seatCleanupError.message);
-    }
-    setSelectedRoom(room);
-setIsRoomTourist(false);
-setIsRoomMinimized(false);
-
-// Reset previous room microphone data
-setMicCount(8);
-setMicSeats([]);
-setIsOnMic(false);
-setMyMicSeat(null);
-setIsMicMuted(false);
-
-// Reset the chat UI before fetching; never clear a completed fetch afterward.
-setRoomChatMessages([]);
-// Load this room's microphone data and room chat
-loadRoomMicSeats(room.id);
-loadRoomMessages(room.id);
-
-setScreen('roomInterior');
+    // Recent, Joined and Followed cards use the same server-backed entry
+    // flow so a followed non-member is correctly entered as a visitor.
+    await submitRoomVisit(room, '');
   }}
 >
   <View style={{
