@@ -1553,6 +1553,35 @@ app.get('/api/discover/activities', userAuth, async (req, res) => {
   }
 });
 
+app.post('/api/events', userAuth, async (req, res) => {
+  try {
+    const email = String(req.talkzyUser.email || '').trim().toLowerCase();
+    if (!OWNER_EMAIL || email !== OWNER_EMAIL) return res.status(403).json({ error: 'Only the TALKZY official management account can publish events.' });
+    const body = req.body || {};
+    const eventName = String(body.event_name || '').trim();
+    const startAt = new Date(body.start_at);
+    const endAt = new Date(body.end_at);
+    if (!eventName || eventName.length > 120) return res.status(400).json({ error: 'Enter a valid event name.' });
+    if (!body.poster_url || !body.background_url || !body.border_url) return res.status(400).json({ error: 'Upload the event poster, background and border.' });
+    if (!Number.isFinite(startAt.getTime()) || startAt.getTime() <= Date.now()) return res.status(400).json({ error: 'Event start time must be in the future.' });
+    if (!Number.isFinite(endAt.getTime()) || endAt <= startAt) return res.status(400).json({ error: 'Event end time is invalid.' });
+    if (!Array.isArray(body.gifts) || body.gifts.length !== 3 || body.gifts.some(g => !g.name || !g.image_url || !Number.isFinite(Number(g.coin_value)) || Number(g.coin_value) <= 0)) return res.status(400).json({ error: 'Complete all three event gifts.' });
+    if (!Array.isArray(body.top_rewards) || body.top_rewards.length !== 3 || body.top_rewards.some(r => !String(r.description || '').trim())) return res.status(400).json({ error: 'Complete the top three event rewards.' });
+    const { data, error } = await supabase.from('talkzy_official_events').insert({
+      event_name: eventName, poster_url: String(body.poster_url), background_url: String(body.background_url),
+      border_url: String(body.border_url), duration: body.duration === '1_month' ? '1_month' : '7_days',
+      start_at: startAt.toISOString(), end_at: endAt.toISOString(), rules: String(body.rules || '').slice(0, 5000),
+      gifts: body.gifts, top_rewards: body.top_rewards, milestones: Array.isArray(body.milestones) ? body.milestones : [],
+      status: 'published', created_by: req.talkzyUser.id, published_at: new Date().toISOString()
+    }).select('id,event_name,poster_url,start_at,end_at,status').single();
+    if (error) throw error;
+    res.status(201).json({ event: data });
+  } catch (error) {
+    console.error('Could not publish official event:', error.message);
+    res.status(500).json({ error: 'Could not publish the official event.' });
+  }
+});
+
 app.get('/api/rooms/hourly-top', userAuth, async (req, res) => {
   try {
     const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
