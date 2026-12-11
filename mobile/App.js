@@ -9533,7 +9533,6 @@ function renderEvents() {
   function renderMessageNavigation() {
     return (
       <>
-      <>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Heading>{messageTab === 'Message' ? 'Messages' : 'Friends'}</Heading>
           <View style={{ flexDirection: 'row' }}>
