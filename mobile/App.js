@@ -4120,7 +4120,7 @@ async function toggleFollowRoom(room) {
       setShowRoomChatComposer(false);
       setRoomChatText('');
       await saveRecentRoom(room, requestUserId);
-      setSelectedRoom(room);      setSelectedRoom(room);
+      setSelectedRoom(room);
       setIsRoomTourist(result.mode === 'tourist');
       setIsRoomMinimized(false); setShowRoomMenu(false);
       setMicCount(8); setMicSeats([]); setIsOnMic(false); setMyMicSeat(null); setIsMicMuted(false);
@@ -4612,7 +4612,7 @@ function renderRoomCard(room, showJoin = true) {
     }
     if (!isCurrentUserRequest()) return;
     await saveRecentRoom(room, requestUserId);
-    roomChatActiveRoomIdRef.current = room.id;    roomChatActiveRoomIdRef.current = room.id;
+    roomChatActiveRoomIdRef.current = room.id;
     ++roomChatLoadVersionRef.current;
     ++micSeatActionVersionRef.current;
     setShowRoomChatComposer(false);
@@ -9284,7 +9284,7 @@ function renderEvents() {
       if (!isCurrentUserRequest()) return;
 
       await saveRecentRoom(room, requestUserId);
-      roomChatActiveRoomIdRef.current = room.id;      roomChatActiveRoomIdRef.current = room.id;
+      roomChatActiveRoomIdRef.current = room.id;
       ++roomChatLoadVersionRef.current;
       ++micSeatActionVersionRef.current;
       setShowRoomChatComposer(false);
