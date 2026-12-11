@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAudioPlayer } from 'expo-audio';
 import * as FileSystem from 'expo-file-system/legacy';
 
-function RoyalGameArtwork({ art }) {
+export function RoyalGameArtwork({ art }) {
   const gold = '#E8C477';
   const pale = '#F6E7C4';
   const gem = (color, size = 12) => (
@@ -97,7 +97,7 @@ function RoyalGameArtwork({ art }) {
 const GOLD='#E8C477', panel='#171222', ink='#F5E9CF', muted='#B6A68A';
 const BET_OPTIONS=[0,10000,50000,100000,1000000];
 const formatGoodCoins=value=>Number(value||0).toLocaleString('en-IN');
-const GAMES=[
+export const GAMES=[
  {name:'Ludo',art:'ludo',min:2,max:4,bet:true,timed:true,rules:'Ludo King official rules: 2–4 players, six to enter, extra turns for six/capture/home, third consecutive six forfeited, rank by finish order.'},
  {name:'Carrom',art:'carrom',min:2,max:4,bet:true,timed:true,rules:'International Carrom Federation laws: singles/doubles, due pieces, queen cover, 15-second stroke limit; each game to 25 or eight boards; best-of-three match; third-game side change after four boards or 13 points.'},
  {name:'Playcards – Breez',art:'breez',min:4,max:4,bet:true,timed:true,rules:'World Bridge Federation duplicate Contract Bridge: auction, declarer/dummy, 13 tricks, follow suit and duplicate scoring.'},
