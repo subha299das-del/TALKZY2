@@ -77,6 +77,19 @@ function MicReactionSticker({ emoji, size = 48, direction }) {
   );
 }
 
+const GREEDY_GAMES = [
+  { name: 'Royal Fruit Crown', key: 'fruitcrown', dp: require('./assets/royal fruit.png'), available: true },
+  { name: 'Divine Jackpot', key: 'divinejackpot', dp: require('./assets/divine jackpot.png'), available: true },
+  { name: 'Lucky Elephant', key: 'elephant', dp: require('./assets/lucky elephant.png'), available: true },
+  { name: 'Wild Kingdom', key: 'jungle', dp: require('./assets/wild kingdom.png'), available: true },
+  { name: 'Royal 77', key: 'royal77', dp: require('./assets/royal.77.png'), available: true },
+  { name: 'Ruby Jackpot', key: 'ruby', dp: require('./assets/ruby jackpot.png'), available: true },
+  { name: 'Lucky 777', key: 'lucky777', dp: require('./assets/lucky 777.png'), available: true },
+  { name: 'Crash Rocket', key: 'rocketrush', dp: require('./assets/crush rocket.png'), available: true },
+  { name: 'Billionaire 9 Treasury', key: 'billionaire9', dp: require('./assets/billionaire 9.png'), available: true },
+  { name: '3 Patti', key: 'threepatti', dp: require('./assets/3 patti.png'), available: true }
+];
+
 const MIC_OFF_ICON = require('./assets/mic_off.png');
 const SUPABASE_URL =
   process.env.EXPO_PUBLIC_SUPABASE_URL || '';
@@ -6376,22 +6389,11 @@ function renderRoomInterior() {
               <TouchableOpacity onPress={() => setShowGreedyMenu(false)} accessibilityRole="button" accessibilityLabel="Close Greedy games" style={{ width: 36, height: 36, borderRadius: 12, borderWidth: 1, borderColor: '#8D7144', alignItems: 'center', justifyContent: 'center', backgroundColor: '#24182B' }}><Text style={{ color: '#F6D987', fontSize: 23, fontWeight: '700' }}>×</Text></TouchableOpacity>
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingBottom: 4 }}>
-              {[
-                { name: 'Royal Fruit Crown', key: 'fruitcrown', dp: require('./assets/royal fruit.png'), available: true },
-                { name: 'Divine Jackpot', key: 'divinejackpot', dp: require('./assets/divine jackpot.png'), available: true },
-                { name: 'Lucky Elephant', key: 'elephant', dp: require('./assets/lucky elephant.png'), available: true },
-                { name: 'Wild Kingdom', key: 'jungle', dp: require('./assets/wild kingdom.png'), available: true },
-                { name: 'Royal 77', key: 'royal77', dp: require('./assets/royal.77.png'), available: true },
-                { name: 'Ruby Jackpot', key: 'ruby', dp: require('./assets/ruby jackpot.png'), available: true },
-                { name: 'Lucky 777', key: 'lucky777', dp: require('./assets/lucky 777.png'), available: true },
-                { name: 'Crash Rocket', key: 'rocketrush', dp: require('./assets/crush rocket.png'), available: true },
-                { name: 'Billionaire 9 Treasury', key: 'billionaire9', dp: require('./assets/billionaire 9.png'), available: true },
-                { name: '3 Patti', key: 'threepatti', dp: require('./assets/3 patti.png'), available: true }
-              ].map(game => {
+              {GREEDY_GAMES.map(game => {
                 const dpSource = Image.resolveAssetSource(game.dp);
                 const dpAspectRatio = dpSource?.width && dpSource?.height ? dpSource.width / dpSource.height : 1;
                 return (
-                <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => { if (game.available && game.key === 'fruitcrown') { setShowGreedyMenu(false); setShowRoyalFruitCrown(true); } else if (game.available && game.key === 'divinejackpot') { setShowGreedyMenu(false); setShowDivineJackpot(true); } else if (game.available && game.key === 'elephant') { setShowGreedyMenu(false); setShowLuckyElephant(true); } else if (game.available && game.key === 'jungle') { setShowGreedyMenu(false); setShowJungleKingdom(true); } else if (game.available && game.key === 'royal77') { setShowGreedyMenu(false); setShowRoyal77(true); } else if (game.available && game.key === 'ruby') { setShowGreedyMenu(false); setShowRubyJackpot(true); } else if (game.available && game.key === 'billionaire9') { setShowGreedyMenu(false); setShowBillionaire9(true); } else if (game.available && game.key === 'lucky777') { setShowGreedyMenu(false); setShowLucky777(true); } else if (game.available && game.key === 'rocketrush') { setShowGreedyMenu(false); setShowRocketRush(true); } else if (game.available && game.key === 'threepatti') { setShowGreedyMenu(false); setShowThreePatti(true); } }} style={{ width: '31.5%', minHeight: 118, marginBottom: 10, padding: 8, borderRadius: 14, borderWidth: 1.2, borderColor: game.available ? '#CBA85D' : '#574C43', backgroundColor: game.available ? '#21172A' : '#17131A', alignItems: 'center', justifyContent: 'center', opacity: game.available ? 1 : 0.58 }}>
+                <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => openGreedyGame(game, true)} style={{ width: '31.5%', minHeight: 118, marginBottom: 10, padding: 8, borderRadius: 14, borderWidth: 1.2, borderColor: game.available ? '#CBA85D' : '#574C43', backgroundColor: game.available ? '#21172A' : '#17131A', alignItems: 'center', justifyContent: 'center', opacity: game.available ? 1 : 0.58 }}>
                   <Image source={game.dp} resizeMode="contain" style={{ width: 88, height: 88 / dpAspectRatio, marginBottom: 8 }} />
                   <Text numberOfLines={2} style={{ color: game.available ? '#F7EBD1' : '#A89B89', fontSize: 11, fontWeight: '900', textAlign: 'center' }}>{game.name}</Text>
                   {!game.available && <Text style={{ color: '#A89B89', fontSize: 7, marginTop: 3 }}>COMING SOON</Text>}
@@ -8691,6 +8693,30 @@ function renderDiscover() {
       <Text style={{ color: C.text, fontSize: 17, fontWeight: '900', marginBottom: 3 }}>Explore Communities</Text>
       <Text style={{ color: C.muted, fontSize: 11, marginBottom: 8 }}>Discover people, rooms and activities from around the world.</Text>
       
+{/* HOT GAMES — shared list and artwork with the in-room Greedy popup */}
+<View style={{ marginBottom: 15 }}>
+  <Text style={{ color: C.text, fontSize: 16, fontWeight: '900', marginBottom: 9 }}>🔥 HOT GAMES</Text>
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'flex-start', paddingRight: 8 }}>
+    {GREEDY_GAMES.map(game => {
+      const dpSource = Image.resolveAssetSource(game.dp);
+      const dpAspectRatio = dpSource?.width && dpSource?.height ? dpSource.width / dpSource.height : 1;
+      return (
+        <Pressable
+          key={game.key}
+          disabled={!game.available}
+          accessibilityRole="button"
+          accessibilityLabel={'Open ' + game.name}
+          onPress={() => openGreedyGame(game)}
+          style={{ width: 82, marginRight: 8, alignItems: 'center', justifyContent: 'flex-start', opacity: game.available ? 1 : 0.58 }}
+        >
+          <Image source={game.dp} resizeMode="contain" style={{ width: 72, height: 72 / dpAspectRatio }} />
+          <Text numberOfLines={2} style={{ color: C.text, fontSize: 9, fontWeight: '800', textAlign: 'center', marginTop: 5 }}>{game.name}</Text>
+        </Pressable>
+      );
+    })}
+  </ScrollView>
+</View>
+
 {/* TALKZY RANKING POSTER */}
 {/* TALKZY RANKING POSTER */}
 
@@ -14017,6 +14043,21 @@ if (screen === 'profile' || profileIncomplete) {
     setScreen(targetScreen);
     setRoomDetailsVisible(reopenRoomInfo);
     setRoomSettingsReturnToRoomInfo(false);
+  }
+
+  function openGreedyGame(game, closeGreedyMenu = false) {
+    if (!game?.available) return;
+    if (closeGreedyMenu) setShowGreedyMenu(false);
+    if (game.key === 'fruitcrown') setShowRoyalFruitCrown(true);
+    else if (game.key === 'divinejackpot') setShowDivineJackpot(true);
+    else if (game.key === 'elephant') setShowLuckyElephant(true);
+    else if (game.key === 'jungle') setShowJungleKingdom(true);
+    else if (game.key === 'royal77') setShowRoyal77(true);
+    else if (game.key === 'ruby') setShowRubyJackpot(true);
+    else if (game.key === 'billionaire9') setShowBillionaire9(true);
+    else if (game.key === 'lucky777') setShowLucky777(true);
+    else if (game.key === 'rocketrush') setShowRocketRush(true);
+    else if (game.key === 'threepatti') setShowThreePatti(true);
   }
 
   async function openRoomSettings(room, returnToRoomInfo = false) {
