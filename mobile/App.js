@@ -1985,8 +1985,13 @@ setActivityPosterTemplate(null);
     if (/^https?:\/\//i.test(uri)) return uri;
     const response = await fetch(uri);
     const arrayBuffer = await response.arrayBuffer();
-    const filePath = `${userId}/events/${Date.now()}-${label}.jpg`;
-    const { error } = await supabase.storage.from(BUCKET).upload(filePath, arrayBuffer, { contentType: 'image/jpeg', upsert: false });
+    const extensionMatch = /\.([a-z0-9]+)(?:[?#].*)?$/i.exec(uri);
+    const extension = ['png', 'webp'].includes(String(extensionMatch?.[1] || '').toLowerCase())
+      ? String(extensionMatch[1]).toLowerCase()
+      : 'jpg';
+    const contentType = extension === 'png' ? 'image/png' : extension === 'webp' ? 'image/webp' : 'image/jpeg';
+    const filePath = `${userId}/events/${Date.now()}-${label}.${extension}`;
+    const { error } = await supabase.storage.from(BUCKET).upload(filePath, arrayBuffer, { contentType, upsert: false });
     if (error) throw error;
     const { data } = supabase.storage.from(BUCKET).getPublicUrl(filePath);
     return data.publicUrl;
