@@ -6105,22 +6105,23 @@ function renderNewRooms() {
 
 function renderDiscover() {
   const historyGames = [
-    { title: 'Lucky 777', key: 'lucky777', emoji: '🎰' },
-    { title: 'Fruit Crown', key: 'fruit', emoji: '🍉' },
-    { title: 'Greedy', key: 'greedy', emoji: '🎲' },
-    { title: 'Ruby', key: 'ruby', emoji: '💎' }
+    { title: 'Lucky 777', emoji: '🎰', tint: '#E4F4D7' },
+    { title: 'Fruit Crown', emoji: '🍉', tint: '#FBE7D7' },
+    { title: 'Greedy', emoji: '🎲', tint: '#E8E2F7' },
+    { title: 'Ruby', emoji: '💎', tint: '#F7E0E8' }
   ];
-  const discoverGames = (GREEDY_GAMES || []).filter(game => game.available !== false).slice(0, 8);
+  const greedyGames = [
+    { title: 'Royal Fruit Crown', emoji: '🍓' },
+    { title: 'Lucky Elephant', emoji: '🐘' },
+    { title: 'Ruby', emoji: '💎' },
+    { title: 'Billionaire 9', emoji: '🎰' }
+  ];
   return (
     <>
       <Text style={{ color: '#353B42', fontSize: 10, fontWeight: '700', marginBottom: 6 }}>🏆 History big win</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 11 }}>
-        {historyGames.map((item, index) => (
-          <TouchableOpacity key={item.key} onPress={() => {
-            const game = discoverGames.find(g => String(g.key || '').toLowerCase().includes(item.key) || String(g.name || '').toLowerCase().includes(item.title.split(' ')[0].toLowerCase()));
-            if (game) openGreedyGame(game);
-            else setActiveTab('Games');
-          }} style={{ width: 82, height: 67, marginRight: 7, borderRadius: 7, backgroundColor: ['#E4F4D7','#FBE7D7','#E8E2F7','#F7E0E8'][index], alignItems: 'center', justifyContent: 'center' }}>
+        {historyGames.map(item => (
+          <TouchableOpacity key={item.title} onPress={() => setActiveTab('Games')} style={{ width: 82, height: 67, marginRight: 7, borderRadius: 7, backgroundColor: item.tint, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontSize: 24 }}>{item.emoji}</Text>
             <Text numberOfLines={1} style={{ color: '#41464C', fontSize: 8, fontWeight: '900', marginTop: 3 }}>{item.title}</Text>
           </TouchableOpacity>
@@ -6129,16 +6130,14 @@ function renderDiscover() {
 
       <Text style={{ color: '#343A40', fontSize: 11, fontWeight: '900', marginBottom: 7 }}>Greedy Games</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
-        {discoverGames.map(game => {
-          const source = game.dp ? Image.resolveAssetSource(game.dp) : null;
-          const ratio = source?.width && source?.height ? source.width / source.height : 1;
-          return (
-            <TouchableOpacity key={game.key} activeOpacity={0.86} onPress={() => openGreedyGame(game)} style={{ width: 76, marginRight: 8, alignItems: 'center' }}>
-              {game.dp ? <Image source={game.dp} resizeMode="contain" style={{ width: 68, height: Math.max(58, 68 / ratio) }} /> : <View style={{ width: 64, height: 64, borderRadius: 9, backgroundColor: '#E9F5F2', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 27 }}>🎮</Text></View>}
-              <Text numberOfLines={2} style={{ color: '#3C4748', fontSize: 8, fontWeight: '900', textAlign: 'center', marginTop: 4 }}>{game.name}</Text>
-            </TouchableOpacity>
-          );
-        })}
+        {greedyGames.map(game => (
+          <TouchableOpacity key={game.title} activeOpacity={0.86} onPress={() => setActiveTab('Games')} style={{ width: 76, marginRight: 8, alignItems: 'center' }}>
+            <View style={{ width: 68, height: 68, borderRadius: 9, backgroundColor: '#E9F5F2', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 34 }}>{game.emoji}</Text>
+            </View>
+            <Text numberOfLines={2} style={{ color: '#3C4748', fontSize: 8, fontWeight: '900', textAlign: 'center', marginTop: 4 }}>{game.title}</Text>
+          </TouchableOpacity>
+        ))}
       </ScrollView>
 
       <View style={{ marginBottom: 10, height: 84, borderRadius: 7, overflow: 'hidden', backgroundColor: '#D7B77A', alignItems: 'center', justifyContent: 'center' }}>
