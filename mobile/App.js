@@ -7960,27 +7960,13 @@ function renderPopular() {
         </View>)}
       </View>
 
-      {/* HOT ROOMS section */}
-      <View style={{marginBottom:12}}>
-        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:7}}>
-          <Text style={{color:'#30363C',fontSize:13,fontWeight:'900'}}>🔥 Hot Rooms</Text>
-          <Text style={{color:'#8B949C',fontSize:9}}>Most active rooms</Text>
-        </View>
-        {loadingRooms ? <ActivityIndicator color="#20B99A"/> : hotRooms.length===0
-          ? <Text style={{color:'#929AA2',textAlign:'center',paddingVertical:14,fontSize:11}}>No hot rooms available.</Text>
-          : hotRooms.map(room=><View key={'hot-'+room.id}>{renderRoomCard(room,false)}</View>)}
+      {/* Hot Rooms and New Rooms stay in one row, preserving the existing tab design. */}
+      <View style={{flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:'#E6E9EC',marginBottom:8}}>
+        {['Hot','New'].map(item=>{const active=popularRoomFilter===item;return <TouchableOpacity key={item} onPress={()=>{setPopularRoomFilter(item);loadPublicRooms();}} style={{flex:1,alignItems:'center',minHeight:31,justifyContent:'center'}}><Text style={{color:active?'#252A30':'#929AA2',fontSize:11,fontWeight:active?'900':'600'}}>{item==='Hot'?'🔥 Hot Rooms':'✨ New Rooms'}</Text>{active&&<View style={{width:22,height:2,backgroundColor:'#20B99A',marginTop:4}}/>}</TouchableOpacity>;})}
       </View>
-
-      {/* NEW ROOMS section */}
-      <View style={{marginBottom:12}}>
-        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:7}}>
-          <Text style={{color:'#30363C',fontSize:13,fontWeight:'900'}}>✨ New Rooms</Text>
-          <Text style={{color:'#8B949C',fontSize:9}}>Recently created rooms</Text>
-        </View>
-        {loadingRooms ? <ActivityIndicator color="#20B99A"/> : newRooms.length===0
-          ? <Text style={{color:'#929AA2',textAlign:'center',paddingVertical:14,fontSize:11}}>No new rooms available.</Text>
-          : newRooms.map(room=><View key={'new-'+room.id}>{renderRoomCard(room,false)}</View>)}
-      </View>
+      {loadingRooms ? <ActivityIndicator color="#20B99A" style={{marginTop:20}}/> : (popularRoomFilter==='Hot'?hotRooms:newRooms).length===0
+        ? <Text style={{color:'#929AA2',textAlign:'center',paddingVertical:22,fontSize:11}}>No {popularRoomFilter.toLowerCase()} rooms available.</Text>
+        : (popularRoomFilter==='Hot'?hotRooms:newRooms).map(room=><View key={popularRoomFilter+'-'+room.id}>{renderRoomCard(room,false)}</View>)}
 
       <View style={{marginTop:4,marginBottom:4}}>
         <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:7}}><Text style={{color:'#30363C',fontSize:12,fontWeight:'900'}}>🏆 Hourly Top Rooms</Text><Text style={{color:'#8B949C',fontSize:9}}>Top active rooms</Text></View>
