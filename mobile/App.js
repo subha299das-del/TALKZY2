@@ -536,6 +536,8 @@ const [bio, setBio] = useState('');
   // ---------------------------------
 
   const [roomTab, setRoomTab] = useState('Mine');
+  const [recentRooms, setRecentRooms] = useState([]);
+  const [popularRoomFilter, setPopularRoomFilter] = useState('Hot');
  const [officialEvents, setOfficialEvents] = useState([]);
 const [loadingOfficialEvents, setLoadingOfficialEvents] = useState(false);
  const [eventDraft, setEventDraft] = useState({
@@ -603,6 +605,26 @@ const [memberSearch, setMemberSearch] = useState('');
   const [myRooms, setMyRooms] = useState([]);
   const [hasEverCreatedRoom, setHasEverCreatedRoom] = useState(false);
   const [roomCreationEligibilityLoaded, setRoomCreationEligibilityLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    AsyncStorage.getItem(`talkzy-recent-rooms:${session.user.id}`)
+      .then(raw => {
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) setRecentRooms(parsed);
+      })
+      .catch(error => console.log('Recent rooms load error:', error?.message || error));
+  }, [session?.user?.id]);
+
+  async function recordRecentRoom(room) {
+    if (!room?.id || !session?.user?.id) return;
+    setRecentRooms(current => {
+      const next = [room, ...current.filter(item => item?.id !== room.id)].slice(0, 50);
+      AsyncStorage.setItem(`talkzy-recent-rooms:${session.user.id}`, JSON.stringify(next))
+        .catch(error => console.log('Recent rooms save error:', error?.message || error));
+      return next;
+    });
+  }
 
   const [roomName, setRoomName] = useState('');
   const [roomDescription, setRoomDescription] = useState('');
@@ -2736,6 +2758,7 @@ function renderRoomCard(room, showJoin = true) {
   key={room.id}
   activeOpacity={0.85}
   onPress={async () => {
+    recordRecentRoom(room);
     if (showJoin) {
       joinRoom(room);
       return;
@@ -5344,296 +5367,162 @@ function renderRoomInterior() {
   // =========================================
 
   function renderMine() {
+    const roomsForTab = mineTab === 'Recent' ? recentRooms : mineTab === 'Joined' ? joinedRooms : followedRooms;
+    const emptyTitle = mineTab === 'Recent' ? 'No recent rooms' : mineTab === 'Joined' ? 'No joined rooms' : 'No followed rooms';
+    const emptyDescription = mineTab === 'Recent'
+      ? 'Rooms you visit will appear here.'
+      : mineTab === 'Joined'
+        ? 'Rooms you join will appear here.'
+        : 'Rooms you follow will appear here.';
+
     return (
       <>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 2 }}>
-          <Text style={{ color: C.text, fontSize: 16, fontWeight: '900', letterSpacing: 0.2 }}>My Room</Text>
-          <View style={{ backgroundColor: 'rgba(67,220,197,0.10)', borderWidth: 1, borderColor: 'rgba(67,220,197,0.30)', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 20 }}>
-            <Text style={{ color: C.teal, fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>MY SPACE</Text>
-          </View>
-        </View>
-        {!roomCreationEligibilityLoaded ? (
-          <View style={{ paddingVertical: 22, alignItems: 'center' }}>
-            <ActivityIndicator color={C.accent} />
-          </View>
-        ) : !hasEverCreatedRoom && myRooms.length === 0 ? (
-          <TouchableOpacity
-            onPress={() => setScreen('createRoom')}
-            style={{
-              backgroundColor: '#6F4BD9', borderWidth: 1,
-              borderColor: '#B69AFF', padding: 19, borderRadius: 19,
-              marginBottom: 17, shadowColor: C.accent,
-              shadowOpacity: 0.28, shadowRadius: 14, elevation: 4
-            }}
-          >
-            <Text style={{ color: 'white', fontSize: 17, fontWeight: '900', textAlign: 'center' }}>
-              ＋ Create Your Room
+        <TouchableOpacity
+          activeOpacity={0.9}
+          onPress={() => setScreen('profile')}
+          style={{
+            flexDirection: 'row', alignItems: 'center',
+            backgroundColor: '#FFFFFF', borderRadius: 10,
+            padding: 9, marginBottom: 9, borderWidth: 1, borderColor: '#E5E7EB'
+          }}
+        >
+          {profile?.avatar_url ? (
+            <Image source={{ uri: profile.avatar_url }} style={{ width: 43, height: 43, borderRadius: 9, marginRight: 9 }} />
+          ) : (
+            <View style={{ width: 43, height: 43, borderRadius: 9, marginRight: 9, backgroundColor: '#DDF7F1', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#20C7A4', fontSize: 23, fontWeight: '900' }}>⌂</Text>
+            </View>
+          )}
+          <View style={{ flex: 1 }}>
+            <Text numberOfLines={1} style={{ color: '#20252B', fontSize: 13, fontWeight: '900' }}>
+              {profile?.display_name || displayName || 'TALKZY User'}
             </Text>
+            <Text style={{ color: '#8A929B', fontSize: 9, marginTop: 3 }}>Welcome</Text>
+          </View>
+          <Text style={{ color: '#20C7A4', fontSize: 11, fontWeight: '900' }}>›</Text>
+        </TouchableOpacity>
+
+        {myRooms.length > 0 ? (
+          <View style={{ marginBottom: 10 }}>
+            {renderRoomCard(myRooms[0], false)}
+          </View>
+        ) : !roomCreationEligibilityLoaded ? (
+          <View style={{ paddingVertical: 12, alignItems: 'center' }}><ActivityIndicator color={C.accent} /></View>
+        ) : !hasEverCreatedRoom ? (
+          <TouchableOpacity onPress={() => setScreen('createRoom')} style={{ backgroundColor: '#20C7A4', borderRadius: 8, paddingVertical: 10, marginBottom: 10, alignItems: 'center' }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>＋ Create Your Room</Text>
           </TouchableOpacity>
-        ) : myRooms.length > 0 ? (
-          renderRoomCard(myRooms[0], false)
-        ) : (
-          <Text style={{ color: C.muted, textAlign: 'center', paddingVertical: 18 }}>
-            You have already used your one-time room creation.
-          </Text>
-        )}
+        ) : null}
 
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 15, paddingHorizontal: 4 }}>
-          {['Recent', 'Joined', 'Follow'].map(item => {
-            const active = mineTab === item;
+        <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#E7E9EC', marginBottom: 8 }}>
+          {[
+            { label: 'Recent', value: 'Recent' },
+            { label: 'Join', value: 'Joined' },
+            { label: 'Follow', value: 'Follow' }
+          ].map(item => {
+            const active = mineTab === item.value;
             return (
-              <TouchableOpacity
-                key={item}
-                activeOpacity={0.8}
-                onPress={() => {
-                  setMineTab(item);
-                  if (item === 'Joined') loadJoinedRooms();
-                  if (item === 'Follow') loadFollowedRooms();
-                }}
-                style={{ flex: 1, minWidth: 0, minHeight: 38, alignItems: 'center', justifyContent: 'center', paddingVertical: 5 }}
-              >
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{
-                  color: active ? '#F2ECFF' : '#9CA9C9',
-                  fontSize: active ? 14 : 10,
-                  fontWeight: active ? '900' : '600',
-                  letterSpacing: active ? 0.2 : 0,
-                  transform: [{ scale: active ? 1.06 : 1 }]
-                }}>{item}</Text>
-                {active && <View style={{ width: 18, height: 2, borderRadius: 2, backgroundColor: '#43DCC5', marginTop: 4 }} />}
+              <TouchableOpacity key={item.value} onPress={() => {
+                setMineTab(item.value);
+                if (item.value === 'Joined') loadJoinedRooms();
+                if (item.value === 'Follow') loadFollowedRooms();
+              }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 34 }}>
+                <Text style={{ color: active ? '#20252B' : '#8D969F', fontSize: 11, fontWeight: active ? '900' : '600' }}>{item.label}</Text>
+                {active && <View style={{ width: 23, height: 2, borderRadius: 2, backgroundColor: '#20C7A4', marginTop: 5 }} />}
               </TouchableOpacity>
             );
           })}
         </View>
 
-        {mineTab === 'Recent' && (
-          <>
-             <SectionTitle>Public Rooms</SectionTitle>
-
-            {rooms.length === 0 ? (
-              <ComingSoon
-                title="No rooms available"
-                description="New public rooms will appear here."
-              />
-            ) : (
-              rooms.map(room => (
-                <View key={room.id}>
-                  {renderRoomCard(room)}
-                </View>
-              ))
-            )}
-          </>
+        {mineTab === 'Recent' && roomsForTab.length === 0 && rooms.length > 0 ? (
+          <View>
+            {rooms.map(room => <View key={room.id}>{renderRoomCard(room)}</View>)}
+          </View>
+        ) : roomsForTab.length === 0 ? (
+          <View style={{ paddingVertical: 22, alignItems: 'center' }}>
+            <Text style={{ color: '#A2A9B0', fontSize: 12 }}>{emptyTitle}</Text>
+            <Text style={{ color: '#A2A9B0', fontSize: 10, marginTop: 5, textAlign: 'center' }}>{emptyDescription}</Text>
+          </View>
+        ) : (
+          roomsForTab.map(room => <View key={room.id}>{renderRoomCard(room, false)}</View>)
         )}
-
-        {mineTab === 'Joined' && (
-  <>
-    <SectionTitle>My Joined Rooms</SectionTitle>
-
-    {joinedRooms.length === 0 ? (
-      <ComingSoon
-        title="No joined rooms"
-        description="Rooms you join will appear here."
-      />
-    ) : (
-      joinedRooms.map(room =>
-        renderRoomCard(room, false)
-      )
-    )}
-
-    <Button
-      title="Refresh Joined Rooms"
-      secondary
-      onPress={loadJoinedRooms}
-    />
-  </>
-)}
-
-        {mineTab === 'Follow' && (
-  <>
-    <SectionTitle>My Followed Rooms</SectionTitle>
-
-    {followedRooms.length === 0 ? (
-      <ComingSoon
-        title="No followed rooms"
-        description="Follow your favourite rooms and they will appear here."
-      />
-    ) : (
-      followedRooms.map(room => (
-        <View key={room.id}>
-          {renderRoomCard(room, false)}
-
-          <Button
-            title="Unfollow"
-            secondary
-            onPress={() => toggleFollowRoom(room)}
-          />
-        </View>
-      ))
-    )}
-
-    <Button
-      title="Refresh Followed Rooms"
-      secondary
-      onPress={loadFollowedRooms}
-    />
-  </>
-)}
       </>
     );
   }
 
-  // =========================================
+    // =========================================
   // ROOM: POPULAR
   // =========================================
 
   
 function renderPopular() {
+  const sortedRooms = rooms.slice().sort((a, b) => popularRoomFilter === 'Hot'
+    ? (Number(b.active_users) || 0) - (Number(a.active_users) || 0)
+    : new Date(b.created_at || 0) - new Date(a.created_at || 0));
+
+  const quickLinks = [
+    { label: 'Rank', emoji: '🏆', action: () => Alert.alert('Rank', 'TALKZY rankings will open here.') },
+    { label: 'CP', emoji: '💞', action: () => Alert.alert('CP', 'CP rankings will open here.') },
+    { label: 'Family', emoji: '👑', action: () => Alert.alert('Family', 'Family rankings will open here.') }
+  ];
+
   return (
     <>
-      <Text style={{ color: C.text, fontSize: 17, fontWeight: '900', marginBottom: 3 }}>Trending on TALKZY</Text>
-      <Text style={{ color: C.muted, fontSize: 11, marginBottom: 5 }}>Popular rooms, community highlights and live events.</Text>
-      <SectionTitle>🔥 Hot Events</SectionTitle>
-
-      
-      {loadingOfficialEvents ? (
-        <View style={{ paddingVertical: 22, alignItems: 'center' }}>
-          <ActivityIndicator size="small" color={C.accent} />
-          <Text style={{ color: C.muted, fontSize: 11, marginTop: 8 }}>Loading live events...</Text>
-        </View>
-      ) : officialEvents.length === 0 ? (
-        <Text style={{ color: C.muted, fontSize: 12, marginBottom: 18 }}>No live events right now.</Text>
-      ) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 18 }}>
-          {officialEvents.map((event, index) => (
-            <Pressable
-              key={event.id || event.event_name || index}
-              onPress={() => openOfficialEvent(event)}
-              style={{
-                width: 260,
-                minHeight: 125,
-                backgroundColor: C.panel,
-                borderRadius: 15,
-                overflow: 'hidden',
-                marginRight: 10,
-                borderWidth: 1,
-                borderColor: '#D6A84F'
-              }}
-            >
-              {event.poster_url ? (
-                <Image source={{ uri: event.poster_url }} style={{ width: '100%', height: 92 }} resizeMode="cover" />
-              ) : (
-                <View style={{ height: 92, backgroundColor: '#21183D', alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ color: '#D6A84F', fontSize: 22 }}>🏆</Text>
-                </View>
-              )}
-              <Text numberOfLines={1} style={{ color: C.text, fontSize: 12, fontWeight: '900', paddingHorizontal: 10, paddingVertical: 8 }}>
-                {event.event_name || event.name || 'TALKZY EVENT'}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-      )}
-
-            <SectionTitle>🏆 TALKZY Rankings</SectionTitle>
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginBottom: 18 }}
-      >
-        {[
-          { emoji: '👑', title: 'Family Rankings', subtitle: 'Top TALKZY families' },
-          { emoji: '🎁', title: 'Gift Rankings', subtitle: 'Top gift contributors' },
-          { emoji: '❤️', title: 'CP Rankings', subtitle: 'Top TALKZY couples' }
-        ].map((item, index) => (
-          <View
-            key={index}
-            style={{
-              width: 175,
-              backgroundColor: C.panel,
-              borderWidth: 1,
-              borderColor: C.line,
-              borderRadius: 14,
-              padding: 15,
-              marginRight: 10,
-              alignItems: 'center'
-            }}
-          >
-            <Text style={{ fontSize: 30 }}>{item.emoji}</Text>
-            <Text
-              style={{
-                color: C.text,
-                fontSize: 13,
-                fontWeight: '900',
-                marginTop: 8,
-                textAlign: 'center'
-              }}
-            >
-              {item.title}
-            </Text>
-            <Text
-              style={{
-                color: C.muted,
-                fontSize: 10,
-                marginTop: 5,
-                textAlign: 'center'
-              }}
-            >
-              {item.subtitle}
-            </Text>
+      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -9, marginBottom: 9 }}>
+        {officialEvents.length > 0 ? officialEvents.slice(0, 5).map((event, index) => (
+          <Pressable key={event.id || index} onPress={() => openOfficialEvent(event)} style={{ width: Dimensions.get('window').width - 18, height: 104, marginHorizontal: 9, borderRadius: 8, overflow: 'hidden', backgroundColor: '#E7D4B2' }}>
+            {event.poster_url ? <Image source={{ uri: event.poster_url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : (
+              <View style={{ flex: 1, backgroundColor: index % 2 ? '#D7B8A0' : '#D9C18D', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#4B3525', fontSize: 19, fontWeight: '900' }}>{event.event_name || 'TALKZY EVENT'}</Text>
+              </View>
+            )}
+          </Pressable>
+        )) : (
+          <View style={{ width: Dimensions.get('window').width - 18, height: 104, marginHorizontal: 9, borderRadius: 8, backgroundColor: '#D8C29A', alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: '#553D2A', fontSize: 19, fontWeight: '900' }}>TALKZY COMMUNITY</Text>
+            <Text style={{ color: '#745A40', fontSize: 10, marginTop: 4 }}>Talk. Connect. Belong.</Text>
           </View>
-        ))}
+        )}
       </ScrollView>
-          
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <TouchableOpacity
-          onPress={() => {
-            loadPublicRooms();
-            setScreen('hotRooms');
-          }}
-          style={{
-            flex: 1,
-            backgroundColor: C.panel,
-            borderWidth: 1,
-            borderColor: C.line,
-            borderRadius: 13,
-            padding: 18,
-            alignItems: 'center'
-          }}
-        >
-          <Text style={{ fontSize: 25 }}>🔥</Text>
-          <Text style={{ color: C.text, fontWeight: '900', marginTop: 6 }}>
-            Hot Rooms
-          </Text>
-        </TouchableOpacity>
 
-        <TouchableOpacity
-          onPress={() => {
-            loadPublicRooms();
-            setScreen('newRooms');
-          }}
-          style={{
-            flex: 1,
-            backgroundColor: C.panel,
-            borderWidth: 1,
-            borderColor: C.line,
-            borderRadius: 13,
-            padding: 18,
-            alignItems: 'center'
-          }}
-        >
-          <Text style={{ fontSize: 25 }}>✨</Text>
-          <Text style={{ color: C.text, fontWeight: '900', marginTop: 6 }}>
-            New Rooms
-          </Text>
-        </TouchableOpacity>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
+        {quickLinks.map(item => (
+          <TouchableOpacity key={item.label} onPress={item.action} style={{ width: '32%', minHeight: 52, borderRadius: 8, backgroundColor: '#E8F7F4', alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
+            <Text style={{ fontSize: 20, marginRight: 6 }}>{item.emoji}</Text>
+            <Text style={{ color: '#35434A', fontSize: 11, fontWeight: '900' }}>{item.label}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#E6E9EC', marginBottom: 8 }}>
+        {['Hot', 'New'].map(item => {
+          const active = popularRoomFilter === item;
+          return (
+            <TouchableOpacity key={item} onPress={() => {
+              setPopularRoomFilter(item);
+              loadPublicRooms();
+            }} style={{ flex: 1, alignItems: 'center', minHeight: 32, justifyContent: 'center' }}>
+              <Text style={{ color: active ? '#252A30' : '#929AA2', fontSize: 11, fontWeight: active ? '900' : '600' }}>{item}</Text>
+              {active && <View style={{ width: 22, height: 2, backgroundColor: '#20C7A4', marginTop: 4 }} />}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {loadingRooms ? <ActivityIndicator color="#20C7A4" style={{ marginTop: 20 }} /> : sortedRooms.length === 0 ? (
+        <Text style={{ color: '#929AA2', textAlign: 'center', paddingVertical: 22, fontSize: 11 }}>No {popularRoomFilter.toLowerCase()} rooms available.</Text>
+      ) : sortedRooms.map(room => <View key={room.id}>{renderRoomCard(room)}</View>)}
+
+      {officialEvents.length > 0 && (
+        <TouchableOpacity onPress={() => setRoomTab('Events')} style={{ alignSelf: 'center', padding: 8 }}>
+          <Text style={{ color: '#20B99A', fontSize: 10, fontWeight: '800' }}>View all events ›</Text>
+        </TouchableOpacity>
+      )}
     </>
   );
 }
 
-
-function renderCountryRegion() {
+  function renderCountryRegion() {
   
   const filteredCountries = countries.filter(item =>
     item[1].toLowerCase().includes(countrySearch.toLowerCase())
@@ -6199,433 +6088,106 @@ function renderNewRooms() {
   // =========================================
 
 function renderDiscover() {
-   const filteredCountries = countries.filter(item =>
-    item[1].toLowerCase().includes(countrySearch.toLowerCase())
-  );
-  
-// ORIGINAL DISCOVER CODE — KEEP THIS
-    return (
+  const historyGames = [
+    { title: 'Lucky 777', emoji: '🎰', color: '#E4F4D7' },
+    { title: 'Fruit Crown', emoji: '🍉', color: '#FBE7D7' },
+    { title: 'Greedy', emoji: '🎲', color: '#E8E2F7' },
+    { title: 'Ruby', emoji: '💎', color: '#F7E0E8' }
+  ];
+  return (
     <>
-      <Text style={{ color: C.text, fontSize: 17, fontWeight: '900', marginBottom: 3 }}>Explore Communities</Text>
-      <Text style={{ color: C.muted, fontSize: 11, marginBottom: 8 }}>Discover people, rooms and activities from around the world.</Text>
-      
-{/* HISTORY BIG WIN */}
+      <Text style={{ color: '#353B42', fontSize: 10, fontWeight: '700', marginBottom: 6 }}>History big win</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+        {historyGames.map(item => (
+          <TouchableOpacity key={item.title} onPress={() => Alert.alert(item.title, 'Winner history will appear here.')} style={{ width: 76, height: 62, marginRight: 7, borderRadius: 7, backgroundColor: item.color, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 23 }}>{item.emoji}</Text>
+            <Text numberOfLines={1} style={{ color: '#41464C', fontSize: 8, fontWeight: '900', marginTop: 3 }}>{item.title}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
 
-<Text style={{
-  color: C.text,
-  fontSize: 19,
-  fontWeight: '900',
-  marginBottom: 12
-}}>
-  🏆 History Big Win
-</Text>
+      <Text style={{ color: '#343A40', fontSize: 11, fontWeight: '900', marginBottom: 6 }}>Greedy Games</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 9 }}>
+        {[
+          { title: 'Royal Fruit Crown', emoji: '🍓' },
+          { title: 'Lucky Elephant', emoji: '🐘' },
+          { title: 'Ruby', emoji: '💎' },
+          { title: 'Billionaire 9', emoji: '🎰' }
+        ].map(item => (
+          <TouchableOpacity key={item.title} onPress={() => setActiveTab('Games')} style={{ width: '24%', minHeight: 65, borderRadius: 7, backgroundColor: '#E9F5F2', alignItems: 'center', justifyContent: 'center', marginBottom: 5 }}>
+            <Text style={{ fontSize: 25 }}>{item.emoji}</Text>
+            <Text numberOfLines={2} style={{ color: '#3C4748', fontSize: 7, fontWeight: '900', textAlign: 'center', marginTop: 3 }}>{item.title}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
 
-<ScrollView
-  horizontal
-  showsHorizontalScrollIndicator={false}
-  style={{ marginBottom: 18 }}
->
-  {[1, 2, 3, 4, 5].map((item) => (
-    <Card
-      key={item}
-      style={{
-        width: 145,
-        padding: 12,
-        marginRight: 10,
-        alignItems: 'center'
-      }}
-    >
-      <Text style={{ fontSize: 27 }}>💰</Text>
+      <Pressable onPress={() => Alert.alert('TALKZY Ranking', 'Full ranking page will be connected next.')} style={{ marginBottom: 10, height: 84, borderRadius: 7, overflow: 'hidden', backgroundColor: '#D7B77A', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#523B22', fontSize: 18, fontWeight: '900' }}>🏆 TALKZY RANKING</Text>
+        <Text style={{ color: '#725A3A', fontSize: 9, marginTop: 3 }}>Monthly Top 30 Players</Text>
+      </Pressable>
 
-      <Text style={{
-        color: C.text,
-        fontWeight: '900',
-        marginTop: 7
-      }}>
-        Greedy Win
-      </Text>
+      <Text style={{ color: '#343A40', fontSize: 11, fontWeight: '900', marginBottom: 7 }}>Recommend Country</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+        {countries.slice(0, 9).map(item => (
+          <Pressable key={item[1]} onPress={() => {
+            setSelectedCountry({ flag: item[0], name: item[1] });
+            setCountryRoomsFromRegion(false);
+            loadPublicRooms();
+            setShowCountryRooms(true);
+          }} style={{ width: '19%', alignItems: 'center', marginBottom: 9 }}>
+            <Text style={{ fontSize: 23 }}>{item[0]}</Text>
+            <Text numberOfLines={1} style={{ color: '#515A61', fontSize: 8, marginTop: 3 }}>{item[1]}</Text>
+          </Pressable>
+        ))}
+        <Pressable onPress={() => { setCountrySearch(''); setShowCountryRegion(true); }} style={{ width: '19%', alignItems: 'center', marginBottom: 9 }}>
+          <Text style={{ fontSize: 23, color: '#20B99A', fontWeight: '900' }}>•••</Text>
+          <Text style={{ color: '#515A61', fontSize: 8, marginTop: 3 }}>All</Text>
+        </Pressable>
+      </View>
 
-      <Text style={{
-        color: C.primary,
-        fontSize: 15,
-        fontWeight: '900',
-        marginTop: 5
-      }}>
-        🪙 Winner
-      </Text>
-
-      <Text style={{
-        color: C.muted,
-        fontSize: 10,
-        marginTop: 4
-      }}>
-        Win history
-      </Text>
-    </Card>
-  ))}
-</ScrollView>
-
-
-      
-{/* TALKZY RANKING POSTER */}
-
-<Pressable
-  onPress={() => Alert.alert(
-    'TALKZY Ranking',
-    'Full Ranking page will be connected next.'
-  )}
-  style={{ marginBottom: 15 }}
->
-  <Card style={{
-    padding: 0,
-    height: 120,
-    overflow: 'hidden',
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: C.panel
-  }}>
-    <Text style={{
-      color: C.primary,
-      fontSize: 22,
-      fontWeight: '900'
-    }}>
-      🏆 TALKZY RANKING
-    </Text>
-
-    <Text style={{
-      color: C.text,
-      fontSize: 12,
-      marginTop: 8
-    }}>
-      Monthly Top 30 Players
-    </Text>
-
-    <Text style={{
-      color: C.muted,
-      fontSize: 11,
-      marginTop: 5
-    }}>
-      Tap to View Ranking →
-    </Text>
-  </Card>
-</Pressable>
-       
-
-      
-<SectionTitle>🌍 Recommended Countries</SectionTitle>
-
-<View style={{
-  flexDirection: 'row',
-  flexWrap: 'wrap',
-  justifyContent: 'space-between'
-}}>
-  {countries.slice(0, 9).map((item) => (
-    <Pressable
-      key={item[1]}
-      onPress={() => {
-  setSelectedCountry({
-    flag: item[0],
-    name: item[1]
-  });
-  setCountryRoomsFromRegion(false);
-  loadPublicRooms();
-  setShowCountryRooms(true);
-}}
-      style={{
-        width: '19%',
-        marginBottom: 12
-      }}
-    >
-      <Card style={{
-        paddingVertical: 12,
-        paddingHorizontal: 2,
-        alignItems: 'center',
-        minHeight: 75,
-        justifyContent: 'center'
-      }}>
-        <Text style={{ fontSize: 23 }}>
-          {item[0]}
-        </Text>
-        <Text style={{
-          color: C.text,
-          fontSize: 10,
-          fontWeight: '800',
-          textAlign: 'center',
-          marginTop: 5
-        }}
-        numberOfLines={1}>
-          {item[1]}
-        </Text>
-      </Card>
-    </Pressable>
-  ))}
-
-  <Pressable
-    onPress={() => {
-  setCountrySearch('');
-  setShowCountryRegion(true);
-}}
-    style={{
-      width: '19%',
-      marginBottom: 12
-    }}
-  >
-    <Card style={{
-      paddingVertical: 12,
-      paddingHorizontal: 2,
-      alignItems: 'center',
-      minHeight: 75,
-      justifyContent: 'center'
-    }}>
-      <Text style={{
-        fontSize: 23,
-        color: C.primary,
-        fontWeight: '900'
-      }}>
-        ...
-      </Text>
-      <Text style={{
-        color: C.text,
-        fontSize: 10,
-        fontWeight: '900',
-        marginTop: 5
-      }}>
-        All
-      </Text>
-    </Card>
-  </Pressable>
-</View>
-               
-      {filteredCountries.length === 0 && (
-        <ComingSoon
-          title="No country found"
-          description="Try searching with another country name."
-        />
-      )}
-
-      
-
-{/* COMMUNITY ACTIVITIES */}
-
-<View style={{
-  flexDirection: 'row',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  marginTop: 20,
-  marginBottom: 15
-}}>
-  <Text style={{
-    color: C.text,
-    fontSize: 19,
-    fontWeight: '900'
-  }}>
-    🎉 Community Activities
-  </Text>
-
-  <Pressable
-    onPress={() => {
-      setSubscriptionTab('My Subscription');
-      setShowMySubscription(true);
-    }}
-  >
-    <Text style={{
-      color: C.primary,
-      fontWeight: '900',
-      fontSize: 13
-    }}>
-      Subscribe Activities →
-    </Text>
-  </Pressable>
-</View>
-
-
-{/* ACTIVITY POSTER GRID */}
-
-<View style={{
-  flexDirection: 'row',
-  flexWrap: 'wrap',
-  justifyContent: 'space-between'
-}}>
-
-  {[1, 2, 3, 4].map((item) => (
-    <Pressable
-      key={item}
-      style={{
-        width: '48%',
-        marginBottom: 12
-      }}
-      onPress={() => Alert.alert(
-        'Community Activity',
-        'Activity details will be available soon.'
-      )}
-    >
-      <Card style={{
-        padding: 8,
-        minHeight: 155,
-        justifyContent: 'center',
-        alignItems: 'center'
-      }}>
-        <Text style={{ fontSize: 38 }}>
-          {item === 1 ? '🎤' :
-           item === 2 ? '🎉' :
-           item === 3 ? '🎮' : '🎊'}
-        </Text>
-
-        <Text style={{
-          color: C.text,
-          fontWeight: '900',
-          marginTop: 10
-        }}>
-          {item === 1 ? 'Voice Party' :
-           item === 2 ? 'Special Event' :
-           item === 3 ? 'Game Party' : 'Fun Gathering'}
-        </Text>
-
-        <Text style={{
-          color: C.muted,
-          fontSize: 11,
-          marginTop: 5
-        }}>
-          TALKZY Community
-        </Text>
-
-        <Text style={{
-          color: C.primary,
-          fontSize: 11,
-          marginTop: 8
-        }}>
-          ♡ 0 Likes
-        </Text>
-      </Card>
-    </Pressable>
-  ))}
-
-</View>
-
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 5, marginBottom: 7 }}>
+        <Text style={{ color: '#343A40', fontSize: 11, fontWeight: '900' }}>Activity</Text>
+        <TouchableOpacity onPress={() => { setSubscriptionTab('My Subscription'); setShowMySubscription(true); }}>
+          <Text style={{ color: '#20B99A', fontSize: 9, fontWeight: '800' }}>My subscription ›</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+        {[
+          { title: 'CP Celebration', emoji: '💞' },
+          { title: 'Family Activity', emoji: '👑' },
+          { title: 'Voice Party', emoji: '🎤' },
+          { title: 'Game Party', emoji: '🎮' }
+        ].map(item => (
+          <Pressable key={item.title} onPress={() => Alert.alert(item.title, 'Activity details will be available soon.')} style={{ width: '49%', height: 86, marginBottom: 7, borderRadius: 7, backgroundColor: '#E8F2F5', alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 27 }}>{item.emoji}</Text>
+            <Text style={{ color: '#414B50', fontSize: 9, fontWeight: '900', marginTop: 4 }}>{item.title}</Text>
+          </Pressable>
+        ))}
+      </View>
     </>
   );
 }
 
-// =========================================
+  // =========================================
 // ROOM: EVENTS
 // =========================================
 
 function renderEvents() {
   if (loadingOfficialEvents) {
-    return (
-      <View style={{ padding: 35, alignItems: 'center' }}>
-        <ActivityIndicator size="large" color={C.accent} />
-
-        <Text
-          style={{
-            color: C.muted,
-            fontSize: 12,
-            marginTop: 12
-          }}
-        >
-          Loading Events...
-        </Text>
-      </View>
-    );
+    return <View style={{ padding: 28, alignItems: 'center' }}><ActivityIndicator color="#20C7A4" /><Text style={{ color: '#929AA2', fontSize: 10, marginTop: 8 }}>Loading events...</Text></View>;
   }
-
-  if (officialEvents.length === 0) {
-    return (
-      <View
-        style={{
-          backgroundColor: C.panel,
-          borderWidth: 1,
-          borderColor: C.line,
-          borderRadius: 16,
-          padding: 30,
-          alignItems: 'center',
-          marginTop: 10
-        }}
-      >
-        <Text style={{ fontSize: 38 }}>
-          🏆
-        </Text>
-
-        <Text
-          style={{
-            color: C.text,
-            fontSize: 16,
-            fontWeight: '900',
-            textAlign: 'center',
-            marginTop: 12
-          }}
-        >
-          No Live Events Right Now
-        </Text>
-
-        <Text
-          style={{
-            color: C.muted,
-            fontSize: 12,
-            textAlign: 'center',
-            lineHeight: 19,
-            marginTop: 8
-          }}
-        >
-          Stay tuned! Official TALKZY events and exciting rewards will appear here when they go live.
-        </Text>
-      </View>
-    );
+  if (!officialEvents.length) {
+    return <Text style={{ color: '#929AA2', fontSize: 11, textAlign: 'center', paddingVertical: 28 }}>Official TALKZY events will appear here.</Text>;
   }
-
   return (
-    <View style={{ gap: 15 }}>
-      {officialEvents.map(event => (
-        <Pressable
-          key={event.id || event.event_name}
-          onPress={() => openOfficialEvent(event)}
-          style={{
-            width: '100%',
-            borderRadius: 14,
-            overflow: 'hidden',
-            backgroundColor: C.panel,
-            borderWidth: 1,
-            borderColor: '#D6A84F'
-          }}
-        >
+    <View>
+      {officialEvents.map((event, index) => (
+        <Pressable key={event.id || event.event_name || index} onPress={() => openOfficialEvent(event)} style={{ width: '100%', marginBottom: 8, borderRadius: 7, overflow: 'hidden', backgroundColor: '#E9E2D4' }}>
           {event.poster_url ? (
-            <Image
-              source={{ uri: event.poster_url }}
-              style={{
-                width: '100%',
-                aspectRatio: 2
-              }}
-              resizeMode="cover"
-            />
+            <Image source={{ uri: event.poster_url }} style={{ width: '100%', aspectRatio: 2.55 }} resizeMode="cover" />
           ) : (
-            <View
-              style={{
-                width: '100%',
-                aspectRatio: 2,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: '#21183D'
-              }}
-            >
-              <Text
-                style={{
-                  color: '#D6A84F',
-                  fontSize: 16,
-                  fontWeight: '900'
-                }}
-              >
-                🏆 TALKZY EVENT
-              </Text>
-
-              <Text
-                style={{
-                  color: C.muted,
-                  fontSize: 11,
-                  marginTop: 6
-                }}
-              >
-                Poster unavailable
-              </Text>
+            <View style={{ width: '100%', aspectRatio: 2.55, alignItems: 'center', justifyContent: 'center', backgroundColor: '#D7C5A2' }}>
+              <Text style={{ color: '#59432D', fontSize: 16, fontWeight: '900' }}>{event.event_name || 'TALKZY EVENT'}</Text>
             </View>
           )}
         </Pressable>
@@ -6634,20 +6196,14 @@ function renderEvents() {
   );
 }
 
-  // =========================================
+    // =========================================
   // ROOM MAIN SCREEN
   // =========================================
 
   function renderRoom() {
     return (
       <>
-        {/* ROOM SCREEN INTRO */}
-        <View style={{ paddingTop: 3, paddingBottom: 10 }}>
-          <Text style={{ color: C.text, fontSize: 25, fontWeight: '900', letterSpacing: -0.5 }}>Voice Rooms</Text>
-          <Text style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>Find your people. Share your voice.</Text>
-        </View>
-
-        {/* ROOM SECTION NAVIGATION */}
+        {/* REFERENCE-STYLE ROOM SECTION NAVIGATION */}
         <View
           style={{
             flexDirection: 'row',
@@ -6655,10 +6211,10 @@ function renderEvents() {
             justifyContent: 'space-between',
             paddingHorizontal: 2,
             paddingTop: 2,
-            paddingBottom: 8,
-            marginBottom: 10,
+            paddingBottom: 5,
+            marginBottom: 7,
             borderBottomWidth: 1,
-            borderBottomColor: 'rgba(41,52,83,0.65)'
+            borderBottomColor: '#E7E9EC'
           }}
         >
           {['Mine', 'Popular', 'Discover', 'Events'].map(item => {
@@ -6695,8 +6251,8 @@ function renderEvents() {
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   style={{
-                    color: active ? '#F2ECFF' : '#9CA9C9',
-                    fontSize: active ? 14 : 10,
+                    color: active ? '#20252B' : '#8D969F',
+                    fontSize: active ? 12 : 10,
                     fontWeight: active ? '900' : '600',
                     letterSpacing: active ? 0.2 : 0,
                     transform: [{ scale: active ? 1.06 : 1 }]
@@ -6710,7 +6266,7 @@ function renderEvents() {
                       width: 18,
                       height: 2,
                       borderRadius: 2,
-                      backgroundColor: '#43DCC5',
+                      backgroundColor: '#20C7A4',
                       marginTop: 4
                     }}
                   />
