@@ -7968,7 +7968,7 @@ function renderRoomInterior() {
             ) : (
               recentRooms.map(room => (
                 <View key={room.id}>
-                  {renderRoomCard(room, false)}
+                  {renderRoomCard(room)}
                 </View>
               ))
             )}
