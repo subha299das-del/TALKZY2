@@ -2057,14 +2057,18 @@ app.get('/api/rooms/joined', userAuth, async (req, res) => {
     const userId = req.talkzyUser.id;
 
     // Find rooms this user has joined.
-    const { data: memberships, error: memberError } = await supabase
-      .from('talkzy_room_members')
-      .select('room_id')
-      .eq('user_id', userId);
+    const [membershipResult, adminResult] = await Promise.all([
+      supabase.from('talkzy_room_members').select('room_id').eq('user_id', userId),
+      supabase.from('talkzy_room_admins').select('room_id').eq('user_id', userId)
+    ]);
 
-    if (memberError) throw memberError;
+    if (membershipResult.error) throw membershipResult.error;
+    if (adminResult.error) throw adminResult.error;
 
-    const roomIds = (memberships || []).map(item => item.room_id);
+    const roomIds = [...new Set([
+      ...(membershipResult.data || []).map(item => item.room_id),
+      ...(adminResult.data || []).map(item => item.room_id)
+    ])];
 
     if (roomIds.length === 0) {
       return res.json({
