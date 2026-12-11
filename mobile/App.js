@@ -7946,6 +7946,22 @@ function renderPopular() {
         </View>)}
       </View>
 
+      {/* Live community activities */}
+      <View style={{marginBottom:13}}>
+        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:8}}>
+          <Text style={{color:'#30363C',fontSize:15,fontWeight:'900'}}>Activity</Text>
+          <Text style={{color:'#20A982',fontSize:9,fontWeight:'900'}}>LIVE NOW</Text>
+        </View>
+        {loadingCommunityActivities ? <ActivityIndicator color="#20B99A" style={{marginVertical:12}}/> : communityActivities.length ? (
+          <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'}}>
+            {communityActivities.map(activity=><Pressable key={'popular-activity-'+activity.id} onPress={()=>{setSubscriptionTab('Discover');setShowActivityDiscover(true);setShowMySubscription(true);loadCommunityActivities('discover');}} style={{width:'49%',marginBottom:9,borderRadius:9,backgroundColor:'#FFFFFF',overflow:'hidden'}}>
+              {activity.poster_url ? <Image source={{uri:activity.poster_url}} style={{width:'100%',height:105}} resizeMode="cover"/> : <View style={{height:105,alignItems:'center',justifyContent:'center',backgroundColor:'#E9F2F4'}}><Text style={{fontSize:34}}>🎉</Text></View>}
+              <Text numberOfLines={2} style={{color:'#3F474D',fontSize:10,fontWeight:'800',padding:7}}>{activity.title||activity.activity_name||'TALKZY Activity'}</Text>
+            </Pressable>)}
+          </View>
+        ) : <Text style={{color:'#929AA2',fontSize:10,textAlign:'center',paddingVertical:12}}>No live activities right now.</Text>}
+      </View>
+
       {/* Existing Hot Rooms and New Rooms sections, positioned side by side. */}
       <View style={{flexDirection:'row',alignItems:'flex-start',marginHorizontal:-4}}>
         <View style={{flex:1,marginHorizontal:4,marginBottom:12}}>
@@ -8547,14 +8563,7 @@ function renderDiscover() {
     if (amount >= 1000) return (amount / 1000).toFixed(1) + 'K';
     return amount.toLocaleString();
   };
-  const activityFilters = ['All', '💞 CP celebration', '💬 Chat', '🎁 Lucky Bag'];
-  const filteredActivities = discoverActivityCategory === 'All' ? communityActivities : communityActivities.filter(activity => {
-    const source = [activity.category, activity.activity_type, activity.title, activity.description].join(' ').toLowerCase();
-    if (discoverActivityCategory.includes('CP')) return source.includes('cp') || source.includes('couple');
-    if (discoverActivityCategory.includes('Chat')) return source.includes('chat') || source.includes('voice');
-    if (discoverActivityCategory.includes('Lucky')) return source.includes('lucky') || source.includes('bag');
-    return true;
-  });
+  const filteredActivities = communityActivities;
   return (
     <>
       <View style={{flexDirection:'row',alignItems:'center',marginBottom:8}}><Text style={{fontSize:18,marginRight:6}}>🏆</Text><Text style={{color:'#252A30',fontSize:16,fontWeight:'900'}}>Hot Games</Text></View>
@@ -8574,9 +8583,6 @@ function renderDiscover() {
         <Pressable onPress={()=>{setCountrySearch('');setShowCountryRegion(true);}} style={{width:'19%',alignItems:'center',marginBottom:12}}><Text style={{fontSize:22,color:'#A0A8AE'}}>•••</Text><Text style={{color:'#737D85',fontSize:10,marginTop:7}}>All</Text></Pressable>
       </View>
       <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:9}}><Text style={{color:'#30363C',fontSize:15,fontWeight:'900'}}>Activity</Text><TouchableOpacity onPress={()=>{setSubscriptionTab('Discover');setShowActivityDiscover(true);setShowMySubscription(true);loadCommunityActivities('discover');}}><Text style={{color:'#6E777F',fontSize:11}}>My subscription ›</Text></TouchableOpacity></View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:10}}>
-        {activityFilters.map((item,index)=>{const value=index===0?'All':item;const active=discoverActivityCategory===value;return <TouchableOpacity key={item} onPress={()=>setDiscoverActivityCategory(value)} style={{paddingHorizontal:14,paddingVertical:8,borderRadius:18,backgroundColor:active?'#22C69A':'#E8EAED',marginRight:8}}><Text style={{color:active?'#FFFFFF':'#737D85',fontSize:11,fontWeight:active?'900':'600'}}>{item}</Text></TouchableOpacity>;})}
-      </ScrollView>
       {loadingCommunityActivities?<ActivityIndicator color="#20B99A" style={{marginVertical:18}}/>:filteredActivities.length?<View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'}}>
         {filteredActivities.map(activity=><Pressable key={activity.id} onPress={()=>{setSubscriptionTab('Discover');setShowActivityDiscover(true);setShowMySubscription(true);loadCommunityActivities('discover');}} style={{width:'49%',marginBottom:9,borderRadius:9,backgroundColor:'#FFFFFF',overflow:'hidden'}}>
           {activity.poster_url?<Image source={{uri:activity.poster_url}} style={{width:'100%',height:105}} resizeMode="cover"/>:<View style={{height:105,alignItems:'center',justifyContent:'center',backgroundColor:'#E9F2F4'}}><Text style={{fontSize:34}}>🎉</Text></View>}
@@ -8611,7 +8617,7 @@ function renderEvents() {
     return <View style={{flexDirection:'row',alignItems:'center',paddingTop:1,paddingBottom:5,borderBottomWidth:1,borderBottomColor:'#E7E9EC',backgroundColor:'#E4F8F2'}}>
       {['Mine','Popular','Discover','Events'].map(item=>{const active=roomTab===item;return <TouchableOpacity key={item} activeOpacity={0.8} onPress={()=>{
         setRoomTab(item);
-        if(item==='Popular'||item==='Mine'){loadPublicRooms();loadMyRooms();if(item==='Mine')loadFollowedRooms();if(item==='Popular')loadOfficialEvents();}
+        if(item==='Popular'||item==='Mine'){loadPublicRooms();loadMyRooms();if(item==='Mine')loadFollowedRooms();if(item==='Popular'){loadOfficialEvents();loadCommunityActivities('live');}}
         if(item==='Events')loadOfficialEvents();
         if(item==='Discover'){loadPublicRooms();loadCommunityActivities('discover');loadDiscoverBigWins();}
       }} style={{flex:1,minWidth:0,minHeight:37,alignItems:'center',justifyContent:'center',paddingHorizontal:1}}>
