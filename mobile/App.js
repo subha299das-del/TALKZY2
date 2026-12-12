@@ -8837,15 +8837,6 @@ function renderEvents() {
           <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>{Number(walletBalance || 0).toLocaleString('en-IN')}</Text>
           <Text style={{ color: '#C8D0E0', fontSize: 14, marginLeft: 6 }}>＋</Text>
         </TouchableOpacity>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Open rankings"
-          onPress={() => Alert.alert('Rank', 'Rankings are not connected yet.')}
-          activeOpacity={0.82}
-          style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#342B45', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#8D72B8' }}
-        >
-          <Text style={{ fontSize: 21 }}>🏆</Text>
-        </TouchableOpacity>
       </View>
     );
   }
@@ -8920,11 +8911,6 @@ function renderEvents() {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 13, marginBottom: 13 }}>
           <Text style={{ color: '#303238', fontSize: 19, fontWeight: '900' }}>Game Rooms</Text>
-          <TouchableOpacity
-            onPress={() => setSelectedGameRoomFilter('All')}
-            style={{ paddingHorizontal: 13, paddingVertical: 8, borderRadius: 22, backgroundColor: '#E0E4EA' }}>
-            <Text style={{ color: '#414653', fontSize: 13, fontWeight: '800' }}>Browse all games</Text>
-          </TouchableOpacity>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 12 }} contentContainerStyle={{ paddingRight: 12 }}>
           {filters.map(filter => {
