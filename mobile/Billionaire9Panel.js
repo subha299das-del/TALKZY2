@@ -125,11 +125,12 @@ function BillionaireReelColumn({ columnIndex, finalSymbols, spinning, resultRead
   );
 }
 
-export default function Billionaire9Panel({ visible, onClose, api }) {
+export default function Billionaire9Panel({ visible, onClose, api, walletBalance = 0 }) {
   const { width, height } = useWindowDimensions();
   const [grid, setGrid] = useState([['J','Q','K'],['A','E','T'],['W','C','F']]);
   const [lineBet, setLineBet] = useState(20);
   const [balance, setBalance] = useState(null);
+  useEffect(() => { setBalance(Number(walletBalance) || 0); }, [walletBalance]);
   const [todayWins, setTodayWins] = useState(null);
   const [busy, setBusy] = useState(false);
   const [auto, setAuto] = useState(false);
