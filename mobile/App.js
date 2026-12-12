@@ -9294,10 +9294,10 @@ function renderEvents() {
         </TouchableOpacity>)}
       </View>}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 9 }}>
-        <TouchableOpacity onPress={() => toggleMomentLike(item)} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}><Text style={{ color: item.liked_by_me ? '#F15C78' : '#8C9692', fontSize: 15 }}>♡</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.like_count || 0)}</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => Share.share({ message: item.body || 'See this moment on TALKZY' })} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}><Text style={{ color: '#8C9692', fontSize: 17 }}>⟳</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.repost_count || 0)}</Text></TouchableOpacity>
         <TouchableOpacity onPress={() => openMomentComments(item)} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}><Text style={{ color: '#8C9692', fontSize: 14 }}>▢</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.comment_count || 0)}</Text></TouchableOpacity>
-        <TouchableOpacity onPress={() => Share.share({ message: item.body || 'See this moment on TALKZY' })} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}><Text style={{ color: '#8C9692', fontSize: 14 }}>↗</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>Share</Text></TouchableOpacity>
-        <TouchableOpacity onPress={() => Alert.alert('Gift', 'Moment gifts will be available with the gift service.')}><Text style={{ color: '#8C9692', fontSize: 16 }}>♧</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => toggleMomentLike(item)} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}><Text style={{ color: item.liked_by_me ? '#F15C78' : '#8C9692', fontSize: 15 }}>♡</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.like_count || 0)}</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => Alert.alert('Gift', 'Moment gift sending is not connected to the coin wallet yet.')} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 42 }}><Text style={{ color: '#8C9692', fontSize: 16 }}>♧</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.gift_count || 0)}</Text></TouchableOpacity>
       </View>
     </View>;
   }
