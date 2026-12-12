@@ -81,12 +81,13 @@ function Lucky777ReelColumn({ columnIndex, finalSymbols, spinning, resultReady, 
   );
 }
 
-export default function Lucky777Panel({ visible, onClose, api }) {
+export default function Lucky777Panel({ visible, onClose, api, walletBalance = 0 }) {
   const [viewport,setViewport] = useState({width:0,height:0});
   const canvasWidth = viewport.width;
   const canvasHeight = viewport.height;
   const scale = canvasWidth && canvasHeight ? 1 : 0;
   const [balance,setBalance] = useState(0);
+  useEffect(() => { setBalance(Number(walletBalance) || 0); }, [walletBalance]);
   const [todayWin,setTodayWin] = useState(0);
   const [topWinners,setTopWinners] = useState([]);
   const [activePlayers,setActivePlayers] = useState(0);
