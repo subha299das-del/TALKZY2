@@ -2705,6 +2705,10 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   const [momentTopicSubtab, setMomentTopicSubtab] = useState('Hot');
   const [momentFollowingIds, setMomentFollowingIds] = useState([]);
   const [momentProfile, setMomentProfile] = useState({ display_name: 'TALKZY User', avatar_url: null });
+  const [momentGiftVisible, setMomentGiftVisible] = useState(false);
+  const [momentGiftName, setMomentGiftName] = useState('Rose');
+  const [momentGiftQuantity, setMomentGiftQuantity] = useState('1');
+  const [momentGiftSending, setMomentGiftSending] = useState(false);
   const momentTopics = [
     { name: 'Sweet memories', category: 'Daily', icon: '🌸', members: '3.25K', posts: '12.77K', likes: '284.91K', description: 'Share your sweet memories in daily life 🥰' },
     { name: 'My Falla trip', category: 'Falla', icon: '🌿', members: '4.25K', posts: '14.53K', likes: '234.52K', description: 'Come and share the joy 🥳' },
@@ -9274,6 +9278,50 @@ function renderEvents() {
     );
   }
 
+  async function sendMomentGift() {
+    const userId = session?.user?.id;
+    if (!userId || !momentOpenPost?.id || momentGiftSending) return;
+    const quantity = Number(momentGiftQuantity);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 7777) {
+      return Alert.alert('Invalid quantity', 'Choose a quantity from 1 to 7777.');
+    }
+    if (momentOpenPost.author_id === userId) {
+      return Alert.alert('Gift', 'You cannot send a gift to your own Moment.');
+    }
+    setMomentGiftSending(true);
+    try {
+      const { data, error } = await supabase.rpc('talkzy_moment_send_gift', {
+        p_moment_id: momentOpenPost.id,
+        p_gift_name: momentGiftName,
+        p_quantity: quantity
+      });
+      if (error) throw error;
+      const newBalance = Number(data?.balance);
+      if (Number.isFinite(newBalance)) setWalletBalance(newBalance);
+      const updatedPost = {
+        ...momentOpenPost,
+        gift_count: Number(momentOpenPost.gift_count || 0) + quantity
+      };
+      setMomentOpenPost(updatedPost);
+      setMomentRows(rows => rows.map(row => row.id === updatedPost.id
+        ? { ...row, gift_count: updatedPost.gift_count } : row));
+      setMomentGiftVisible(false);
+      setMomentGiftQuantity('1');
+      Alert.alert('Gift sent', `${momentGiftName} × ${quantity} sent successfully.`);
+    } catch (error) {
+      const message = String(error?.message || error);
+      if (message.includes('INSUFFICIENT_COINS')) {
+        Alert.alert('Not enough Gold Coins', 'Your wallet balance is too low for this gift.');
+      } else if (message.includes('CANNOT_GIFT_OWN_MOMENT')) {
+        Alert.alert('Gift', 'You cannot send a gift to your own Moment.');
+      } else {
+        Alert.alert('Gift failed', message);
+      }
+    } finally {
+      setMomentGiftSending(false);
+    }
+  }
+
   function renderMomentPost(item) {
     const media = Array.isArray(item.media_urls) ? item.media_urls : [];
     return <View key={item.id} style={{ backgroundColor: '#FFFFFF', paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: '#F0F2F2' }}>
@@ -9297,7 +9345,7 @@ function renderEvents() {
         <TouchableOpacity onPress={() => Share.share({ message: item.body || 'See this moment on TALKZY' })} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}><Text style={{ color: '#8C9692', fontSize: 17 }}>⟳</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.repost_count || 0)}</Text></TouchableOpacity>
         <TouchableOpacity onPress={() => openMomentComments(item)} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}><Text style={{ color: '#8C9692', fontSize: 14 }}>▢</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.comment_count || 0)}</Text></TouchableOpacity>
         <TouchableOpacity onPress={() => toggleMomentLike(item)} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}><Text style={{ color: item.liked_by_me ? '#F15C78' : '#8C9692', fontSize: 15 }}>♡</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.like_count || 0)}</Text></TouchableOpacity>
-        <TouchableOpacity onPress={() => Alert.alert('Gift', 'Moment gift sending is not connected to the coin wallet yet.')} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 42 }}><Text style={{ color: '#8C9692', fontSize: 16 }}>♧</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.gift_count || 0)}</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => { setMomentOpenPost(item); setMomentGiftName('Rose'); setMomentGiftQuantity('1'); setMomentGiftVisible(true); }} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 42 }}><Text style={{ color: '#8C9692', fontSize: 16 }}>♧</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.gift_count || 0)}</Text></TouchableOpacity>
       </View>
     </View>;
   }
@@ -13066,6 +13114,40 @@ if (screen === 'profile' || profileIncomplete) {
                     <TouchableOpacity onPress={chooseMomentMedia} style={{ backgroundColor: '#E7F8F1', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 9 }}><Text style={{ color: '#179F87', fontWeight: '800' }}>＋ Photos ({momentMedia.length}/4)</Text></TouchableOpacity>
                     <TouchableOpacity disabled={momentPosting} onPress={publishMoment} style={{ backgroundColor: '#20D5B5', paddingHorizontal: 22, paddingVertical: 10, borderRadius: 18, opacity: momentPosting ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{momentPosting ? 'Posting…' : 'Post'}</Text></TouchableOpacity>
                   </View>
+                </View>
+              </View>
+            </Modal>
+            <Modal visible={momentGiftVisible} animationType="slide" transparent onRequestClose={() => setMomentGiftVisible(false)}>
+              <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' }}>
+                <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 17, paddingBottom: 26 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 7 }}>
+                    <Text style={{ color: '#24312B', fontSize: 17, fontWeight: '900' }}>Send a Gift</Text>
+                    <TouchableOpacity onPress={() => setMomentGiftVisible(false)}><Text style={{ color: '#84918B', fontSize: 25 }}>×</Text></TouchableOpacity>
+                  </View>
+                  <Text style={{ color: '#75827B', fontSize: 11, marginBottom: 12 }}>To {momentOpenPost?.author_name || 'TALKZY User'} · Wallet: {Number(walletBalance || 0).toLocaleString('en-IN')} Gold Coins</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                    {[{name:'Rose',icon:'🌹'},{name:'Heart',icon:'❤️'},{name:'Diamond',icon:'💎'},{name:'Cake',icon:'🎂'},{name:'Guitar',icon:'🎸'},{name:'Crown',icon:'👑'},{name:'Car',icon:'🚗'},{name:'Gift Box',icon:'🎁'}].map(gift => (
+                      <TouchableOpacity key={gift.name} onPress={() => setMomentGiftName(gift.name)} style={{ width: '23.5%', marginBottom: 9, paddingVertical: 10, borderRadius: 11, alignItems: 'center', borderWidth: 1.5, borderColor: momentGiftName === gift.name ? '#20D6B5' : '#E8EEEA', backgroundColor: momentGiftName === gift.name ? '#E9FBF5' : '#FFFFFF' }}>
+                        <Text style={{ fontSize: 25 }}>{gift.icon}</Text>
+                        <Text style={{ color: '#35423B', fontSize: 10, fontWeight: '800', marginTop: 4 }}>{gift.name}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, marginBottom: 12 }}>
+                    <Text style={{ color: '#46534C', fontSize: 12, fontWeight: '700' }}>Quantity (60,000 coins each)</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <TouchableOpacity onPress={() => setMomentGiftQuantity(String(Math.max(1, Number(momentGiftQuantity || 1) - 1)))} style={{ width: 34, height: 34, borderRadius: 9, backgroundColor: '#EEF4F0', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#26352D', fontSize: 20 }}>−</Text></TouchableOpacity>
+                      <TextInput value={momentGiftQuantity} onChangeText={setMomentGiftQuantity} keyboardType="number-pad" selectTextOnFocus style={{ width: 58, textAlign: 'center', color: '#25332B', fontWeight: '900', fontSize: 14 }} />
+                      <TouchableOpacity onPress={() => setMomentGiftQuantity(String(Math.min(7777, Number(momentGiftQuantity || 0) + 1)))} style={{ width: 34, height: 34, borderRadius: 9, backgroundColor: '#EEF4F0', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#26352D', fontSize: 20 }}>+</Text></TouchableOpacity>
+                    </View>
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 }}>
+                    <Text style={{ color: '#6E7B74', fontSize: 12 }}>Total</Text>
+                    <Text style={{ color: '#1E9E82', fontSize: 15, fontWeight: '900' }}>{(Math.max(0, Number(momentGiftQuantity) || 0) * 60000).toLocaleString('en-IN')} Gold Coins</Text>
+                  </View>
+                  <TouchableOpacity disabled={momentGiftSending} onPress={sendMomentGift} style={{ height: 46, borderRadius: 14, backgroundColor: momentGiftSending ? '#9ADFD0' : '#20D6B5', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>{momentGiftSending ? 'Sending…' : 'Send Gift'}</Text>
+                  </TouchableOpacity>
                 </View>
               </View>
             </Modal>
