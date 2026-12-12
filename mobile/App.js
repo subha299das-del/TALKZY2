@@ -3384,6 +3384,14 @@ async function loadUserProfile(currentSession) {
   // ---------------------------------
 
 
+  // Both entry points open the exact same Activity hub: My Subscription.
+  function openActivityHub() {
+    setSubscriptionTab('My Subscription');
+    setShowActivityDiscover(false);
+    setShowMySubscription(true);
+    loadCommunityActivities('subscriptions');
+  }
+
   function openCommunityActivityDetails(activity) {
     if (!activity?.id) return;
     setSubscriptionTab('My Subscription');
@@ -6198,11 +6206,8 @@ function renderRoomInterior() {
                           } }
                         ]);
                       } else if (tool.title === 'Activity') {
-                        // Open the Activity hub. Creation is started from the + button there.
-                        setSubscriptionTab('My Subscription');
-                        setShowActivityDiscover(false);
-                        setShowMySubscription(true);
-                        loadCommunityActivities('subscriptions');
+                        // Same Activity hub opened from Discover > My Subscription.
+                        openActivityHub();
                       } else if (tool.title === 'YouTube') {
                         const canBrowseYoutube = selectedRoom?.owner_id === session?.user?.id || roomPresence.some(person => person.user_id === session?.user?.id && person.presence_role === 'admin');
                         youtubePanelDismissedRef.current = false;
@@ -8609,7 +8614,7 @@ function renderDiscover() {
       </View>
       <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:11}}>
         <Text style={{color:'#242A30',fontSize:16,fontWeight:'900'}}>Activity</Text>
-        <TouchableOpacity onPress={()=>{setSubscriptionTab('My Subscription');setShowActivityDiscover(false);setShowMySubscription(true);loadCommunityActivities('subscriptions');}}><Text style={{color:'#737D85',fontSize:12}}>My subscription ›</Text></TouchableOpacity>
+        <TouchableOpacity onPress={openActivityHub}><Text style={{color:'#737D85',fontSize:12}}>My subscription ›</Text></TouchableOpacity>
       </View>
       {loadingCommunityActivities?<ActivityIndicator color="#20B99A" style={{marginTop:12}}/>:
         visibleActivities.length?(
