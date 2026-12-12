@@ -8921,8 +8921,8 @@ function renderEvents() {
           <TouchableOpacity
             onPress={() => Alert.alert('Initiate a game', 'Choose one of the 10 games above. You will enter your room to create its game lobby.', [
               { text: 'Cancel', style: 'cancel' },
-              ...featured.slice(0, 4).map(item => ({ text: item.title, onPress: () => startGame(item.game) })),
-              { text: 'More games', onPress: () => setSelectedGameRoomFilter('All') }
+              { text: 'Start Ludo', onPress: () => startGame('Ludo') },
+              { text: 'Browse all 10', onPress: () => setSelectedGameRoomFilter('All') }
             ])}
             style={{ paddingHorizontal: 13, paddingVertical: 8, borderRadius: 22, backgroundColor: '#E0E4EA' }}>
             <Text style={{ color: '#414653', fontSize: 13, fontWeight: '800' }}>＋ Initiate a game</Text>
