@@ -8584,9 +8584,9 @@ function renderDiscover() {
       <Text style={{color:'#242A30',fontSize:15,fontWeight:'900',marginBottom:9}}>Hot Game</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:14}} contentContainerStyle={{paddingRight:6,alignItems:'flex-start'}}>
         {GREEDY_GAMES.filter(game=>game.available).map(game=>(
-          <Pressable key={game.key} onPress={()=>openGreedyGame(game)} accessibilityRole="button" accessibilityLabel={'Open '+game.name} style={{width:76,marginRight:12,alignItems:'center',justifyContent:'flex-start'}}>
-            <Image source={game.dp} resizeMode="cover" style={{width:64,height:64,marginBottom:6}}/>
-            <Text numberOfLines={2} style={{color:'#F7EBD1',fontSize:10,fontWeight:'900',textAlign:'center'}}>{game.name}</Text>
+          <Pressable key={game.key} onPress={()=>openGreedyGame(game)} accessibilityRole="button" accessibilityLabel={'Open '+game.name} style={{width:92,marginRight:12,alignItems:'center',justifyContent:'flex-start'}}>
+            <Image source={game.dp} resizeMode="cover" style={{width:80,height:80,marginBottom:6}}/>
+            <Text numberOfLines={2} style={{color:'#000000',fontSize:10,fontWeight:'900',textAlign:'center'}}>{game.name}</Text>
           </Pressable>
         ))}
       </ScrollView>
