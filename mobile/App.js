@@ -9128,7 +9128,10 @@ function renderEvents() {
       if (error) throw error;
       const { data: likedRows } = await supabase.from('talkzy_moment_likes').select('moment_id').eq('user_id', session.user.id);
       const likedIds = new Set((likedRows || []).map(row => row.moment_id));
-      setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id) })));
+      const { data: followingRows } = await supabase.from('talkzy_moment_follows').select('followed_id').eq('follower_id', session.user.id);
+      const followingIds = (followingRows || []).map(row => row.followed_id);
+      setMomentFollowingIds(followingIds);
+      setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id), is_following: followingIds.includes(row.author_id) })));
     } catch (error) { Alert.alert('Moment', error.message || 'Could not refresh moments.'); }
     finally { setMomentLoading(false); }
   }
@@ -9138,7 +9141,13 @@ function renderEvents() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) return Alert.alert('Permission required', 'Allow photo access to add photos to your moment.');
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 4 - momentMedia.length, quality: 0.86 });
-    if (!result.canceled) setMomentMedia(current => [...current, ...(result.assets || []).map(asset => asset.uri)].slice(0, 4));
+    if (result.canceled) return;
+    const assets = result.assets || [];
+    const invalid = assets.find(asset => String(asset.mimeType || '').toLowerCase() !== 'image/jpeg');
+    if (invalid) return Alert.alert('JPEG photos only', 'TALKZY Moment photos currently support JPEG images. Please choose JPG/JPEG photos.');
+    const oversized = assets.find(asset => Number(asset.fileSize || 0) > 5 * 1024 * 1024);
+    if (oversized) return Alert.alert('Image too large', 'Each Moment photo must be smaller than 5 MB.');
+    setMomentMedia(current => [...current, ...assets.map(asset => asset.uri)].slice(0, 4));
   }
 
   async function publishMoment() {
@@ -9152,6 +9161,7 @@ function renderEvents() {
         const uri = momentMedia[index];
         const response = await fetch(uri);
         const blob = await response.blob();
+        if (blob.size > 5 * 1024 * 1024) throw new Error('Each Moment photo must be smaller than 5 MB.');
         const path = `${userId}/moments/${Date.now()}-${index}.jpg`;
         const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
         if (uploadError) throw uploadError;
