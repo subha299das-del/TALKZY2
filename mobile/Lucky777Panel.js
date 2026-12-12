@@ -81,7 +81,7 @@ function Lucky777ReelColumn({ columnIndex, finalSymbols, spinning, resultReady, 
   );
 }
 
-export default function Lucky777Panel({ visible, onClose, api, walletBalance = 0 }) {
+export default function Lucky777Panel({ visible, onClose, onOpenWallet, api, walletBalance = 0 }) {
   const [viewport,setViewport] = useState({width:0,height:0});
   const canvasWidth = viewport.width;
   const canvasHeight = viewport.height;
@@ -308,7 +308,7 @@ export default function Lucky777Panel({ visible, onClose, api, walletBalance = 0
         {scale>0 && <ImageBackground source={require('./assets/lucky 777 background.png')} resizeMode="stretch" style={{position:'absolute',width:canvasWidth,height:canvasHeight,left:0,top:0}}>
         {<>
           {/* Decorative artwork values are masked until the live display layout is finalized. */}
-          <View pointerEvents="none" style={[box(168,232,265,64),{backgroundColor:"#00431F",borderWidth:2*sx,borderColor:"#C99B35",borderRadius:28*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(balance)}</Text></View>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Wallet" activeOpacity={0.8} onPress={onOpenWallet} style={[box(168,232,265,64),{backgroundColor:"#00431F",borderWidth:2*sx,borderColor:"#C99B35",borderRadius:28*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(balance)}</Text></TouchableOpacity>
           {/* Live session winners and current player count; never use daily leaderboard data here. */}
           <View pointerEvents="none" style={[box(255,320,680,185),{backgroundColor:"#00351D",borderRadius:14*sx,zIndex:5,alignItems:'center'}]}>
             <View style={{width:'100%',height:38*sx,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18*sx}}>
