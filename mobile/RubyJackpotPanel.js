@@ -530,7 +530,7 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api, 
                 <View style={[styles.coinSummaryRow, styles.belowWheelShift]}>
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Wallet" activeOpacity={0.8} onPress={onOpenWallet} style={styles.coinSummaryCard}>
                     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={styles.coinSummaryValue}>{balance === null ? '—' : money(balance)}</Text>
-                  </View>
+                  </TouchableOpacity>
                   <View style={styles.coinSummaryCard}>
                     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={styles.coinSummaryValue}>{todayWins === null ? '—' : money(todayWins)}</Text>
                   </View>
