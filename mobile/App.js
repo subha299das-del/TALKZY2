@@ -6119,7 +6119,7 @@ function renderRoomInterior() {
                 )}
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#303039' }}>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open wallet" onPress={() => Alert.alert('Wallet', 'Your wallet balance is shown here.')} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#25242B', borderRadius: 18, paddingHorizontal: 9, paddingVertical: 7 }}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open wallet" onPress={() => setScreen('wallet')} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#25242B', borderRadius: 18, paddingHorizontal: 9, paddingVertical: 7 }}>
                   <Text style={{ fontSize: 13, marginRight: 5 }}>🪙</Text>
                   <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{Number(walletBalance || 0).toLocaleString()}</Text>
                   <Text style={{ color: '#A7A7B0', fontSize: 11, marginLeft: 5 }}>↗</Text>
@@ -10078,10 +10078,11 @@ function renderCreateRoomActivity() {
           <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>Optional · Enter TALKZY IDs separated by commas or spaces (up to 100).</Text>
           <TextInput value={activityGuestTalkzyIds} onChangeText={setActivityGuestTalkzyIds} placeholder="e.g. 1234567, 2345678" placeholderTextColor={C.muted} autoCapitalize="none" style={[fieldStyle, { marginTop: 10 }]} />
         </View>
-        <View style={{ backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 13, marginTop: 13 }}>
+        <TouchableOpacity activeOpacity={0.85} onPress={() => setScreen('wallet')} style={{ backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 13, marginTop: 13 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ color: C.text, fontWeight: '900' }}>Creation Fee</Text><View style={{ flex: 1 }} /><Text style={{ color: C.gold, fontWeight: '900' }}>🪙 200 Gold Coins</Text></View>
-          <Text style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>Deducted from your wallet only when publishing succeeds.</Text>
-        </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 7 }}><Text style={{ color: C.muted, fontSize: 11 }}>Available wallet balance</Text><Text style={{ color: C.gold, fontSize: 12, fontWeight: '900' }}>{Number(walletBalance || 0).toLocaleString('en-IN')} coins</Text></View>
+          <Text style={{ color: C.muted, fontSize: 10, marginTop: 5 }}>Tap to open Wallet. Fee is deducted only when publishing succeeds.</Text>
+        </TouchableOpacity>
         <Pressable disabled={creatingCommunityActivity} onPress={publishCommunityActivity} style={{ backgroundColor: creatingCommunityActivity ? C.panel2 : C.accent, padding: 15, borderRadius: 12, alignItems: 'center', marginTop: 16, opacity: creatingCommunityActivity ? 0.7 : 1 }}>
           {creatingCommunityActivity ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 15 }}>CREATE NOW</Text>}
         </Pressable>
