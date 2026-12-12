@@ -2697,6 +2697,8 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   const [momentOpenPost, setMomentOpenPost] = useState(null);
   const [momentCommentDraft, setMomentCommentDraft] = useState('');
   const [momentComments, setMomentComments] = useState([]);
+  const [momentCommentsVisible, setMomentCommentsVisible] = useState(false);
+  const [momentImageVisible, setMomentImageVisible] = useState(false);
   const [momentProfile, setMomentProfile] = useState({ display_name: 'TALKZY User', avatar_url: null });
   const momentTopics = [
     { name: 'Sweet memories', category: 'Life', icon: '🌸', members: '3.25K', posts: '12.7K', description: 'Share your sweetest memories.' },
@@ -9082,14 +9084,16 @@ function renderEvents() {
     const loadMoments = async () => {
       setMomentLoading(true);
       try {
-        const { data: profile } = await supabase.from('talkzy_profiles')
-          .select('display_name,avatar_url').eq('user_id', userId).maybeSingle();
-        if (live && profile) setMomentProfile(profile);
+        if (live) setMomentProfile({ display_name: profile?.display_name || displayName || 'TALKZY User', avatar_url: profile?.avatar_url || avatarUri || null });
         const { data, error } = await supabase.from('talkzy_moments')
           .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count')
           .order('created_at', { ascending: false }).limit(60);
         if (error) throw error;
-        if (live) setMomentRows(data || []);
+        if (live) {
+          const { data: likedRows } = await supabase.from('talkzy_moment_likes').select('moment_id').eq('user_id', userId);
+          const likedIds = new Set((likedRows || []).map(row => row.moment_id));
+          setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id) })));
+        }
         const { data: joined, error: joinedError } = await supabase.from('talkzy_moment_topic_members')
           .select('topic_name').eq('user_id', userId);
         if (!joinedError && live) setMomentJoinedTopics((joined || []).map(row => row.topic_name));
@@ -9111,7 +9115,9 @@ function renderEvents() {
         .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count')
         .order('created_at', { ascending: false }).limit(60);
       if (error) throw error;
-      setMomentRows(data || []);
+      const { data: likedRows } = await supabase.from('talkzy_moment_likes').select('moment_id').eq('user_id', session.user.id);
+      const likedIds = new Set((likedRows || []).map(row => row.moment_id));
+      setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id) })));
     } catch (error) { Alert.alert('Moment', error.message || 'Could not refresh moments.'); }
     finally { setMomentLoading(false); }
   }
@@ -9171,7 +9177,7 @@ function renderEvents() {
   }
 
   async function openMomentComments(item) {
-    setMomentOpenPost(item); setMomentComments([]);
+    setMomentOpenPost(item); setMomentComments([]); setMomentCommentsVisible(true);
     const { data, error } = await supabase.from('talkzy_moment_comments')
       .select('id,user_id,user_name,body,created_at').eq('moment_id', item.id).order('created_at', { ascending: true }).limit(100);
     if (error) return Alert.alert('Comments', error.message);
@@ -9242,7 +9248,7 @@ function renderEvents() {
       {!!item.topic && <View style={{ alignSelf: 'flex-start', backgroundColor: '#E7F8F1', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, marginTop: 8 }}><Text style={{ color: '#20A98E', fontSize: 10, fontWeight: '700' }}>▸ {item.topic}</Text></View>}
       {!!item.body && <Text style={{ color: '#333B38', fontSize: 13, lineHeight: 19, marginTop: 8 }}>{item.body}</Text>}
       {!!media.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8, marginHorizontal: -2 }}>
-        {media.slice(0, 4).map((uri, index) => <TouchableOpacity key={uri + index} activeOpacity={0.9} onPress={() => setMomentOpenPost({ ...item, _mediaIndex: index })} style={{ width: media.length === 1 ? '100%' : '50%', height: media.length === 1 ? 230 : 132, padding: 2 }}>
+        {media.slice(0, 4).map((uri, index) => <TouchableOpacity key={uri + index} activeOpacity={0.9} onPress={() => { setMomentOpenPost({ ...item, _mediaIndex: index }); setMomentImageVisible(true); }} style={{ width: media.length === 1 ? '100%' : '50%', height: media.length === 1 ? 230 : 132, padding: 2 }}>
           <Image source={{ uri }} resizeMode="cover" style={{ width: '100%', height: '100%', borderRadius: 5, backgroundColor: '#EEF1EF' }} />
         </TouchableOpacity>)}
       </View>}
@@ -13009,9 +13015,9 @@ if (screen === 'profile' || profileIncomplete) {
                 </View>
               </View>
             </Modal>
-            <Modal visible={!!momentOpenPost && !momentOpenPost._mediaIndex && momentComments.length >= 0} animationType="slide" transparent onRequestClose={() => setMomentOpenPost(null)}>
+            <Modal visible={momentCommentsVisible} animationType="slide" transparent onRequestClose={() => setMomentOpenPost(null)}>
               <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' }}><View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 18, borderTopRightRadius: 18, maxHeight: '72%', padding: 15 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: '#26312C', fontSize: 16, fontWeight: '900' }}>Comments</Text><TouchableOpacity onPress={() => setMomentOpenPost(null)}><Text style={{ fontSize: 23, color: '#89938E' }}>×</Text></TouchableOpacity></View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: '#26312C', fontSize: 16, fontWeight: '900' }}>Comments</Text><TouchableOpacity onPress={() => { setMomentOpenPost(null); setMomentCommentsVisible(false); }}><Text style={{ fontSize: 23, color: '#89938E' }}>×</Text></TouchableOpacity></View>
                 <ScrollView style={{ minHeight: 120, marginTop: 10 }}>{momentComments.map(comment => <View key={comment.id} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F1F3F2' }}><Text style={{ color: '#27332D', fontSize: 12, fontWeight: '800' }}>{comment.user_name}</Text><Text style={{ color: '#53615A', fontSize: 12, marginTop: 3 }}>{comment.body}</Text></View>)}</ScrollView>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}><TextInput value={momentCommentDraft} onChangeText={setMomentCommentDraft} placeholder="Write a comment..." placeholderTextColor="#9AA49F" style={{ flex: 1, color: '#26312C', backgroundColor: '#F2F6F3', borderRadius: 18, paddingHorizontal: 13, paddingVertical: 9 }} /><TouchableOpacity onPress={sendMomentComment} style={{ paddingHorizontal: 13 }}><Text style={{ color: '#16B99B', fontWeight: '900' }}>Send</Text></TouchableOpacity></View>
               </View></View>
