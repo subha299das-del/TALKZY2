@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Modal, View, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
 
@@ -145,7 +145,7 @@ window.__talkzyReceive=function(message){const item=pending.get(message&&message
 function svg(i){return '<span class="relic-image relic-'+i+'" role="img" aria-label="'+names[i]+'"></span>';}
 function draw(){[...board.children].forEach(e=>{e.innerHTML=svg(Math.floor(Math.random()*8))});}
 names.forEach((n,i)=>{let e=document.createElement('div');e.className='pay';e.innerHTML=svg(i)+'<b>'+n+' ×'+mult[i]+'</b>';paybox.append(e)});
-function bal(){$('balance').textContent=Number(balance).toLocaleString('en-IN');}
+function bal(){$('balance').textContent=Number(balance).toLocaleString('en-IN');}window.talkzySetBalance=function(value){balance=Number(value)||0;bal();};
 function showWinPopup(amount){clearTimeout(winPopupTimer);$('winAmount').textContent='+'+Number(amount).toLocaleString('en-IN');$('winPopup').classList.add('show');winPopupTimer=setTimeout(()=>{$('winPopup').classList.remove('show');winPopupTimer=null},5000);}
 function stop(){auto=false;clearTimeout(timer);$('auto').textContent='AUTO: OFF';$('auto').classList.remove('on');}
 function showStatus(message){$('status').textContent=message;}
@@ -185,8 +185,9 @@ $('auto').onclick=()=>{auto=!auto;$('auto').textContent=auto?'AUTO: ON':'AUTO: O
 draw();bal();syncState().catch(error=>showStatus(error.message));
 </script></body></html>`;
 
-export default function DivineJackpotPanel({ visible, onClose, api }) {
+export default function DivineJackpotPanel({ visible, onClose, api, walletBalance = 0 }) {
   const webRef = useRef(null);
+  useEffect(() => { webRef.current?.injectJavaScript('window.talkzySetBalance && window.talkzySetBalance(' + String(Number(walletBalance) || 0) + '); true;'); }, [walletBalance]);
   const handleWebMessage = async event => {
     let message;
     try { message = JSON.parse(event?.nativeEvent?.data || '{}'); } catch { return; }
