@@ -1141,12 +1141,14 @@ const [loadingCommunityActivities, setLoadingCommunityActivities] = useState(fal
 const [creatingCommunityActivity, setCreatingCommunityActivity] = useState(false);
 const [showActivityDiscover, setShowActivityDiscover] = useState(false);
 
-// The subscription page is a temporary destination. Dismiss it whenever
-// the user navigates to another room tab, main tab, or app screen.
+// Keep the Activity hub open while its content is active. Dismiss it only
+// when the user navigates away from the main Room area to another app screen.
 useEffect(() => {
-  setShowMySubscription(false);
-  setShowActivityDiscover(false);
-}, [roomTab, activeTab, screen]);
+  if (screen !== 'main' || activeTab !== 'Room') {
+    setShowMySubscription(false);
+    setShowActivityDiscover(false);
+  }
+}, [activeTab, screen]);
 
  
 const [activityTitle, setActivityTitle] = useState('');
@@ -3388,6 +3390,8 @@ async function loadUserProfile(currentSession) {
 
   // Both entry points open the exact same Activity hub: My Subscription.
   function openActivityHub() {
+    setActiveTab('Room');
+    setScreen('main');
     setSubscriptionTab('My Subscription');
     setShowActivityDiscover(false);
     setShowMySubscription(true);
