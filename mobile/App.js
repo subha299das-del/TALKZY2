@@ -6487,17 +6487,15 @@ function renderRoomInterior() {
               <TouchableOpacity onPress={() => setShowGreedyMenu(false)} accessibilityRole="button" accessibilityLabel="Close Greedy games" style={{ width: 36, height: 36, borderRadius: 12, borderWidth: 1, borderColor: '#8D7144', alignItems: 'center', justifyContent: 'center', backgroundColor: '#24182B' }}><Text style={{ color: '#F6D987', fontSize: 23, fontWeight: '700' }}>×</Text></TouchableOpacity>
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingBottom: 4 }}>
-              {GREEDY_GAMES.map(game => {
-                const dpSource = Image.resolveAssetSource(game.dp);
-                const dpAspectRatio = dpSource?.width && dpSource?.height ? dpSource.width / dpSource.height : 1;
-                return (
-                <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => openGreedyGame(game, true)} style={{ width: '31.5%', minHeight: 118, marginBottom: 10, padding: 8, borderRadius: 14, borderWidth: 1.2, borderColor: game.available ? '#CBA85D' : '#574C43', backgroundColor: game.available ? '#21172A' : '#17131A', alignItems: 'center', justifyContent: 'center', opacity: game.available ? 1 : 0.58 }}>
-                  <Image source={game.dp} resizeMode="contain" style={{ width: 88, height: 88 / dpAspectRatio, marginBottom: 8 }} />
-                  <Text numberOfLines={2} style={{ color: game.available ? '#F7EBD1' : '#A89B89', fontSize: 11, fontWeight: '900', textAlign: 'center' }}>{game.name}</Text>
-                  {!game.available && <Text style={{ color: '#A89B89', fontSize: 7, marginTop: 3 }}>COMING SOON</Text>}
+              {GREEDY_GAMES.map(game => (
+                <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => openGreedyGame(game, true)} style={{ width: '31.5%', minHeight: 108, marginBottom: 8, paddingVertical: 5, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'flex-start', backgroundColor: 'transparent', borderWidth: 0, opacity: game.available ? 1 : 0.58 }}>
+                  <View style={{ width: 76, height: 76, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 5, backgroundColor: 'transparent' }}>
+                    <Image source={game.dp} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+                  </View>
+                  <Text numberOfLines={2} style={{ width: '100%', minHeight: 26, color: game.available ? '#F7EBD1' : '#A89B89', fontSize: 10, lineHeight: 12, fontWeight: '900', textAlign: 'center' }}>{game.name}</Text>
+                  {!game.available && <Text style={{ color: '#A89B89', fontSize: 7, marginTop: 2 }}>COMING SOON</Text>}
                 </TouchableOpacity>
-                );
-              })}
+              ))}
             </ScrollView>
           </View>
         </View>
