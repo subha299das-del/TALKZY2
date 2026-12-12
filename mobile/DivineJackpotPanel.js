@@ -218,6 +218,7 @@ export default function DivineJackpotPanel({ visible, onClose, api, walletBalanc
           nestedScrollEnabled={false}
           ref={webRef}
           onMessage={handleWebMessage}
+          onLoadEnd={() => webRef.current?.injectJavaScript('window.talkzySetBalance && window.talkzySetBalance(' + String(Number(walletBalance) || 0) + '); true;')}
           originWhitelist={['*']}
           source={{ html: GAME_HTML, baseUrl: 'https://talkzy.local/' }}
           javaScriptEnabled
