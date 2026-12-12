@@ -7971,7 +7971,7 @@ function renderPopular() {
     <>
       <ScrollView ref={popularBannerScrollRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={event=>setHotEventIndex(Math.round(event.nativeEvent.contentOffset.x/Dimensions.get('window').width))}
-        style={{marginHorizontal:-12,marginBottom:0}}>
+        style={{marginHorizontal:-12,marginBottom:0,height:128,flexGrow:0}} contentContainerStyle={{height:128}}>
         {officialEvents.length ? officialEvents.slice(0,8).map((event,index)=><Pressable key={event.id||index} onPress={()=>openHotEventFront(event)}
           style={{width:Dimensions.get('window').width-24,height:128,marginHorizontal:9,borderRadius:5,overflow:'hidden',borderWidth:1.5,borderColor:'#E6BD62',backgroundColor:'#21183D',elevation:5}}>
           {event.poster_url?<Image source={{uri:event.poster_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{flex:1,alignItems:'center',justifyContent:'center'}}><Text style={{color:'#F1D38E',fontSize:18,fontWeight:'900'}}>HOT EVENT</Text></View>}
