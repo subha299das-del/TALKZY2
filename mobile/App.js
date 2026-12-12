@@ -12691,6 +12691,12 @@ if (screen === 'profile' || profileIncomplete) {
           <View style={{ flex: 1, minHeight: 0, backgroundColor: 'transparent' }}>
             {renderMainContent()}
           </View>
+        ) : screen === 'main' && activeTab === 'Room' && showMySubscription ? (
+          // The Room tab normally renders its own navigation/content tree,
+          // so explicitly route the Discover My Subscription hub here.
+          <View style={{ flex: 1, minHeight: 0, backgroundColor: '#263D5C' }}>
+            {renderMySubscription()}
+          </View>
         ) : screen === 'main' && activeTab === 'Room' ? (
           <View style={{ flex: 1, minHeight: 0, backgroundColor: '#F7F8FA' }}>
             <View style={{ paddingHorizontal: 12, backgroundColor: '#E4F8F2' }}>
