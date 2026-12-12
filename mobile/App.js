@@ -8865,7 +8865,7 @@ function renderEvents() {
       { title: 'Monster Crush', game: 'Monster Crush', art: 'monster', color: '#C832E7' },
       { title: 'Carrom', game: 'Carrom', art: 'carrom', color: '#F04445' },
       { title: 'UNO', game: 'UNO', art: 'uno', color: '#079FEA' },
-      { title: 'Dominoes', game: '29', art: 'twentynine', color: '#FF641E' },
+      { title: 'Dominoes', game: null, art: 'twentynine', color: '#FF641E' },
       { title: 'Jackaroo', game: 'Jackaroo', art: 'jackaroo', color: '#56B927' }
     ];
     const filters = ['All', 'Fruit Party', 'Snakes & Ladders', 'Crush Boom', 'Ludo', 'Monster Crush', 'Carrom', 'UNO', 'Dominoes', 'Jackaroo'];
