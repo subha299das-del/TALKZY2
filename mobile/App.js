@@ -7969,14 +7969,16 @@ function renderPopular() {
   const shortcuts = [{label:'Rank',icon:'🏆'},{label:'CP',icon:'💞'},{label:'Family',icon:'👑'}];
   return (
     <>
-      <ScrollView ref={popularBannerScrollRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={event=>setHotEventIndex(Math.round(event.nativeEvent.contentOffset.x/Dimensions.get('window').width))}
-        style={{marginHorizontal:-12,marginBottom:0,height:128,flexGrow:0}} contentContainerStyle={{height:128}}>
+      <View style={{height:128,flexGrow:0,flexShrink:0,marginHorizontal:-12,marginBottom:8,overflow:'hidden'}}>
+        <ScrollView ref={popularBannerScrollRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={event=>setHotEventIndex(Math.round(event.nativeEvent.contentOffset.x/Dimensions.get('window').width))}
+          style={{height:128,flex:0,flexGrow:0,flexShrink:0}} contentContainerStyle={{height:128,alignItems:'stretch'}}>
         {officialEvents.length ? officialEvents.slice(0,8).map((event,index)=><Pressable key={event.id||index} onPress={()=>openHotEventFront(event)}
           style={{width:Dimensions.get('window').width-24,height:128,marginHorizontal:9,borderRadius:5,overflow:'hidden',borderWidth:1.5,borderColor:'#E6BD62',backgroundColor:'#21183D',elevation:5}}>
           {event.poster_url?<Image source={{uri:event.poster_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{flex:1,alignItems:'center',justifyContent:'center'}}><Text style={{color:'#F1D38E',fontSize:18,fontWeight:'900'}}>HOT EVENT</Text></View>}
         </Pressable>) : <Pressable onPress={()=>{if(!loadingOfficialEvents)loadOfficialEvents();}} style={{width:Dimensions.get('window').width-24,height:128,marginHorizontal:9,borderRadius:5,borderWidth:1.5,borderColor:'#E6BD62',backgroundColor:'#21183D',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#F1D38E',fontSize:18,fontWeight:'900'}}>HOT EVENT</Text></Pressable>}
-      </ScrollView>
+        </ScrollView>
+      </View>
       <View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:12}}>
         {shortcuts.map((item,index)=><Pressable key={item.label} onPress={()=>{if(item.label==='Rank')setRoomTab('Popular');}} style={{width:'32%',height:65,borderRadius:10,backgroundColor:index===0?'#DDF7F2':index===1?'#FCE8F3':'#E6F0FF',alignItems:'center',justifyContent:'center',paddingTop:5}}>
           <Text style={{color:'#323A40',fontSize:13,fontWeight:'900',marginBottom:3}}>{item.label}</Text>
