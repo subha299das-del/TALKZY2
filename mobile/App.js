@@ -8919,13 +8919,9 @@ function renderEvents() {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 13, marginBottom: 13 }}>
           <Text style={{ color: '#303238', fontSize: 19, fontWeight: '900' }}>Game Rooms</Text>
           <TouchableOpacity
-            onPress={() => Alert.alert('Initiate a game', 'Choose one of the 10 games above. You will enter your room to create its game lobby.', [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Start Ludo', onPress: () => startGame('Ludo') },
-              { text: 'Browse all 10', onPress: () => setSelectedGameRoomFilter('All') }
-            ])}
+            onPress={() => setSelectedGameRoomFilter('All')}
             style={{ paddingHorizontal: 13, paddingVertical: 8, borderRadius: 22, backgroundColor: '#E0E4EA' }}>
-            <Text style={{ color: '#414653', fontSize: 13, fontWeight: '800' }}>＋ Initiate a game</Text>
+            <Text style={{ color: '#414653', fontSize: 13, fontWeight: '800' }}>Browse all games</Text>
           </TouchableOpacity>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 12 }} contentContainerStyle={{ paddingRight: 12 }}>
