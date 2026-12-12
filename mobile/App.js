@@ -12806,16 +12806,16 @@ if (screen === 'profile' || profileIncomplete) {
       </View>
 
       {/* Greedy game panels are app-level overlays so Discover can open them without entering a room. */}
-      <RoyalFruitCrownPanel visible={showRoyalFruitCrown} onClose={() => setShowRoyalFruitCrown(false)} api={api} />
-      <DivineJackpotPanel visible={showDivineJackpot} onClose={() => setShowDivineJackpot(false)} api={api} />
-      <Royal77Panel visible={showRoyal77} onClose={() => setShowRoyal77(false)} api={api} />
-      <Lucky777Panel visible={showLucky777} onClose={() => setShowLucky777(false)} api={api} />
-      <RubyJackpotPanel visible={showRubyJackpot} onClose={() => setShowRubyJackpot(false)} api={api} />
-      <Billionaire9Panel visible={showBillionaire9} onClose={() => setShowBillionaire9(false)} api={api} />
+      <RoyalFruitCrownPanel visible={showRoyalFruitCrown} onClose={() => setShowRoyalFruitCrown(false)} api={api} walletBalance={walletBalance} />
+      <DivineJackpotPanel visible={showDivineJackpot} onClose={() => setShowDivineJackpot(false)} api={api} walletBalance={walletBalance} />
+      <Royal77Panel visible={showRoyal77} onClose={() => setShowRoyal77(false)} api={api} walletBalance={walletBalance} />
+      <Lucky777Panel visible={showLucky777} onClose={() => setShowLucky777(false)} api={api} walletBalance={walletBalance} />
+      <RubyJackpotPanel visible={showRubyJackpot} onClose={() => setShowRubyJackpot(false)} api={api} walletBalance={walletBalance} />
+      <Billionaire9Panel visible={showBillionaire9} onClose={() => setShowBillionaire9(false)} api={api} walletBalance={walletBalance} />
       <RocketRushPanel visible={showRocketRush} onClose={() => setShowRocketRush(false)} balance={walletBalance} api={api} />
       <ThreePattiPanel visible={showThreePatti} onClose={() => setShowThreePatti(false)} balance={walletBalance} api={api} />
-      <LuckyElephantPanel visible={showLuckyElephant} onClose={() => setShowLuckyElephant(false)} api={api} />
-      <JungleKingdomPanel visible={showJungleKingdom} onClose={() => setShowJungleKingdom(false)} api={api} />
+      <LuckyElephantPanel visible={showLuckyElephant} onClose={() => setShowLuckyElephant(false)} api={api} walletBalance={walletBalance} />
+      <JungleKingdomPanel visible={showJungleKingdom} onClose={() => setShowJungleKingdom(false)} api={api} walletBalance={walletBalance} />
 
                  {/* DRAGGABLE FLOATING MINI ROOM */}
       {isRoomMinimized && selectedRoom && screen !== 'roomInterior' && (
