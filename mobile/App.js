@@ -995,6 +995,8 @@ export default function App() {
 
   const [session, setSession] = useState(null);
   const [selectedGameRoomFilter, setSelectedGameRoomFilter] = useState('All');
+  const [gameRoomLobbies, setGameRoomLobbies] = useState([]);
+  const [gameRoomLobbiesLoading, setGameRoomLobbiesLoading] = useState(false);
   const [profile, setProfile] = useState(null);
 
   const profileLoadRef = useRef(null);
@@ -8935,13 +8937,77 @@ function renderEvents() {
             );
           })}
         </ScrollView>
-        <View style={{ flex: 1, minHeight: 145, alignItems: 'center', justifyContent: 'center', paddingBottom: 16 }}>
-          <Text style={{ fontSize: 46, color: '#8FE7D9' }}>♧</Text>
-          <Text style={{ color: '#777E8B', fontSize: 13, marginTop: 9, fontWeight: '700' }}>No active game rooms</Text>
-          <Text style={{ color: '#A0A5AE', fontSize: 11, marginTop: 4, textAlign: 'center' }}>Start a game from your room to open a lobby.</Text>
+        <View style={{ flex: 1, minHeight: 145, paddingBottom: 16 }}>
+          {gameRoomLobbiesLoading && gameRoomLobbies.length === 0 ? (
+            <View style={{ alignItems: 'center', paddingVertical: 28 }}><ActivityIndicator color="#12B98D" /><Text style={{ color: '#8A909B', fontSize: 11, marginTop: 8 }}>Finding active game rooms…</Text></View>
+          ) : gameRoomLobbies.filter(item => selectedFilter === 'All' || item.game_name === selectedFilter).length === 0 ? (
+            <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 24 }}>
+              <Text style={{ fontSize: 42, color: '#8FE7D9' }}>♧</Text>
+              <Text style={{ color: '#777E8B', fontSize: 13, marginTop: 9, fontWeight: '700' }}>No active game rooms</Text>
+              <Text style={{ color: '#A0A5AE', fontSize: 11, marginTop: 4, textAlign: 'center' }}>When someone opens a public game lobby, it will appear here.</Text>
+            </View>
+          ) : gameRoomLobbies.filter(item => selectedFilter === 'All' || item.game_name === selectedFilter).map(item => (
+            <TouchableOpacity key={item.lobby_id} activeOpacity={0.86} onPress={() => openDiscoveredGameRoom(item)}
+              style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 13, padding: 11, marginBottom: 9, borderWidth: 1, borderColor: '#E2E6EC' }}>
+              {item.room_dp_url ? <Image source={{ uri: item.room_dp_url }} style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: '#E9EDF2' }} /> : <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: '#E9EDF2', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 23 }}>🎮</Text></View>}
+              <View style={{ flex: 1, minWidth: 0, marginLeft: 10 }}>
+                <Text numberOfLines={1} style={{ color: '#252B36', fontSize: 13, fontWeight: '900' }}>{item.game_name}</Text>
+                <Text numberOfLines={1} style={{ color: '#6D7480', fontSize: 11, marginTop: 3 }}>{item.room_name || 'TALKZY Room'} · Host: {item.host_name || 'Player'}</Text>
+                <Text style={{ color: '#8A909B', fontSize: 10, marginTop: 3 }}>{Number(item.player_count || 1)}/{Number(item.max_players || 4)} players · {Number(item.bet || 0) > 0 ? Number(item.bet).toLocaleString('en-IN') + ' Gold Coins' : 'Free play'}</Text>
+              </View>
+              <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, backgroundColor: '#12B98D' }}><Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>JOIN</Text></View>
+            </TouchableOpacity>
+          ))}
         </View>
       </View>
     );
+  }
+
+  useEffect(() => {
+    if (!session?.user?.id || activeTab !== 'Games' || screen !== 'main') return undefined;
+    let active = true;
+    const refreshGameRoomLobbies = async () => {
+      try {
+        const { data, error } = await supabase.from('talkzy_room_game_lobbies')
+          .select('lobby_id,room_id,host_user_id,game_name,room_name,room_dp_url,host_name,host_avatar_url,bet,mode,player_count,max_players,created_at,expires_at')
+          .gt('expires_at', new Date().toISOString())
+          .order('created_at', { ascending: false }).limit(30);
+        if (error) throw error;
+        if (active) setGameRoomLobbies(Array.isArray(data) ? data : []);
+      } catch (error) {
+        if (active) console.log('Game room discovery:', error.message);
+      } finally {
+        if (active) setGameRoomLobbiesLoading(false);
+      }
+    };
+    setGameRoomLobbiesLoading(true);
+    refreshGameRoomLobbies();
+    const channel = supabase.channel('talkzy-public-game-lobbies')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_room_game_lobbies' }, refreshGameRoomLobbies)
+      .subscribe();
+    const timer = setInterval(refreshGameRoomLobbies, 15000);
+    return () => { active = false; clearInterval(timer); supabase.removeChannel(channel); };
+  }, [session?.user?.id, activeTab, screen, supabase]);
+
+  async function openDiscoveredGameRoom(lobby) {
+    if (!lobby?.room_id || !lobby?.game_name || !session?.user?.id) return;
+    try {
+      let room = [rooms, joinedRooms, followedRooms, myRooms].flat().find(item => item?.id === lobby.room_id);
+      if (!room) {
+        const { data, error } = await supabase.from('talkzy_rooms').select('*').eq('id', lobby.room_id).maybeSingle();
+        if (error) throw error;
+        room = data;
+      }
+      if (!room || room.status !== 'active' || room.room_type !== 'public') {
+        setGameRoomLobbies(current => current.filter(item => item.lobby_id !== lobby.lobby_id));
+        return Alert.alert('Game room unavailable', 'This room is no longer available.');
+      }
+      setGameToOpenInRoom(lobby.game_name);
+      await submitRoomVisit(room, '');
+      setShowRoomGamePanel(true);
+    } catch (error) {
+      Alert.alert('Unable to open game room', error.message || 'Please try again.');
+    }
   }
 
   // =========================================
