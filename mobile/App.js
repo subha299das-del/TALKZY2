@@ -2704,20 +2704,16 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   const [momentFollowingIds, setMomentFollowingIds] = useState([]);
   const [momentProfile, setMomentProfile] = useState({ display_name: 'TALKZY User', avatar_url: null });
   const momentTopics = [
-    { name: 'Sweet memories', category: 'Life', icon: '🌸', members: '3.25K', posts: '12.7K', description: 'Share your sweetest memories.' },
-    { name: 'Charming girl', category: 'Fashion', icon: '💃', members: '1.16K', posts: '1.54K', description: 'Style, beauty and confidence.' },
-    { name: 'Fall my trip', category: 'Travel', icon: '🏞️', members: '2.65K', posts: '17.4K', description: 'Travel stories from everywhere.' },
-    { name: 'Cricket', category: 'Sports', icon: '🏏', members: '1.38K', posts: '16.4K', description: 'Talk cricket and match moments.' },
-    { name: 'Happy new year', category: 'Festival', icon: '🎉', members: '855', posts: '19.5K', description: 'Celebrate new beginnings.' },
-    { name: 'Celebrity', category: 'Entertainment', icon: '⭐', members: '919', posts: '16.2K', description: 'News and conversations about celebrities.' },
-    { name: 'Ramadan', category: 'Daily', icon: '🌙', members: '443', posts: '8.1K', description: 'Community conversations.' },
-    { name: 'Music', category: 'Music', icon: '🎵', members: '793', posts: '14.3K', description: 'Music from every mood.' },
-    { name: 'Quotes', category: 'Life', icon: '💬', members: '2.47K', posts: '158.7K', description: 'Words worth sharing.' },
-    { name: 'Happy birthday', category: 'Festival', icon: '🎂', members: '1.5K', posts: '8.2K', description: 'Birthday wishes and celebrations.' },
-    { name: 'Fall game', category: 'Games', icon: '🎮', members: '1.2K', posts: '46.7K', description: 'Games, challenges and fun.' },
-    { name: 'Spring', category: 'Life', icon: '🌱', members: '532', posts: '12.1K', description: 'Fresh starts and spring moments.' }
-  ];
-  const [messageTab, setMessageTab] = useState('Message');
+    { name: 'Sweet memories', category: 'Daily', icon: '🌸', members: '3.25K', posts: '12.77K', likes: '284.91K', description: 'Share your sweet memories in daily life 🥰' },
+    { name: 'My Falla trip', category: 'Falla', icon: '🌿', members: '4.25K', posts: '14.53K', likes: '234.52K', description: 'Come and share the joy 🥳' },
+    { name: 'Good Vibe', category: 'Daily', icon: '🌅', members: '3.12K', posts: '10.59K', likes: '242.94K', description: 'Life is clear and everything is lovely. May your...' },
+    { name: 'Quotes', category: 'Daily', icon: '💬', members: '2.47K', posts: '9.04K', likes: '158.73K', description: 'Quotes | Thoughts | Feelings | Motivation...' },
+    { name: 'Happy birthday', category: 'Daily', icon: '🎂', members: '1.87K', posts: '2.69K', likes: '69.13K', description: 'Wishing you a very happy birthday and...' },
+    { name: 'Falla game', category: 'Falla', icon: '🎮', members: '2.14K', posts: '2.23K', likes: '46.67K', description: 'Join the fun and share your game moments.' },
+    { name: 'Cricket', category: 'Sports', icon: '🏏', members: '1.38K', posts: '16.4K', likes: '98.2K', description: 'Talk cricket and match moments.' },
+    { name: 'Music', category: 'Daily', icon: '🎵', members: '793', posts: '14.3K', likes: '76.4K', description: 'Music from every mood.' },
+    { name: 'Celebrity', category: 'Daily', icon: '⭐', members: '919', posts: '16.2K', likes: '84.1K', description: 'News and conversations about celebrities.' }
+  ];  const [messageTab, setMessageTab] = useState('Message');
   // One account-scoped Message Center store powers both the main page and room views.
   const [systemNotifications, setSystemNotifications] = useState([]);
   const [officialAnnouncements, setOfficialAnnouncements] = useState([]);
@@ -9316,7 +9312,7 @@ function renderEvents() {
     }
     if (momentTab === 'Topic') {
       const categories = ['Popular', 'New', 'Falla', 'Sports', 'Daily'];
-      const topics = momentTopics.filter(item => momentTopicFilter === 'Joined' ? momentJoinedTopics.includes(item.name) : momentTopicFilter === 'Popular' ? true : momentTopicFilter === 'New' ? ['Happy new year', 'Spring', 'Music'].includes(item.name) : momentTopicFilter === 'Sports' ? item.category === 'Sports' : item.category === 'Daily');
+      const topics = momentTopics.filter(item => momentTopicFilter === 'Joined' ? momentJoinedTopics.includes(item.name) : momentTopicFilter === 'Popular' ? true : momentTopicFilter === 'New' ? ['Happy new year', 'Spring', 'Music'].includes(item.name) : momentTopicFilter === 'Sports' ? item.category === 'Sports' : momentTopicFilter === 'Falla' ? item.category === 'Falla' : item.category === 'Daily');
       return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 42 }} contentContainerStyle={{ paddingHorizontal: 10, alignItems: 'center' }}>
           {['Joined', ...categories].map(name => <TouchableOpacity key={name} onPress={() => setMomentTopicFilter(name)} style={{ paddingHorizontal: 11, paddingVertical: 8, borderRadius: 15, backgroundColor: momentTopicFilter === name ? '#20D9B5' : '#F0F5F2', marginRight: 7 }}><Text style={{ color: momentTopicFilter === name ? '#FFFFFF' : '#65736D', fontSize: 11, fontWeight: '800' }}>{name}</Text></TouchableOpacity>)}
@@ -9324,17 +9320,13 @@ function renderEvents() {
         <View style={{ paddingHorizontal: 13, paddingTop: 7, paddingBottom: 3, flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: '#252E2B', fontSize: 13, fontWeight: '900' }}>Topics to explore</Text><Text style={{ color: '#9AA49F', fontSize: 10 }}>{topics.length} topics</Text></View>
         {topics.map(item => <View key={item.name} style={{ minHeight: 66, paddingHorizontal: 13, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F1F3F2', flexDirection: 'row', alignItems: 'center' }}>
           <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ width: 46, height: 46, borderRadius: 8, backgroundColor: '#EEF8F4', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ fontSize: 25 }}>{item.icon}</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#29312E', fontSize: 12, fontWeight: '800' }}>{item.name}</Text><Text numberOfLines={1} style={{ color: '#89948F', fontSize: 9, marginTop: 3 }}>{item.members} members  ·  {item.posts} posts</Text><Text numberOfLines={1} style={{ color: '#9AA49F', fontSize: 9, marginTop: 2 }}>{item.description}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#29312E', fontSize: 12, fontWeight: '800' }}>{item.name}</Text><Text numberOfLines={1} style={{ color: '#89948F', fontSize: 9, marginTop: 3 }}>{item.members}  ·  {item.posts}  ·  {item.likes}</Text><Text numberOfLines={1} style={{ color: '#9AA49F', fontSize: 9, marginTop: 2 }}>{item.description}</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => toggleMomentTopic(item.name)} style={{ minWidth: 53, alignItems: 'center', borderWidth: 1, borderColor: '#20D9B5', borderRadius: 14, paddingHorizontal: 9, paddingVertical: 5, marginLeft: 5 }}><Text style={{ color: '#18B99B', fontSize: 10, fontWeight: '800' }}>{momentJoinedTopics.includes(item.name) ? 'Joined' : '+ Join'}</Text></TouchableOpacity>
         </View>)}
       </View>;
     }
     const feed = momentTab === 'Follow' ? momentRows.filter(item => item.author_id === session?.user?.id || momentFollowingIds.includes(item.author_id)) : momentRows;
     return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-      {momentTab === 'Trending' && <View style={{ height: 76, marginHorizontal: 9, marginTop: 7, marginBottom: 6, borderRadius: 8, overflow: 'hidden', backgroundColor: '#2C2A72', justifyContent: 'center', paddingHorizontal: 15 }}>
-        <Text style={{ color: '#FFE28B', fontSize: 17, fontWeight: '900', letterSpacing: 1 }}>WEEKLY TOPIC ACTIVITY</Text>
-        <Text style={{ color: '#FFFFFF', fontSize: 10, marginTop: 3 }}>Share your moments and join this week’s topics</Text>
-      </View>}
       {momentLoading && <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} />}
       {!momentLoading && !feed.length && <View style={{ alignItems: 'center', paddingHorizontal: 30, paddingTop: 48 }}><Text style={{ fontSize: 32 }}>🌿</Text><Text style={{ color: '#3C4843', fontSize: 14, fontWeight: '800', marginTop: 8 }}>{momentTab === 'Follow' ? 'Your moments feed is quiet' : 'No moments yet'}</Text><Text style={{ color: '#97A19C', fontSize: 11, textAlign: 'center', marginTop: 5 }}>Be the first to share a photo or a thought with the TALKZY community.</Text></View>}
       {feed.map(renderMomentPost)}
