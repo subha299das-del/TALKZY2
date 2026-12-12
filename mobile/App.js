@@ -6501,8 +6501,8 @@ function renderRoomInterior() {
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingBottom: 4 }}>
               {GREEDY_GAMES.map(game => (
-                <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => openGreedyGame(game, true)} style={{ width: '31.5%', minHeight: 108, marginBottom: 8, paddingVertical: 5, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'flex-start', backgroundColor: 'transparent', borderWidth: 0, opacity: game.available ? 1 : 0.58 }}>
-                  <View style={{ width: 76, height: 76, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 5, backgroundColor: 'transparent' }}>
+                <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => openGreedyGame(game, true)} style={{ width: '31.5%', minHeight: 116, marginBottom: 8, paddingVertical: 5, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'flex-start', backgroundColor: 'transparent', borderWidth: 0, opacity: game.available ? 1 : 0.58 }}>
+                  <View style={{ width: 84, height: 84, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 5, backgroundColor: 'transparent' }}>
                     <Image source={game.dp} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
                   </View>
                   <Text numberOfLines={2} style={{ width: '100%', minHeight: 26, color: game.available ? '#F7EBD1' : '#A89B89', fontSize: 10, lineHeight: 12, fontWeight: '900', textAlign: 'center' }}>{game.name}</Text>
