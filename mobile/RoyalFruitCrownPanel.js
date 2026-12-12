@@ -99,7 +99,7 @@ function FruitTile({ fruit, selected, active, highlighted, betAmount, onPress, t
   );
 }
 
-export default function RoyalFruitCrownPanel({ visible, onClose, api, walletBalance = 0 }) {
+export default function RoyalFruitCrownPanel({ visible, onClose, onOpenWallet, api, walletBalance = 0 }) {
   const { height: screenHeight } = useWindowDimensions();
   const compactScreen = screenHeight < 780;
   const tileHeight = Math.max(56, Math.min(compactScreen ? 68 : 78, Math.floor((screenHeight - 510) / 3)));
@@ -341,7 +341,7 @@ export default function RoyalFruitCrownPanel({ visible, onClose, api, walletBala
           {activeSection === 'game' && (
           <>
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: compactScreen ? 7 : 12 }}>
-            <View style={{ flex: 1, minWidth: 0, borderWidth: 1.4, borderColor: '#DDB05F', borderRadius: 14, backgroundColor: '#321B13', paddingVertical: compactScreen ? 7 : 10, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center', shadowColor: '#D99636', shadowOpacity: 0.28, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: 5 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Wallet" activeOpacity={0.8} onPress={onOpenWallet} style={{ flex: 1, minWidth: 0, borderWidth: 1.4, borderColor: '#DDB05F', borderRadius: 14, backgroundColor: '#321B13', paddingVertical: compactScreen ? 7 : 10, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center', shadowColor: '#D99636', shadowOpacity: 0.28, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: 5 }}>
               <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#FFE3A3', fontSize: compactScreen ? 15 : 19, fontWeight: '900', marginTop: 3 }}>🪙 {money(balance)}</Text>
             </View>
             <View style={{ flex: 1, minWidth: 0, borderWidth: 1.4, borderColor: '#DDB05F', borderRadius: 14, backgroundColor: '#321B13', paddingVertical: compactScreen ? 7 : 10, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center', shadowColor: '#D99636', shadowOpacity: 0.28, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: 5 }}>
