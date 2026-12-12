@@ -9048,126 +9048,38 @@ function renderEvents() {
   function renderMomentNavigation() {
     const momentTabs = ['Follow', 'Trending', 'Topic'];
     return (
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 15, paddingHorizontal: 4 }}>
-          {momentTabs.map(item => {
-            const active = momentTab === item;
-            return (
-              <TouchableOpacity key={item} activeOpacity={0.8} onPress={() => setMomentTab(item)}
-                style={{ flex: 1, minWidth: 0, minHeight: 38, alignItems: 'center', justifyContent: 'center', paddingVertical: 5 }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{
-                  color: active ? '#F2ECFF' : '#9CA9C9',
-                  fontSize: active ? 14 : 10,
-                  fontWeight: active ? '900' : '600',
-                  letterSpacing: active ? 0.2 : 0,
-                  transform: [{ scale: active ? 1.06 : 1 }]
-                }}>{item}</Text>
-                {active && <View style={{ width: 18, height: 2, borderRadius: 2, backgroundColor: '#43DCC5', marginTop: 4 }} />}
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+      <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, backgroundColor: '#DDF9EF' }}>
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#D8F7F2' }} />
+        {momentTabs.map(item => {
+          const active = momentTab === item;
+          return (
+            <TouchableOpacity key={item} activeOpacity={0.85} onPress={() => setMomentTab(item)} style={{ flex: 1, height: 56, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: active ? '#111111' : '#778B85', fontSize: active ? 19 : 16, fontWeight: active ? '900' : '600' }}>{item}</Text>
+              {active && <View style={{ position: 'absolute', bottom: 0, width: 34, height: 3, borderRadius: 3, backgroundColor: '#20D6B0' }} />}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
     );
   }
 
   function renderMomentContent() {
     return (
-      <>
-        {/* WEEKLY TOPIC */}
-
-        <SectionTitle>🔥 Weekly Topic Activity</SectionTitle>
-
-        <Card>
-          <Text
-            style={{
-              color: C.text,
-              fontSize: 17,
-              fontWeight: '900'
-            }}
-          >
-            This Week on TALKZY
-          </Text>
-
-          <Text
-            style={{
-              color: C.muted,
-              marginTop: 8,
-              lineHeight: 21
-            }}
-          >
-            Share your moments and participate in weekly community topics.
-          </Text>
-
-          <Text
-            style={{
-              color: C.gold,
-              marginTop: 12,
-              fontWeight: '800'
-            }}
-          >
-            Weekly activities coming soon
-          </Text>
-        </Card>
-
-        {/* MOMENT FEED */}
-
-        <SectionTitle>
-          {momentTab === 'Follow'
-            ? 'Following Moments'
-            : momentTab === 'Trending'
-            ? 'Trending Moments'
-            : 'Explore Topics'}
-        </SectionTitle>
-
-        <ComingSoon
-          title="No moments yet"
-          description="Your TALKZY moments feed will appear here. Share photos, videos and updates with your community once the moments service is connected."
-        />
-
-        {/* FLOATING CREATE MOMENT BUTTON */}
-
-        <TouchableOpacity
-          onPress={() =>
-            Alert.alert(
-              'Create Moment',
-              'Moment posting will be available after the moments upload and database system is connected.'
-            )
-          }
-          style={{
-            position: 'absolute',
-            right: 18,
-            top: 230,
-            width: 58,
-            height: 58,
-            borderRadius: 30,
-            backgroundColor: C.accent,
-            justifyContent: 'center',
-            alignItems: 'center',
-            elevation: 8
-          }}
-        >
-          <Text
-            style={{
-              color: 'white',
-              fontSize: 31,
-              fontWeight: '400'
-            }}
-          >
-            +
-          </Text>
-        </TouchableOpacity>
-      </>
+      <View style={{ flex: 1, minHeight: 560, backgroundColor: '#FFFFFF' }}>
+        {momentTab === 'Trending' && (
+          <View style={{ height: 96, marginHorizontal: 12, marginTop: 10, marginBottom: 8, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#30246D', borderWidth: 1, borderColor: '#B9A7FF' }}>
+            <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(104,78,213,0.45)' }} />
+            <Text style={{ color: '#FFE58A', fontSize: 19, fontWeight: '900', letterSpacing: 1.1, textAlign: 'center' }}>WEEKLY TOPIC</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900', letterSpacing: 2 }}>ACTIVITY</Text>
+          </View>
+        )}
+      </View>
     );
   }
 
   function renderMoment() {
-    return (
-      <>
-        {renderMomentNavigation()}
-        {renderMomentContent()}
-      </>
-    );
+    return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>{renderMomentNavigation()}{renderMomentContent()}</View>;
   }
-
   // =========================================
   // MESSAGE SECTION
   // =========================================
@@ -12790,7 +12702,7 @@ if (screen === 'profile' || profileIncomplete) {
         paddingBottom: Platform.OS === 'android' ? 24 : 0
       }}
     >
-      <StatusBar barStyle={screen === 'main' && activeTab === 'Room' ? 'dark-content' : 'light-content'} backgroundColor={screen === 'main' && activeTab === 'Room' ? '#F7F8FA' : undefined} />
+      <StatusBar barStyle={screen === 'main' && (activeTab === 'Room' || activeTab === 'Moment') ? 'dark-content' : 'light-content'} backgroundColor={screen === 'main' && activeTab === 'Room' ? '#F7F8FA' : screen === 'main' && activeTab === 'Moment' ? '#DDF9EF' : undefined} />
       {(screen === 'main' || screen === 'roomInterior') && giftBannerCurrent && (
         <GiftMilestoneTicker key={giftBannerCurrent.id} notification={giftBannerCurrent} />
       )}
@@ -12869,20 +12781,14 @@ if (screen === 'profile' || profileIncomplete) {
             </ScrollView>
           </View>
         ) : screen === 'main' && activeTab === 'Moment' ? (
-          <View style={{ flex: 1, minHeight: 0, backgroundColor: C.bg }}>
-            <View style={{ paddingHorizontal: 15 }}>
-              {renderMainHeader()}
-              {renderMomentNavigation()}
-            </View>
-            <ScrollView
-              style={{ flex: 1, minHeight: 0, backgroundColor: C.bg }}
-              contentContainerStyle={{ paddingHorizontal: 15, paddingBottom: Platform.OS === 'android' ? 36 : 25, flexGrow: 1 }}
-              keyboardShouldPersistTaps="handled"
-              nestedScrollEnabled
-              showsVerticalScrollIndicator={false}
-            >
+          <View style={{ flex: 1, minHeight: 0, backgroundColor: '#FFFFFF' }}>
+            {renderMomentNavigation()}
+            <ScrollView style={{ flex: 1, minHeight: 0, backgroundColor: '#FFFFFF' }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 18 }} keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator={false}>
               {renderMomentContent()}
             </ScrollView>
+            <TouchableOpacity activeOpacity={0.88} onPress={() => Alert.alert('Create Moment', 'Moment posting and media upload are not connected yet.')} style={{ position: 'absolute', right: 17, bottom: 82, width: 70, height: 70, borderRadius: 35, backgroundColor: '#18D6C0', alignItems: 'center', justifyContent: 'center', elevation: 9, shadowColor: '#16CDB8', shadowOpacity: 0.28, shadowRadius: 9, shadowOffset: { width: 0, height: 4 } }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 34, fontWeight: '500', lineHeight: 40 }}>✎</Text>
+            </TouchableOpacity>
           </View>
         ) : screen === 'main' && activeTab === 'Message' ? (
           <View style={{ flex: 1, minHeight: 0, backgroundColor: C.bg }}>
