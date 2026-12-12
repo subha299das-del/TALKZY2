@@ -38,6 +38,7 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
   const [selectedChip, setSelectedChip] = useState(100);
   const [pendingBets, setPendingBets] = useState([]);
   const [state, setState] = useState(null);
+  useEffect(() => { setState(current => current ? { ...current, balance: Number(balance) || 0 } : current); }, [balance]);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
