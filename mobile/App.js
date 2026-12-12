@@ -6442,7 +6442,7 @@ function renderRoomInterior() {
                 <Animated.View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center',transform:[{translateY:treasureRocketFlight.interpolate({inputRange:[0,1],outputRange:[6,-6]})}]}}>
                   <Image source={TREASURE_ROCKET_IMAGES[treasureLevel]} resizeMode="contain" style={{width:'115%',height:390}} />
                 </Animated.View>
-                <Animated.View pointerEvents="none" style={{position:'absolute',bottom:4,flexDirection:'row',alignItems:'flex-end',justifyContent:'center',opacity:roomTreasureFire.interpolate({inputRange:[0,1],outputRange:[0.72,1]}),transform:[{scale:roomTreasureFire.interpolate({inputRange:[0,1],outputRange:[0.82,1.18])},{translateY:roomTreasureFire.interpolate({inputRange:[0,1],outputRange:[3,-7]})}]}}>
+                <Animated.View pointerEvents="none" style={{position:'absolute',bottom:4,flexDirection:'row',alignItems:'flex-end',justifyContent:'center',opacity:roomTreasureFire.interpolate({inputRange:[0,1],outputRange:[0.72,1]}),transform:[{scale:roomTreasureFire.interpolate({inputRange:[0,1],outputRange:[0.82,1.18]})},{translateY:roomTreasureFire.interpolate({inputRange:[0,1],outputRange:[3,-7]})}]}}>
                   <Text style={{fontSize:30,marginRight:-5}}>🔥</Text>
                   <Text style={{fontSize:42}}>🔥</Text>
                   <Text style={{fontSize:30,marginLeft:-5}}>🔥</Text>
