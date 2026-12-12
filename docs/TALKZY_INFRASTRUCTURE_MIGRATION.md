@@ -270,6 +270,21 @@ The current `server/server.js` audit found:
 - `/api/rooms/joined`
 - `/api/rooms/mine`
 
+
+## Mobile-side direct Supabase dependencies (additional audit)
+The current `mobile/App.js` is approximately 703 KB / 14,436 lines and still calls Supabase directly in addition to the Render API. The static scan found:
+- 27 distinct direct table names used by mobile code.
+- 2 direct RPC calls: `talkzy_lucky_bag_claim`, `talkzy_moment_send_gift`.
+- 17 Realtime channel name patterns.
+- 2 Storage bucket names used by mobile code.
+- 9 Supabase Auth methods: `exchangeCodeForSession`, `getSession`, `onAuthStateChange`, `refreshSession`, `setSession`, `signInWithOAuth`, `signInWithPassword`, `signOut`, `signUp`.
+
+This confirms the migration cannot be completed by changing only the API base URL. The mobile data/auth/realtime/storage adapters must be ported as well, while preserving all presentation and game logic. The complete distinct mobile-side dependency names are also recorded in D1 under object types `mobile_direct_table`, `mobile_rpc`, `mobile_realtime_channel`, `mobile_storage_bucket`, and `mobile_auth_method`; all remain pending.
+
+## Additional setup completed
+- Registered Appwrite Android platform `TALKZY Android` with application ID `com.talkzy.app`.
+- Enabled per-file security on the empty Appwrite media bucket; encryption, antivirus and metadata stripping remain enabled. No media has been uploaded.
+
 ## Critical migration domains found in SQL migrations
 1. Identity, profiles, account restrictions and security/rate limiting.
 2. Wallet balances, coin ledger, idempotent financial operations and gift settlement.
