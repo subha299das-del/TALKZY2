@@ -8852,7 +8852,7 @@ function renderEvents() {
 
   function renderGames() {
     const games = ROOM_GAME_CATALOG;
-    const tileWidth = (Dimensions.get('window').width - 58) / 2;
+    const tileWidth = (Dimensions.get('window').width - 58) / 4;
     const featured = [
       { title: 'Ludo', game: 'Ludo', art: 'ludo', color: '#168B69' },
       { title: 'Carrom', game: 'Carrom', art: 'carrom', color: '#A84B35' },
@@ -8895,25 +8895,25 @@ function renderEvents() {
                 onPress={() => startGame(item.game)}
                 style={{
                   width: tileWidth,
-                  height: 132,
-                  marginBottom: 13,
-                  borderRadius: 16,
+                  height: 104,
+                  marginBottom: 9,
+                  borderRadius: 12,
                   overflow: 'hidden',
                   backgroundColor: item.color,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  padding: 10,
+                  padding: 4,
                   borderWidth: 1,
                   borderColor: 'rgba(255,255,255,0.35)',
                   opacity: unavailable ? 0.78 : 1
                 }}>
-                <View style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: 'rgba(20,15,35,0.28)', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+                <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(20,15,35,0.28)', alignItems: 'center', justifyContent: 'center', marginBottom: 5 }}>
                   <View style={{ transform: [{ scale: 1.18 }] }}>
                     <RoyalGameArtwork art={item.art} />
                   </View>
                 </View>
-                <Text numberOfLines={2} style={{ color: '#FFFFFF', fontSize: 15, lineHeight: 19, fontWeight: '900', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 3 }}>{item.title}</Text>
-                {unavailable ? <Text style={{ color: '#F6E9FF', fontSize: 10, fontWeight: '700', marginTop: 3 }}>Coming soon</Text> : null}
+                <Text numberOfLines={2} style={{ color: '#FFFFFF', fontSize: 10, lineHeight: 12, fontWeight: '900', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 3 }}>{item.title}</Text>
+                {unavailable ? <Text style={{ color: '#F6E9FF', fontSize: 8, fontWeight: '700', marginTop: 2 }}>Coming soon</Text> : null}
               </TouchableOpacity>
             );
           })}
