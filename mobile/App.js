@@ -9616,7 +9616,7 @@ function renderMySubscription() {
           if (!hostRoom) return Alert.alert('Room required', 'Only your own room can host an activity.');
           setActivitySelectedRoom(hostRoom); setActivityPoster(null); setActivityPosterTemplate(null);
           setActivityTitle(''); setActivityWelcomeMessage(''); setActivityDescription(''); setActivityGuestTalkzyIds('');
-          setActivityDate(''); setActivityStartTime(''); setActivityEndTime('');
+          setActivityDate(''); setActivityStartTime(''); setActivityDuration('2');
           setShowPosterOptions(false); setShowPosterTemplates(false); setShowPosterEditor(false); setShowCreateRoomActivity(true);
         }} style={{ padding: 5 }}><Text style={{ color: C.primary, fontSize: 29, fontWeight: '900' }}>＋</Text></Pressable>
       </View>
