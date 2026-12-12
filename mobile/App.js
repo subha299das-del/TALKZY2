@@ -8586,16 +8586,16 @@ function renderDiscover() {
         </Pressable>)}
       </ScrollView>
       <Text style={{color:'#242A30',fontSize:15,fontWeight:'900',marginBottom:9}}>Hot Game</Text>
-      <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginBottom:14}}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:14}} contentContainerStyle={{paddingRight:6,alignItems:'stretch'}}>
         {GREEDY_GAMES.filter(game=>game.available).map(game=>{
           const dpSource=Image.resolveAssetSource(game.dp);
           const dpAspectRatio=dpSource?.width&&dpSource?.height?dpSource.width/dpSource.height:1;
-          return <Pressable key={game.key} onPress={()=>openGreedyGame(game)} style={{width:'31.5%',minHeight:118,marginBottom:10,padding:8,borderRadius:12,borderWidth:1.2,borderColor:'#CBA85D',backgroundColor:'#21172A',alignItems:'center',justifyContent:'center'}}>
+          return <Pressable key={game.key} onPress={()=>openGreedyGame(game)} style={{width:112,minHeight:118,marginRight:9,padding:8,borderRadius:12,borderWidth:1.2,borderColor:'#CBA85D',backgroundColor:'#21172A',alignItems:'center',justifyContent:'center'}}>
             <Image source={game.dp} resizeMode="contain" style={{width:76,height:76/dpAspectRatio,marginBottom:7}}/>
             <Text numberOfLines={2} style={{color:'#F7EBD1',fontSize:10,fontWeight:'900',textAlign:'center'}}>{game.name}</Text>
           </Pressable>;
         })}
-      </View>
+      </ScrollView>
       <Text style={{color:'#242A30',fontSize:15,fontWeight:'900',marginBottom:8}}>Rank</Text>
       <Pressable onPress={()=>setRoomTab('Popular')} style={{height:64,borderRadius:9,overflow:'hidden',backgroundColor:'#57371F',marginBottom:15,flexDirection:'row',alignItems:'center',paddingHorizontal:10}}>
         <Text style={{fontSize:38,marginRight:7}}>👑</Text>
