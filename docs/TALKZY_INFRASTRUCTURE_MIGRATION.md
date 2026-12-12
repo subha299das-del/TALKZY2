@@ -307,9 +307,19 @@ Do not mark a table, RPC, route or migration as migrated merely because it has b
 6. Automated tests and end-to-end tests pass, including two-user and owner/admin/member/visitor cases.
 7. Rollback path is documented before production cutover.
 
+
+## Identity API foundation now deployed (not yet connected to mobile)
+Cloudflare Worker `talkzy-api` now contains these six authenticated endpoints:
+- `POST /v1/me/bootstrap`: validates an Appwrite JWT against the Appwrite `/account` endpoint, then allocates a unique 7-digit Talkzy ID and creates the D1 account/profile/settings records.
+- `GET /v1/me`: returns the authenticated identity and linked TALKZY account.
+- `GET/PATCH /v1/profile`: reads and updates the user's own profile only.
+- `GET/PATCH /v1/settings`: reads and updates the user's own settings/privacy/notification JSON only.
+
+The Worker verifies the supplied Appwrite JWT server-side before handling any `/v1/*` request. Account status is checked for protected profile/settings access. The six endpoints are marked `implemented` in the D1 inventory, **not tested**. A real Appwrite test user and authenticated mobile client are still needed to complete end-to-end verification. The current mobile app has not been switched to this API.
+
 ## Known blockers / not yet done
-- No production Appwrite auth flow has been connected to the mobile app.
-- No replacement Worker application endpoints have been implemented.
+- No production Appwrite auth flow has been connected to the mobile app; the identity API exists but the app still uses Supabase Auth.
+- The six identity/profile/settings endpoints are implemented in the Worker but not end-to-end tested; the remaining app feature endpoints have not been implemented.
 - The 46-table / 72-RPC / 118-route / 189-migration inventory remains pending; the D1 tracker records those objects as pending.
 - No user accounts or user data have been migrated; fresh IDs are intended, so account creation and mapping must be tested before cutover.
 - Appwrite media storage upload/download flows are not wired into the app.
