@@ -2315,6 +2315,7 @@ useEffect(() => {
 useEffect(() => {
   const walletUserId = session?.user?.id;
   let active = true;
+  setWalletBalance(0);
 
   if (!walletUserId || typeof walletUserId !== 'string' || walletUserId === 'undefined') {
     setWalletBalance(0);
@@ -2347,6 +2348,7 @@ useEffect(() => {
 useEffect(() => {
   const walletUserId = session?.user?.id;
   let active = true;
+  setDiamondBalance(0);
   if (!walletUserId || typeof walletUserId !== 'string') {
     setDiamondBalance(0);
     return () => { active = false; };
