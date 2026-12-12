@@ -75,7 +75,7 @@ function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
   );
 }
 
-export default function RubyJackpotPanel({ visible, onClose, api, walletBalance = 0 }) {
+export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api, walletBalance = 0 }) {
   const { width, height } = useWindowDimensions();
   const wheelSize = Math.max(220, Math.min(width - 34, height * 0.64, 920));
   const [wheelContentSize, setWheelContentSize] = useState(0);
@@ -528,9 +528,9 @@ export default function RubyJackpotPanel({ visible, onClose, api, walletBalance 
                 </View>
 
                 <View style={[styles.coinSummaryRow, styles.belowWheelShift]}>
-                  <View style={styles.coinSummaryCard}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Wallet" activeOpacity={0.8} onPress={onOpenWallet} style={styles.coinSummaryCard}>
                     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={styles.coinSummaryValue}>{balance === null ? '—' : money(balance)}</Text>
-                  </View>
+                  </TouchableOpacity>
                   <View style={styles.coinSummaryCard}>
                     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={styles.coinSummaryValue}>{todayWins === null ? '—' : money(todayWins)}</Text>
                   </View>
