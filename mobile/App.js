@@ -8571,9 +8571,7 @@ function renderNewRooms() {
 function renderDiscover() {
   const formatWin = value => {const amount=Number(value||0);if(amount>=1e9)return(amount/1e9).toFixed(2)+'B';if(amount>=1e6)return(amount/1e6).toFixed(2)+'M';if(amount>=1e3)return(amount/1e3).toFixed(2)+'K';return amount.toLocaleString();};
   const recommended = [['🇮🇳','India'],['🇵🇰','Pakistan'],['🇧🇩','Bangladesh'],['🇱🇰','Sri Lanka'],['🇳🇵','Nepal'],['🇦🇫','Afghanistan'],['🇦🇱','Albania'],['🇦🇺','Australia'],['🇧🇬','Bulgaria']];
-  const filters = [{key:'All',label:'All',icon:''},{key:'CP celebration',label:'CP celebration',icon:'💗'},{key:'Chat',label:'Chat',icon:'💬'},{key:'Lucky Bag',label:'Lucky Bag',icon:'🎁'}];
-  const activityMatches = activity => discoverActivityFilter==='All' || String(activity.activity_type||activity.category||activity.type||'').toLowerCase().includes(discoverActivityFilter.toLowerCase()) || (discoverActivityFilter==='Chat'&&String(activity.title||'').toLowerCase().includes('chat'));
-  const visibleActivities = communityActivities.filter(activityMatches);
+  const visibleActivities = communityActivities;
   const gameArt = key => GREEDY_GAMES.find(game=>game.key===key)?.dp || GREEDY_GAMES[0].dp;
   return (
     <>
@@ -8613,26 +8611,24 @@ function renderDiscover() {
         <Text style={{color:'#242A30',fontSize:16,fontWeight:'900'}}>Activity</Text>
         <TouchableOpacity onPress={()=>{setSubscriptionTab('My Subscription');setShowActivityDiscover(false);setShowMySubscription(true);loadCommunityActivities('subscriptions');}}><Text style={{color:'#737D85',fontSize:12}}>My subscription ›</Text></TouchableOpacity>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:11}}>
-        {filters.map(filter=><TouchableOpacity key={filter.key} onPress={()=>setDiscoverActivityFilter(filter.key)} style={{paddingHorizontal:14,paddingVertical:8,marginRight:7,borderRadius:22,backgroundColor:discoverActivityFilter===filter.key?'#27C99E':'#F0F1F3',flexDirection:'row',alignItems:'center'}}>
-          {!!filter.icon&&<Text style={{fontSize:13,marginRight:5}}>{filter.icon}</Text>}
-          <Text style={{color:discoverActivityFilter===filter.key?'#FFFFFF':'#858C93',fontSize:12,fontWeight:'700'}}>{filter.label}</Text>
-        </TouchableOpacity>)}
-      </ScrollView>
       {loadingCommunityActivities?<ActivityIndicator color="#20B99A" style={{marginTop:12}}/>:
         visibleActivities.length?(
-          <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'}}>
-            {visibleActivities.map((activity,index)=><Pressable key={activity.id||index} onPress={()=>openCommunityActivityDetails(activity)} style={{width:'49%',height:210,marginBottom:12,borderRadius:10,overflow:'hidden',backgroundColor:'#FFFFFF'}}>
-              {activity.poster_url?<Image source={{uri:activity.poster_url}} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="cover"/>:<View style={{width:'100%',height:'100%',backgroundColor:'#F4EAF0',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:34}}>🎉</Text></View>}
-              <View style={{position:'absolute',left:7,bottom:7,right:7,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-                <View style={{backgroundColor:'rgba(20,24,31,0.62)',borderRadius:12,paddingHorizontal:7,paddingVertical:4,flex:1,marginRight:5}}>
-                  <Text numberOfLines={1} style={{color:'#FFFFFF',fontSize:9,fontWeight:'700'}}>💬 {activity.activity_type||activity.category||'Chat'}  ·  Room ID: {activity.room_id||activity.hosting_room_id||'—'}</Text>
-                </View>
-                <View style={{backgroundColor:'#D9B9FF',borderRadius:14,paddingHorizontal:8,paddingVertical:5}}><Text style={{color:'#FFFFFF',fontSize:10,fontWeight:'900'}}>🎙</Text></View>
-              </View>
-            </Pressable>)}
-          </View>
-        ):<Text style={{color:'#929AA2',fontSize:11,textAlign:'center',paddingVertical:22}}>No activities available.</Text>}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:12}} contentContainerStyle={{paddingRight:6}}>
+            <View style={{flexDirection:'column'}}>
+              {[0,1].map(row=><View key={row} style={{flexDirection:'row',marginBottom:row===0?8:0}}>
+                {visibleActivities.filter((activity,index)=>index%2===row).map((activity,index)=><Pressable key={activity.id||index} onPress={()=>openCommunityActivityDetails(activity)} style={{width:158,height:112,marginRight:8,borderRadius:9,overflow:'hidden',backgroundColor:'#FFFFFF'}}>
+                  {activity.poster_url?<Image source={{uri:activity.poster_url}} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="cover"/>:<View style={{width:'100%',height:'100%',backgroundColor:'#F4EAF0',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:30}}>🎉</Text></View>}
+                  <View style={{position:'absolute',left:5,bottom:5,right:5,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
+                    <View style={{backgroundColor:'rgba(20,24,31,0.68)',borderRadius:10,paddingHorizontal:6,paddingVertical:4,flex:1,marginRight:4}}>
+                      <Text numberOfLines={1} style={{color:'#FFFFFF',fontSize:8,fontWeight:'700'}}>💬 {activity.activity_type||activity.category||'Chat'} · Room ID: {activity.room_id||activity.hosting_room_id||'—'}</Text>
+                    </View>
+                    <View style={{backgroundColor:'#D9B9FF',borderRadius:12,paddingHorizontal:7,paddingVertical:4}}><Text style={{color:'#FFFFFF',fontSize:9,fontWeight:'900'}}>🎙</Text></View>
+                  </View>
+                </Pressable>)}
+              </View>)}
+            </View>
+          </ScrollView>
+        ):<Text style={{color:'#929AA2',fontSize:11,textAlign:'center',paddingVertical:22}}>No live room activities available.</Text>}
     </>
   );
 }
