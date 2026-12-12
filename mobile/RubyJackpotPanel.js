@@ -75,7 +75,7 @@ function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
   );
 }
 
-export default function RubyJackpotPanel({ visible, onClose, api }) {
+export default function RubyJackpotPanel({ visible, onClose, api, walletBalance = 0 }) {
   const { width, height } = useWindowDimensions();
   const wheelSize = Math.max(220, Math.min(width - 34, height * 0.64, 920));
   const [wheelContentSize, setWheelContentSize] = useState(0);
@@ -99,6 +99,7 @@ export default function RubyJackpotPanel({ visible, onClose, api }) {
   const [betError, setBetError] = useState('');
   const betQueueRef = useRef(Promise.resolve());
   const [balance, setBalance] = useState(null);
+  useEffect(() => { setBalance(Number(walletBalance) || 0); }, [walletBalance]);
   const [todayWins, setTodayWins] = useState(null);
   const [dailyRound, setDailyRound] = useState(1);
   const dailyRoundDayRef = useRef('');
