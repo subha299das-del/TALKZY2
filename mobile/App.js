@@ -7059,27 +7059,28 @@ function renderRoomInterior() {
   </KeyboardAvoidingView>
 </Modal>
 
-{/* ROOM BOTTOM CONTROLS — evenly distributed edge-to-edge across the room width */}
+{/* ROOM BOTTOM CONTROLS — centered left controls with fixed right actions */}
 <View
   style={{
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
     backgroundColor: 'rgba(4,19,32,0.96)',
-    paddingHorizontal: 0,
+    paddingHorizontal: 7,
     paddingTop: 4,
     paddingBottom: Platform.OS === 'android' ? 14 : 6
   }}
->
-  {/* CHAT ENTRY — restore the full message bar off-mic; compact chat shortcut on-mic. */}
+ >
+  <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingRight: 8 }}>
+  {/* CHAT ENTRY — centered in flexible left area. */}
   {!isOnMic ? (
     <TouchableOpacity
       onPress={() => { roomChatKeyboardShownRef.current = false; setIsRoomChatMinimized(false); setShowRoomChatActionMenu(false); setShowRoomChatComposer(true); }}
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel="Write a room message"
-      style={{ width: '48%', flexGrow: 0, flexShrink: 1, minWidth: 110, height: 36, borderRadius: 18, marginRight: 8, paddingHorizontal: 12, backgroundColor: '#0B2B43', alignItems: 'center', flexDirection: 'row', borderWidth: 1.2, borderColor: '#3D9BB8' }}
+      style={{ width: '100%', flexGrow: 1, flexShrink: 1, minWidth: 0, height: 36, borderRadius: 18, marginRight: 0, paddingHorizontal: 12, backgroundColor: '#0B2B43', alignItems: 'center', flexDirection: 'row', borderWidth: 1.2, borderColor: '#3D9BB8' }}
     >
       <Text style={{ fontSize: 15, marginRight: 8 }}>💬</Text>
       <Text numberOfLines={1} style={{ color: '#B9DCEB', fontSize: 11, flexShrink: 1 }}>Write a message...</Text>
@@ -7189,6 +7190,8 @@ function renderRoomInterior() {
   </TouchableOpacity>
 )}
 
+  </View>
+  <View style={{ width: 148, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
   {/* SPEAKER */}
   <TouchableOpacity
     onPress={() => setIsRoomSpeakerOn(!isRoomSpeakerOn)}
@@ -7292,6 +7295,8 @@ function renderRoomInterior() {
       <Text style={{ fontSize: 18, lineHeight: 21 }}>🎁</Text>
     </Animated.View>
   </TouchableOpacity>
+  </View>
+
 
 </View>
         
