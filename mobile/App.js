@@ -8811,12 +8811,7 @@ function renderEvents() {
   function renderGameCoinBalance() {
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, marginHorizontal: -15, paddingHorizontal: 15, backgroundColor: '#E4F8F2' }}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Open my profile"
-          onPress={() => { setActiveTab('Me'); setScreen('main'); }}
-          activeOpacity={0.85}
-        >
+        <View accessible={false}>
           {profile?.avatar_url ? (
             <Image source={{ uri: profile.avatar_url }} style={{ width: 42, height: 42, borderRadius: 21 }} />
           ) : (
@@ -8824,18 +8819,18 @@ function renderEvents() {
               <Text style={{ fontSize: 21 }}>👤</Text>
             </View>
           )}
-        </TouchableOpacity>
+        </View>
         <View style={{ flex: 1 }} />
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={`Open wallet. ${Number(walletBalance || 0).toLocaleString()} gold coins`}
           onPress={() => setScreen('wallet')}
           activeOpacity={0.82}
-          style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#252B3B', borderColor: '#D5A743', borderWidth: 1, borderRadius: 20, paddingHorizontal: 13, paddingVertical: 8, marginRight: 12 }}
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#252B3B', borderColor: '#D5A743', borderWidth: 1, borderRadius: 18, paddingHorizontal: 9, paddingVertical: 6, marginRight: 12 }}
         >
-          <Text style={{ fontSize: 15, marginRight: 6 }}>🪙</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>{Number(walletBalance || 0).toLocaleString('en-IN')}</Text>
-          <Text style={{ color: '#C8D0E0', fontSize: 14, marginLeft: 6 }}>＋</Text>
+          <Text style={{ fontSize: 16, width: 23, textAlign: 'center', marginRight: 3, includeFontPadding: false }}>🪙</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{Number(walletBalance || 0).toLocaleString('en-IN')}</Text>
+          <Text style={{ color: '#C8D0E0', fontSize: 13, marginLeft: 4 }}>＋</Text>
         </TouchableOpacity>
       </View>
     );
