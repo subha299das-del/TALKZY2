@@ -2405,13 +2405,38 @@ async function sendLuckyBag() {
   const isCurrentUserRequest = () => activeAuthUserIdRef.current === requestUserId;
   setLuckyBagSending(true);
   try {
-    const { data, error } = await supabase.rpc('talkzy_lucky_bag_send', {
-      p_room_id: requestRoom.id,
-      p_scope: requestScope,
-      p_total_coins: amount,
-      p_bag_count: quantity
+    // Use the current Supabase session token explicitly for this sensitive RPC.
+    // This prevents the request falling back to the publishable/anon role.
+    let { data: authData, error: authError } = await supabase.auth.getSession();
+    if (authError) throw authError;
+    let currentAuthSession = authData?.session;
+    if (!currentAuthSession?.access_token) {
+      const refreshed = await supabase.auth.refreshSession();
+      if (refreshed.error) throw refreshed.error;
+      currentAuthSession = refreshed.data?.session;
+    }
+    if (!currentAuthSession?.access_token || currentAuthSession.user?.id !== requestUserId) {
+      throw new Error('Your login session has expired. Please sign in again.');
+    }
+    const rpcResponse = await fetch(`${SUPABASE_URL}/rest/v1/rpc/talkzy_lucky_bag_send`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${currentAuthSession.access_token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        p_room_id: requestRoom.id,
+        p_scope: requestScope,
+        p_total_coins: amount,
+        p_bag_count: quantity
+      })
     });
-    if (error) throw error;
+    const rpcBody = await rpcResponse.json().catch(() => null);
+    if (!rpcResponse.ok) {
+      throw new Error(rpcBody?.message || rpcBody?.error_description || rpcBody?.hint || 'Lucky Bag request failed.');
+    }
+    const data = rpcBody;
     if (!isCurrentUserRequest()) return;
     setWalletBalance(Number(data?.balance ?? walletBalance - total));
     setShowLuckyBagPopup(false);
