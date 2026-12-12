@@ -9278,7 +9278,7 @@ function renderEvents() {
     const media = Array.isArray(item.media_urls) ? item.media_urls : [];
     return <View key={item.id} style={{ backgroundColor: '#FFFFFF', paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: '#F0F2F2' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        {item.author_avatar ? <Image source={{ uri: item.author_avatar }} style={{ width: 38, height: 38, borderRadius: 19, marginRight: 9 }} /> : <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#E5F4EF', alignItems: 'center', justifyContent: 'center', marginRight: 9 }}><Text style={{ fontSize: 19 }}>👤</Text></View>}
+        {item.author_avatar ? <Image source={{ uri: item.author_avatar }} style={{ width: 38, height: 38, borderRadius: 19, marginRight: 9, borderWidth: 1.5, borderColor: '#20D6B5' }} /> : <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#E5F4EF', alignItems: 'center', justifyContent: 'center', marginRight: 9 }}><Text style={{ fontSize: 19 }}>👤</Text></View>}
         <View style={{ flex: 1 }}>
           <Text numberOfLines={1} style={{ color: '#222B29', fontSize: 13, fontWeight: '800' }}>{item.author_name || 'TALKZY User'}</Text>
           <Text style={{ color: '#8A9692', fontSize: 10, marginTop: 2 }}>{momentTime(item.created_at)} · 🌐</Text>
@@ -13047,7 +13047,7 @@ if (screen === 'profile' || profileIncomplete) {
         ) : screen === 'main' && activeTab === 'Moment' ? (
           <View style={{ flex: 1, minHeight: 0, backgroundColor: '#FFFFFF' }}>
             {renderMomentNavigation()}
-            <ScrollView style={{ flex: 1, minHeight: 0, backgroundColor: '#FFFFFF' }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 18 }} keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator={false}>
+            <ScrollView style={{ flex: 1, minHeight: 0, backgroundColor: '#FFFFFF' }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 18 }} keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={momentLoading} onRefresh={refreshMomentFeed} tintColor="#20D9B5" colors={['#20D9B5']} />}>
               {renderMomentContent()}
             </ScrollView>
             <TouchableOpacity activeOpacity={0.88} onPress={() => setMomentComposerVisible(true)} style={{ position: 'absolute', right: 17, bottom: 82, width: 54, height: 54, borderRadius: 27, backgroundColor: '#20DCC0', alignItems: 'center', justifyContent: 'center', elevation: 9, shadowColor: '#16CDB8', shadowOpacity: 0.28, shadowRadius: 9, shadowOffset: { width: 0, height: 4 } }}>
