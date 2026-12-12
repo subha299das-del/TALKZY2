@@ -37,6 +37,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { WebView } from 'react-native-webview';
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
 import RoomGames, { GAMES as ROOM_GAME_CATALOG } from './RoomGames';
 import RoyalFruitCrownPanel from './RoyalFruitCrownPanel';
@@ -9255,7 +9256,11 @@ function renderEvents() {
 
   function renderMomentNavigation() {
     return (
-      <View style={{ height: 43, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, backgroundColor: '#DDF9EF' }}>
+      <View style={{ height: 43, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, backgroundColor: '#E5F9F2', overflow: 'hidden' }}>
+        <Svg pointerEvents="none" width="100%" height="43" viewBox="0 0 360 43" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0 }}>
+          <Defs><SvgLinearGradient id="momentHeaderGradient" x1="0%" y1="0%" x2="100%" y2="0%"><Stop offset="0%" stopColor="#D9FFF0" /><Stop offset="48%" stopColor="#E9F8FF" /><Stop offset="100%" stopColor="#E2FFE9" /></SvgLinearGradient></Defs>
+          <Rect x="0" y="0" width="360" height="43" fill="url(#momentHeaderGradient)" />
+        </Svg>
         {['Follow', 'Trending', 'Topic'].map(item => {
           const active = momentTab === item;
           return <TouchableOpacity key={item} activeOpacity={0.85} onPress={() => setMomentTab(item)} style={{ flex: 1, height: 43, alignItems: 'center', justifyContent: 'center' }}>
@@ -9320,7 +9325,7 @@ function renderEvents() {
         <View style={{ paddingHorizontal: 13, paddingTop: 7, paddingBottom: 3, flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: '#252E2B', fontSize: 13, fontWeight: '900' }}>Topics to explore</Text><Text style={{ color: '#9AA49F', fontSize: 10 }}>{topics.length} topics</Text></View>
         {topics.map(item => <View key={item.name} style={{ minHeight: 66, paddingHorizontal: 13, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F1F3F2', flexDirection: 'row', alignItems: 'center' }}>
           <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ width: 46, height: 46, borderRadius: 8, backgroundColor: '#EEF8F4', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ fontSize: 25 }}>{item.icon}</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#29312E', fontSize: 12, fontWeight: '800' }}>{item.name}</Text><Text numberOfLines={1} style={{ color: '#89948F', fontSize: 9, marginTop: 3 }}>{item.members}  ·  {item.posts}  ·  {item.likes}</Text><Text numberOfLines={1} style={{ color: '#9AA49F', fontSize: 9, marginTop: 2 }}>{item.description}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#29312E', fontSize: 12, fontWeight: '800' }}>{item.name}</Text><Text numberOfLines={1} style={{ color: '#89948F', fontSize: 9, marginTop: 3 }}>♟ {item.members}  ▣ {item.posts}  ♥ {item.likes}</Text><Text numberOfLines={1} style={{ color: '#9AA49F', fontSize: 9, marginTop: 2 }}>{item.description}</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => toggleMomentTopic(item.name)} style={{ minWidth: 53, alignItems: 'center', borderWidth: 1, borderColor: '#20D9B5', borderRadius: 14, paddingHorizontal: 9, paddingVertical: 5, marginLeft: 5 }}><Text style={{ color: '#18B99B', fontSize: 10, fontWeight: '800' }}>{momentJoinedTopics.includes(item.name) ? 'Joined' : '+ Join'}</Text></TouchableOpacity>
         </View>)}
       </View>;
