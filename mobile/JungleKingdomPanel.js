@@ -191,7 +191,7 @@ function resolveJungleKingdomResult(value) {
 }
 
 
-export default function JungleKingdomPanel({ visible, onClose, api }) {
+export default function JungleKingdomPanel({ visible, onClose, api, walletBalance = 0 }) {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [fontsLoaded] = useFonts({ DelicatePenScript: require('./assets/BadScript-Regular.ttf') });
   const [stake, setStake] = useState(100);
@@ -206,6 +206,7 @@ export default function JungleKingdomPanel({ visible, onClose, api }) {
   const [activeSection, setActiveSection] = useState('game');
   const [showQuickMenu, setShowQuickMenu] = useState(false);
   const [accountBalance, setAccountBalance] = useState(null);
+  useEffect(() => { setAccountBalance(Number(walletBalance) || 0); }, [walletBalance]);
   const [todayWins, setTodayWins] = useState(null);
   const [recentWinningSymbols, setRecentWinningSymbols] = useState([]);
   const [roundWinners, setRoundWinners] = useState([]);
