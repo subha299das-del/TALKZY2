@@ -2861,6 +2861,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
     setIsRoomTourist(false);
     setActiveLuckyBags([]);
     setWalletBalance(0);
+    setDiamondBalance(0);
     setLuckyBagHistoryItems([]);
     setLuckyBagHistoryLoading(false);
     setLuckyBagSending(false);
