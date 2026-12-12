@@ -7966,22 +7966,7 @@ function renderPopular() {
   const hotRooms = rooms.slice().sort((a,b)=>(Number(b.active_users)||0)-(Number(a.active_users)||0));
   const newRooms = rooms.slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
   const visibleRooms = popularRoomFilter === 'Hot' ? hotRooms : newRooms;
-  const hourlyRooms = hotRooms.slice(0, 8);
   const shortcuts = [{label:'Rank',icon:'🏆'},{label:'CP',icon:'💞'},{label:'Family',icon:'👑'}];
-  const renderHourlyRooms = () => (
-    <View style={{marginTop:5,marginBottom:10,borderRadius:10,overflow:'hidden',backgroundColor:'#FFF0E5',borderWidth:1,borderColor:'#F5D9C6'}}>
-      <View style={{paddingHorizontal:10,paddingTop:8,paddingBottom:5,flexDirection:'row',alignItems:'center'}}>
-        <Text style={{fontSize:15,marginRight:5}}>🔥</Text>
-        <Text style={{color:'#B86F45',fontSize:14,fontWeight:'900'}}>Hourly Top Rooms</Text>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:8,paddingBottom:8}}>
-        {hourlyRooms.map((room,index)=><TouchableOpacity key={'hourly-'+room.id} onPress={()=>{const isMember=room.owner_id===session?.user?.id||joinedRooms.some(item=>item.id===room.id);if(room.room_type==='locked'&&!isMember){setJoinTargetRoom(room);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);}else renderHourlyRoomEntry(room);}} style={{width:92,marginRight:8,alignItems:'center'}}>
-          {room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:82,height:82,borderRadius:9}} resizeMode="cover"/>:<View style={{width:82,height:82,borderRadius:9,backgroundColor:'#F7DCCB',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:30}}>🏠</Text></View>}
-          <Text numberOfLines={1} style={{color:'#6D5144',fontSize:10,fontWeight:'800',marginTop:4,width:'100%',textAlign:'center'}}>{room.room_name||'TALKZY Room'}</Text>
-        </TouchableOpacity>)}
-      </ScrollView>
-    </View>
-  );
   return (
     <>
       <ScrollView ref={popularBannerScrollRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
@@ -8003,10 +7988,8 @@ function renderPopular() {
       </View>
       {loadingRooms?<ActivityIndicator color="#20B99A" style={{padding:20}}/>:visibleRooms.length===0?<Text style={{color:'#929AA2',textAlign:'center',padding:20,fontSize:12}}>No {popularRoomFilter.toLowerCase()} rooms available.</Text>:
         visibleRooms.map((room,index)=><React.Fragment key={(popularRoomFilter==='Hot'?'hot-':'new-')+room.id}>
-          {popularRoomFilter==='Hot'&&index===3&&renderHourlyRooms()}
           {renderPopularRoomCard(room)}
         </React.Fragment>)}
-      {popularRoomFilter==='Hot'&&visibleRooms.length>0&&visibleRooms.length<=3&&renderHourlyRooms()}
     </>
   );
 }
