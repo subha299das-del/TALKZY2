@@ -315,7 +315,7 @@ export default function ThreePattiPanel({ visible, onClose, onOpenWallet, balanc
               <Pressable accessibilityRole="button" accessibilityLabel="Open Wallet" onPress={onOpenWallet} style={styles.walletBox}>
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.walletAmount}>🪙 {fmt(Math.max(0, Number((Number(state?.balance) > 0 || Number(balance) === 0) ? state?.balance : balance) - pendingTotal))}</Text>
                 <Text style={styles.walletLabel}>My Coins</Text>
-              </View>
+              </Pressable>
               <View style={styles.chips}>
                 {CHIPS.map(amount => (
                   <Pressable key={amount} onPress={() => setSelectedChip(amount)} style={[styles.chip, styles['chip' + amount], selectedChip === amount && styles.selectedChip]}>
