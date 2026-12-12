@@ -1141,6 +1141,13 @@ const [loadingCommunityActivities, setLoadingCommunityActivities] = useState(fal
 const [creatingCommunityActivity, setCreatingCommunityActivity] = useState(false);
 const [showActivityDiscover, setShowActivityDiscover] = useState(false);
 
+// The subscription page is a temporary destination. Dismiss it whenever
+// the user navigates to another room tab, main tab, or app screen.
+useEffect(() => {
+  setShowMySubscription(false);
+  setShowActivityDiscover(false);
+}, [roomTab, activeTab, screen]);
+
  
 const [activityTitle, setActivityTitle] = useState('');
 const [activityDescription, setActivityDescription] = useState('');
