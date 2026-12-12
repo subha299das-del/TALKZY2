@@ -2698,7 +2698,9 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   const [momentCommentDraft, setMomentCommentDraft] = useState('');
   const [momentComments, setMomentComments] = useState([]);
   const [momentCommentsVisible, setMomentCommentsVisible] = useState(false);
-  const [momentImageVisible, setMomentImageVisible] = useState(false);
+  const [momentSelectedTopic, setMomentSelectedTopic] = useState(null);
+  const [momentTopicSubtab, setMomentTopicSubtab] = useState('Hot');
+  const [momentFollowingIds, setMomentFollowingIds] = useState([]);
   const [momentProfile, setMomentProfile] = useState({ display_name: 'TALKZY User', avatar_url: null });
   const momentTopics = [
     { name: 'Sweet memories', category: 'Life', icon: '🌸', members: '3.25K', posts: '12.7K', description: 'Share your sweetest memories.' },
@@ -9092,8 +9094,10 @@ function renderEvents() {
         if (live) {
           const { data: likedRows } = await supabase.from('talkzy_moment_likes').select('moment_id').eq('user_id', userId);
           const likedIds = new Set((likedRows || []).map(row => row.moment_id));
-          setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id) })));
+          setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id), is_following: momentFollowingIds.includes(row.author_id) })));
         }
+        const { data: following, error: followingError } = await supabase.from('talkzy_moment_follows').select('followed_id').eq('follower_id', userId);
+        if (!followingError && live) setMomentFollowingIds((following || []).map(row => row.followed_id));
         const { data: joined, error: joinedError } = await supabase.from('talkzy_moment_topic_members')
           .select('topic_name').eq('user_id', userId);
         if (!joinedError && live) setMomentJoinedTopics((joined || []).map(row => row.topic_name));
@@ -9197,6 +9201,22 @@ function renderEvents() {
     setMomentRows(rows => rows.map(row => row.id === momentOpenPost.id ? { ...row, comment_count: Number(row.comment_count || 0) + 1 } : row));
   }
 
+  async function toggleMomentFollow(authorId) {
+    const userId = session?.user?.id;
+    if (!userId || !authorId || authorId === userId) return;
+    const following = momentFollowingIds.includes(authorId);
+    if (following) {
+      const { error } = await supabase.from('talkzy_moment_follows').delete().eq('follower_id', userId).eq('followed_id', authorId);
+      if (error) return Alert.alert('Follow', error.message);
+      setMomentFollowingIds(items => items.filter(id => id !== authorId));
+    } else {
+      const { error } = await supabase.from('talkzy_moment_follows').insert({ follower_id: userId, followed_id: authorId });
+      if (error) return Alert.alert('Follow', error.message);
+      setMomentFollowingIds(items => [...items, authorId]);
+    }
+    setMomentRows(rows => rows.map(row => row.author_id === authorId ? { ...row, is_following: !following } : row));
+  }
+
   async function toggleMomentTopic(topicName) {
     const userId = session?.user?.id;
     if (!userId) return;
@@ -9243,6 +9263,7 @@ function renderEvents() {
           <Text numberOfLines={1} style={{ color: '#222B29', fontSize: 13, fontWeight: '800' }}>{item.author_name || 'TALKZY User'}</Text>
           <Text style={{ color: '#8A9692', fontSize: 10, marginTop: 2 }}>{momentTime(item.created_at)} · 🌐</Text>
         </View>
+        {item.author_id !== session?.user?.id && <TouchableOpacity onPress={() => toggleMomentFollow(item.author_id)} style={{ borderWidth: 1, borderColor: '#21D6B2', borderRadius: 13, paddingHorizontal: 10, paddingVertical: 4, marginRight: 8 }}><Text style={{ color: '#17B99B', fontSize: 10, fontWeight: '800' }}>{momentFollowingIds.includes(item.author_id) ? 'Following' : 'Follow'}</Text></TouchableOpacity>}
         <TouchableOpacity onPress={() => Alert.alert('Moment', 'More post actions')}><Text style={{ color: '#77817E', fontSize: 20 }}>⋮</Text></TouchableOpacity>
       </View>
       {!!item.topic && <View style={{ alignSelf: 'flex-start', backgroundColor: '#E7F8F1', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, marginTop: 8 }}><Text style={{ color: '#20A98E', fontSize: 10, fontWeight: '700' }}>▸ {item.topic}</Text></View>}
@@ -9262,6 +9283,20 @@ function renderEvents() {
   }
 
   function renderMomentContent() {
+    if (momentTab === 'Topic' && momentSelectedTopic) {
+      const topicFeed = momentRows.filter(row => row.topic === momentSelectedTopic.name);
+      return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#EEF1EF' }}>
+          <TouchableOpacity onPress={() => setMomentSelectedTopic(null)}><Text style={{ color: '#39453F', fontSize: 23, marginRight: 13 }}>‹</Text></TouchableOpacity>
+          <Text style={{ color: '#26312D', fontSize: 15, fontWeight: '900', flex: 1 }}>{momentSelectedTopic.name}</Text>
+          <TouchableOpacity onPress={() => toggleMomentTopic(momentSelectedTopic.name)} style={{ backgroundColor: '#20D9B5', borderRadius: 14, paddingHorizontal: 13, paddingVertical: 6 }}><Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>{momentJoinedTopics.includes(momentSelectedTopic.name) ? 'Joined' : '+ Join'}</Text></TouchableOpacity>
+        </View>
+        <View style={{ flexDirection: 'row', height: 38, alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#F0F2F1' }}>
+          {['Hot', 'New'].map(tab => <TouchableOpacity key={tab} onPress={() => setMomentTopicSubtab(tab)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: momentTopicSubtab === tab ? '#202A25' : '#8A9690', fontSize: 12, fontWeight: '800' }}>{tab}</Text>{momentTopicSubtab === tab && <View style={{ position: 'absolute', bottom: 0, width: 28, height: 2, backgroundColor: '#20D9B5' }} />}</TouchableOpacity>)}
+        </View>
+        {topicFeed.length ? topicFeed.slice().sort((a,b) => momentTopicSubtab === 'Hot' ? Number(b.like_count || 0) - Number(a.like_count || 0) : new Date(b.created_at) - new Date(a.created_at)).map(renderMomentPost) : <View style={{ alignItems: 'center', paddingTop: 65 }}><Text style={{ fontSize: 30 }}>{momentSelectedTopic.icon}</Text><Text style={{ color: '#4B5751', fontWeight: '800', marginTop: 8 }}>No posts in this topic yet</Text></View>}
+      </View>;
+    }
     if (momentTab === 'Topic') {
       const categories = ['Popular', 'New', 'Falla', 'Sports', 'Daily'];
       const topics = momentTopics.filter(item => momentTopicFilter === 'Joined' ? momentJoinedTopics.includes(item.name) : momentTopicFilter === 'Popular' ? true : momentTopicFilter === 'New' ? ['Happy new year', 'Spring', 'Music'].includes(item.name) : momentTopicFilter === 'Sports' ? item.category === 'Sports' : item.category === 'Daily');
@@ -9271,13 +9306,13 @@ function renderEvents() {
         </ScrollView>
         <View style={{ paddingHorizontal: 13, paddingTop: 7, paddingBottom: 3, flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: '#252E2B', fontSize: 13, fontWeight: '900' }}>Topics to explore</Text><Text style={{ color: '#9AA49F', fontSize: 10 }}>{topics.length} topics</Text></View>
         {topics.map(item => <View key={item.name} style={{ minHeight: 66, paddingHorizontal: 13, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F1F3F2', flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ width: 46, height: 46, borderRadius: 8, backgroundColor: '#EEF8F4', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ fontSize: 25 }}>{item.icon}</Text></View>
-          <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#29312E', fontSize: 12, fontWeight: '800' }}>{item.name}</Text><Text numberOfLines={1} style={{ color: '#89948F', fontSize: 9, marginTop: 3 }}>{item.members} members  ·  {item.posts} posts</Text><Text numberOfLines={1} style={{ color: '#9AA49F', fontSize: 9, marginTop: 2 }}>{item.description}</Text></View>
+          <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ width: 46, height: 46, borderRadius: 8, backgroundColor: '#EEF8F4', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ fontSize: 25 }}>{item.icon}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#29312E', fontSize: 12, fontWeight: '800' }}>{item.name}</Text><Text numberOfLines={1} style={{ color: '#89948F', fontSize: 9, marginTop: 3 }}>{item.members} members  ·  {item.posts} posts</Text><Text numberOfLines={1} style={{ color: '#9AA49F', fontSize: 9, marginTop: 2 }}>{item.description}</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => toggleMomentTopic(item.name)} style={{ minWidth: 53, alignItems: 'center', borderWidth: 1, borderColor: '#20D9B5', borderRadius: 14, paddingHorizontal: 9, paddingVertical: 5, marginLeft: 5 }}><Text style={{ color: '#18B99B', fontSize: 10, fontWeight: '800' }}>{momentJoinedTopics.includes(item.name) ? 'Joined' : '+ Join'}</Text></TouchableOpacity>
         </View>)}
       </View>;
     }
-    const feed = momentTab === 'Follow' ? momentRows.filter(item => item.author_id === session?.user?.id || item.is_following) : momentRows;
+    const feed = momentTab === 'Follow' ? momentRows.filter(item => item.author_id === session?.user?.id || momentFollowingIds.includes(item.author_id)) : momentRows;
     return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
       {momentTab === 'Trending' && <View style={{ height: 76, marginHorizontal: 9, marginTop: 7, marginBottom: 6, borderRadius: 8, overflow: 'hidden', backgroundColor: '#2C2A72', justifyContent: 'center', paddingHorizontal: 15 }}>
         <Text style={{ color: '#FFE28B', fontSize: 17, fontWeight: '900', letterSpacing: 1 }}>WEEKLY TOPIC ACTIVITY</Text>
@@ -13015,7 +13050,7 @@ if (screen === 'profile' || profileIncomplete) {
                 </View>
               </View>
             </Modal>
-            <Modal visible={momentCommentsVisible} animationType="slide" transparent onRequestClose={() => setMomentOpenPost(null)}>
+            <Modal visible={momentCommentsVisible} animationType="slide" transparent onRequestClose={() => { setMomentOpenPost(null); setMomentCommentsVisible(false); }}>
               <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' }}><View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 18, borderTopRightRadius: 18, maxHeight: '72%', padding: 15 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: '#26312C', fontSize: 16, fontWeight: '900' }}>Comments</Text><TouchableOpacity onPress={() => { setMomentOpenPost(null); setMomentCommentsVisible(false); }}><Text style={{ fontSize: 23, color: '#89938E' }}>×</Text></TouchableOpacity></View>
                 <ScrollView style={{ minHeight: 120, marginTop: 10 }}>{momentComments.map(comment => <View key={comment.id} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F1F3F2' }}><Text style={{ color: '#27332D', fontSize: 12, fontWeight: '800' }}>{comment.user_name}</Text><Text style={{ color: '#53615A', fontSize: 12, marginTop: 3 }}>{comment.body}</Text></View>)}</ScrollView>
