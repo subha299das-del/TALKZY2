@@ -72,6 +72,7 @@ begin
   return new;
 end;
 $$;
+revoke all on function public.talkzy_refresh_moment_counts() from public, anon, authenticated;
 drop trigger if exists talkzy_moment_like_count on public.talkzy_moment_likes;
 create trigger talkzy_moment_like_count after insert or delete on public.talkzy_moment_likes
 for each row execute function public.talkzy_refresh_moment_counts();
