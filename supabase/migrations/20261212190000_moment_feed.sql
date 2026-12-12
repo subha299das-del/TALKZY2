@@ -68,7 +68,8 @@ begin
   set like_count = (select count(*) from public.talkzy_moment_likes l where l.moment_id = target_id),
       comment_count = (select count(*) from public.talkzy_moment_comments c where c.moment_id = target_id)
   where m.id = target_id;
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
 end;
 $$;
 drop trigger if exists talkzy_moment_like_count on public.talkzy_moment_likes;
@@ -97,3 +98,20 @@ grant select, insert, update, delete on public.talkzy_moments to authenticated;
 grant select, insert, delete on public.talkzy_moment_likes to authenticated;
 grant select, insert, delete on public.talkzy_moment_comments to authenticated;
 grant select, insert, delete on public.talkzy_moment_topic_members to authenticated;
+
+create table if not exists public.talkzy_moment_follows (
+  follower_id uuid not null references auth.users(id) on delete cascade,
+  followed_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (follower_id, followed_id),
+  constraint talkzy_moment_follow_not_self check (follower_id <> followed_id)
+);
+alter table public.talkzy_moment_follows enable row level security;
+drop policy if exists talkzy_moment_follows_read on public.talkzy_moment_follows;
+create policy talkzy_moment_follows_read on public.talkzy_moment_follows for select to authenticated using (true);
+drop policy if exists talkzy_moment_follows_insert_own on public.talkzy_moment_follows;
+create policy talkzy_moment_follows_insert_own on public.talkzy_moment_follows for insert to authenticated with check (follower_id = auth.uid());
+drop policy if exists talkzy_moment_follows_delete_own on public.talkzy_moment_follows;
+create policy talkzy_moment_follows_delete_own on public.talkzy_moment_follows for delete to authenticated using (follower_id = auth.uid());
+revoke all on public.talkzy_moment_follows from anon;
+grant select, insert, delete on public.talkzy_moment_follows to authenticated;
