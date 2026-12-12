@@ -9002,6 +9002,10 @@ function renderEvents() {
         setGameRoomLobbies(current => current.filter(item => item.lobby_id !== lobby.lobby_id));
         return Alert.alert('Game room unavailable', 'This room is no longer available.');
       }
+      if (room.owner_id === session?.user?.id) {
+        await enterOwnRoomForGame(room, lobby.game_name);
+        return;
+      }
       setGameToOpenInRoom(lobby.game_name);
       await submitRoomVisit(room, '');
       setShowRoomGamePanel(true);
