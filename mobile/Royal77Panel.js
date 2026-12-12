@@ -112,11 +112,12 @@ function ReelCylinder({ value, items, spinning, stopDelay, width, multiplier = f
     </> : renderToken(value, 'result')}
   </View>;
 }
-export default function Royal77Panel({ visible, onClose, api }) {
+export default function Royal77Panel({ visible, onClose, api, walletBalance = 0 }) {
   const { width } = useWindowDimensions();
   const compact = width < 380;
   const [bet, setBet] = useState(100);
   const [balance, setBalance] = useState(0);
+  useEffect(() => { setBalance(Number(walletBalance) || 0); }, [walletBalance]);
   const [todayWinningCoins, setTodayWinningCoins] = useState(0);
   const [reels, setReels] = useState(['BAR3', '7', '777']);
   const [multiplier, setMultiplier] = useState(2);
