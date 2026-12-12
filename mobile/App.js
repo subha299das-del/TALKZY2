@@ -8810,7 +8810,7 @@ function renderEvents() {
 
   function renderGameCoinBalance() {
     return (
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, marginHorizontal: -15, paddingHorizontal: 15, backgroundColor: '#E4F8F2' }}>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Open my profile"
