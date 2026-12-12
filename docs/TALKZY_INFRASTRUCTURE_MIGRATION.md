@@ -334,3 +334,10 @@ The Worker verifies the supplied Appwrite JWT server-side before handling any `/
 5. Add mobile adapter changes behind a controlled config switch without touching presentation or game behaviour.
 6. Run regression, security, concurrency and 1,000-account login/load tests.
 7. Only after user approval and successful rollback-ready cutover, retire old services.
+
+
+## 2026-12-13 deployment correction
+- Corrected the Worker Appwrite API origin from the generic cloud hostname to the Singapore project regional origin: `https://sgp.cloud.appwrite.io/v1`.
+- Redeployed the Worker while preserving its existing D1 binding and compatibility date.
+- Post-deployment source/settings inspection confirms the regional origin is present, the generic origin is absent, the D1 binding remains `DB`, and the identity/profile/settings route handlers remain present.
+- This is a deployment/source verification only. No authenticated live request could be completed in this pass, so the six endpoints remain **implemented, not tested**. The mobile app remains on Supabase and no production cutover has occurred.
