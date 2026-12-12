@@ -34,7 +34,7 @@ function RuleHand({ cards, label, caption, compact = false, tiny = false }) {
   );
 }
 
-export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) {
+export default function ThreePattiPanel({ visible, onClose, onOpenWallet, balance = 0, api }) {
   const [selectedChip, setSelectedChip] = useState(100);
   const [pendingBets, setPendingBets] = useState([]);
   const [state, setState] = useState(null);
@@ -312,10 +312,10 @@ export default function ThreePattiPanel({ visible, onClose, balance = 0, api }) 
               </Pressable>
             ))}</View>
             <View style={styles.walletRow}>
-              <View style={styles.walletBox}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Open Wallet" onPress={onOpenWallet} style={styles.walletBox}>
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.walletAmount}>🪙 {fmt(Math.max(0, Number((Number(state?.balance) > 0 || Number(balance) === 0) ? state?.balance : balance) - pendingTotal))}</Text>
                 <Text style={styles.walletLabel}>My Coins</Text>
-              </View>
+              </Pressable>
               <View style={styles.chips}>
                 {CHIPS.map(amount => (
                   <Pressable key={amount} onPress={() => setSelectedChip(amount)} style={[styles.chip, styles['chip' + amount], selectedChip === amount && styles.selectedChip]}>
