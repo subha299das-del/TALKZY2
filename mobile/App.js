@@ -2698,6 +2698,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   const [momentCommentDraft, setMomentCommentDraft] = useState('');
   const [momentComments, setMomentComments] = useState([]);
   const [momentCommentsVisible, setMomentCommentsVisible] = useState(false);
+  const [momentImageVisible, setMomentImageVisible] = useState(false);
   const [momentSelectedTopic, setMomentSelectedTopic] = useState(null);
   const [momentTopicSubtab, setMomentTopicSubtab] = useState('Hot');
   const [momentFollowingIds, setMomentFollowingIds] = useState([]);
@@ -9086,6 +9087,8 @@ function renderEvents() {
     const loadMoments = async () => {
       setMomentLoading(true);
       try {
+        const { data: profile, error: profileError } = await supabase.from('talkzy_profiles').select('display_name,avatar_url').eq('id', userId).maybeSingle();
+        if (profileError) console.log('Moment profile:', profileError.message);
         if (live) setMomentProfile({ display_name: profile?.display_name || displayName || 'TALKZY User', avatar_url: profile?.avatar_url || avatarUri || null });
         const { data, error } = await supabase.from('talkzy_moments')
           .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count')
@@ -9097,7 +9100,11 @@ function renderEvents() {
           setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id), is_following: momentFollowingIds.includes(row.author_id) })));
         }
         const { data: following, error: followingError } = await supabase.from('talkzy_moment_follows').select('followed_id').eq('follower_id', userId);
-        if (!followingError && live) setMomentFollowingIds((following || []).map(row => row.followed_id));
+        if (!followingError && live) {
+          const ids = (following || []).map(row => row.followed_id);
+          setMomentFollowingIds(ids);
+          setMomentRows(rows => rows.map(row => ({ ...row, is_following: ids.includes(row.author_id) })));
+        }
         const { data: joined, error: joinedError } = await supabase.from('talkzy_moment_topic_members')
           .select('topic_name').eq('user_id', userId);
         if (!joinedError && live) setMomentJoinedTopics((joined || []).map(row => row.topic_name));
