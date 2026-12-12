@@ -8798,60 +8798,43 @@ function renderEvents() {
 
   function renderGameCoinBalance() {
     return (
-        <Card>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center'
-            }}
-          >
-            {profile?.avatar_url ? (
-              <Image
-                source={{ uri: profile.avatar_url }}
-                style={{
-                  width: 55,
-                  height: 55,
-                  borderRadius: 28
-                }}
-              />
-            ) : (
-              <View
-                style={{
-                  width: 55,
-                  height: 55,
-                  borderRadius: 28,
-                  backgroundColor: C.panel2,
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
-              >
-                <Text style={{ fontSize: 25 }}>👤</Text>
-              </View>
-            )}
-
-            <View style={{ marginLeft: 14, flex: 1 }}>
-              <Text style={{ color: C.muted }}>
-                Your Coin Balance
-              </Text>
-
-              <Text
-                style={{
-                  color: C.gold,
-                  fontSize: 24,
-                  fontWeight: '900',
-                  marginTop: 3
-                }}
-              >
-                🪙 {walletBalance.toLocaleString()}
-              </Text>
-
-              <Text style={{ color: C.muted, fontSize: 11 }}>
-                Your TALKZY wallet balance
-              </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9 }}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Open my profile"
+          onPress={() => { setActiveTab('Me'); setScreen('main'); }}
+          activeOpacity={0.85}
+        >
+          {profile?.avatar_url ? (
+            <Image source={{ uri: profile.avatar_url }} style={{ width: 42, height: 42, borderRadius: 21 }} />
+          ) : (
+            <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 21 }}>👤</Text>
             </View>
-          </View>
-        </Card>
-
+          )}
+        </TouchableOpacity>
+        <View style={{ flex: 1 }} />
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={`Open wallet. ${Number(walletBalance || 0).toLocaleString()} gold coins`}
+          onPress={() => setScreen('wallet')}
+          activeOpacity={0.82}
+          style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#252B3B', borderColor: '#D5A743', borderWidth: 1, borderRadius: 20, paddingHorizontal: 13, paddingVertical: 8, marginRight: 12 }}
+        >
+          <Text style={{ fontSize: 15, marginRight: 6 }}>🪙</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>{Number(walletBalance || 0).toLocaleString('en-IN')}</Text>
+          <Text style={{ color: '#C8D0E0', fontSize: 14, marginLeft: 6 }}>＋</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Open rankings"
+          onPress={() => Alert.alert('Rank', 'Rankings are not connected yet.')}
+          activeOpacity={0.82}
+          style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#342B45', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#8D72B8' }}
+        >
+          <Text style={{ fontSize: 21 }}>🏆</Text>
+        </TouchableOpacity>
+      </View>
     );
   }
 
