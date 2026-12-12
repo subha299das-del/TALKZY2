@@ -99,7 +99,7 @@ function FruitTile({ fruit, selected, active, highlighted, betAmount, onPress, t
   );
 }
 
-export default function RoyalFruitCrownPanel({ visible, onClose, api }) {
+export default function RoyalFruitCrownPanel({ visible, onClose, api, walletBalance = 0 }) {
   const { height: screenHeight } = useWindowDimensions();
   const compactScreen = screenHeight < 780;
   const tileHeight = Math.max(56, Math.min(compactScreen ? 68 : 78, Math.floor((screenHeight - 510) / 3)));
@@ -107,6 +107,7 @@ export default function RoyalFruitCrownPanel({ visible, onClose, api }) {
   const [stake, setStake] = useState(100);
   const [roundBet, setRoundBet] = useState(0);
   const [balance, setBalance] = useState(0);
+  useEffect(() => { setBalance(Number(walletBalance) || 0); }, [walletBalance]);
   const lastRoundIdRef = useRef(null);
   const [myRoundBets, setMyRoundBets] = useState([]);
   const [winningAmount, setWinningAmount] = useState(null);
