@@ -8590,11 +8590,13 @@ function renderDiscover() {
         </Pressable>)}
       </ScrollView>
       <Text style={{color:'#242A30',fontSize:15,fontWeight:'900',marginBottom:9}}>Hot Game</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:14}} contentContainerStyle={{paddingRight:6,alignItems:'flex-start'}}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:14}} contentContainerStyle={{paddingRight:8,alignItems:'flex-start'}}>
         {GREEDY_GAMES.filter(game=>game.available).map(game=>(
-          <Pressable key={game.key} onPress={()=>openGreedyGame(game)} accessibilityRole="button" accessibilityLabel={'Open '+game.name} style={{width:92,marginRight:12,alignItems:'center',justifyContent:'flex-start'}}>
-            <Image source={game.dp} resizeMode="cover" style={{width:80,height:80,marginBottom:6}}/>
-            <Text numberOfLines={2} style={{color:'#000000',fontSize:10,fontWeight:'900',textAlign:'center'}}>{game.name}</Text>
+          <Pressable key={game.key} onPress={()=>openGreedyGame(game)} accessibilityRole="button" accessibilityLabel={'Open '+game.name} style={{width:84,marginRight:8,alignItems:'center',justifyContent:'flex-start'}}>
+            <View style={{width:76,height:76,alignItems:'center',justifyContent:'center',marginBottom:5,overflow:'hidden'}}>
+              <Image source={game.dp} resizeMode="contain" style={{width:'100%',height:'100%'}}/>
+            </View>
+            <Text numberOfLines={2} style={{width:84,minHeight:26,color:'#000000',fontSize:10,fontWeight:'900',textAlign:'center',lineHeight:12}}>{game.name}</Text>
           </Pressable>
         ))}
       </ScrollView>
