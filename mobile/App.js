@@ -2691,6 +2691,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   const [momentLoading, setMomentLoading] = useState(false);
   const [momentComposerVisible, setMomentComposerVisible] = useState(false);
   const [momentDraft, setMomentDraft] = useState('');
+  const [momentDraftTopic, setMomentDraftTopic] = useState('');
   const [momentMedia, setMomentMedia] = useState([]);
   const [momentPosting, setMomentPosting] = useState(false);
   const [momentTopicFilter, setMomentTopicFilter] = useState('Popular');
@@ -9169,10 +9170,11 @@ function renderEvents() {
         author_name: momentProfile.display_name || session?.user?.user_metadata?.display_name || 'TALKZY User',
         author_avatar: momentProfile.avatar_url || null,
         body: momentDraft.trim(),
-        media_urls: urls
+        media_urls: urls,
+        topic: momentDraftTopic || null
       });
       if (error) throw error;
-      setMomentDraft(''); setMomentMedia([]); setMomentComposerVisible(false);
+      setMomentDraft(''); setMomentDraftTopic(''); setMomentMedia([]); setMomentComposerVisible(false);
       await refreshMomentFeed();
     } catch (error) { Alert.alert('Could not publish', error.message || 'Please try again.'); }
     finally { setMomentPosting(false); }
@@ -13056,6 +13058,9 @@ if (screen === 'profile' || profileIncomplete) {
                 <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 16, minHeight: 360 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: '#202925', fontSize: 17, fontWeight: '900' }}>Create Moment</Text><TouchableOpacity onPress={() => setMomentComposerVisible(false)}><Text style={{ color: '#7D8983', fontSize: 24 }}>×</Text></TouchableOpacity></View>
                   <TextInput value={momentDraft} onChangeText={setMomentDraft} multiline placeholder="Share your moment..." placeholderTextColor="#A0AAA5" style={{ color: '#26312C', minHeight: 105, textAlignVertical: 'top', fontSize: 14, marginTop: 15 }} />
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 34, marginTop: 4 }}>
+                    {[{ name: 'Sweet memories', icon: '🌸' }, { name: 'My Falla trip', icon: '🌿' }, { name: 'Good Vibe', icon: '🌅' }, { name: 'Quotes', icon: '💬' }, { name: 'Falla game', icon: '🎮' }, { name: 'Cricket', icon: '🏏' }].map(topic => <TouchableOpacity key={topic.name} onPress={() => setMomentDraftTopic(current => current === topic.name ? '' : topic.name)} style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 14, marginRight: 7, backgroundColor: momentDraftTopic === topic.name ? '#20D9B5' : '#F0F5F2' }}><Text style={{ color: momentDraftTopic === topic.name ? '#FFFFFF' : '#6F7C75', fontSize: 10, fontWeight: '800' }}>{topic.icon} {topic.name}</Text></TouchableOpacity>)}
+                  </ScrollView>
                   {!!momentMedia.length && <ScrollView horizontal style={{ maxHeight: 90 }}>{momentMedia.map(uri => <Image key={uri} source={{ uri }} style={{ width: 78, height: 78, borderRadius: 8, marginRight: 7 }} />)}</ScrollView>}
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 15 }}>
                     <TouchableOpacity onPress={chooseMomentMedia} style={{ backgroundColor: '#E7F8F1', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 9 }}><Text style={{ color: '#179F87', fontWeight: '800' }}>＋ Photos ({momentMedia.length}/4)</Text></TouchableOpacity>
