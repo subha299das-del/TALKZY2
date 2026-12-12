@@ -3390,8 +3390,12 @@ async function loadUserProfile(currentSession) {
 
   // Both entry points open the exact same Activity hub: My Subscription.
   function openActivityHub() {
-    setActiveTab('Room');
-    setScreen('main');
+    // Keep the Activity hub inside the room when opened from the 4-square tool.
+    // Discover opens it on the main Room tab.
+    if (screen !== 'roomInterior') {
+      setActiveTab('Room');
+      setScreen('main');
+    }
     setSubscriptionTab('My Subscription');
     setShowActivityDiscover(false);
     setShowMySubscription(true);
@@ -12691,9 +12695,14 @@ if (screen === 'profile' || profileIncomplete) {
           <View style={{ flex: 1, minHeight: 0, backgroundColor: 'transparent' }}>
             {renderMainContent()}
           </View>
+        ) : screen === 'main' && activeTab === 'Room' && (showCreateRoomActivity || showPosterOptions || showPosterTemplates || showPosterEditor) ? (
+          // Route the complete activity-creation flow above the main Room tab.
+          // This keeps the form and poster steps usable from Discover as well.
+          <View style={{ flex: 1, minHeight: 0, backgroundColor: '#263D5C' }}>
+            {renderMainContent()}
+          </View>
         ) : screen === 'main' && activeTab === 'Room' && showMySubscription ? (
-          // The Room tab normally renders its own navigation/content tree,
-          // so explicitly route the Discover My Subscription hub here.
+          // Show Activities as a full-screen page, without the app bottom navigation.
           <View style={{ flex: 1, minHeight: 0, backgroundColor: '#263D5C' }}>
             {renderMySubscription()}
           </View>
@@ -12870,6 +12879,7 @@ if (screen === 'profile' || profileIncomplete) {
         !showEventPreview &&
         !showCountryRooms &&
         !showCountryRegion &&
+        !showMySubscription &&
         !showCreateRoomActivity &&
         !showPosterOptions &&
         !showPosterTemplates &&
