@@ -31,7 +31,7 @@ function splitTop(value) {
 function returningProjectionSql(raw) {
   return splitTop(String(raw || '*')).map(field => {
     if (field === '*') return '*';
-    const m = /^([A-Za-z_][A-Za-z0-9_]*)(?:\\s+as\\s+([A-Za-z_][A-Za-z0-9_]*))?$/i.exec(field);
+    const m = /^([A-Za-z_][A-Za-z0-9_]*)(?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?$/i.exec(field);
     if (!m) throw new Error('Unsupported RETURNING projection: ' + field);
     return id(m[1]) + (m[2] ? ' AS ' + id(m[2]) : '');
   }).join(', ');
