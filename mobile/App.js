@@ -3055,19 +3055,7 @@ async function loadUserProfile(currentSession) {
 
   const loadPromise = (async () => {
     try {
-      const { data, error } = await supabase
-        .from('talkzy_profiles')
-        .select('*')
-        .eq('id', userId)
-        .maybeSingle();
-
-      if (error) throw error;
-      const { data: privateProfile, error: privateProfileError } = await supabase
-        .from('talkzy_profile_private')
-        .select('date_of_birth')
-        .eq('user_id', userId)
-        .maybeSingle();
-      if (privateProfileError) throw privateProfileError;
+      const { profile: data, privateProfile } = await api('/api/profile');
       const profileData = { ...(data || {}), date_of_birth: privateProfile?.date_of_birth || null };
 
       if (profileLoadRef.current?.promise !== loadPromise) {
@@ -3559,19 +3547,10 @@ if (!gender || !country.trim() || !language.trim() || !bio.trim()) {
         publicProfileData.avatar_url = uploadedAvatar;
       }
 
-      const { data, error } = await supabase
-  .from('talkzy_profiles')
-  .update(publicProfileData)
-  .eq('id', userId)
-  .select('*')
-  .single();
-
-      if (error) throw error;
-      if (!isCurrentUserRequest()) return;
-      const { error: privateProfileError } = await supabase
-        .from('talkzy_profile_private')
-        .upsert({ user_id: userId, date_of_birth: dateOfBirth }, { onConflict: 'user_id' });
-      if (privateProfileError) throw privateProfileError;
+      const { profile: data } = await api('/api/profile', {
+        method: 'PUT',
+        body: JSON.stringify({ ...publicProfileData, date_of_birth: dateOfBirth })
+      });
       if (!isCurrentUserRequest()) return;
 
       const completedProfile = { ...data, date_of_birth: dateOfBirth };
