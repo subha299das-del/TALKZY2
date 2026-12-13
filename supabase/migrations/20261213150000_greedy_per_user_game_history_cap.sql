@@ -15,9 +15,8 @@ create table if not exists public.talkzy_greedy_history (
 create index if not exists talkzy_greedy_history_user_game_order_idx
   on public.talkzy_greedy_history(game_key,user_id,source_created_at desc,id desc);
 alter table public.talkzy_greedy_history enable row level security;
-revoke all on public.talkzy_greedy_history from public, anon, authenticated;
-grant select on public.talkzy_greedy_history to service_role;
-grant usage,select on sequence public.talkzy_greedy_history_id_seq to service_role;
+revoke all on public.talkzy_greedy_history from public;
+revoke all on sequence public.talkzy_greedy_history_id_seq from public;
 
 create or replace function public.talkzy_store_greedy_history(
   p_game_key text,p_user_id uuid,p_source_event_id text,p_created_at timestamptz,p_payload jsonb
@@ -46,8 +45,7 @@ begin
     );
 end;
 $$;
-revoke all on function public.talkzy_store_greedy_history(text,uuid,text,timestamptz,jsonb) from public,anon,authenticated;
-grant execute on function public.talkzy_store_greedy_history(text,uuid,text,timestamptz,jsonb) to service_role;
+revoke all on function public.talkzy_store_greedy_history(text,uuid,text,timestamptz,jsonb) from public;
 
 create or replace function public.talkzy_capture_greedy_spin_history()
 returns trigger language plpgsql security definer set search_path=''
@@ -83,7 +81,7 @@ begin
   return new;
 end;
 $$;
-revoke all on function public.talkzy_capture_greedy_spin_history() from public,anon,authenticated;
+revoke all on function public.talkzy_capture_greedy_spin_history() from public;
 
 create trigger talkzy_capture_royal77_history after insert on public.talkzy_royal77_spins
 for each row execute function public.talkzy_capture_greedy_spin_history();
@@ -175,7 +173,7 @@ begin
   return new;
 end;
 $$;
-revoke all on function public.talkzy_capture_greedy_round_history() from public,anon,authenticated;
+revoke all on function public.talkzy_capture_greedy_round_history() from public;
 
 create trigger talkzy_capture_fruit_round_history after update of phase on public.talkzy_royal_fruit_rounds
 for each row when (new.phase in ('result','completed'))
@@ -213,7 +211,7 @@ begin
   return new;
 end;
 $$;
-revoke all on function public.talkzy_capture_crash_rocket_history() from public,anon,authenticated;
+revoke all on function public.talkzy_capture_crash_rocket_history() from public;
 create trigger talkzy_capture_crash_rocket_history after update of settled_at on public.talkzy_crash_rocket_rounds
 for each row when (new.settled_at is not null)
 execute function public.talkzy_capture_crash_rocket_history();
@@ -233,7 +231,7 @@ begin
   return new;
 end;
 $;
-revoke all on function public.talkzy_refresh_greedy_history_after_payout() from public,anon,authenticated;
+revoke all on function public.talkzy_refresh_greedy_history_after_payout() from public;
 create trigger talkzy_refresh_greedy_history_after_payout
 after insert on public.talkzy_coin_ledger
 for each row when (new.event_type in ('fruit_crown_win','lucky_elephant_win','jungle_kingdom_win'))
@@ -388,14 +386,6 @@ begin
  return v;
 end $$;
 
-grant execute on function public.talkzy_royal77_get_history(uuid,integer,integer) to service_role;
-grant execute on function public.talkzy_divine_jackpot_get_history(uuid,integer,integer) to service_role;
-grant execute on function public.talkzy_billionaire9_get_history(uuid,integer,integer) to service_role;
-grant execute on function public.talkzy_lucky777_get_history(uuid,integer,integer) to service_role;
-grant execute on function public.talkzy_royal_fruit_get_history(uuid,integer,integer) to service_role;
-grant execute on function public.talkzy_lucky_elephant_get_history(uuid,integer,integer) to service_role;
-grant execute on function public.talkzy_jungle_kingdom_get_history(uuid,integer,integer) to service_role;
-grant execute on function public.talkzy_ruby_jackpot_get_history(uuid,integer,integer) to service_role;
 
 -- Backfill 3 Patti and Crash Rocket history only after payout/round settlement.
 do $$
