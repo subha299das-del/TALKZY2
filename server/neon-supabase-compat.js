@@ -137,7 +137,7 @@ class Query {
         sql='UPDATE '+this.table+' SET '+sets.join(',')+where+(this.returning?' RETURNING '+returningProjectionSql(this.projection):'');
         result=await pool.query(sql,params);
       } else {
-        sql='DELETE FROM '+this.table+where+(this.returning?' RETURNING '+this.projection:'');
+        sql='DELETE FROM '+this.table+where+(this.returning?' RETURNING '+returningProjectionSql(this.projection):'');
         result=await pool.query(sql,params);
       }
       let data=this.head?null:(result.rows||[]);
