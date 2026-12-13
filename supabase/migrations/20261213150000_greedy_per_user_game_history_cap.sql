@@ -18,6 +18,15 @@ alter table public.talkzy_greedy_history enable row level security;
 revoke all on public.talkzy_greedy_history from public;
 revoke all on sequence public.talkzy_greedy_history_id_seq from public;
 
+-- The API reads snapshots using the Supabase service role; keep other roles blocked.
+do $
+begin
+  if exists (select 1 from pg_catalog.pg_roles where rolname='service_role') then
+    execute 'grant select on public.talkzy_greedy_history to service_role';
+  end if;
+end;
+$;
+
 create or replace function public.talkzy_store_greedy_history(
   p_game_key text,p_user_id uuid,p_source_event_id text,p_created_at timestamptz,p_payload jsonb
 ) returns void
@@ -179,13 +188,13 @@ create trigger talkzy_capture_fruit_round_history after update of phase on publi
 for each row when (new.phase in ('result','completed'))
 execute function public.talkzy_capture_greedy_round_history();
 create trigger talkzy_capture_elephant_round_history after update of phase on public.talkzy_lucky_elephant_rounds
-for each row when (new.phase in ('result','completed') and old.phase is distinct from new.phase)
+for each row when (new.phase in ('result','completed'))
 execute function public.talkzy_capture_greedy_round_history();
 create trigger talkzy_capture_jungle_round_history after update of phase on public.talkzy_jungle_kingdom_rounds
-for each row when (new.phase in ('result','completed') and old.phase is distinct from new.phase)
+for each row when (new.phase in ('result','completed'))
 execute function public.talkzy_capture_greedy_round_history();
 create trigger talkzy_capture_ruby_round_history after update of phase on public.talkzy_ruby_jackpot_rounds
-for each row when (new.phase in ('result','completed') and old.phase is distinct from new.phase)
+for each row when (new.phase in ('result','completed'))
 execute function public.talkzy_capture_greedy_round_history();
 create trigger talkzy_capture_three_patti_round_history after update of payout_settled on public.talkzy_three_patti_rounds
 for each row when (new.payout_settled)
