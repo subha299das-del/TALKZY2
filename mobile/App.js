@@ -1809,7 +1809,7 @@ useEffect(() => {
       return true;
     }
 
-    if (screen === 'walletGold' || screen === 'walletDiamond') { openWallet(); return true; }
+    if (screen === 'walletGold' || screen === 'walletDiamond') { setScreen('wallet'); return true; }
     if (screen === 'wallet') { returnFromWalletPage(); return true; }
 
     // Full-page flows: mirror their visible Back navigation.
@@ -9407,7 +9407,7 @@ function renderEvents() {
     const color = isGold ? C.gold : '#8EDBFF';
     return (
       <View>
-        <TouchableOpacity onPress={() => openWallet()} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 18 }}>
+        <TouchableOpacity onPress={() => setScreen('wallet')} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 18 }}>
           <Text style={{ color: C.text, fontSize: 26, marginRight: 10 }}>‹</Text>
           <Text style={{ color: C.text, fontSize: 19, fontWeight: '900' }}>Wallet</Text>
         </TouchableOpacity>
