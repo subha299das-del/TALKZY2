@@ -12,4 +12,4 @@ begin
 end;
 $function$;
 
-revoke all on function public.talkzy_three_patti_cron_tick() from public, anon, authenticated, service_role;
+revoke all on function public.talkzy_three_patti_cron_tick() from public;
