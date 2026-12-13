@@ -219,7 +219,7 @@ execute function public.talkzy_capture_crash_rocket_history();
 
 create or replace function public.talkzy_refresh_greedy_history_after_payout()
 returns trigger language plpgsql security definer set search_path=''
-as $
+as $refresh$
 begin
   if new.event_type='fruit_crown_win' then
     update public.talkzy_royal_fruit_rounds set phase=phase where id=new.reference_id;
@@ -230,7 +230,7 @@ begin
   end if;
   return new;
 end;
-$;
+$refresh$;
 revoke all on function public.talkzy_refresh_greedy_history_after_payout() from public;
 create trigger talkzy_refresh_greedy_history_after_payout
 after insert on public.talkzy_coin_ledger
