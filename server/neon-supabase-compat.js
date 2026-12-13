@@ -219,4 +219,4 @@ function createClient() {
     }})}
   };
 }
-module.exports={createClient,pool};
+module.exports={createClient,pool,Query};
