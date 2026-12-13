@@ -3,7 +3,7 @@ name: Build TALKZY Android APK # retry after Maven Central 429 mirror-order fix
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, migration/appwrite-neon-cloudflare]
     paths:
       - 'mobile/**'
       - '.github/workflows/build-talkzy-apk.yml'
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: talkzy-main-apk
+  group: talkzy-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -23,7 +23,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.ref }}
 
       - name: Remove checkerboard backgrounds from all six animated room badges
         run: |
@@ -145,7 +145,7 @@ jobs:
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-          EXPO_PUBLIC_API_BASE_URL: https://talkzy2.onrender.com
+          EXPO_PUBLIC_API_BASE_URL: https://talkzy-api.talkzy.workers.dev
         run: npx expo prebuild --platform android --clean --no-install
 
       - name: Configure global Maven Central mirror for Gradle
@@ -212,7 +212,7 @@ jobs:
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-          EXPO_PUBLIC_API_BASE_URL: https://talkzy2.onrender.com
+          EXPO_PUBLIC_API_BASE_URL: https://talkzy-api.talkzy.workers.dev
         run: ./gradlew assembleRelease --no-daemon
 
 
