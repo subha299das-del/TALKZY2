@@ -1,9 +1,12 @@
-import { Account, Client, ID } from 'react-native-appwrite';
+import { Account, Client, ID, OAuthProvider } from 'react-native-appwrite';
+import * as WebBrowser from 'expo-web-browser';
 
 export const APPWRITE_ENDPOINT =
   process.env.EXPO_PUBLIC_APPWRITE_ENDPOINT || 'https://sgp.cloud.appwrite.io/v1';
 export const APPWRITE_PROJECT_ID =
   process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID || 'talkzy-backup';
+export const TALKZY_API_URL =
+  (process.env.EXPO_PUBLIC_API_BASE_URL || 'https://talkzy-api.talkzy.workers.dev').replace(/\/+$/, '');
 
 const client = new Client()
   .setEndpoint(APPWRITE_ENDPOINT)
@@ -12,21 +15,59 @@ const client = new Client()
 
 export const appwriteAccount = new Account(client);
 
-/**
- * Appwrite auth primitives for the Supabase-to-Appwrite migration.
- * Appwrite sessions are persisted by the React Native SDK; callers must
- * obtain a short-lived JWT before authenticating requests to the TALKZY API.
- */
+async function makeTalkzySession() {
+  const [appwriteUser, jwtResult] = await Promise.all([
+    appwriteAccount.get(),
+    appwriteAccount.createJWT(),
+  ]);
+  const response = await fetch(`${TALKZY_API_URL}/api/auth/me`, {
+    headers: { Authorization: `Bearer ${jwtResult.jwt}` },
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || !payload.user?.id) {
+    throw new Error(payload.error || 'TALKZY could not link this Appwrite account to its profile.');
+  }
+  return {
+    access_token: jwtResult.jwt,
+    token_type: 'bearer',
+    user: {
+      id: payload.user.id,
+      appwrite_id: appwriteUser.$id,
+      email: appwriteUser.email,
+      user_metadata: { name: appwriteUser.name },
+    },
+  };
+}
+
 export async function appwriteSignUp(email, password, name) {
-  return appwriteAccount.create({ userId: ID.unique(), email: email.trim().toLowerCase(), password, name: name || '' });
+  await appwriteAccount.create({
+    userId: ID.unique(),
+    email: email.trim().toLowerCase(),
+    password,
+    name: name || email.split('@')[0],
+  });
+  await appwriteAccount.createEmailPasswordSession({
+    email: email.trim().toLowerCase(),
+    password,
+  });
+  return makeTalkzySession();
 }
 
 export async function appwriteSignIn(email, password) {
-  return appwriteAccount.createEmailPasswordSession({ email: email.trim().toLowerCase(), password });
+  await appwriteAccount.createEmailPasswordSession({
+    email: email.trim().toLowerCase(),
+    password,
+  });
+  return makeTalkzySession();
 }
 
-export async function appwriteGetCurrentUser() {
-  return appwriteAccount.get();
+export async function appwriteGetCurrentSession() {
+  try {
+    return await makeTalkzySession();
+  } catch (error) {
+    if (error?.code === 401 || error?.code === 404) return null;
+    throw error;
+  }
 }
 
 export async function appwriteCreateJwt() {
@@ -34,6 +75,28 @@ export async function appwriteCreateJwt() {
   return result.jwt;
 }
 
+export async function appwriteSignInWithGoogle() {
+  const redirectUrl = 'talkzy://auth/callback';
+  const loginUrl = await appwriteAccount.createOAuth2Token({
+    provider: OAuthProvider.Google,
+    success: redirectUrl,
+    failure: redirectUrl,
+  });
+  const result = await WebBrowser.openAuthSessionAsync(String(loginUrl), redirectUrl);
+  if (result.type === 'cancel' || result.type === 'dismiss') return null;
+  if (result.type !== 'success' || !result.url) {
+    throw new Error('Google sign-in was not completed.');
+  }
+  const callback = new URL(result.url);
+  const error = callback.searchParams.get('error') || callback.searchParams.get('error_description');
+  if (error) throw new Error(error);
+  const userId = callback.searchParams.get('userId');
+  const secret = callback.searchParams.get('secret');
+  if (!userId || !secret) throw new Error('Appwrite did not return the Google sign-in credentials.');
+  await appwriteAccount.createSession({ userId, secret });
+  return makeTalkzySession();
+}
+
 export async function appwriteSignOut() {
-  return appwriteAccount.deleteSession({ sessionId: 'current' });
+  await appwriteAccount.deleteSession({ sessionId: 'current' });
 }
