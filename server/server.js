@@ -123,30 +123,33 @@ function getSecurityIpHash(req) {
 }
 async function recordSecurityEvent(event) {
   try {
-    const { error } = await supabase.from('talkzy_security_events').insert({
-      user_id: event.userId || null,
-      device_hash: event.deviceHash || null,
-      ip_hash: event.ipHash || null,
-      event_type: event.type,
-      severity: event.severity || 'low',
-      route: String(event.route || '').slice(0, 180) || null,
-      method: String(event.method || '').slice(0, 12) || null,
-      http_status: Number.isInteger(event.status) ? event.status : null,
-      metadata: event.metadata && typeof event.metadata === 'object' ? event.metadata : {}
-    });
-    if (error) console.warn('TALKZY security event write failed:', error.message);
+    await pool.query(
+      `INSERT INTO public.talkzy_security_events
+       (user_id, device_hash, ip_hash, event_type, severity, route, method, http_status, metadata)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)`,
+      [event.userId || null, event.deviceHash || null, event.ipHash || null,
+       event.type, event.severity || 'low', String(event.route || '').slice(0,180) || null,
+       String(event.method || '').slice(0,12) || null,
+       Number.isInteger(event.status) ? event.status : null,
+       JSON.stringify(event.metadata && typeof event.metadata === 'object' ? event.metadata : {})]
+    );
   } catch (error) {
     console.warn('TALKZY security event write failed:', error.message);
   }
 }
 async function findActiveSecurityBlock(principalHashes) {
   if (!principalHashes.length) return null;
-  const { data, error } = await supabase.from('talkzy_security_blocks')
-    .select('id,principal_type,reason,severity,expires_at')
-    .in('principal_hash', principalHashes).eq('active', true).limit(20);
-  if (error) throw error;
-  const now = Date.now();
-  return (data || []).find(block => !block.expires_at || Date.parse(block.expires_at) > now) || null;
+  const result = await pool.query(
+    `SELECT id, principal_type, reason, severity, expires_at
+       FROM public.talkzy_security_blocks
+      WHERE principal_hash = ANY($1::text[])
+        AND active = true
+        AND (expires_at IS NULL OR expires_at > clock_timestamp())
+      ORDER BY created_at DESC
+      LIMIT 20`,
+    [principalHashes]
+  );
+  return result.rows[0] || null;
 }
 async function checkPersistentRateLimit(scope, principalHash, limit, windowSeconds = 60) {
   // The API now verifies Appwrite sessions and connects to Neon directly.
@@ -325,11 +328,15 @@ async function userAuth(req, res, next) {
       const deviceCacheKey = data.user.id + ':' + deviceHash;
       const lastRecordedAt = securityDeviceSeenAt.get(deviceCacheKey) || 0;
       if (Date.now() - lastRecordedAt >= 5 * 60 * 1000) {
-        const { error: deviceError } = await supabase.from('talkzy_security_devices').upsert({
-          user_id: data.user.id, device_hash: deviceHash,
-          last_seen_at: new Date().toISOString(), last_ip_hash: getSecurityIpHash(req)
-        }, { onConflict: 'user_id,device_hash' });
-        if (deviceError) throw deviceError;
+        await pool.query(
+          `INSERT INTO public.talkzy_security_devices
+             (user_id, device_hash, last_seen_at, last_ip_hash)
+           VALUES ($1,$2,clock_timestamp(),$3)
+           ON CONFLICT (user_id, device_hash) DO UPDATE
+             SET last_seen_at = EXCLUDED.last_seen_at,
+                 last_ip_hash = EXCLUDED.last_ip_hash`,
+          [data.user.id, deviceHash, getSecurityIpHash(req)]
+        );
         securityDeviceSeenAt.set(deviceCacheKey, Date.now());
         if (securityDeviceSeenAt.size > 10000) {
           const oldestKey = securityDeviceSeenAt.keys().next().value;
