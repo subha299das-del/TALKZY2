@@ -18,15 +18,7 @@ alter table public.talkzy_greedy_history enable row level security;
 revoke all on public.talkzy_greedy_history from public;
 revoke all on sequence public.talkzy_greedy_history_id_seq from public;
 
--- The API reads snapshots using the Supabase service role; keep other roles blocked.
-do $
-begin
-  if exists (select 1 from pg_catalog.pg_roles where rolname='service_role') then
-    execute 'grant select on public.talkzy_greedy_history to service_role';
-  end if;
-end;
-$;
-
+-- Service-role access follows the project's existing Supabase default table grants.
 create or replace function public.talkzy_store_greedy_history(
   p_game_key text,p_user_id uuid,p_source_event_id text,p_created_at timestamptz,p_payload jsonb
 ) returns void
