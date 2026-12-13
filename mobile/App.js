@@ -2703,11 +2703,11 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   const [momentGiftSending, setMomentGiftSending] = useState(false);
   const momentTopics = [
     { name: 'Sweet memories', category: 'Daily', icon: '🌸', members: '3.25K', posts: '12.77K', likes: '284.91K', description: 'Share your sweet memories in daily life 🥰' },
-    { name: 'My Falla trip', category: 'Falla', icon: '🌿', members: '4.25K', posts: '14.53K', likes: '234.52K', description: 'Come and share the joy 🥳' },
+    { name: 'My Falla trip', category: 'Talkzy', icon: '🌿', members: '4.25K', posts: '14.53K', likes: '234.52K', description: 'Come and share the joy 🥳' },
     { name: 'Good Vibe', category: 'Daily', icon: '🌅', members: '3.12K', posts: '10.59K', likes: '242.94K', description: 'Life is clear and everything is lovely. May your...' },
     { name: 'Quotes', category: 'Daily', icon: '💬', members: '2.47K', posts: '9.04K', likes: '158.73K', description: 'Quotes | Thoughts | Feelings | Motivation...' },
     { name: 'Happy birthday', category: 'Daily', icon: '🎂', members: '1.87K', posts: '2.69K', likes: '69.13K', description: 'Wishing you a very happy birthday and...' },
-    { name: 'Falla game', category: 'Falla', icon: '🎮', members: '2.14K', posts: '2.23K', likes: '46.67K', description: 'Join the fun and share your game moments.' },
+    { name: 'Falla game', category: 'Talkzy', icon: '🎮', members: '2.14K', posts: '2.23K', likes: '46.67K', description: 'Join the fun and share your game moments.' },
     { name: 'Cricket', category: 'Sports', icon: '🏏', members: '1.38K', posts: '16.4K', likes: '98.2K', description: 'Talk cricket and match moments.' },
     { name: 'Music', category: 'Daily', icon: '🎵', members: '793', posts: '14.3K', likes: '76.4K', description: 'Music from every mood.' },
     { name: 'Celebrity', category: 'Daily', icon: '⭐', members: '919', posts: '16.2K', likes: '84.1K', description: 'News and conversations about celebrities.' }
@@ -9202,8 +9202,8 @@ function renderEvents() {
       </View>;
     }
     if (momentTab === 'Topic') {
-      const categories = ['Popular', 'New', 'Falla', 'Sports', 'Daily'];
-      const topics = momentTopics.filter(item => momentTopicFilter === 'Joined' ? momentJoinedTopics.includes(item.name) : momentTopicFilter === 'Popular' ? true : momentTopicFilter === 'New' ? ['Happy new year', 'Spring', 'Music'].includes(item.name) : momentTopicFilter === 'Sports' ? item.category === 'Sports' : momentTopicFilter === 'Falla' ? item.category === 'Falla' : item.category === 'Daily');
+      const categories = ['Popular', 'New', 'Talkzy', 'Sports', 'Daily'];
+      const topics = momentTopics.filter(item => momentTopicFilter === 'Joined' ? momentJoinedTopics.includes(item.name) : momentTopicFilter === 'Popular' ? true : momentTopicFilter === 'New' ? ['Happy new year', 'Spring', 'Music'].includes(item.name) : momentTopicFilter === 'Sports' ? item.category === 'Sports' : momentTopicFilter === 'Talkzy' ? item.category === 'Talkzy' : item.category === 'Daily');
       return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 42 }} contentContainerStyle={{ paddingHorizontal: 10, alignItems: 'center' }}>
           {['Joined', ...categories].map(name => <TouchableOpacity key={name} onPress={() => setMomentTopicFilter(name)} style={{ paddingHorizontal: 11, paddingVertical: 8, borderRadius: 15, backgroundColor: momentTopicFilter === name ? '#20D9B5' : '#F0F5F2', marginRight: 7 }}><Text style={{ color: momentTopicFilter === name ? '#FFFFFF' : '#65736D', fontSize: 11, fontWeight: '800' }}>{name}</Text></TouchableOpacity>)}
