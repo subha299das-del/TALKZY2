@@ -5,15 +5,14 @@ const helmet = require('helmet');
 const jwt = require('jsonwebtoken');
 const { rateLimit } = require('express-rate-limit');
 const { promisify } = require('util');
-const { createClient } = require('@supabase/supabase-js');
+const { createClient } = require('./neon-supabase-compat');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const OWNER_EMAIL = String(process.env.OWNER_EMAIL || '').trim().toLowerCase();
 const OWNER_PASSWORD = String(process.env.OWNER_PASSWORD || '');
 const JWT_SECRET = String(process.env.JWT_SECRET || '');
-const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim();
-const SUPABASE_SECRET_KEY = String(process.env.SUPABASE_SECRET_KEY || '').trim();
+const DATABASE_URL = String(process.env.DATABASE_URL || '').trim();
 const production = process.env.NODE_ENV === 'production';
 const scryptAsync = promisify(crypto.scrypt);
 
@@ -31,17 +30,11 @@ if (
   );
 }
 
-if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) {
-  throw new Error('Set SUPABASE_URL and SUPABASE_SECRET_KEY in Render environment variables.');
+if (!DATABASE_URL) {
+  throw new Error('Set DATABASE_URL to the Neon PostgreSQL connection string in Render.');
 }
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false,
-    detectSessionInUrl: false
-  }
-});
+const supabase = createClient();
 
 
 // Royal Fruit Crown's global clock and round transitions are database-driven.
@@ -351,6 +344,75 @@ async function userAuth(req, res, next) {
     return res.status(503).json({ error: 'Security verification is temporarily unavailable. Please try again.' });
   }
 }
+
+app.get('/api/auth/me', userAuth, (req, res) => {
+  res.json({ user: req.talkzyUser });
+});
+
+app.get('/api/profile', userAuth, async (req, res) => {
+  try {
+    const [{ data: profile, error }, { data: privateProfile, error: privateError }] = await Promise.all([
+      supabase.from('talkzy_profiles').select('*').eq('id', req.talkzyUser.id).maybeSingle(),
+      supabase.from('talkzy_profile_private').select('date_of_birth').eq('user_id', req.talkzyUser.id).maybeSingle()
+    ]);
+    if (error) throw error;
+    if (privateError) throw privateError;
+    return res.json({ profile, privateProfile });
+  } catch (error) {
+    console.error('Profile read failed:', error.message);
+    return res.status(500).json({ error: 'Could not load profile.' });
+  }
+});
+
+app.put('/api/profile', userAuth, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const display_name = String(body.display_name || '').trim();
+    const gender = String(body.gender || '').trim();
+    const country = String(body.country || '').trim();
+    const language = String(body.language || '').trim();
+    const bio = String(body.bio || '').trim();
+    const date_of_birth = String(body.date_of_birth || '').trim();
+    if (!display_name || !gender || !country || !language || !bio ||
+        !/^\\d{4}-\\d{2}-\\d{2}$/.test(date_of_birth)) {
+      return res.status(400).json({ error: 'Complete all required profile fields.' });
+    }
+    const update = { display_name, gender, country, language, bio };
+    if (typeof body.avatar_url === 'string' && body.avatar_url.startsWith('https://')) {
+      update.avatar_url = body.avatar_url;
+    }
+    const { data: profile, error } = await supabase.from('talkzy_profiles')
+      .update(update).eq('id', req.talkzyUser.id).select('*').single();
+    if (error) throw error;
+    const { error: privateError } = await supabase.from('talkzy_profile_private')
+      .upsert({ user_id: req.talkzyUser.id, date_of_birth }, { onConflict: 'user_id' });
+    if (privateError) throw privateError;
+    return res.json({ profile });
+  } catch (error) {
+    console.error('Profile save failed:', error.message);
+    return res.status(400).json({ error: error.message || 'Could not save profile.' });
+  }
+});
+
+app.post('/api/rpc/talkzy_lucky_bag_send', userAuth, async (req, res) => {
+  try {
+    const { p_room_id, p_scope, p_total_coins, p_bag_count } = req.body || {};
+    if (!p_room_id || !['world', 'home'].includes(String(p_scope || '').toLowerCase()) ||
+        !Number.isSafeInteger(Number(p_total_coins)) || Number(p_total_coins) <= 0 ||
+        !Number.isInteger(Number(p_bag_count)) || Number(p_bag_count) <= 0) {
+      return res.status(400).json({ error: 'Invalid Lucky Bag details.' });
+    }
+    const { data, error } = await supabase.rpc('talkzy_lucky_bag_send', {
+      p_room_id, p_scope: String(p_scope).toLowerCase(),
+      p_total_coins: Number(p_total_coins), p_bag_count: Number(p_bag_count)
+    });
+    if (error) throw error;
+    return res.json(data);
+  } catch (error) {
+    console.error('Lucky Bag send failed:', error.message);
+    return res.status(400).json({ error: error.message || 'Lucky Bag request failed.' });
+  }
+});
 
 async function getRoom(roomId) {
   const { data, error } = await supabase

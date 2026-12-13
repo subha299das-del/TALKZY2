@@ -145,7 +145,7 @@ jobs:
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-          EXPO_PUBLIC_API_BASE_URL: https://talkzy2.onrender.com
+          EXPO_PUBLIC_API_BASE_URL: https://talkzy-api.talkzy.workers.dev
         run: npx expo prebuild --platform android --clean --no-install
 
       - name: Configure global Maven Central mirror for Gradle
@@ -212,7 +212,7 @@ jobs:
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-          EXPO_PUBLIC_API_BASE_URL: https://talkzy2.onrender.com
+          EXPO_PUBLIC_API_BASE_URL: https://talkzy-api.talkzy.workers.dev
         run: ./gradlew assembleRelease --no-daemon
 
 

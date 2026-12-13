@@ -8,8 +8,9 @@ process.env.NODE_ENV = 'test';
 process.env.OWNER_EMAIL = 'test-owner@example.invalid';
 process.env.OWNER_PASSWORD = 'test-only-password-not-used-in-production';
 process.env.JWT_SECRET = 'test-only-jwt-secret-at-least-32-bytes-long';
-process.env.SUPABASE_URL = 'https://example.supabase.co';
-process.env.SUPABASE_SECRET_KEY = 'test-only-supabase-secret-key';
+process.env.DATABASE_URL = 'postgresql://test:test@127.0.0.1:5432/talkzy_test';
+process.env.APPWRITE_ENDPOINT = 'https://example.invalid/v1';
+process.env.APPWRITE_PROJECT_ID = 'talkzy-backup';
 
 const app = require('../server');
 let server;
@@ -33,7 +34,7 @@ async function request(path, options = {}) {
   return fetch(`${baseUrl}${path}`, options);
 }
 
-test('health endpoint responds without touching Supabase', async () => {
+test('health endpoint responds without database or identity-provider access', async () => {
   const response = await request('/api/health');
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, service: 'TALKZY owner backend' });
