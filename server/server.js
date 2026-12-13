@@ -4391,8 +4391,8 @@ async function advanceCrashRocketRound() {
     const now = Date.now();
     const flightStart = Date.parse(active.flight_started_at);
     const elapsed = Math.max(0, (now - flightStart) / 1000);
-    const currentMultiplier = active.phase === 'betting'
-      ? 1
+    const currentMultiplier = active.phase === 'betting' || elapsed < 1
+      ? 0
       : Math.min(Number(active.crash_multiplier), Math.round(Math.pow(CRASH_ROCKET_GROWTH_PER_SECOND, elapsed) * 100) / 100);
     const { data: advanced, error: advanceError } = await supabase.rpc('talkzy_crash_rocket_record_second', {
       p_round_id: active.id, p_multiplier: currentMultiplier
@@ -4414,7 +4414,7 @@ async function advanceCrashRocketRound() {
   const roundId = started?.round_id;
   if (roundId) {
     const { data: advanced, error: advanceError } = await supabase.rpc('talkzy_crash_rocket_record_second', {
-      p_round_id: roundId, p_multiplier: 1
+      p_round_id: roundId, p_multiplier: 0
     });
     if (advanceError) throw advanceError;
     return advanced;
