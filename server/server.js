@@ -345,6 +345,10 @@ async function userAuth(req, res, next) {
   }
 }
 
+app.get('/api/auth/me', userAuth, (req, res) => {
+  res.json({ user: req.talkzyUser });
+});
+
 async function getRoom(roomId) {
   const { data, error } = await supabase
     .from('talkzy_rooms')
