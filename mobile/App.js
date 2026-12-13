@@ -28,6 +28,7 @@ Dimensions,
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
+import { appwriteSignUp, appwriteSignIn, appwriteGetCurrentSession, appwriteCreateJwt, appwriteSignInWithGoogle, appwriteSignOut } from './appwrite';
 import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
@@ -165,21 +166,18 @@ async function getTalkzySecurityDeviceId() {
 }
 
 async function api(path, options = {}) {
-  // Many authenticated actions already pass the current session token.
-  // Avoid an additional Supabase session lookup when that header is present.
+  // Appwrite JWTs authenticate requests through the Cloudflare/Neon API.
+  // Refresh the short-lived JWT for requests that do not explicitly supply one.
   const suppliedAuthorization =
     options.headers?.Authorization || options.headers?.authorization;
   let accessToken = null;
 
   if (!suppliedAuthorization) {
-    const { data: sessionData, error: sessionError } =
-      await supabase.auth.getSession();
-
-    if (sessionError) {
-      throw new Error('Could not verify your login session.');
+    try {
+      accessToken = await appwriteCreateJwt();
+    } catch (error) {
+      if (error?.code !== 401 && error?.code !== 404) throw error;
     }
-
-    accessToken = sessionData?.session?.access_token;
   }
 
   const controller = new AbortController();
@@ -2961,33 +2959,21 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
     async function loadSession() {
       const requestAuthVersion = authStateVersionRef.current;
       try {
-        if (!SUPABASE_URL || !SUPABASE_KEY) {
-          throw new Error(
-            'Supabase settings are missing. Check your GitHub Actions secrets.'
-          );
-        }
-
-        const {
-          data: { session: currentSession },
-          error
-        } = await supabase.auth.getSession();
-
-        if (error) throw error;
-
+        const currentSession = await appwriteGetCurrentSession();
         if (!mounted || authStateVersionRef.current !== requestAuthVersion) return;
 
         activeAuthUserIdRef.current = currentSession?.user?.id || null;
         setSession(currentSession);
-
         if (currentSession) {
           await loadUserProfile(currentSession);
         } else {
           setScreen('login');
         }
       } catch (error) {
-        console.log('Session loading error:', error.message);
-
+        console.log('Appwrite session loading error:', error.message);
         if (mounted) {
+          setSession(null);
+          activeAuthUserIdRef.current = null;
           setScreen('login');
         }
       } finally {
@@ -2997,40 +2983,9 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
 
     loadSession();
 
-    
-const {
-  data: { subscription }
-} = supabase.auth.onAuthStateChange(
-  (_event, newSession) => {
-    if (!mounted) return;
-
-    authStateVersionRef.current += 1;
-    const nextUserId = newSession?.user?.id || null;
-    const previousUserId = activeAuthUserIdRef.current;
-    activeAuthUserIdRef.current = nextUserId;
-    if (previousUserId && previousUserId !== nextUserId) {
-      profileLoadRef.current = null;
-      resetAccountScopedUi();
-    }
-    setSession(newSession);
-
-    if (newSession) {
-      Promise.resolve().then(() => {
-        if (mounted && activeAuthUserIdRef.current === newSession.user.id) {
-          loadUserProfile(newSession);
-        }
-      });
-    } else {
-      profileLoadRef.current = null;
-      resetAccountScopedUi();
-    }
-  }
-);
-
-return () => {
-  mounted = false;
-  subscription.unsubscribe();
-};
+    return () => {
+      mounted = false;
+    };
 }, []);
 
  // ---------------------------------
@@ -3197,43 +3152,27 @@ async function loadUserProfile(currentSession) {
       Alert.alert('Missing details', 'Enter your email and password.');
       return;
     }
-
-    if (password.length < 6) {
-      Alert.alert(
-        'Weak password',
-        'Your password must contain at least 6 characters.'
-      );
+    if (password.length < 8) {
+      Alert.alert('Weak password', 'Your password must contain at least 8 characters.');
       return;
     }
-
     if (password !== confirmPassword) {
       Alert.alert('Password mismatch', 'Both passwords must match.');
       return;
     }
-
     try {
       setSaving(true);
-
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim().toLowerCase(),
-        password
-      });
-
-      if (error) throw error;
-
-      if (data.session) {
-        setSession(data.session);
-      } else {
-        Alert.alert(
-          'Check your email',
-          'Your account has been created. If email confirmation is enabled, confirm your email and then sign in.'
-        );
-
-        setAuthMode('login');
-        setScreen('login');
-      }
+      const newSession = await appwriteSignUp(
+        email.trim().toLowerCase(),
+        password,
+        email.trim().split('@')[0]
+      );
+      authStateVersionRef.current += 1;
+      activeAuthUserIdRef.current = newSession.user.id;
+      setSession(newSession);
+      await loadUserProfile(newSession);
     } catch (error) {
-      Alert.alert('Signup failed', error.message);
+      Alert.alert('Signup failed', error?.message || 'Please try again.');
     } finally {
       setSaving(false);
     }
@@ -3248,23 +3187,15 @@ async function loadUserProfile(currentSession) {
       Alert.alert('Missing details', 'Enter your email and password.');
       return;
     }
-
     try {
       setSaving(true);
-
-      const { data, error } =
-        await supabase.auth.signInWithPassword({
-          email: email.trim().toLowerCase(),
-          password
-        });
-
-      if (error) throw error;
-
-      if (data.session) {
-        setSession(data.session);
-      }
+      const newSession = await appwriteSignIn(email.trim().toLowerCase(), password);
+      authStateVersionRef.current += 1;
+      activeAuthUserIdRef.current = newSession.user.id;
+      setSession(newSession);
+      await loadUserProfile(newSession);
     } catch (error) {
-      Alert.alert('Login failed', error.message);
+      Alert.alert('Login failed', error?.message || 'Please check your credentials.');
     } finally {
       setSaving(false);
     }
@@ -3277,65 +3208,12 @@ async function loadUserProfile(currentSession) {
   async function signInWithGoogle() {
     try {
       setSaving(true);
-
-      // Use the app's registered custom scheme so Android returns to TALKZY
-      // after Google authentication.
-      const redirectUrl = 'talkzy://auth/callback';
-
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: redirectUrl,
-          skipBrowserRedirect: true
-        }
-      });
-
-      if (error) throw error;
-      if (!data?.url) throw new Error('Google sign-in URL was not created.');
-
-      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectUrl);
-
-      if (result.type !== 'success' || !result.url) {
-        if (result.type === 'cancel' || result.type === 'dismiss') return;
-        throw new Error('Google sign-in was closed before authentication completed.');
-      }
-
-      // Supabase PKCE normally returns ?code=... . Older implicit-flow
-      // responses may instead return access_token and refresh_token.
-      const callbackUrl = new URL(result.url);
-      const queryParams = new URLSearchParams(callbackUrl.search.startsWith('?') ? callbackUrl.search.slice(1) : callbackUrl.search);
-      const hashParams = new URLSearchParams(callbackUrl.hash.startsWith('#') ? callbackUrl.hash.slice(1) : callbackUrl.hash);
-
-      const authError =
-        queryParams.get('error_description') ||
-        queryParams.get('error') ||
-        hashParams.get('error_description') ||
-        hashParams.get('error');
-      if (authError) throw new Error(authError);
-
-      const code = queryParams.get('code') || hashParams.get('code');
-      if (code) {
-        const { data: sessionData, error: exchangeError } =
-          await supabase.auth.exchangeCodeForSession(code);
-        if (exchangeError) throw exchangeError;
-        if (!sessionData?.session) throw new Error('Google sign-in did not return a valid session.');
-        setSession(sessionData.session);
-        return;
-      }
-
-      const accessToken = hashParams.get('access_token') || queryParams.get('access_token');
-      const refreshToken = hashParams.get('refresh_token') || queryParams.get('refresh_token');
-      if (!accessToken || !refreshToken) {
-        throw new Error('Google did not return an authentication code. Check the Supabase and Google OAuth redirect settings.');
-      }
-
-      const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
-        access_token: accessToken,
-        refresh_token: refreshToken
-      });
-      if (sessionError) throw sessionError;
-      if (!sessionData?.session) throw new Error('Google sign-in did not create a session.');
-      setSession(sessionData.session);
+      const newSession = await appwriteSignInWithGoogle();
+      if (!newSession) return;
+      authStateVersionRef.current += 1;
+      activeAuthUserIdRef.current = newSession.user.id;
+      setSession(newSession);
+      await loadUserProfile(newSession);
     } catch (error) {
       Alert.alert('Google login failed', error?.message || 'Please try again.');
     } finally {
@@ -3760,9 +3638,9 @@ loadFollowedRooms(session);
           await api(`/api/rooms/${selectedRoom.id}/presence/leave`, { method: 'POST' });
         } catch (cleanupError) { console.log('Sign-out room cleanup:', cleanupError.message); }
       }
-      const { error } = await supabase.auth.signOut();
-
-      if (error) throw error;
+      await appwriteSignOut();
+      authStateVersionRef.current += 1;
+      activeAuthUserIdRef.current = null;
 
       setProfile(null);
       setSession(null);
