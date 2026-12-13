@@ -33,7 +33,8 @@ begin
   );
   insert into public.talkzy_greedy_history(game_key,user_id,source_event_id,source_created_at,payload)
   values(p_game_key,p_user_id,p_source_event_id,p_created_at,p_payload)
-  on conflict(game_key,user_id,source_event_id) do nothing;
+  on conflict(game_key,user_id,source_event_id) do update set
+    source_created_at=excluded.source_created_at,payload=excluded.payload;
 
   delete from public.talkzy_greedy_history h
   where h.game_key=p_game_key and h.user_id=p_user_id
@@ -216,6 +217,28 @@ revoke all on function public.talkzy_capture_crash_rocket_history() from public,
 create trigger talkzy_capture_crash_rocket_history after update of settled_at on public.talkzy_crash_rocket_rounds
 for each row when (new.settled_at is not null)
 execute function public.talkzy_capture_crash_rocket_history();
+
+
+create or replace function public.talkzy_refresh_greedy_history_after_payout()
+returns trigger language plpgsql security definer set search_path=''
+as $
+begin
+  if new.event_type='fruit_crown_win' then
+    update public.talkzy_royal_fruit_rounds set phase=phase where id=new.reference_id;
+  elsif new.event_type='lucky_elephant_win' then
+    update public.talkzy_lucky_elephant_rounds set phase=phase where id=new.reference_id;
+  elsif new.event_type='jungle_kingdom_win' then
+    update public.talkzy_jungle_kingdom_rounds set phase=phase where id=new.reference_id;
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.talkzy_refresh_greedy_history_after_payout() from public,anon,authenticated;
+create trigger talkzy_refresh_greedy_history_after_payout
+after insert on public.talkzy_coin_ledger
+for each row when (new.event_type in ('fruit_crown_win','lucky_elephant_win','jungle_kingdom_win'))
+execute function public.talkzy_refresh_greedy_history_after_payout();
+
 
 -- Backfill existing settled spins and rounds. Idempotent by the source event key.
 do $$
