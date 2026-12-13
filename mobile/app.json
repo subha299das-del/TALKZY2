@@ -5,7 +5,7 @@
     "version": "1.6.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "scheme": "talkzy",
+    "scheme": "appwrite-callback-talkzy-backup",
     "newArchEnabled": true,
     "icon": "./assets/talkzy-icon.png",
     "android": {

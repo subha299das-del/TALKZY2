@@ -76,13 +76,14 @@ export async function appwriteCreateJwt() {
 }
 
 export async function appwriteSignInWithGoogle() {
-  const redirectUrl = 'talkzy://auth/callback';
+  const redirectUrl = 'appwrite-callback-talkzy-backup://localhost/auth/callback';
+  const redirectScheme = 'appwrite-callback-talkzy-backup://';
   const loginUrl = await appwriteAccount.createOAuth2Token({
     provider: OAuthProvider.Google,
     success: redirectUrl,
     failure: redirectUrl,
   });
-  const result = await WebBrowser.openAuthSessionAsync(String(loginUrl), redirectUrl);
+  const result = await WebBrowser.openAuthSessionAsync(String(loginUrl), redirectScheme);
   if (result.type === 'cancel' || result.type === 'dismiss') return null;
   if (result.type !== 'success' || !result.url) {
     throw new Error('Google sign-in was not completed.');
