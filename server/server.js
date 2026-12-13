@@ -5,15 +5,14 @@ const helmet = require('helmet');
 const jwt = require('jsonwebtoken');
 const { rateLimit } = require('express-rate-limit');
 const { promisify } = require('util');
-const { createClient } = require('@supabase/supabase-js');
+const { createClient } = require('./neon-supabase-compat');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const OWNER_EMAIL = String(process.env.OWNER_EMAIL || '').trim().toLowerCase();
 const OWNER_PASSWORD = String(process.env.OWNER_PASSWORD || '');
 const JWT_SECRET = String(process.env.JWT_SECRET || '');
-const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim();
-const SUPABASE_SECRET_KEY = String(process.env.SUPABASE_SECRET_KEY || '').trim();
+const DATABASE_URL = String(process.env.DATABASE_URL || '').trim();
 const production = process.env.NODE_ENV === 'production';
 const scryptAsync = promisify(crypto.scrypt);
 
@@ -31,17 +30,11 @@ if (
   );
 }
 
-if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) {
-  throw new Error('Set SUPABASE_URL and SUPABASE_SECRET_KEY in Render environment variables.');
+if (!DATABASE_URL) {
+  throw new Error('Set DATABASE_URL to the Neon PostgreSQL connection string in Render.');
 }
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false,
-    detectSessionInUrl: false
-  }
-});
+const supabase = createClient();
 
 
 // Royal Fruit Crown's global clock and round transitions are database-driven.
