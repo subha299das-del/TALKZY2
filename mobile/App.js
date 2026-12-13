@@ -2702,15 +2702,15 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   const [momentGiftQuantity, setMomentGiftQuantity] = useState('1');
   const [momentGiftSending, setMomentGiftSending] = useState(false);
   const momentTopics = [
-    { name: 'Sweet memories', category: 'Daily', icon: '🌸', members: '3.25K', posts: '12.77K', likes: '284.91K', description: 'Share your sweet memories in daily life 🥰' },
-    { name: 'My Falla trip', category: 'Talkzy', icon: '🌿', members: '4.25K', posts: '14.53K', likes: '234.52K', description: 'Come and share the joy 🥳' },
-    { name: 'Good Vibe', category: 'Daily', icon: '🌅', members: '3.12K', posts: '10.59K', likes: '242.94K', description: 'Life is clear and everything is lovely. May your...' },
-    { name: 'Quotes', category: 'Daily', icon: '💬', members: '2.47K', posts: '9.04K', likes: '158.73K', description: 'Quotes | Thoughts | Feelings | Motivation...' },
-    { name: 'Happy birthday', category: 'Daily', icon: '🎂', members: '1.87K', posts: '2.69K', likes: '69.13K', description: 'Wishing you a very happy birthday and...' },
-    { name: 'Falla game', category: 'Talkzy', icon: '🎮', members: '2.14K', posts: '2.23K', likes: '46.67K', description: 'Join the fun and share your game moments.' },
-    { name: 'Cricket', category: 'Sports', icon: '🏏', members: '1.38K', posts: '16.4K', likes: '98.2K', description: 'Talk cricket and match moments.' },
-    { name: 'Music', category: 'Daily', icon: '🎵', members: '793', posts: '14.3K', likes: '76.4K', description: 'Music from every mood.' },
-    { name: 'Celebrity', category: 'Daily', icon: '⭐', members: '919', posts: '16.2K', likes: '84.1K', description: 'News and conversations about celebrities.' }
+    { name: 'Sweet memories', category: 'Daily', icon: '🌸', description: 'Share your sweet memories in daily life 🥰' },
+    { name: 'My Falla trip', category: 'Talkzy', icon: '🌿', description: 'Come and share the joy 🥳' },
+    { name: 'Good Vibe', category: 'Daily', icon: '🌅', description: 'Life is clear and everything is lovely. May your...' },
+    { name: 'Quotes', category: 'Daily', icon: '💬', description: 'Quotes | Thoughts | Feelings | Motivation...' },
+    { name: 'Happy birthday', category: 'Daily', icon: '🎂', description: 'Wishing you a very happy birthday and...' },
+    { name: 'Falla game', category: 'Talkzy', icon: '🎮', description: 'Join the fun and share your game moments.' },
+    { name: 'Cricket', category: 'Sports', icon: '🏏', description: 'Talk cricket and match moments.' },
+    { name: 'Music', category: 'Daily', icon: '🎵', description: 'Music from every mood.' },
+    { name: 'Celebrity', category: 'Daily', icon: '⭐', description: 'News and conversations about celebrities.' }
   ];  const [messageTab, setMessageTab] = useState('Message');
   // One account-scoped Message Center store powers both the main page and room views.
   const [systemNotifications, setSystemNotifications] = useState([]);
@@ -9211,7 +9211,7 @@ function renderEvents() {
         <View style={{ paddingHorizontal: 13, paddingTop: 7, paddingBottom: 3, flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: '#252E2B', fontSize: 13, fontWeight: '900' }}>Topics to explore</Text><Text style={{ color: '#9AA49F', fontSize: 10 }}>{topics.length} topics</Text></View>
         {topics.map(item => <View key={item.name} style={{ minHeight: 66, paddingHorizontal: 13, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F1F3F2', flexDirection: 'row', alignItems: 'center' }}>
           <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ width: 46, height: 46, borderRadius: 8, backgroundColor: '#EEF8F4', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ fontSize: 25 }}>{item.icon}</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#29312E', fontSize: 12, fontWeight: '800' }}>{item.name}</Text><Text numberOfLines={1} style={{ color: '#89948F', fontSize: 9, marginTop: 3 }}>♟ {item.members}  ▣ {item.posts}  ♥ {item.likes}</Text><Text numberOfLines={1} style={{ color: '#9AA49F', fontSize: 9, marginTop: 2 }}>{item.description}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#29312E', fontSize: 12, fontWeight: '800' }}>{item.name}</Text><Text numberOfLines={2} style={{ color: '#9AA49F', fontSize: 9, marginTop: 3 }}>{item.description}</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => toggleMomentTopic(item.name)} style={{ minWidth: 53, alignItems: 'center', borderWidth: 1, borderColor: '#20D9B5', borderRadius: 14, paddingHorizontal: 9, paddingVertical: 5, marginLeft: 5 }}><Text style={{ color: '#18B99B', fontSize: 10, fontWeight: '800' }}>{momentJoinedTopics.includes(item.name) ? 'Joined' : '+ Join'}</Text></TouchableOpacity>
         </View>)}
       </View>;
