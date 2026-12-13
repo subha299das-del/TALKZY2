@@ -349,6 +349,26 @@ app.get('/api/auth/me', userAuth, (req, res) => {
   res.json({ user: req.talkzyUser });
 });
 
+app.post('/api/rpc/talkzy_lucky_bag_send', userAuth, async (req, res) => {
+  try {
+    const { p_room_id, p_scope, p_total_coins, p_bag_count } = req.body || {};
+    if (!p_room_id || !['world', 'home'].includes(String(p_scope || '').toLowerCase()) ||
+        !Number.isSafeInteger(Number(p_total_coins)) || Number(p_total_coins) <= 0 ||
+        !Number.isInteger(Number(p_bag_count)) || Number(p_bag_count) <= 0) {
+      return res.status(400).json({ error: 'Invalid Lucky Bag details.' });
+    }
+    const { data, error } = await supabase.rpc('talkzy_lucky_bag_send', {
+      p_room_id, p_scope: String(p_scope).toLowerCase(),
+      p_total_coins: Number(p_total_coins), p_bag_count: Number(p_bag_count)
+    });
+    if (error) throw error;
+    return res.json(data);
+  } catch (error) {
+    console.error('Lucky Bag send failed:', error.message);
+    return res.status(400).json({ error: error.message || 'Lucky Bag request failed.' });
+  }
+});
+
 async function getRoom(roomId) {
   const { data, error } = await supabase
     .from('talkzy_rooms')
