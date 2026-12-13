@@ -5,7 +5,7 @@ const helmet = require('helmet');
 const jwt = require('jsonwebtoken');
 const { rateLimit } = require('express-rate-limit');
 const { promisify } = require('util');
-const { createClient } = require('./neon-supabase-compat');
+const { createClient, pool } = require('./neon-supabase-compat');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -149,13 +149,29 @@ async function findActiveSecurityBlock(principalHashes) {
   return (data || []).find(block => !block.expires_at || Date.parse(block.expires_at) > now) || null;
 }
 async function checkPersistentRateLimit(scope, principalHash, limit, windowSeconds = 60) {
-  const { data, error } = await supabase.rpc('talkzy_security_check_rate_limit', {
-    p_scope: scope, p_principal_hash: principalHash,
-    p_window_seconds: windowSeconds, p_limit: limit
-  });
-  if (error) throw error;
-  const row = Array.isArray(data) ? data[0] : data;
-  return Boolean(row?.allowed);
+  // The API now verifies Appwrite sessions and connects to Neon directly.
+  // Supabase auth.jwt() is therefore unavailable here; perform the same
+  // atomic persistent counter update through the trusted server DB connection.
+  const result = await pool.query(
+    `INSERT INTO public.talkzy_security_rate_limits AS current_limit
+       (scope, principal_hash, window_started_at, request_count, updated_at)
+     VALUES ($1, $2, clock_timestamp(), 1, clock_timestamp())
+     ON CONFLICT (scope, principal_hash) DO UPDATE
+       SET window_started_at = CASE
+             WHEN current_limit.window_started_at <= clock_timestamp() - make_interval(secs => $3)
+             THEN clock_timestamp()
+             ELSE current_limit.window_started_at
+           END,
+           request_count = CASE
+             WHEN current_limit.window_started_at <= clock_timestamp() - make_interval(secs => $3)
+             THEN 1
+             ELSE current_limit.request_count + 1
+           END,
+           updated_at = clock_timestamp()
+     RETURNING request_count`,
+    [scope, principalHash, windowSeconds]
+  );
+  return Number(result.rows[0]?.request_count || 0) <= limit;
 }
 
 
