@@ -28,6 +28,14 @@ function splitTop(value) {
   if (value.slice(start).trim()) out.push(value.slice(start).trim());
   return out;
 }
+function returningProjectionSql(raw) {
+  return splitTop(String(raw || '*')).map(field => {
+    if (field === '*') return '*';
+    const m = /^([A-Za-z_][A-Za-z0-9_]*)(?:\\s+as\\s+([A-Za-z_][A-Za-z0-9_]*))?$/i.exec(field);
+    if (!m) throw new Error('Unsupported RETURNING projection: ' + field);
+    return id(m[1]) + (m[2] ? ' AS ' + id(m[2]) : '');
+  }).join(', ');
+}
 async function projectionSql(raw, baseTable) {
   const fields = splitTop(String(raw || '*'));
   const base = String(baseTable).split('.').pop().replace(/"/g, '');
@@ -122,11 +130,11 @@ class Query {
             sql+=' ON CONFLICT ('+cs.map(id).join(',')+') '+(updates.length?'DO UPDATE SET '+updates.map(k=>id(k)+'=EXCLUDED.'+id(k)).join(','):'DO NOTHING');
           } else sql+=' ON CONFLICT DO NOTHING';
         }
-        if(this.returning)sql+=' RETURNING '+this.projection;
+        if(this.returning)sql+=' RETURNING '+returningProjectionSql(this.projection);
         result=await pool.query(sql,params);
       } else if(this.action==='update') {
         const sets=Object.keys(this.values||{}).map(k=>{params.push(this.values[k]);return id(k)+'=$'+params.length;});
-        sql='UPDATE '+this.table+' SET '+sets.join(',')+where+(this.returning?' RETURNING '+this.projection:'');
+        sql='UPDATE '+this.table+' SET '+sets.join(',')+where+(this.returning?' RETURNING '+returningProjectionSql(this.projection):'');
         result=await pool.query(sql,params);
       } else {
         sql='DELETE FROM '+this.table+where+(this.returning?' RETURNING '+this.projection:'');
