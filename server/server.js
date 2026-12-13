@@ -4297,11 +4297,15 @@ app.post('/api/games/three-patti/bet', userAuth, async (req, res) => {
 app.get('/api/games/three-patti/history', userAuth, async (req, res) => {
   try {
     const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit,10) || 30,100));
-    const { data, error } = await supabase.from('talkzy_three_patti_bets')
-      .select('id,seat,amount,created_at,talkzy_three_patti_rounds(daily_round_number,game_day,winning_seat,phase)')
-      .eq('user_id',req.talkzyUser.id).order('created_at',{ascending:false}).limit(limit);
+    const offset = Math.max(0, Number.parseInt(req.query.offset,10) || 0);
+    const { data, error } = await supabase.from('talkzy_greedy_history')
+      .select('payload,source_created_at,id')
+      .eq('game_key','three_patti').eq('user_id',req.talkzyUser.id)
+      .order('source_created_at',{ascending:false}).order('id',{ascending:false})
+      .range(offset,offset+limit);
     if (error) throw error;
-    res.set('Cache-Control','no-store').json({ history: data || [] });
+    const rows=data || [];
+    res.set('Cache-Control','no-store').json({history:rows.slice(0,limit).map(row=>row.payload),hasMore:rows.length>limit});
   } catch (error) {
     console.error('3 Patti history error:', error.message);
     res.status(503).json({ error: 'Could not load 3 Patti history.' });
@@ -4442,11 +4446,17 @@ app.get('/api/games/crash-rocket/history', userAuth, async (req, res) => {
   const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 30, 100));
   const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
   try {
-    const { data, error } = await supabase.from('talkzy_crash_rocket_bets')
-      .select('id,round_id,amount,created_at,talkzy_crash_rocket_rounds(round_number,daily_round_number,phase,crash_multiplier)')
-      .eq('user_id', req.talkzyUser.id).order('created_at', { ascending: false }).range(offset, offset + limit - 1);
+    const { data, error } = await supabase.from('talkzy_greedy_history')
+      .select('payload,source_created_at,id')
+      .eq('game_key', 'crash_rocket').eq('user_id', req.talkzyUser.id)
+      .order('source_created_at', { ascending: false }).order('id', { ascending: false })
+      .range(offset, offset + limit);
     if (error) throw error;
-    res.set('Cache-Control', 'no-store').json({ history: data || [], hasMore: (data || []).length === limit });
+    const rows = data || [];
+    res.set('Cache-Control', 'no-store').json({
+      history: rows.slice(0, limit).map(row => row.payload),
+      hasMore: rows.length > limit
+    });
   } catch (error) {
     console.error('Crash Rocket history error:', error.message);
     res.status(503).json({ error: 'Could not load Crash Rocket history.' });
