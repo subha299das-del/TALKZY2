@@ -349,6 +349,51 @@ app.get('/api/auth/me', userAuth, (req, res) => {
   res.json({ user: req.talkzyUser });
 });
 
+app.get('/api/profile', userAuth, async (req, res) => {
+  try {
+    const [{ data: profile, error }, { data: privateProfile, error: privateError }] = await Promise.all([
+      supabase.from('talkzy_profiles').select('*').eq('id', req.talkzyUser.id).maybeSingle(),
+      supabase.from('talkzy_profile_private').select('date_of_birth').eq('user_id', req.talkzyUser.id).maybeSingle()
+    ]);
+    if (error) throw error;
+    if (privateError) throw privateError;
+    return res.json({ profile, privateProfile });
+  } catch (error) {
+    console.error('Profile read failed:', error.message);
+    return res.status(500).json({ error: 'Could not load profile.' });
+  }
+});
+
+app.put('/api/profile', userAuth, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const display_name = String(body.display_name || '').trim();
+    const gender = String(body.gender || '').trim();
+    const country = String(body.country || '').trim();
+    const language = String(body.language || '').trim();
+    const bio = String(body.bio || '').trim();
+    const date_of_birth = String(body.date_of_birth || '').trim();
+    if (!display_name || !gender || !country || !language || !bio ||
+        !/^\\d{4}-\\d{2}-\\d{2}$/.test(date_of_birth)) {
+      return res.status(400).json({ error: 'Complete all required profile fields.' });
+    }
+    const update = { display_name, gender, country, language, bio };
+    if (typeof body.avatar_url === 'string' && body.avatar_url.startsWith('https://')) {
+      update.avatar_url = body.avatar_url;
+    }
+    const { data: profile, error } = await supabase.from('talkzy_profiles')
+      .update(update).eq('id', req.talkzyUser.id).select('*').single();
+    if (error) throw error;
+    const { error: privateError } = await supabase.from('talkzy_profile_private')
+      .upsert({ user_id: req.talkzyUser.id, date_of_birth }, { onConflict: 'user_id' });
+    if (privateError) throw privateError;
+    return res.json({ profile });
+  } catch (error) {
+    console.error('Profile save failed:', error.message);
+    return res.status(400).json({ error: error.message || 'Could not save profile.' });
+  }
+});
+
 app.post('/api/rpc/talkzy_lucky_bag_send', userAuth, async (req, res) => {
   try {
     const { p_room_id, p_scope, p_total_coins, p_bag_count } = req.body || {};
