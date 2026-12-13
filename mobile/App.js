@@ -2404,24 +2404,14 @@ async function sendLuckyBag() {
   const isCurrentUserRequest = () => activeAuthUserIdRef.current === requestUserId;
   setLuckyBagSending(true);
   try {
-    // Use the current Supabase session token explicitly for this sensitive RPC.
-    // This prevents the request falling back to the publishable/anon role.
-    let { data: authData, error: authError } = await supabase.auth.getSession();
-    if (authError) throw authError;
-    let currentAuthSession = authData?.session;
-    if (!currentAuthSession?.access_token) {
-      const refreshed = await supabase.auth.refreshSession();
-      if (refreshed.error) throw refreshed.error;
-      currentAuthSession = refreshed.data?.session;
-    }
-    if (!currentAuthSession?.access_token || currentAuthSession.user?.id !== requestUserId) {
+    const authToken = await appwriteCreateJwt();
+    if (!authToken || activeAuthUserIdRef.current !== requestUserId) {
       throw new Error('Your login session has expired. Please sign in again.');
     }
-    const rpcResponse = await fetch(`${SUPABASE_URL}/rest/v1/rpc/talkzy_lucky_bag_send`, {
+    const rpcResponse = await fetch(`${API_BASE_URL}/api/rpc/talkzy_lucky_bag_send`, {
       method: 'POST',
       headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${currentAuthSession.access_token}`,
+        Authorization: `Bearer ${authToken}`,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
