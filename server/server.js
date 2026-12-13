@@ -4562,6 +4562,7 @@ app.use((error, req, res, next) => {
 if (require.main === module) {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`TALKZY owner backend listening on port ${PORT}`);
+    startGreedyGameClockDriver();
     startThreePattiClockDriver();
   });
 }
