@@ -166,18 +166,15 @@ async function getTalkzySecurityDeviceId() {
 }
 
 async function api(path, options = {}) {
-  // Appwrite JWTs authenticate requests through the Cloudflare/Neon API.
-  // Refresh the short-lived JWT for requests that do not explicitly supply one.
+  // Appwrite JWTs are short-lived, so always obtain a fresh token when a
+  // session exists. This also replaces old cached tokens passed by callers.
   const suppliedAuthorization =
     options.headers?.Authorization || options.headers?.authorization;
   let accessToken = null;
-
-  if (!suppliedAuthorization) {
-    try {
-      accessToken = await appwriteCreateJwt();
-    } catch (error) {
-      if (error?.code !== 401 && error?.code !== 404) throw error;
-    }
+  try {
+    accessToken = await appwriteCreateJwt();
+  } catch (error) {
+    if (!suppliedAuthorization && error?.code !== 401 && error?.code !== 404) throw error;
   }
 
   const controller = new AbortController();
@@ -191,10 +188,12 @@ async function api(path, options = {}) {
       headers: {
         'Content-Type': 'application/json',
         'X-TALKZY-DEVICE-ID': securityDeviceId,
+        ...(options.headers || {}),
         ...(accessToken
           ? { Authorization: `Bearer ${accessToken}` }
-          : {}),
-        ...(options.headers || {})
+          : suppliedAuthorization
+            ? { Authorization: suppliedAuthorization }
+            : {})
       }
     });
 
