@@ -9,6 +9,8 @@ test('compatibility client exposes database, auth and storage adapters', () => {
   assert.equal(typeof client.rpc, 'function');
   assert.equal(typeof client.auth.getUser, 'function');
   assert.equal(typeof client.storage.from, 'function');
+  assert.equal(typeof client.storage.from('talkzy-room-chat').createSignedUrl, 'function');
+  assert.equal(typeof client.storage.from('talkzy-room-chat').remove, 'function');
 });
 
 test('query builder composes supported filters and pagination', () => {
