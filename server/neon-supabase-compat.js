@@ -208,7 +208,31 @@ function createClient() {
         return {data:{user:{id:idValue,appwrite_id:user.$id,email:user.email,user_metadata:{name:user.name}}},error:null};
       } catch(error) { return {data:{user:null},error}; }
     }},
-    storage:{from:sourceBucket=>({remove:async(paths)=>{
+    storage:{from:sourceBucket=>({
+      createSignedUrl:async(objectPath,expiresIn=3600)=>{
+        const endpoint=String(process.env.APPWRITE_ENDPOINT||'https://sgp.cloud.appwrite.io/v1').replace(/\\/$/,'');
+        const project=process.env.APPWRITE_PROJECT_ID||'talkzy-backup';
+        const key=process.env.APPWRITE_API_KEY;
+        const bucket=process.env.APPWRITE_MEDIA_BUCKET_ID||'talkzy_backup_media';
+        if(!key)return {data:null,error:new Error('APPWRITE_API_KEY is required for signed media URLs')};
+        try {
+          const mapped=await pool.query('SELECT appwrite_file_id FROM public.talkzy_appwrite_storage_map WHERE bucket_id=$1 AND object_path=$2 LIMIT 1',[bucket,String(sourceBucket)+':'+String(objectPath)]);
+          if(!mapped.rows.length)return {data:null,error:new Error('Appwrite media file mapping was not found')};
+          const fileId=mapped.rows[0].appwrite_file_id;
+          const lifetime=Math.max(60,Math.min(3600,Number(expiresIn)||3600));
+          const expiresAt=new Date(Date.now()+lifetime*1000).toISOString();
+          const response=await fetch(endpoint+'/tokens/buckets/'+encodeURIComponent(bucket)+'/files/'+encodeURIComponent(fileId),{
+            method:'POST',
+            headers:{'X-Appwrite-Project':project,'X-Appwrite-Key':key,'Content-Type':'application/json'},
+            body:JSON.stringify({expire:expiresAt})
+          });
+          const token=await response.json().catch(()=>({}));
+          if(!response.ok||!token.secret)throw new Error('Appwrite file token creation failed: '+response.status);
+          const signedUrl=endpoint+'/storage/buckets/'+encodeURIComponent(bucket)+'/files/'+encodeURIComponent(fileId)+'/view?project='+encodeURIComponent(project)+'&token='+encodeURIComponent(token.secret);
+          return {data:{signedUrl},error:null};
+        } catch(error) { return {data:null,error}; }
+      },
+      remove:async(paths)=>{
       const endpoint=String(process.env.APPWRITE_ENDPOINT||'https://sgp.cloud.appwrite.io/v1').replace(/\/$/,'');
       const project=process.env.APPWRITE_PROJECT_ID||'talkzy-backup';const key=process.env.APPWRITE_API_KEY;
       const bucket=process.env.APPWRITE_MEDIA_BUCKET_ID||'talkzy_backup_media';
