@@ -1809,6 +1809,8 @@ useEffect(() => {
       return true;
     }
 
+    if (screen === 'wallet' && greedyWalletReturnGame) { returnFromWallet(); return true; }
+
     // Full-page flows: mirror their visible Back navigation.
     if (screen === 'eventDetail') {
       setScreen('eventFront');
@@ -1843,7 +1845,7 @@ useEffect(() => {
   });
   return () => subscription.remove();
 }, [
-  selectedRoom?.id, screen, eventFrontReturnScreen, roomSettingsReturnScreen, activeTab,
+  selectedRoom?.id, screen, eventFrontReturnScreen, roomSettingsReturnScreen, activeTab, greedyWalletReturnGame,
   roomSettingsReturnToRoomInfo, showRoomTools, showSpecialEffectSettings, showRocketRush, showRoomChatComposer, showRoomChatActionMenu,
   showMicCountPicker, showRoomMessageMenu, showRoomInfo, showRoomGiftQuantityOptions,
   showRoomGiftPanel, showRoomGamePanel, showRocketPanel,
@@ -2524,6 +2526,22 @@ const [showLuckyElephant, setShowLuckyElephant] = useState(false);
 const [showJungleKingdom, setShowJungleKingdom] = useState(false);
 const [showRocketRush, setShowRocketRush] = useState(false);
 const [showThreePatti, setShowThreePatti] = useState(false);
+const [greedyWalletReturnGame, setGreedyWalletReturnGame] = useState(null);
+const returnFromWallet = () => {
+  const game = greedyWalletReturnGame;
+  setGreedyWalletReturnGame(null);
+  setScreen('main');
+  if (game === 'royalFruitCrown') setShowRoyalFruitCrown(true);
+  else if (game === 'divineJackpot') setShowDivineJackpot(true);
+  else if (game === 'royal77') setShowRoyal77(true);
+  else if (game === 'lucky777') setShowLucky777(true);
+  else if (game === 'rubyJackpot') setShowRubyJackpot(true);
+  else if (game === 'billionaire9') setShowBillionaire9(true);
+  else if (game === 'rocketRush') setShowRocketRush(true);
+  else if (game === 'threePatti') setShowThreePatti(true);
+  else if (game === 'luckyElephant') setShowLuckyElephant(true);
+  else if (game === 'jungleKingdom') setShowJungleKingdom(true);
+};
 const greedyPanelVisible = showGreedyMenu || showRoyalFruitCrown || showDivineJackpot || showRoyal77 || showLucky777 || showRubyJackpot || showBillionaire9 || showLuckyElephant || showJungleKingdom || showRocketRush || showThreePatti;
 
 const [showRoomGamePanel, setShowRoomGamePanel] = useState(false);
@@ -9342,7 +9360,7 @@ function renderEvents() {
     };
     return (
       <View>
-        <TouchableOpacity onPress={() => setScreen('main')} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 18 }}>
+        <TouchableOpacity onPress={() => greedyWalletReturnGame ? returnFromWallet() : setScreen('main')} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 18 }}>
           <Text style={{ color: C.text, fontSize: 26, marginRight: 10 }}>‹</Text>
           <Text style={{ color: C.text, fontSize: 19, fontWeight: '900' }}>Wallet</Text>
         </TouchableOpacity>
@@ -13079,16 +13097,16 @@ if (screen === 'profile' || profileIncomplete) {
       </View>
 
       {/* Greedy game panels are app-level overlays so Discover can open them without entering a room. */}
-      <RoyalFruitCrownPanel visible={showRoyalFruitCrown} onClose={() => setShowRoyalFruitCrown(false)} onOpenWallet={() => { setShowRoyalFruitCrown(false); setScreen('wallet'); }} api={api} walletBalance={walletBalance} />
-      <DivineJackpotPanel visible={showDivineJackpot} onClose={() => setShowDivineJackpot(false)} onOpenWallet={() => { setShowDivineJackpot(false); setScreen('wallet'); }} api={api} walletBalance={walletBalance} />
-      <Royal77Panel visible={showRoyal77} onClose={() => setShowRoyal77(false)} onOpenWallet={() => { setShowRoyal77(false); setScreen('wallet'); }} api={api} walletBalance={walletBalance} />
-      <Lucky777Panel visible={showLucky777} onClose={() => setShowLucky777(false)} onOpenWallet={() => { setShowLucky777(false); setScreen('wallet'); }} api={api} walletBalance={walletBalance} />
-      <RubyJackpotPanel visible={showRubyJackpot} onClose={() => setShowRubyJackpot(false)} onOpenWallet={() => { setShowRubyJackpot(false); setScreen('wallet'); }} api={api} walletBalance={walletBalance} />
-      <Billionaire9Panel visible={showBillionaire9} onClose={() => setShowBillionaire9(false)} onOpenWallet={() => { setShowBillionaire9(false); setScreen('wallet'); }} api={api} walletBalance={walletBalance} />
-      <RocketRushPanel visible={showRocketRush} onClose={() => setShowRocketRush(false)} onOpenWallet={() => { setShowRocketRush(false); setScreen('wallet'); }} balance={walletBalance} api={api} />
-      <ThreePattiPanel visible={showThreePatti} onClose={() => setShowThreePatti(false)} onOpenWallet={() => { setShowThreePatti(false); setScreen('wallet'); }} balance={walletBalance} api={api} />
-      <LuckyElephantPanel visible={showLuckyElephant} onClose={() => setShowLuckyElephant(false)} onOpenWallet={() => { setShowLuckyElephant(false); setScreen('wallet'); }} api={api} walletBalance={walletBalance} />
-      <JungleKingdomPanel visible={showJungleKingdom} onClose={() => setShowJungleKingdom(false)} onOpenWallet={() => { setShowJungleKingdom(false); setScreen('wallet'); }} api={api} walletBalance={walletBalance} />
+      <RoyalFruitCrownPanel visible={showRoyalFruitCrown} onClose={() => setShowRoyalFruitCrown(false)} onOpenWallet={() => { setGreedyWalletReturnGame('royalFruitCrown'); setShowRoyalFruitCrown(false); setScreen('wallet'); }} api={api} walletBalance={walletBalance} />
+      <DivineJackpotPanel visible={showDivineJackpot} onClose={() => setShowDivineJackpot(false)} onOpenWallet={() => { setGreedyWalletReturnGame('divineJackpot'); setShowDivineJackpot(false); setScreen('wallet'); }} api={api} walletBalance={walletBalance} />
+      <Royal77Panel visible={showRoyal77} onClose={() => setShowRoyal77(false)} onOpenWallet={() => { setGreedyWalletReturnGame('royal77'); setShowRoyal77(false); setScreen('wallet'); }} api={api} walletBalance={walletBalance} />
+      <Lucky777Panel visible={showLucky777} onClose={() => setShowLucky777(false)} onOpenWallet={() => { setGreedyWalletReturnGame('lucky777'); setShowLucky777(false); setScreen('wallet'); }} api={api} walletBalance={walletBalance} />
+      <RubyJackpotPanel visible={showRubyJackpot} onClose={() => setShowRubyJackpot(false)} onOpenWallet={() => { setGreedyWalletReturnGame('rubyJackpot'); setShowRubyJackpot(false); setScreen('wallet'); }} api={api} walletBalance={walletBalance} />
+      <Billionaire9Panel visible={showBillionaire9} onClose={() => setShowBillionaire9(false)} onOpenWallet={() => { setGreedyWalletReturnGame('billionaire9'); setShowBillionaire9(false); setScreen('wallet'); }} api={api} walletBalance={walletBalance} />
+      <RocketRushPanel visible={showRocketRush} onClose={() => setShowRocketRush(false)} onOpenWallet={() => { setGreedyWalletReturnGame('rocketRush'); setShowRocketRush(false); setScreen('wallet'); }} balance={walletBalance} api={api} />
+      <ThreePattiPanel visible={showThreePatti} onClose={() => setShowThreePatti(false)} onOpenWallet={() => { setGreedyWalletReturnGame('threePatti'); setShowThreePatti(false); setScreen('wallet'); }} balance={walletBalance} api={api} />
+      <LuckyElephantPanel visible={showLuckyElephant} onClose={() => setShowLuckyElephant(false)} onOpenWallet={() => { setGreedyWalletReturnGame('luckyElephant'); setShowLuckyElephant(false); setScreen('wallet'); }} api={api} walletBalance={walletBalance} />
+      <JungleKingdomPanel visible={showJungleKingdom} onClose={() => setShowJungleKingdom(false)} onOpenWallet={() => { setGreedyWalletReturnGame('jungleKingdom'); setShowJungleKingdom(false); setScreen('wallet'); }} api={api} walletBalance={walletBalance} />
 
                  {/* DRAGGABLE FLOATING MINI ROOM */}
       {isRoomMinimized && selectedRoom && screen !== 'roomInterior' && (
