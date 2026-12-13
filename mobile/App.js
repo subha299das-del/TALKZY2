@@ -1809,6 +1809,7 @@ useEffect(() => {
       return true;
     }
 
+    if (screen === 'walletGold' || screen === 'walletDiamond') { setScreen('wallet'); return true; }
     if (screen === 'wallet' && greedyWalletReturnGame) { returnFromWallet(); return true; }
 
     // Full-page flows: mirror their visible Back navigation.
