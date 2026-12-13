@@ -2512,7 +2512,6 @@ const roomGiftChannelRef = useRef(null);
 const [roomTreasureProgress, setRoomTreasureProgress] = useState(null);
 const [roomTreasureLaunch, setRoomTreasureLaunch] = useState(null);
 const roomTreasureFlight = useRef(new Animated.Value(0)).current;
-const roomTreasureFire = useRef(new Animated.Value(0)).current;
 const roomTreasureLaunchSeen = useRef(new Set());
 const [showGreedyMenu, setShowGreedyMenu] = useState(false);
 const [showRoyalFruitCrown, setShowRoyalFruitCrown] = useState(false);
@@ -2530,16 +2529,6 @@ const greedyPanelVisible = showGreedyMenu || showRoyalFruitCrown || showDivineJa
 const [showRoomGamePanel, setShowRoomGamePanel] = useState(false);
 const [showRocketPanel, setShowRocketPanel] = useState(false);
 const [treasureLevel, setTreasureLevel] = useState(1);
-useEffect(() => {
-  if (!showRocketPanel) return undefined;
-  roomTreasureFire.setValue(0);
-  const fireLoop = Animated.loop(Animated.sequence([
-    Animated.timing(roomTreasureFire, { toValue: 1, duration: 420, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-    Animated.timing(roomTreasureFire, { toValue: 0, duration: 360, easing: Easing.inOut(Easing.quad), useNativeDriver: true })
-  ]));
-  fireLoop.start();
-  return () => fireLoop.stop();
-}, [showRocketPanel, roomTreasureFire]);
 useEffect(() => {
   const roomId = selectedRoom?.id;
   if (!roomId || !session?.user?.id) { setRoomTreasureProgress(null); setRoomTreasureLaunch(null); return; }
@@ -6277,11 +6266,6 @@ function renderRoomInterior() {
                 <View style={{position:'absolute',width:252,height:252,borderRadius:126,borderWidth:1,borderColor:'rgba(150,195,255,0.12)'}} />
                 <Animated.View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center',transform:[{translateY:treasureRocketFlight.interpolate({inputRange:[0,1],outputRange:[6,-6]})}]}}>
                   <Image source={TREASURE_ROCKET_IMAGES[treasureLevel]} resizeMode="contain" style={{width:'115%',height:390}} />
-                </Animated.View>
-                <Animated.View pointerEvents="none" style={{position:'absolute',bottom:4,flexDirection:'row',alignItems:'flex-end',justifyContent:'center',opacity:roomTreasureFire.interpolate({inputRange:[0,1],outputRange:[0.72,1]}),transform:[{scale:roomTreasureFire.interpolate({inputRange:[0,1],outputRange:[0.82,1.18]})},{translateY:roomTreasureFire.interpolate({inputRange:[0,1],outputRange:[3,-7]})}]}}>
-                  <Text style={{fontSize:30,marginRight:-5}}>🔥</Text>
-                  <Text style={{fontSize:42}}>🔥</Text>
-                  <Text style={{fontSize:30,marginLeft:-5}}>🔥</Text>
                 </Animated.View>
                 <View style={{position:'absolute',bottom:7,width:112,height:11,borderRadius:20,backgroundColor:'#77C9FF',opacity:0.18}} />
               </View>
