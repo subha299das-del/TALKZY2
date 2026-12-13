@@ -3463,25 +3463,10 @@ setActivityPosterTemplate(null);
       return avatarUri;
     }
 
-    const response = await fetch(avatarUri);
-    const arrayBuffer = await response.arrayBuffer();
-
-    const filePath = `${userId}/${Date.now()}.jpg`;
-
-    const { error } = await supabase.storage
-      .from(BUCKET)
-      .upload(filePath, arrayBuffer, {
-        contentType: 'image/jpeg',
-        upsert: true
-      });
-
-    if (error) throw error;
-
-    const { data } = supabase.storage
-      .from(BUCKET)
-      .getPublicUrl(filePath);
-
-    return data.publicUrl;
+    // Supabase storage was retired during the Appwrite migration.
+    // Keep a newly selected photo local for this session rather than making
+    // a request to the deleted Supabase project and blocking profile creation.
+    return null;
   }
 
   // ---------------------------------
@@ -3555,7 +3540,7 @@ if (!gender || !country.trim() || !language.trim() || !bio.trim()) {
 
       const completedProfile = { ...data, date_of_birth: dateOfBirth };
       setProfile(completedProfile);
-setAvatarUri(data.avatar_url || null);
+setAvatarUri(data.avatar_url || avatarUri || null);
 
 setScreen('main');
 
