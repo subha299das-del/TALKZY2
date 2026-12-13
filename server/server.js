@@ -4354,6 +4354,30 @@ function startThreePattiClockDriver() {
   setInterval(advanceThreePattiClock, 5000);
 }
 
+/* Crash Rocket background clock. Keep rounds moving even when no player is polling the API.
+   The database tick owns phase transitions and settlement timing; this process only invokes it. */
+let crashRocketClockBusy = false;
+async function advanceCrashRocketClock() {
+  if (crashRocketClockBusy) return;
+  crashRocketClockBusy = true;
+  try {
+    // Refresh the provisional result during the 20-second betting window before
+    // the autonomous tick closes betting and locks the last available result.
+    await pool.query('select public.talkzy_crash_rocket_provisional_tick()');
+    await pool.query('select public.talkzy_crash_rocket_autonomous_tick()');
+  } catch (error) {
+    console.error('Crash Rocket clock driver error:', error.message);
+  } finally {
+    crashRocketClockBusy = false;
+  }
+}
+function startCrashRocketClockDriver() {
+  if (globalThis.__talkzyCrashRocketClockStarted) return;
+  globalThis.__talkzyCrashRocketClockStarted = true;
+  advanceCrashRocketClock();
+  setInterval(advanceCrashRocketClock, 1000);
+}
+
 /* Crash Rocket autonomous round driver. All crash points are generated server-side with crypto RNG. */
 const CRASH_ROCKET_GROWTH_PER_SECOND = 1.06;
 async function advanceCrashRocketRound() {
@@ -4564,6 +4588,7 @@ if (require.main === module) {
     console.log(`TALKZY owner backend listening on port ${PORT}`);
     startGreedyGameClockDriver();
     startThreePattiClockDriver();
+    startCrashRocketClockDriver();
   });
 }
 
