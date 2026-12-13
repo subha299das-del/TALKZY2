@@ -163,7 +163,7 @@ begin
       perform public.talkzy_store_greedy_history('ruby_jackpot',u.user_id,new.id::text,new.started_at,v_payload);
     end loop;
   elsif tg_table_name='talkzy_three_patti_rounds' then
-    if not new.payout_settled or old.payout_settled then return new; end if;
+    if not new.payout_settled then return new; end if;
     for u in select b.* from public.talkzy_three_patti_bets b where b.round_id=new.id loop
       v_payload:=jsonb_build_object('id',u.id,'seat',u.seat,'amount',u.amount,'created_at',u.created_at,
         'talkzy_three_patti_rounds',jsonb_build_object('daily_round_number',new.daily_round_number,
@@ -177,7 +177,7 @@ $$;
 revoke all on function public.talkzy_capture_greedy_round_history() from public,anon,authenticated;
 
 create trigger talkzy_capture_fruit_round_history after update of phase on public.talkzy_royal_fruit_rounds
-for each row when (new.phase in ('result','completed') and old.phase is distinct from new.phase)
+for each row when (new.phase in ('result','completed'))
 execute function public.talkzy_capture_greedy_round_history();
 create trigger talkzy_capture_elephant_round_history after update of phase on public.talkzy_lucky_elephant_rounds
 for each row when (new.phase in ('result','completed') and old.phase is distinct from new.phase)
@@ -189,7 +189,7 @@ create trigger talkzy_capture_ruby_round_history after update of phase on public
 for each row when (new.phase in ('result','completed') and old.phase is distinct from new.phase)
 execute function public.talkzy_capture_greedy_round_history();
 create trigger talkzy_capture_three_patti_round_history after update of payout_settled on public.talkzy_three_patti_rounds
-for each row when (new.payout_settled and old.payout_settled is distinct from new.payout_settled)
+for each row when (new.payout_settled)
 execute function public.talkzy_capture_greedy_round_history();
 
 create or replace function public.talkzy_capture_crash_rocket_history()
@@ -197,7 +197,7 @@ returns trigger language plpgsql security definer set search_path=''
 as $$
 declare u record;
 begin
-  if new.settled_at is null or old.settled_at is not null then return new; end if;
+  if new.settled_at is null then return new; end if;
   for u in
     select b.*,r.round_number,r.daily_round_number,r.phase,r.crash_multiplier
     from public.talkzy_crash_rocket_bets b
@@ -214,7 +214,7 @@ end;
 $$;
 revoke all on function public.talkzy_capture_crash_rocket_history() from public,anon,authenticated;
 create trigger talkzy_capture_crash_rocket_history after update of settled_at on public.talkzy_crash_rocket_rounds
-for each row when (new.settled_at is not null and old.settled_at is null)
+for each row when (new.settled_at is not null)
 execute function public.talkzy_capture_crash_rocket_history();
 
 -- Backfill existing settled spins and rounds. Idempotent by the source event key.
