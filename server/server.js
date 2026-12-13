@@ -397,7 +397,7 @@ app.put('/api/profile', userAuth, async (req, res) => {
     const bio = String(body.bio || '').trim();
     const date_of_birth = String(body.date_of_birth || '').trim();
     if (!display_name || !gender || !country || !language || !bio ||
-        !/^\\d{4}-\\d{2}-\\d{2}$/.test(date_of_birth)) {
+        !/^\d{4}-\d{2}-\d{2}$/.test(date_of_birth)) {
       return res.status(400).json({ error: 'Complete all required profile fields.' });
     }
     const update = { display_name, gender, country, language, bio };
