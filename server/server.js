@@ -4313,13 +4313,34 @@ app.get('/api/games/three-patti/history', userAuth, async (req, res) => {
 });
 
 /* 3 Patti autonomous round driver. The DB function safely catches up missed phases. */
+let greedyClockDriverBusy = false;
+async function advanceGreedyGameClocks() {
+  if (greedyClockDriverBusy) return;
+  greedyClockDriverBusy = true;
+  try {
+    const result = await pool.query('select public.talkzy_game_clock_dispatcher() as result');
+    const games = result.rows?.[0]?.result?.games || {};
+    const failed = Object.entries(games).filter(([, status]) => status !== 'ok');
+    if (failed.length) console.error('TALKZY Greedy clock failures:', failed.map(([game]) => game).join(', '));
+  } catch (error) {
+    console.error('TALKZY Greedy clock dispatcher error:', error.message);
+  } finally {
+    greedyClockDriverBusy = false;
+  }
+}
+function startGreedyGameClockDriver() {
+  if (globalThis.__talkzyGreedyClockDriverStarted) return;
+  globalThis.__talkzyGreedyClockDriverStarted = true;
+  advanceGreedyGameClocks();
+  setInterval(advanceGreedyGameClocks, 1000);
+}
+
 let threePattiDriverBusy = false;
 async function advanceThreePattiClock() {
   if (threePattiDriverBusy) return;
   threePattiDriverBusy = true;
   try {
-    const { error } = await supabase.rpc('talkzy_three_patti_advance', { p_user_id: null });
-    if (error) throw error;
+    await pool.query('select public.talkzy_three_patti_cron_tick()');
   } catch (error) {
     console.error('3 Patti clock driver error:', error.message);
   } finally {
@@ -4330,8 +4351,6 @@ function startThreePattiClockDriver() {
   if (globalThis.__talkzyThreePattiDriverStarted) return;
   globalThis.__talkzyThreePattiDriverStarted = true;
   advanceThreePattiClock();
-  // The DB clock is also advanced on active state reads; a 5s background tick
-  // catches up idle rounds without adding another 1Hz database connection.
   setInterval(advanceThreePattiClock, 5000);
 }
 
