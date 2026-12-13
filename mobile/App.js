@@ -103,7 +103,7 @@ const SUPABASE_KEY =
 
 const API_BASE_URL = (
   process.env.EXPO_PUBLIC_API_BASE_URL ||
-  'https://talkzy-api.talkzy.workers.dev'
+  'https://talkzy2.onrender.com'
 ).replace(/\/+$/, '');
 
 const BUCKET = 'talkzy-profiles';
