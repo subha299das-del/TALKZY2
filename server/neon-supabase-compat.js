@@ -210,7 +210,7 @@ function createClient() {
     }},
     storage:{from:sourceBucket=>({
       createSignedUrl:async(objectPath,expiresIn=3600)=>{
-        const endpoint=String(process.env.APPWRITE_ENDPOINT||'https://sgp.cloud.appwrite.io/v1').replace(/\\/$/,'');
+        const endpoint=String(process.env.APPWRITE_ENDPOINT||'https://sgp.cloud.appwrite.io/v1').replace(/\/$/,'');
         const project=process.env.APPWRITE_PROJECT_ID||'talkzy-backup';
         const key=process.env.APPWRITE_API_KEY;
         const bucket=process.env.APPWRITE_MEDIA_BUCKET_ID||'talkzy_backup_media';
