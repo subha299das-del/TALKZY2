@@ -2530,9 +2530,10 @@ const [showThreePatti, setShowThreePatti] = useState(false);
 const [greedyWalletReturnGame, setGreedyWalletReturnGame] = useState(null);
 const [walletReturnScreen, setWalletReturnScreen] = useState('main');
 const openWallet = () => {
-  // Preserve the exact page behind Wallet, including room interiors and app tabs.
-  // Greedy overlays keep their dedicated return key because they are not screens.
-  if (!greedyWalletReturnGame) setWalletReturnScreen(screen);
+  // Generic Wallet entry points always return to the current app page.
+  // Clear any stale Greedy return key; Greedy panels use their own explicit handler.
+  setWalletReturnScreen(screen);
+  setGreedyWalletReturnGame(null);
   setScreen('wallet');
 };
 const returnFromWalletPage = () => {
