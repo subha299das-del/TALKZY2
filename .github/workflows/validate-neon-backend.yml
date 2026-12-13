@@ -1,0 +1,46 @@
+name: Validate TALKZY Neon migration backend
+
+on:
+  push:
+    branches: [migration/appwrite-neon-cloudflare]
+    paths:
+      - 'server/**'
+      - '.github/workflows/validate-neon-backend.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backend-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: migration/appwrite-neon-cloudflare
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install and refresh lockfile
+        working-directory: server
+        run: npm install
+      - name: Check backend JavaScript syntax
+        working-directory: server
+        run: |
+          node --check server.js
+          node --check neon-supabase-compat.js
+      - name: Run backend tests
+        working-directory: server
+        run: npm test
+      - name: Commit refreshed dependency lockfile
+        run: |
+          if ! git diff --quiet -- server/package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add server/package-lock.json
+            git commit -m "Refresh backend lockfile for Neon migration"
+            git push origin HEAD:migration/appwrite-neon-cloudflare
+          fi
