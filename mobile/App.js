@@ -1809,8 +1809,8 @@ useEffect(() => {
       return true;
     }
 
-    if (screen === 'walletGold' || screen === 'walletDiamond') { setScreen('wallet'); return true; }
-    if (screen === 'wallet' && greedyWalletReturnGame) { returnFromWallet(); return true; }
+    if (screen === 'walletGold' || screen === 'walletDiamond') { openWallet(); return true; }
+    if (screen === 'wallet') { returnFromWalletPage(); return true; }
 
     // Full-page flows: mirror their visible Back navigation.
     if (screen === 'eventDetail') {
@@ -1846,7 +1846,7 @@ useEffect(() => {
   });
   return () => subscription.remove();
 }, [
-  selectedRoom?.id, screen, eventFrontReturnScreen, roomSettingsReturnScreen, activeTab, greedyWalletReturnGame,
+  selectedRoom?.id, screen, eventFrontReturnScreen, roomSettingsReturnScreen, activeTab, greedyWalletReturnGame, walletReturnScreen,
   roomSettingsReturnToRoomInfo, showRoomTools, showSpecialEffectSettings, showRocketRush, showRoomChatComposer, showRoomChatActionMenu,
   showMicCountPicker, showRoomMessageMenu, showRoomInfo, showRoomGiftQuantityOptions,
   showRoomGiftPanel, showRoomGamePanel, showRocketPanel,
@@ -2528,6 +2528,17 @@ const [showJungleKingdom, setShowJungleKingdom] = useState(false);
 const [showRocketRush, setShowRocketRush] = useState(false);
 const [showThreePatti, setShowThreePatti] = useState(false);
 const [greedyWalletReturnGame, setGreedyWalletReturnGame] = useState(null);
+const [walletReturnScreen, setWalletReturnScreen] = useState('main');
+const openWallet = () => {
+  // Preserve the exact page behind Wallet, including room interiors and app tabs.
+  // Greedy overlays keep their dedicated return key because they are not screens.
+  if (!greedyWalletReturnGame) setWalletReturnScreen(screen);
+  setScreen('wallet');
+};
+const returnFromWalletPage = () => {
+  if (greedyWalletReturnGame) returnFromWallet();
+  else setScreen(walletReturnScreen || 'main');
+};
 const returnFromWallet = () => {
   const game = greedyWalletReturnGame;
   setGreedyWalletReturnGame(null);
@@ -6044,7 +6055,7 @@ function renderRoomInterior() {
                 )}
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#303039' }}>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open wallet" onPress={() => setScreen('wallet')} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#25242B', borderRadius: 18, paddingHorizontal: 9, paddingVertical: 7 }}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open wallet" onPress={() => openWallet()} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#25242B', borderRadius: 18, paddingHorizontal: 9, paddingVertical: 7 }}>
                   <Text style={{ fontSize: 13, marginRight: 5 }}>🪙</Text>
                   <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{Number(walletBalance || 0).toLocaleString()}</Text>
                   <Text style={{ color: '#A7A7B0', fontSize: 11, marginLeft: 5 }}>↗</Text>
@@ -8742,7 +8753,7 @@ function renderEvents() {
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={`Open wallet. ${Number(walletBalance || 0).toLocaleString()} gold coins`}
-          onPress={() => setScreen('wallet')}
+          onPress={() => openWallet()}
           activeOpacity={0.82}
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#252B3B', borderColor: '#D5A743', borderWidth: 1, borderRadius: 18, paddingHorizontal: 9, paddingVertical: 6, marginRight: 12 }}
         >
@@ -9361,7 +9372,7 @@ function renderEvents() {
     };
     return (
       <View>
-        <TouchableOpacity onPress={() => greedyWalletReturnGame ? returnFromWallet() : setScreen('main')} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 18 }}>
+        <TouchableOpacity onPress={returnFromWalletPage} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 18 }}>
           <Text style={{ color: C.text, fontSize: 26, marginRight: 10 }}>‹</Text>
           <Text style={{ color: C.text, fontSize: 19, fontWeight: '900' }}>Wallet</Text>
         </TouchableOpacity>
@@ -9396,7 +9407,7 @@ function renderEvents() {
     const color = isGold ? C.gold : '#8EDBFF';
     return (
       <View>
-        <TouchableOpacity onPress={() => setScreen('wallet')} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 18 }}>
+        <TouchableOpacity onPress={() => openWallet()} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 18 }}>
           <Text style={{ color: C.text, fontSize: 26, marginRight: 10 }}>‹</Text>
           <Text style={{ color: C.text, fontSize: 19, fontWeight: '900' }}>Wallet</Text>
         </TouchableOpacity>
@@ -9468,7 +9479,7 @@ function renderEvents() {
         </Card>
 
         <TouchableOpacity
-          onPress={() => setScreen('wallet')}
+          onPress={() => openWallet()}
           style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.accent, borderRadius: 13, padding: 15, marginBottom: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -10313,7 +10324,7 @@ function renderCreateRoomActivity() {
           <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>Optional · Enter TALKZY IDs separated by commas or spaces (up to 100).</Text>
           <TextInput value={activityGuestTalkzyIds} onChangeText={setActivityGuestTalkzyIds} placeholder="e.g. 1234567, 2345678" placeholderTextColor={C.muted} autoCapitalize="none" style={[fieldStyle, { marginTop: 10 }]} />
         </View>
-        <TouchableOpacity activeOpacity={0.85} onPress={() => setScreen('wallet')} style={{ backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 13, marginTop: 13 }}>
+        <TouchableOpacity activeOpacity={0.85} onPress={() => openWallet()} style={{ backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 13, marginTop: 13 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ color: C.text, fontWeight: '900' }}>Creation Fee</Text><View style={{ flex: 1 }} /><Text style={{ color: C.gold, fontWeight: '900' }}>🪙 200 Gold Coins</Text></View>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 7 }}><Text style={{ color: C.muted, fontSize: 11 }}>Available wallet balance</Text><Text style={{ color: C.gold, fontSize: 12, fontWeight: '900' }}>{Number(walletBalance || 0).toLocaleString('en-IN')} coins</Text></View>
           <Text style={{ color: C.muted, fontSize: 10, marginTop: 5 }}>Tap to open Wallet. Fee is deducted only when publishing succeeds.</Text>
