@@ -1088,6 +1088,8 @@ const [roomActivityGiftQuantity, setRoomActivityGiftQuantity] = useState('1');
 const [bio, setBio] = useState('');
   const [avatarUri, setAvatarUri] = useState(null);
   const [mePage, setMePage] = useState('home');
+  const [publicProfileUser, setPublicProfileUser] = useState(null);
+  const [publicProfileTab, setPublicProfileTab] = useState('Profile');
   const [meDetail, setMeDetail] = useState('');
   const [personalSignature, setPersonalSignature] = useState(profile?.bio || '');
   const [profileSaving, setProfileSaving] = useState(false);
@@ -9743,11 +9745,85 @@ function renderEvents() {
     );
   }
 
+  async function openPublicProfile(user) {
+    if (!user) return;
+    const candidate = user.profile || user.user || user;
+    if (candidate.id && candidate.id === session?.user?.id) {
+      setPublicProfileUser(profile);
+      setPublicProfileTab('Profile');
+      return;
+    }
+    const lookup = candidate.talkzy_id || candidate.talkzyId;
+    if (!lookup) { Alert.alert('Profile unavailable','This user has no TALKZY ID to look up.'); return; }
+    try {
+      const result = await api('/api/public-profile/' + encodeURIComponent(String(lookup)));
+      if (!result?.profile) throw new Error('Profile not found.');
+      setPublicProfileUser(result.profile);
+      setPublicProfileTab('Profile');
+    } catch (error) { Alert.alert('Profile unavailable',error?.message || 'Could not load this profile.'); }
+  }
+
+  function renderPublicProfile() {
+    const u = publicProfileUser || profile || {};
+    const isSelf = u.id === session?.user?.id;
+    const avatar = u.avatar_url || u.avatarUri;
+    const displayNameValue = u.display_name || u.name || 'TALKZY User';
+    const count = value => Number(value || 0).toLocaleString();
+    const profileRow = (label,value) => <View style={{paddingHorizontal:15,paddingVertical:14,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#F0F1F3',flexDirection:'row',alignItems:'center'}}><Text style={{flex:1,fontSize:14,fontWeight:'700',color:'#292D32'}}>{label}</Text><Text style={{fontSize:12,color:'#9299A1'}}>{value || ''}</Text><Text style={{fontSize:20,color:'#C5CAD0',marginLeft:8}}>›</Text></View>;
+    return (
+      <View style={{flex:1,backgroundColor:'#F3F4F6',marginHorizontal:-15}}>
+        <View style={{height:48,backgroundColor:'#20C9A0',flexDirection:'row',alignItems:'center',paddingHorizontal:14}}>
+          <TouchableOpacity onPress={()=>setPublicProfileUser(null)} style={{padding:5}}><Text style={{fontSize:25,color:'#FFFFFF'}}>‹</Text></TouchableOpacity>
+          <Text numberOfLines={1} style={{flex:1,textAlign:'center',fontSize:15,fontWeight:'900',color:'#FFFFFF',marginRight:30}}>{displayNameValue}</Text>
+          <TouchableOpacity onPress={()=>Alert.alert('Profile','Profile options')}><Text style={{fontSize:21,color:'#FFFFFF'}}>♙</Text></TouchableOpacity>
+        </View>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:24}}>
+          <View style={{height:205,backgroundColor:'#263342',overflow:'hidden'}}>
+            {(u.cover_url || u.background_url) ? <Image source={{uri:u.cover_url || u.background_url}} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="cover"/> : null}
+            <View style={{position:'absolute',left:14,bottom:0,width:100,height:100,borderRadius:50,borderWidth:3,borderColor:'#FFFFFF',backgroundColor:'#E7ECEF',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+              {avatar ? <Image source={{uri:avatar}} style={{width:'100%',height:'100%'}}/> : <Text style={{fontSize:42}}>👤</Text>}
+            </View>
+            <View style={{position:'absolute',right:14,bottom:12,alignItems:'flex-end'}}>
+              <Text style={{color:'#FFFFFF',fontSize:16,fontWeight:'900'}}>{displayNameValue}</Text>
+              <Text style={{color:'#FFFFFF',fontSize:11,marginTop:3}}>ID:{u.talkzy_id || '—'}{u.country ? '  |  '+u.country : ''}</Text>
+              <Text style={{color:'#FFFFFF',fontSize:10,marginTop:5}}>🏅 {count(u.medal_count)} medals</Text>
+            </View>
+          </View>
+          <View style={{backgroundColor:'#FFFFFF',paddingVertical:13,flexDirection:'row',justifyContent:'space-around'}}>
+            {[[count(u.follow_count),'Follow'],[count(u.fans_count),'Fans'],[count(u.visitor_count),'Visitor']].map(([n,label])=><View key={label} style={{alignItems:'center',flex:1}}><Text style={{fontSize:18,fontWeight:'900',color:'#25292E'}}>{n}</Text><Text style={{fontSize:11,color:'#9299A1',marginTop:4}}>{label}</Text></View>)}
+          </View>
+          <View style={{paddingHorizontal:14,paddingVertical:12,backgroundColor:'#FFFFFF',marginTop:8}}>
+            <Text style={{fontSize:11,color:'#8A929A'}}>{u.bio || 'Add a personal signature'}</Text>
+            <Text style={{fontSize:10,color:'#A0A6AC',marginTop:8}}>◷ Joined TALKZY: {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}</Text>
+          </View>
+          <View style={{flexDirection:'row',marginTop:8,backgroundColor:'#FFFFFF',padding:12,gap:8}}>
+            <View style={{flex:1,backgroundColor:'#286BEA',borderRadius:8,padding:10}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>🏆 {u.game_level || 'Bronze'}</Text><Text style={{color:'#FFFFFF',fontSize:10}}>Game Level</Text></View>
+            <View style={{flex:1,backgroundColor:'#C75BE7',borderRadius:8,padding:10}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>◉ {u.ring_level || 1}</Text><Text style={{color:'#FFFFFF',fontSize:10}}>Ring collection</Text></View>
+          </View>
+          <View style={{flexDirection:'row',backgroundColor:'#FFFFFF',marginTop:8,paddingHorizontal:14}}>
+            {['Profile','Moment'].map(tab=><TouchableOpacity key={tab} onPress={()=>setPublicProfileTab(tab)} style={{paddingVertical:13,marginRight:28,borderBottomWidth:2,borderBottomColor:publicProfileTab===tab?'#20C9A0':'transparent'}}><Text style={{fontSize:14,fontWeight:'900',color:publicProfileTab===tab?'#25292E':'#9AA1A8'}}>{tab}</Text></TouchableOpacity>)}
+          </View>
+          {publicProfileTab==='Moment' ? <View style={{padding:28,alignItems:'center',backgroundColor:'#FFFFFF'}}><Text style={{color:'#A1A7AD',fontSize:12}}>No moments to display.</Text></View> : <View style={{marginTop:8,backgroundColor:'#FFFFFF'}}>
+            <View style={{padding:15,borderBottomWidth:1,borderBottomColor:'#F0F1F3'}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Family <Text style={{fontSize:11,fontWeight:'500',color:'#8E969E'}}>Family Center</Text></Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:13}}>No family information yet.</Text></View>
+            <View style={{padding:15,borderBottomWidth:1,borderBottomColor:'#F0F1F3'}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>♡ Relationships (0/4)</Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:13,textAlign:'center'}}>No relationship yet.</Text></View>
+            {profileRow('Supporter','('+count(u.supporter_count)+')')}
+            {profileRow('Room','('+count(u.room_count)+')')}
+            <View style={{padding:15}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Medal ({count(u.medal_count)})</Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:12}}>Earned medals and badges will appear here.</Text></View>
+            {profileRow('Mount','('+count(u.mount_count)+')')}
+            <View style={{padding:15}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Gift ({count(u.gift_count)})</Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:12}}>Gift collection</Text></View>
+          </View>}
+          {!isSelf && <View style={{padding:14,backgroundColor:'#FFFFFF',marginTop:8}}><TouchableOpacity onPress={()=>Alert.alert('Follow','Follow feature is not connected yet.')} style={{backgroundColor:'#20C9A0',borderRadius:22,padding:12,alignItems:'center'}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>Follow</Text></TouchableOpacity></View>}
+        </ScrollView>
+      </View>
+    );
+  }
+
   // =========================================
   // PROFILE SCREEN
   // =========================================
 
   function renderProfile() {
+    if (publicProfileUser) return renderPublicProfile();
     const pageHeader = (title, onBack) => (
       <View style={{height:54,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#F0F0F2',marginHorizontal:-15,paddingHorizontal:16}}>
         <TouchableOpacity onPress={onBack} style={{position:'absolute',left:16,padding:6}}><Text style={{fontSize:25,color:'#17191D'}}>‹</Text></TouchableOpacity>
@@ -9929,10 +10005,10 @@ function renderEvents() {
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:18}}>
           <View style={{paddingHorizontal:17,paddingTop:18,paddingBottom:18,backgroundColor:'#F0FFF9'}}>
             <View style={{flexDirection:'row',alignItems:'center'}}>
-              <TouchableOpacity onPress={()=>setMePage('personal')}>
+              <TouchableOpacity onPress={()=>openPublicProfile(profile)}>
                 {profile?.avatar_url || avatarUri ? <Image source={{uri:avatarUri || profile.avatar_url}} style={{width:54,height:54,borderRadius:27,borderWidth:2,borderColor:'#31D0B0'}}/> : <View style={{width:54,height:54,borderRadius:27,backgroundColor:'#DDEBE7',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:28}}>👤</Text></View>}
               </TouchableOpacity>
-              <TouchableOpacity onPress={()=>setMePage('personal')} style={{flex:1,marginLeft:10}}>
+              <TouchableOpacity onPress={()=>openPublicProfile(profile)} style={{flex:1,marginLeft:10}}>
                 <Text style={{fontSize:16,fontWeight:'900',color:'#17191D'}}>{profile?.display_name || displayName || 'TALKZY User'} ♂</Text>
                 <Text style={{fontSize:11,color:'#737A80',marginTop:4}}>ID:{profile?.talkzy_id || '—'}</Text>
                 <Text style={{fontSize:12,marginTop:5}}>🏅  {profile?.medal_count || 0} medals</Text>
