@@ -9591,8 +9591,8 @@ function renderEvents() {
               <View key={item.id} style={{ backgroundColor: '#FFFFFF', borderRadius: 3, marginBottom: 18, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 12 }}>
                 {messageDetailType === 'moment' ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 9 }}>
-                    {renderMessageAvatar(item.actor, 37)}
-                    <Text style={{ color: '#303633', fontSize: 12, fontWeight: '700', flex: 1 }}>{item.actor?.display_name || 'TALKZY User'}</Text>
+                    <TouchableOpacity onPress={()=>openPublicProfile(item.actor)}>{renderMessageAvatar(item.actor, 37)}</TouchableOpacity>
+                    <TouchableOpacity onPress={()=>openPublicProfile(item.actor)} style={{flex:1}}><Text style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{item.actor?.display_name || 'TALKZY User'}</Text></TouchableOpacity>
                   </View>
                 ) : null}
                 <Text style={{ color: '#333B37', fontSize: 13, fontWeight: '700' }}>{item.title || (messageDetailType === 'system' ? 'TALKZY System' : messageDetailType === 'official' ? 'Official Announcement' : 'Moment activity')}</Text>
@@ -9624,9 +9624,9 @@ function renderEvents() {
           {notificationRow('moment', 'Moment Notification', momentNotifications[0]?.body || 'BLACK mentioned you', relativeTime(momentNotifications[0]?.created_at), unreadMoments, () => setMessageDetailType('moment'))}
           {conversations.map(conversation => (
             <TouchableOpacity key={conversation.personId} onPress={() => openConversation({ ...(conversation.user || {}), id: conversation.personId })} activeOpacity={0.76} style={{ minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 19, paddingVertical: 8, backgroundColor: 'transparent' }}>
-              {renderMessageAvatar(conversation.user, 47)}
+              <TouchableOpacity onPress={e=>{e.stopPropagation();openPublicProfile(conversation.user);}}>{renderMessageAvatar(conversation.user, 47)}</TouchableOpacity>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '800' }}>{conversation.user?.display_name || 'TALKZY User'}</Text>
+                <TouchableOpacity onPress={e=>{e.stopPropagation();openPublicProfile(conversation.user);}}><Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '800' }}>{conversation.user?.display_name || 'TALKZY User'}</Text></TouchableOpacity>
                 <Text numberOfLines={1} style={{ color: '#A1AAA5', fontSize: 10, marginTop: 4 }}>{conversation.latest.body || ''}</Text>
               </View>
               <View style={{ alignItems: 'flex-end', marginLeft: 8 }}>
@@ -9662,9 +9662,9 @@ function renderEvents() {
           )) : null}
           {messageFriends.map(item => (
             <TouchableOpacity key={item.id} onPress={() => openConversation({ ...(item.profile || {}), id: item.friend_id })} activeOpacity={0.75} style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 15, paddingVertical: 8, backgroundColor: '#FFFFFF' }}>
-              {renderMessageAvatar(item.profile, 46)}
+              <TouchableOpacity onPress={e=>{e.stopPropagation();openPublicProfile(item.profile);}}>{renderMessageAvatar(item.profile, 46)}</TouchableOpacity>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{item.profile?.display_name || 'TALKZY User'}</Text>
+                <TouchableOpacity onPress={e=>{e.stopPropagation();openPublicProfile(item.profile);}}><Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{item.profile?.display_name || 'TALKZY User'}</Text></TouchableOpacity>
                 <Text style={{ color: '#A2AAA6', fontSize: 10, marginTop: 4 }}>ID:{item.profile?.talkzy_id || '—'}</Text>
               </View>
               <TouchableOpacity onPress={() => openConversation({ ...(item.profile || {}), id: item.friend_id })} style={{ width: 31, height: 31, borderRadius: 16, backgroundColor: '#E9F9F3', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#20C99C', fontSize: 16 }}>➤</Text></TouchableOpacity>
