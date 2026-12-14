@@ -9367,31 +9367,34 @@ function renderEvents() {
   function renderMessageNavigation() {
     const subPage = showFriendRequestsPage || showFriendSearchPage || !!messageDetailType;
     const pageTitle = showFriendRequestsPage ? 'Friend request'
-      : showFriendSearchPage ? 'Add Friend'
+      : showFriendSearchPage ? 'Add new friend'
       : messageDetailType === 'system' ? 'System Notification'
-      : messageDetailType === 'official' ? 'Official Notification'
+      : messageDetailType === 'official' ? 'Official Announcement'
       : messageDetailType === 'moment' ? 'Moment Notification' : '';
+    const goBack = () => {
+      if (showFriendRequestsPage) setShowFriendRequestsPage(false);
+      else if (showFriendSearchPage) { setShowFriendSearchPage(false); setFriendSearchText(''); setFriendSearchResults([]); }
+      else setMessageDetailType(null);
+    };
     return (
-      <View style={{ height: 46, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 9, backgroundColor: '#E5F9F2', overflow: 'hidden' }}>
-        <Svg pointerEvents="none" width="100%" height="46" viewBox="0 0 360 46" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0 }}>
-          <Defs><SvgLinearGradient id="messageHeaderGradient" x1="0%" y1="0%" x2="100%" y2="0%"><Stop offset="0%" stopColor="#D9FFF0" /><Stop offset="48%" stopColor="#E9F8FF" /><Stop offset="100%" stopColor="#E2FFE9" /></SvgLinearGradient></Defs>
-          <Rect x="0" y="0" width="360" height="46" fill="url(#messageHeaderGradient)" />
-        </Svg>
+      <View style={{ height: subPage ? 54 : 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: subPage ? 14 : 18, backgroundColor: subPage ? '#FFFFFF' : '#E5FFF4', overflow: 'hidden' }}>
+        {!subPage ? (
+          <Svg pointerEvents="none" width="100%" height="60" viewBox="0 0 360 60" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0 }}>
+            <Defs><SvgLinearGradient id="messageHeaderGradientV2" x1="0%" y1="0%" x2="100%" y2="0%"><Stop offset="0%" stopColor="#D8FFF0" /><Stop offset="52%" stopColor="#E5F9FF" /><Stop offset="100%" stopColor="#DFFFF0" /></SvgLinearGradient></Defs>
+            <Rect x="0" y="0" width="360" height="60" fill="url(#messageHeaderGradientV2)" />
+          </Svg>
+        ) : null}
         {subPage ? (
           <>
-            <TouchableOpacity onPress={() => {
-              if (showFriendRequestsPage) setShowFriendRequestsPage(false);
-              else if (showFriendSearchPage) { setShowFriendSearchPage(false); setFriendSearchText(''); setFriendSearchResults([]); }
-              else setMessageDetailType(null);
-            }} style={{ paddingHorizontal: 7, paddingVertical: 5 }}>
-              <Text style={{ color: '#26332F', fontSize: 25, lineHeight: 28 }}>‹</Text>
+            <TouchableOpacity onPress={goBack} hitSlop={{top:10,bottom:10,left:10,right:10}} style={{ width: 36, height: 42, alignItems: 'flex-start', justifyContent: 'center' }}>
+              <Text style={{ color: '#171D1B', fontSize: 28, lineHeight: 31 }}>‹</Text>
             </TouchableOpacity>
-            <Text numberOfLines={1} style={{ color: '#202925', fontSize: 16, fontWeight: '900', flex: 1, textAlign: 'center' }}>{pageTitle}</Text>
+            <Text numberOfLines={1} style={{ color: '#171D1B', fontSize: 16, fontWeight: '800', flex: 1, textAlign: 'center' }}>{pageTitle}</Text>
             {showFriendRequestsPage ? (
-              <TouchableOpacity onPress={clearMessageUnread} style={{ paddingHorizontal: 8, paddingVertical: 6 }}>
-                <Text style={{ color: '#52635D', fontSize: 11, fontWeight: '700' }}>Clear</Text>
+              <TouchableOpacity onPress={clearMessageUnread} style={{ minWidth: 42, alignItems: 'flex-end', justifyContent: 'center' }}>
+                <Text style={{ color: '#737D78', fontSize: 12, fontWeight: '500' }}>Clear</Text>
               </TouchableOpacity>
-            ) : <View style={{ width: 35 }} />}
+            ) : <View style={{ width: 36 }} />}
           </>
         ) : (
           <>
@@ -9399,19 +9402,20 @@ function renderEvents() {
               {['Message', 'Friends'].map(item => {
                 const active = messageTab === item;
                 return (
-                  <TouchableOpacity key={item} activeOpacity={0.85} onPress={() => { setMessageTab(item); setMessageClearMode(false); }} style={{ minWidth: item === 'Message' ? 91 : 77, height: '100%', alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: active ? '#101714' : '#71817C', fontSize: active ? 18 : 13, fontWeight: active ? '900' : '600' }}>{item === 'Friends' ? 'Friend' : item}</Text>
-                    {active && <View style={{ position: 'absolute', bottom: 0, width: 30, height: 3, borderRadius: 3, backgroundColor: '#19D7B3' }} />}
+                  <TouchableOpacity key={item} activeOpacity={0.85} onPress={() => { setMessageTab(item); setMessageClearMode(false); }} style={{ minWidth: item === 'Message' ? 94 : 78, height: '100%', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 2 }}>
+                    <Text style={{ color: active ? '#111715' : '#87948E', fontSize: active ? 20 : 15, fontWeight: active ? '900' : '600' }}>{item === 'Friends' ? 'Friend' : item}</Text>
+                    {active && <View style={{ position: 'absolute', bottom: 8, left: 0, width: item === 'Message' ? 34 : 27, height: 3, borderRadius: 3, backgroundColor: '#20D8B2' }} />}
                   </TouchableOpacity>
                 );
               })}
             </View>
-            <TouchableOpacity onPress={clearMessageUnread} activeOpacity={0.8} style={{ borderWidth: 1, borderColor: '#C6E8DD', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4, marginRight: 9, backgroundColor: 'rgba(255,255,255,0.34)' }}>
-              <Text style={{ color: '#758780', fontSize: 10, fontWeight: '700' }}>Clear</Text>
+            <TouchableOpacity onPress={clearMessageUnread} activeOpacity={0.8} style={{ height: 25, borderWidth: 1, borderColor: '#D5E5DF', borderRadius: 13, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', marginRight: 12, backgroundColor: 'rgba(255,255,255,0.28)' }}>
+              <Text style={{ color: '#8A9992', fontSize: 10, marginRight: 3 }}>♧</Text>
+              <Text style={{ color: '#87958F', fontSize: 10, fontWeight: '600' }}>Clear</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => { setShowFriendSearchPage(true); setFriendSearchText(''); setFriendSearchResults([]); }} activeOpacity={0.8} style={{ width: 30, height: 36, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#293A34', fontSize: 23, fontWeight: '400' }}>♙</Text>
-              <Text style={{ position: 'absolute', right: 0, top: 4, color: '#293A34', fontSize: 12, fontWeight: '900' }}>＋</Text>
+            <TouchableOpacity onPress={() => { setShowFriendSearchPage(true); setFriendSearchText(''); setFriendSearchResults([]); }} activeOpacity={0.8} style={{ width: 29, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#101A16', fontSize: 21, lineHeight: 25 }}>♙</Text>
+              <Text style={{ position: 'absolute', right: 0, top: 8, color: '#101A16', fontSize: 12, fontWeight: '900' }}>＋</Text>
             </TouchableOpacity>
           </>
         )}
@@ -9421,8 +9425,8 @@ function renderEvents() {
 
   function renderMessageAvatar(person, size = 46) {
     return person?.avatar_url
-      ? <Image source={{ uri: person.avatar_url }} style={{ width: size, height: size, borderRadius: size / 2, marginRight: 11, backgroundColor: '#F0F3F1' }} />
-      : <View style={{ width: size, height: size, borderRadius: size / 2, marginRight: 11, backgroundColor: '#EAF3EF', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#93A39B', fontSize: size * 0.45 }}>●</Text></View>;
+      ? <Image source={{ uri: person.avatar_url }} style={{ width: size, height: size, borderRadius: size / 2, marginRight: 12, backgroundColor: '#F0F3F1' }} />
+      : <View style={{ width: size, height: size, borderRadius: size / 2, marginRight: 12, backgroundColor: '#EAF3EF', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#93A39B', fontSize: size * 0.45 }}>●</Text></View>;
   }
 
   function renderMessageContent() {
@@ -9440,73 +9444,100 @@ function renderEvents() {
     const conversations = Object.values(directMessages.reduce((groups, message) => {
       const personId = message.sender_id === currentUserId ? message.recipient_id : message.sender_id;
       if (!personId) return groups;
-      if (!groups[personId]) groups[personId] = { user: message.otherUser, latest: message, unread: 0, personId };
+      const existing = groups[personId];
+      if (!existing || new Date(message.created_at || 0) > new Date(existing.latest.created_at || 0)) {
+        groups[personId] = { user: message.otherUser, latest: message, unread: existing?.unread || 0, personId };
+      }
       if (!message.read_at && message.recipient_id === currentUserId) groups[personId].unread += 1;
       return groups;
-    }, {}));
+    }, {})).sort((a,b) => new Date(b.latest.created_at || 0) - new Date(a.latest.created_at || 0));
     const openConversation = person => {
-      setSelectedRoomChatUser({ ...(person || {}), id: person?.id || person?.friend_id });
-      markMessageConversationRead(person?.id || person?.friend_id);
+      const personId = person?.id || person?.friend_id;
+      if (!personId) return;
+      setSelectedRoomChatUser({ ...(person || {}), id: personId });
+      markMessageConversationRead(personId);
     };
-    const notificationRow = (type, title, preview, time, icon, color, unread, onPress) => (
-      <TouchableOpacity key={type} activeOpacity={0.76} onPress={onPress} style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, paddingVertical: 9, backgroundColor: '#FFFFFF', borderBottomWidth: 0.7, borderBottomColor: '#F0F2F1' }}>
-        <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: color, alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '900' }}>{icon}</Text>
-        </View>
+    const badge = (label, background, color = '#FFFFFF') => (
+      <View style={{ backgroundColor: background, borderRadius: 5, paddingHorizontal: 4, paddingVertical: 1, marginLeft: 4 }}>
+        <Text style={{ color, fontSize: 8, fontWeight: '900' }}>{label}</Text>
+      </View>
+    );
+    const notificationIcon = (kind) => {
+      const styles = kind === 'system'
+        ? { bg: '#DDF1FF', fg: '#42A9F5', glyph: '◖))' }
+        : kind === 'official'
+        ? { bg: '#D9FFF1', fg: '#20C99C', glyph: 'Talk' }
+        : { bg: '#EEE2FF', fg: '#9861E8', glyph: '◈' };
+      return <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: styles.bg, alignItems: 'center', justifyContent: 'center', marginRight: 13 }}><Text style={{ color: styles.fg, fontSize: kind === 'official' ? 13 : 21, fontWeight: '900' }}>{styles.glyph}</Text></View>;
+    };
+    const notificationRow = (type, title, preview, time, unread, onPress) => (
+      <TouchableOpacity key={type} activeOpacity={0.78} onPress={onPress} style={{ minHeight: 75, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 19, paddingVertical: 8, backgroundColor: 'transparent' }}>
+        {notificationIcon(type)}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={{ color: '#242B28', fontSize: 14, fontWeight: '800' }}>{title}</Text>
-          <Text numberOfLines={1} style={{ color: '#89938E', fontSize: 11, marginTop: 5 }}>{preview || ' '}</Text>
+          <Text numberOfLines={1} style={{ color: '#303633', fontSize: 14, fontWeight: '800' }}>{title}</Text>
+          <Text numberOfLines={1} style={{ color: '#A2AAA6', fontSize: 11, marginTop: 4 }}>{preview || ' '}</Text>
         </View>
-        <View style={{ alignItems: 'flex-end', justifyContent: 'center', marginLeft: 7 }}>
-          <Text style={{ color: '#A2AAA6', fontSize: 9 }}>{time}</Text>
-          {unread > 0 ? <View style={{ minWidth: 15, height: 15, borderRadius: 8, backgroundColor: '#FF4D57', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, marginTop: 5 }}><Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>{unread > 99 ? '99+' : unread}</Text></View> : null}
+        <View style={{ alignItems: 'flex-end', justifyContent: 'center', marginLeft: 6 }}>
+          <Text style={{ color: '#B6BDB9', fontSize: 10 }}>{time}</Text>
+          {unread > 0 ? <View style={{ minWidth: 15, height: 15, borderRadius: 8, backgroundColor: '#F44352', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, marginTop: 5 }}><Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>{unread > 99 ? '99+' : unread}</Text></View> : null}
         </View>
       </TouchableOpacity>
     );
     if (showFriendRequestsPage) {
+      const requests = friendRequests.slice().sort((a,b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
       return (
         <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-          {friendRequests.slice().sort((a,b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)).map(item => (
-            <View key={item.id} style={{ minHeight: 66, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 0.7, borderBottomColor: '#F0F2F1' }}>
-              {renderMessageAvatar(item.otherUser, 42)}
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ color: '#252C29', fontSize: 12, fontWeight: '800' }}>{item.otherUser?.display_name || 'TALKZY User'}</Text>
-                <Text style={{ color: '#A0AAA5', fontSize: 10, marginTop: 3 }}>Let's make friends</Text>
-              </View>
-              {item.status === 'pending' && item.direction === 'received' ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <TouchableOpacity onPress={() => updateMessageFriendRequest(item, 'accepted')} style={{ paddingHorizontal: 9, paddingVertical: 6, borderRadius: 12, backgroundColor: '#E7F8F1', marginRight: 5 }}><Text style={{ color: '#18B996', fontSize: 10, fontWeight: '800' }}>Accept</Text></TouchableOpacity>
-                  <TouchableOpacity onPress={() => updateMessageFriendRequest(item, 'declined')} style={{ paddingHorizontal: 7, paddingVertical: 6 }}><Text style={{ color: '#A1AAA5', fontSize: 10 }}>Decline</Text></TouchableOpacity>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+            {requests.map(item => (
+              <View key={item.id} style={{ minHeight: 74, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 8, backgroundColor: '#FFFFFF' }}>
+                {renderMessageAvatar(item.otherUser, 43)}
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700', flexShrink: 1 }}>{item.otherUser?.display_name || 'TALKZY User'}</Text>
+                  </View>
+                  <Text style={{ color: '#B0B7B3', fontSize: 10, marginTop: 4 }}>Let's make friends</Text>
                 </View>
-              ) : (
-                <Text style={{ color: item.status === 'accepted' ? '#8D9691' : item.status === 'declined' ? '#B1AAA6' : '#18B996', fontSize: 10, marginLeft: 7 }}>{item.status === 'accepted' ? 'Accepted' : item.status === 'declined' ? 'Expired' : 'Added'}</Text>
-              )}
-            </View>
-          ))}
-          {!friendRequests.length ? <Text style={{ color: '#9AA39E', textAlign: 'center', padding: 28, fontSize: 12 }}>No friend requests yet.</Text> : null}
+                {item.status === 'pending' && item.direction === 'received' ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <TouchableOpacity onPress={() => updateMessageFriendRequest(item, 'accepted')} style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 13, backgroundColor: '#E7F8F1', marginRight: 4 }}><Text style={{ color: '#18B996', fontSize: 10, fontWeight: '800' }}>Accept</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => updateMessageFriendRequest(item, 'declined')} style={{ paddingHorizontal: 6, paddingVertical: 7 }}><Text style={{ color: '#A1AAA5', fontSize: 10 }}>×</Text></TouchableOpacity>
+                  </View>
+                ) : (
+                  <Text style={{ color: '#A4ADA8', fontSize: 10, marginLeft: 7 }}>{item.status === 'accepted' ? 'Accepted' : item.status === 'declined' ? 'Expired' : 'Added'}</Text>
+                )}
+              </View>
+            ))}
+            {!requests.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 28, fontSize: 12 }}>No friend requests yet.</Text> : null}
+          </ScrollView>
         </View>
       );
     }
     if (showFriendSearchPage) {
       return (
         <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-          <View style={{ height: 48, marginHorizontal: 12, marginTop: 10, marginBottom: 8, borderRadius: 22, backgroundColor: '#F0F3F2', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13 }}>
-            <Text style={{ color: '#A0AAA5', fontSize: 15, marginRight: 8 }}>⌕</Text>
-            <TextInput value={friendSearchText} onChangeText={value => { setFriendSearchText(value); searchMessageFriends(value); }} onSubmitEditing={() => searchMessageFriends(friendSearchText)} placeholder="Search username/ID" placeholderTextColor="#A0AAA5" returnKeyType="search" style={{ flex: 1, color: '#303A35', fontSize: 12, paddingVertical: 0 }} />
-            <TouchableOpacity onPress={() => { setFriendSearchText(''); setFriendSearchResults([]); }}><Text style={{ color: '#77837D', fontSize: 12 }}>Cancel</Text></TouchableOpacity>
+          <View style={{ height: 42, marginHorizontal: 15, marginTop: 8, marginBottom: 12, borderRadius: 22, backgroundColor: '#F0F3F2', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13 }}>
+            <Text style={{ color: '#B4BDB8', fontSize: 16, marginRight: 8 }}>⌕</Text>
+            <TextInput value={friendSearchText} onChangeText={value => { setFriendSearchText(value); }} onSubmitEditing={() => searchMessageFriends(friendSearchText)} placeholder="Search username/ID" placeholderTextColor="#B8C0BC" returnKeyType="search" style={{ flex: 1, color: '#303A35', fontSize: 12, paddingVertical: 0 }} />
+            <TouchableOpacity onPress={() => { setFriendSearchText(''); setFriendSearchResults([]); }}><Text style={{ color: '#7E8983', fontSize: 12 }}>Cancel</Text></TouchableOpacity>
           </View>
-          {friendSearchLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
-          {friendSearchResults.map(person => (
-            <View key={person.id} style={{ minHeight: 65, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, paddingVertical: 8, borderBottomWidth: 0.7, borderBottomColor: '#F1F3F2' }}>
-              {renderMessageAvatar(person, 42)}
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ color: '#252D29', fontSize: 12, fontWeight: '800' }}>{person.display_name || 'TALKZY User'}</Text>
-                <Text style={{ color: '#929D97', fontSize: 10, marginTop: 3 }}>ID: {person.talkzy_id || '—'}</Text>
+          <View style={{ paddingHorizontal: 17, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ color: '#A2AAA6', fontSize: 11, fontWeight: '600' }}>History</Text>
+            <TouchableOpacity onPress={() => setFriendSearchResults([])}><Text style={{ color: '#A2AAA6', fontSize: 15 }}>▤</Text></TouchableOpacity>
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled">
+            {friendSearchLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
+            {friendSearchResults.map(person => (
+              <View key={person.id} style={{ minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 }}>
+                {renderMessageAvatar(person, 43)}
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{person.display_name || 'TALKZY User'}</Text>
+                  <Text style={{ color: '#A2AAA6', fontSize: 10, marginTop: 3 }}>ID:{person.talkzy_id || '—'}</Text>
+                </View>
+                <TouchableOpacity onPress={() => sendMessageFriendRequest(person)} style={{ width: 33, height: 33, borderRadius: 17, backgroundColor: '#E9F9F3', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#20C99C', fontSize: 18 }}>＋</Text></TouchableOpacity>
               </View>
-              <TouchableOpacity onPress={() => sendMessageFriendRequest(person)} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#E8F8F1', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#18B99B', fontSize: 19 }}>＋</Text></TouchableOpacity>
-            </View>
-          ))}
-          {!friendSearchLoading && friendSearchText.trim().length >= 2 && !friendSearchResults.length ? <Text style={{ color: '#9AA39E', textAlign: 'center', padding: 24, fontSize: 12 }}>No users found.</Text> : null}
+            ))}
+            {!friendSearchLoading && friendSearchText.trim().length >= 2 && !friendSearchResults.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 24, fontSize: 12 }}>No users found.</Text> : null}
+          </ScrollView>
         </View>
       );
     }
@@ -9514,26 +9545,28 @@ function renderEvents() {
       const rows = messageDetailType === 'system' ? systemNotifications
         : messageDetailType === 'official' ? officialAnnouncements : momentNotifications;
       return (
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-          {rows.map(item => (
-            <View key={item.id} style={{ paddingHorizontal: 14, paddingVertical: 13, borderBottomWidth: 0.7, borderBottomColor: '#F0F2F1' }}>
-              {messageDetailType === 'moment' ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 7 }}>
-                  {renderMessageAvatar(item.actor, 36)}
-                  <Text style={{ color: '#252D29', fontSize: 12, fontWeight: '800', flex: 1 }}>{item.actor?.display_name || 'TALKZY User'}</Text>
-                </View>
-              ) : null}
-              <Text style={{ color: '#28322D', fontSize: 12, fontWeight: '800' }}>{item.title || (messageDetailType === 'system' ? 'TALKZY System' : messageDetailType === 'official' ? 'Official Announcement' : 'Moment activity')}</Text>
-              <Text style={{ color: '#66736C', fontSize: 11, lineHeight: 17, marginTop: 6 }}>{item.body || (messageDetailType === 'moment' ? item.event_type : '')}</Text>
-              <Text style={{ color: '#A0AAA5', fontSize: 9, marginTop: 7 }}>{relativeTime(item.created_at || item.published_at)}</Text>
-              {messageDetailType === 'system' ? <TouchableOpacity onPress={async () => {
-                const { error } = await supabase.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', currentUserId);
-                if (error) Alert.alert('Notification', error.message);
-                else setSystemNotifications(current => current.map(row => row.id === item.id ? { ...row, is_read: true } : row));
-              }} style={{ marginTop: 8, paddingTop: 8, borderTopWidth: 0.7, borderTopColor: '#EDF0EE' }}><Text style={{ color: '#18B99B', fontSize: 11, fontWeight: '700' }}>View Now  ›</Text></TouchableOpacity> : null}
-            </View>
-          ))}
-          {!rows.length ? <Text style={{ color: '#9AA39E', textAlign: 'center', padding: 28, fontSize: 12 }}>No notifications yet.</Text> : null}
+        <View style={{ flex: 1, backgroundColor: '#F7F8FA' }}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 8, paddingBottom: 25 }}>
+            {rows.map(item => (
+              <View key={item.id} style={{ backgroundColor: '#FFFFFF', borderRadius: 3, marginBottom: 18, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 12 }}>
+                {messageDetailType === 'moment' ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 9 }}>
+                    {renderMessageAvatar(item.actor, 37)}
+                    <Text style={{ color: '#303633', fontSize: 12, fontWeight: '700', flex: 1 }}>{item.actor?.display_name || 'TALKZY User'}</Text>
+                  </View>
+                ) : null}
+                <Text style={{ color: '#333B37', fontSize: 13, fontWeight: '700' }}>{item.title || (messageDetailType === 'system' ? 'TALKZY System' : messageDetailType === 'official' ? 'Official Announcement' : 'Moment activity')}</Text>
+                <Text style={{ color: '#929B96', fontSize: 11, lineHeight: 17, marginTop: 8 }}>{item.body || (messageDetailType === 'moment' ? item.event_type : '')}</Text>
+                <Text style={{ color: '#A5ADA9', fontSize: 9, marginTop: 9 }}>{relativeTime(item.created_at || item.published_at)}</Text>
+                {messageDetailType === 'system' ? <TouchableOpacity onPress={async () => {
+                  const { error } = await supabase.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', currentUserId);
+                  if (error) Alert.alert('Notification', error.message);
+                  else setSystemNotifications(current => current.map(row => row.id === item.id ? { ...row, is_read: true } : row));
+                }} style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 0.7, borderTopColor: '#EEF0EF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: '#6F7974', fontSize: 11 }}>View Now</Text><Text style={{ color: '#AAB2AE', fontSize: 17 }}>›</Text></TouchableOpacity> : null}
+              </View>
+            ))}
+            {!rows.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 28, fontSize: 12 }}>No notifications yet.</Text> : null}
+          </ScrollView>
         </View>
       );
     }
@@ -9542,59 +9575,63 @@ function renderEvents() {
       const unreadMoments = momentNotifications.length;
       return (
         <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-          {notificationRow('system', 'System Notification', systemNotifications[0]?.body || 'Play Lucky777 for free!', relativeTime(systemNotifications[0]?.created_at), '◀', '#4DABF4', unreadSystem, () => setMessageDetailType('system'))}
-          {notificationRow('official', 'Official Announcement', officialAnnouncements[0]?.body || 'Happy Victory Day, Bangladesh!', relativeTime(officialAnnouncements[0]?.published_at || officialAnnouncements[0]?.created_at), 'Ba', '#27C99B', 0, () => setMessageDetailType('official'))}
-          {notificationRow('moment', 'Moment Notification', momentNotifications[0]?.body || 'BLACK mentioned you', relativeTime(momentNotifications[0]?.created_at), '✦', '#9B62F5', unreadMoments, () => setMessageDetailType('moment'))}
-          <View style={{ paddingHorizontal: 13, paddingTop: 15, paddingBottom: 7, backgroundColor: '#FFFFFF' }}>
-            <Text style={{ color: '#303A35', fontSize: 12, fontWeight: '900' }}>Recent Conversations</Text>
-          </View>
+          <Svg pointerEvents="none" width="100%" height="190" viewBox="0 0 360 190" preserveAspectRatio="none" style={{ position: 'absolute', top: 0, left: 0 }}>
+            <Defs><SvgLinearGradient id="messageBodyFadeV2" x1="0%" y1="0%" x2="0%" y2="100%"><Stop offset="0%" stopColor="#E6FFF5" stopOpacity="0.82" /><Stop offset="72%" stopColor="#F5FFFB" stopOpacity="0.5" /><Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" /></SvgLinearGradient></Defs>
+            <Rect x="0" y="0" width="360" height="190" fill="url(#messageBodyFadeV2)" />
+          </Svg>
+          {notificationRow('system', 'System Notification', systemNotifications[0]?.body || 'Play Lucky777 for free!', relativeTime(systemNotifications[0]?.created_at), unreadSystem, () => setMessageDetailType('system'))}
+          {notificationRow('official', 'Official Announcement', officialAnnouncements[0]?.body || 'Happy Victory Day, Bangladesh!', relativeTime(officialAnnouncements[0]?.published_at || officialAnnouncements[0]?.created_at), 0, () => setMessageDetailType('official'))}
+          {notificationRow('moment', 'Moment Notification', momentNotifications[0]?.body || 'BLACK mentioned you', relativeTime(momentNotifications[0]?.created_at), unreadMoments, () => setMessageDetailType('moment'))}
           {conversations.map(conversation => (
-            <TouchableOpacity key={conversation.personId} onPress={() => openConversation({ ...(conversation.user || {}), id: conversation.personId })} activeOpacity={0.76} style={{ minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, paddingVertical: 9, borderBottomWidth: 0.7, borderBottomColor: '#F0F2F1', backgroundColor: '#FFFFFF' }}>
+            <TouchableOpacity key={conversation.personId} onPress={() => openConversation({ ...(conversation.user || {}), id: conversation.personId })} activeOpacity={0.76} style={{ minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 19, paddingVertical: 8, backgroundColor: 'transparent' }}>
               {renderMessageAvatar(conversation.user, 47)}
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ color: '#242C28', fontSize: 12, fontWeight: '800' }}>{conversation.user?.display_name || 'TALKZY User'}</Text>
-                <Text numberOfLines={1} style={{ color: '#909A94', fontSize: 10, marginTop: 5 }}>{conversation.latest.body || ''}</Text>
+                <Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '800' }}>{conversation.user?.display_name || 'TALKZY User'}</Text>
+                <Text numberOfLines={1} style={{ color: '#A1AAA5', fontSize: 10, marginTop: 4 }}>{conversation.latest.body || ''}</Text>
               </View>
               <View style={{ alignItems: 'flex-end', marginLeft: 8 }}>
-                <Text style={{ color: '#A0AAA5', fontSize: 9 }}>{relativeTime(conversation.latest.created_at)}</Text>
+                <Text style={{ color: '#B1B9B5', fontSize: 10 }}>{relativeTime(conversation.latest.created_at)}</Text>
                 {conversation.unread > 0 ? <View style={{ minWidth: 15, height: 15, borderRadius: 8, backgroundColor: '#F23F4D', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, marginTop: 6 }}><Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>{conversation.unread > 99 ? '99+' : conversation.unread}</Text></View> : null}
               </View>
             </TouchableOpacity>
           ))}
-          {!conversations.length && !messageCenterLoading ? <Text style={{ color: '#A0AAA5', textAlign: 'center', paddingVertical: 24, fontSize: 11 }}>No recent conversations.</Text> : null}
+          {!conversations.length && !messageCenterLoading ? <Text style={{ color: '#AAB2AE', textAlign: 'center', paddingVertical: 24, fontSize: 11 }}>No recent conversations.</Text> : null}
           {messageCenterLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
         </View>
       );
     }
     return (
       <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-        <View style={{ height: 43, marginHorizontal: 11, marginTop: 9, marginBottom: 7, borderRadius: 22, backgroundColor: '#F0F3F2', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13 }}>
-          <Text style={{ color: '#A0AAA5', fontSize: 15, marginRight: 8 }}>⌕</Text>
-          <TextInput value={friendSearchText} onChangeText={value => { setFriendSearchText(value); searchMessageFriends(value); }} onSubmitEditing={() => searchMessageFriends(friendSearchText)} placeholder="Search username/ID" placeholderTextColor="#A0AAA5" returnKeyType="search" style={{ flex: 1, color: '#303A35', fontSize: 11, paddingVertical: 0 }} />
-          {friendSearchText ? <TouchableOpacity onPress={() => { setFriendSearchText(''); setFriendSearchResults([]); }}><Text style={{ color: '#829089', fontSize: 11 }}>×</Text></TouchableOpacity> : null}
+        <View style={{ height: 40, marginHorizontal: 15, marginTop: 6, marginBottom: 5, borderRadius: 22, backgroundColor: '#F0F3F2', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13 }}>
+          <Text style={{ color: '#B4BDB8', fontSize: 16, marginRight: 8 }}>⌕</Text>
+          <TextInput value={friendSearchText} onChangeText={value => { setFriendSearchText(value); if (value.trim().length >= 2) searchMessageFriends(value); else setFriendSearchResults([]); }} onSubmitEditing={() => searchMessageFriends(friendSearchText)} placeholder="Search username/ID" placeholderTextColor="#B8C0BC" returnKeyType="search" style={{ flex: 1, color: '#303A35', fontSize: 11, paddingVertical: 0 }} />
+          {friendSearchText ? <TouchableOpacity onPress={() => { setFriendSearchText(''); setFriendSearchResults([]); }}><Text style={{ color: '#829089', fontSize: 12 }}>×</Text></TouchableOpacity> : null}
         </View>
-        {friendSearchText.trim().length >= 2 ? friendSearchResults.map(person => (
-          <View key={person.id} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, borderBottomWidth: 0.7, borderBottomColor: '#F0F2F1' }}>
-            {renderMessageAvatar(person, 42)}
-            <View style={{ flex: 1 }}><Text style={{ color: '#26302B', fontSize: 12, fontWeight: '800' }}>{person.display_name || 'TALKZY User'}</Text><Text style={{ color: '#A0AAA5', fontSize: 10, marginTop: 3 }}>ID: {person.talkzy_id || '—'}</Text></View>
-            <TouchableOpacity onPress={() => sendMessageFriendRequest(person)} style={{ paddingHorizontal: 11, paddingVertical: 7, borderRadius: 15, backgroundColor: '#E7F8F1' }}><Text style={{ color: '#18B99B', fontSize: 10, fontWeight: '800' }}>＋ Add</Text></TouchableOpacity>
-          </View>
-        )) : null}
-        <TouchableOpacity onPress={() => setShowFriendRequestsPage(true)} activeOpacity={0.8} style={{ height: 51, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, borderBottomWidth: 0.7, borderBottomColor: '#F0F2F1' }}>
-          <Text style={{ color: '#29332E', fontSize: 12, fontWeight: '800', flex: 1 }}>New Friend</Text>
-          <Text style={{ color: '#A5ADA8', fontSize: 23 }}>›</Text>
+        <TouchableOpacity onPress={() => { setShowFriendRequestsPage(true); }} activeOpacity={0.8} style={{ height: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, borderBottomWidth: 0.5, borderBottomColor: '#F0F2F1' }}>
+          <Text style={{ color: '#303633', fontSize: 12, fontWeight: '800', flex: 1 }}>New Friend</Text>
+          <Text style={{ color: '#B7BFBB', fontSize: 22 }}>›</Text>
         </TouchableOpacity>
-        {messageFriends.map(item => (
-          <TouchableOpacity key={item.id} onPress={() => openConversation({ ...(item.profile || {}), id: item.friend_id })} activeOpacity={0.75} style={{ minHeight: 70, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 0.7, borderBottomColor: '#F0F2F1' }}>
-            {renderMessageAvatar(item.profile, 47)}
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text numberOfLines={1} style={{ color: '#27312C', fontSize: 12, fontWeight: '800' }}>{item.profile?.display_name || 'TALKZY User'}</Text>
-              <Text style={{ color: '#9AA39E', fontSize: 10, marginTop: 4 }}>ID: {item.profile?.talkzy_id || '—'}</Text>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          {friendSearchLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
+          {friendSearchText.trim().length >= 2 ? friendSearchResults.map(person => (
+            <View key={person.id} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 15, borderBottomWidth: 0.5, borderBottomColor: '#F3F4F3' }}>
+              {renderMessageAvatar(person, 43)}
+              <View style={{ flex: 1 }}><Text style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{person.display_name || 'TALKZY User'}</Text><Text style={{ color: '#A2AAA6', fontSize: 10, marginTop: 3 }}>ID:{person.talkzy_id || '—'}</Text></View>
+              <TouchableOpacity onPress={() => sendMessageFriendRequest(person)} style={{ paddingHorizontal: 11, paddingVertical: 7, borderRadius: 15, backgroundColor: '#E7F8F1' }}><Text style={{ color: '#18B99B', fontSize: 10, fontWeight: '800' }}>＋ Add</Text></TouchableOpacity>
             </View>
-            <TouchableOpacity onPress={() => openConversation({ ...(item.profile || {}), id: item.friend_id })} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#E8F8F1', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#19B99C', fontSize: 16 }}>➤</Text></TouchableOpacity>
-          </TouchableOpacity>
-        ))}
-        {!messageFriends.length && !friendSearchResults.length ? <Text style={{ color: '#9AA39E', textAlign: 'center', padding: 25, fontSize: 11 }}>No friends yet.</Text> : null}
+          )) : null}
+          {messageFriends.map(item => (
+            <TouchableOpacity key={item.id} onPress={() => openConversation({ ...(item.profile || {}), id: item.friend_id })} activeOpacity={0.75} style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 15, paddingVertical: 8, backgroundColor: '#FFFFFF' }}>
+              {renderMessageAvatar(item.profile, 46)}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{item.profile?.display_name || 'TALKZY User'}</Text>
+                <Text style={{ color: '#A2AAA6', fontSize: 10, marginTop: 4 }}>ID:{item.profile?.talkzy_id || '—'}</Text>
+              </View>
+              <TouchableOpacity onPress={() => sendMessageFriendRequest(item.profile)} style={{ width: 31, height: 31, borderRadius: 16, backgroundColor: '#E9F9F3', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#20C99C', fontSize: 16 }}>➤</Text></TouchableOpacity>
+            </TouchableOpacity>
+          ))}
+          {!messageFriends.length && !friendSearchResults.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 25, fontSize: 11 }}>No friends yet.</Text> : null}
+        </ScrollView>
       </View>
     );
   }
@@ -13312,7 +13349,7 @@ if (screen === 'profile' || profileIncomplete) {
             {renderMessageNavigation()}
             <ScrollView
               style={{ flex: 1, minHeight: 0, backgroundColor: '#FFFFFF' }}
-              contentContainerStyle={{ paddingBottom: Platform.OS === 'android' ? 36 : 25, flexGrow: 1 }}
+              contentContainerStyle={{ paddingBottom: Platform.OS === 'android' ? 12 : 8, flexGrow: 1 }}
               keyboardShouldPersistTaps="handled"
               nestedScrollEnabled
               showsVerticalScrollIndicator={false}
