@@ -1088,6 +1088,7 @@ const [roomActivityGiftQuantity, setRoomActivityGiftQuantity] = useState('1');
 const [bio, setBio] = useState('');
   const [avatarUri, setAvatarUri] = useState(null);
   const [mePage, setMePage] = useState('home');
+  const [meDetail, setMeDetail] = useState('');
   const [personalSignature, setPersonalSignature] = useState(profile?.bio || '');
   const [profileSaving, setProfileSaving] = useState(false);
   const [broadcastDisplay, setBroadcastDisplay] = useState(false);
@@ -9747,8 +9748,8 @@ function renderEvents() {
           display_name: displayName.trim() || profile?.display_name || 'TALKZY User',
           gender, country: country.trim() || profile?.country || 'India',
           language: language.trim() || profile?.language || 'English',
-          bio: personalSignature.trim(),
-          date_of_birth: dateOfBirth || profile?.date_of_birth || null
+          bio: personalSignature.trim() || profile?.bio || '',
+          date_of_birth: dateOfBirth || profile?.date_of_birth || ''
         };
         if (uploadedAvatar) payload.avatar_url = uploadedAvatar;
         const result = await api('/api/profile',{method:'PUT',body:JSON.stringify(payload)});
@@ -9760,7 +9761,63 @@ function renderEvents() {
       } catch(e) { Alert.alert('Save failed',e?.message || 'Please try again.'); }
       finally { setProfileSaving(false); }
     };
+    const openMeDestination = async (label) => {
+      if (label === 'Invite friends') {
+        try {
+          await Share.share({
+            message: 'Join me on TALKZY — Talk. Connect. Belong. Find me with TALKZY ID: ' + (profile?.talkzy_id || 'available in my profile') + '.'
+          });
+        } catch (error) {
+          Alert.alert('Invite friends', error?.message || 'Sharing is unavailable right now.');
+        }
+        return;
+      }
+      if (label === 'Setting') { setMePage('settings'); return; }
+      if (label === 'Wallet') { openWallet(); return; }
+      setMeDetail(label);
+      setMePage('detail');
+    };
     const lightPage = {flex:1,backgroundColor:'#FFFFFF',marginHorizontal:-15};
+    if (mePage === 'detail') {
+      const detailDescriptions = {
+        'Achievement': 'Your TALKZY achievements and milestones will appear here when they are available on your account.',
+        'Influence': 'Your influence information will appear here when the account service provides it.',
+        'Game Level': 'Your game level and game progress will appear here.',
+        'Level': 'Your TALKZY level information will appear here.',
+        'Mystery': 'Mystery rewards and items will appear here when available.',
+        'Props store': 'Available profile props and purchases will appear here.',
+        'Special ID': 'Special ID options and eligibility will appear here.',
+        'Title': 'Your earned titles will appear here.',
+        'CP space': 'Your CP relationship information will appear here.',
+        'Family': 'Your family memberships and invitations will appear here.',
+        'Gift received': 'Your received gift history will appear here.',
+        'Help and feedback': 'For help, use the in-app support channel when it is enabled for your account.',
+        'Ticket Center': 'Your submitted support tickets will appear here.'
+      };
+      return (
+        <View style={lightPage}>
+          {pageHeader(meDetail,()=>setMePage('home'))}
+          <ScrollView contentContainerStyle={{padding:16,paddingBottom:30}}>
+            <View style={{backgroundColor:'#F7F8FA',borderRadius:14,padding:18,marginBottom:14}}>
+              <Text style={{fontSize:34,textAlign:'center',marginBottom:10}}>
+                {meDetail==='Achievement'?'🏅':meDetail==='Influence'?'👑':meDetail==='Game Level'?'🎮':meDetail==='Level'?'💚':meDetail==='Mystery'?'🎭':meDetail==='Props store'?'🛍️':meDetail==='Special ID'?'🛡️':meDetail==='Title'?'🎖️':meDetail==='Family'?'👨‍👩‍👧':meDetail==='Gift received'?'🎁':meDetail==='Ticket Center'?'🎫':'♡'}
+              </Text>
+              <Text style={{fontSize:15,fontWeight:'800',color:'#25272B',textAlign:'center'}}>{meDetail}</Text>
+              <Text style={{fontSize:13,color:'#777D84',textAlign:'center',lineHeight:20,marginTop:8}}>{detailDescriptions[meDetail] || 'This section is not available yet.'}</Text>
+            </View>
+            {meDetail==='Achievement' ? (
+              <View style={{backgroundColor:'#FFFFFF',borderRadius:12,padding:16}}>
+                <Text style={{fontSize:13,color:'#333',fontWeight:'700'}}>Medals earned</Text>
+                <Text style={{fontSize:25,color:'#202226',fontWeight:'900',marginTop:6}}>{Number(profile?.medal_count||0).toLocaleString()}</Text>
+              </View>
+            ) : meDetail==='Invite friends' ? null : null}
+            {['Achievement','Influence','Game Level','Level','Mystery','Props store','Special ID','Title','CP space','Family','Gift received','Help and feedback','Ticket Center'].includes(meDetail) && (
+              <Text style={{fontSize:11,color:'#A0A4A8',textAlign:'center',marginTop:16}}>No account records are currently available to display.</Text>
+            )}
+          </ScrollView>
+        </View>
+      );
+    }
     if (mePage === 'personal') return (
       <View style={lightPage}>
         {pageHeader('Personal Data',()=>setMePage('home'))}
@@ -9824,13 +9881,13 @@ function renderEvents() {
       <View style={lightPage}>
         {pageHeader('Setting',()=>setMePage('home'))}
         <ScrollView contentContainerStyle={{paddingTop:6,paddingBottom:25}}>
-          {row('♧','Account','🔴 Unprotected',()=>Alert.alert('Account','Account protection settings'))}
+          {row('♧','Account','🔴 Unprotected',()=>Alert.alert('Account','Your account is signed in and protected by TALKZY account authentication.'))}
           <View style={{height:10,backgroundColor:'#F5F5F7'}}/>
-          {row('♧','Broadcast display',broadcastDisplay?'Turn on notification':'Turn off notification',()=>setBroadcastDisplay(v=>!v))}
+          {row('♧','Broadcast display',broadcastDisplay?'On':'Off',()=>setBroadcastDisplay(v=>!v))}
           {row('♙','Mic medal display',micMedalDisplay,()=>Alert.alert('Mic medal display','Choose medal display.',[{text:'VIP',onPress:()=>setMicMedalDisplay('VIP')},{text:'SVIP',onPress:()=>setMicMedalDisplay('SVIP')},{text:'Hide',onPress:()=>setMicMedalDisplay('Off')},{text:'Cancel',style:'cancel'}]))}
           {row('♧','Privacy',privacyMode?'Enabled':'',()=>setPrivacyMode(v=>!v))}
           {row('♙','BlackList','',()=>Alert.alert('BlackList','Your blocked users will appear here.'))}
-          {row('◎','Language',language,()=>Alert.alert('Language','Current language: '+language))}
+          {row('◎','Language',language,()=>Alert.alert('Language','Choose a language.',[{text:'English',onPress:()=>setLanguage('English')},{text:'Hindi',onPress:()=>setLanguage('Hindi')},{text:'Cancel',style:'cancel'}]))}
           <View style={{height:10,backgroundColor:'#F5F5F7'}}/>
           {row('▧','Appeal Center','',()=>Alert.alert('Appeal Center','No appeals to display.'))}
           {row('▱','Version','V1.0.1',()=>Alert.alert('TALKZY','Version V1.0.1'))}
@@ -9872,19 +9929,19 @@ function renderEvents() {
               {[
                 ['⭐','Achievement','#FFF1D9'],['👑','Influence','#F1EEFF'],['🏆','Game Level','#FFE9E2'],['💚','Level','#E4FFF0'],
                 ['🎭','Mystery','#F4E9FF'],['🛍️','Props store','#E1FFF7'],['🛡️','Special ID','#E4F7FF'],['🎖️','Title','#FFE9FB']
-              ].map(([ic,label,bg])=><TouchableOpacity key={label} onPress={()=>Alert.alert(label,label+' details')} style={{width:'25%',alignItems:'center',paddingVertical:9}}>
+              ].map(([ic,label,bg])=><TouchableOpacity key={label} onPress={()=>openMeDestination(label)} style={{width:'25%',alignItems:'center',paddingVertical:9}}>
                 <View style={{width:50,height:50,borderRadius:17,backgroundColor:bg,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:26}}>{ic}</Text></View>
                 <Text style={{fontSize:12,fontWeight:'700',color:'#25272B',marginTop:7}}>{label}</Text>
               </TouchableOpacity>)}
             </View>
           </View>
           <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,overflow:'hidden'}}>
-            {row('♡','CP space')}
-            {row('♧','Family')}
-            {row('♙','Gift received')}
-            {row('♧','Invite friends')}
-            {row('?','Help and feedback')}
-            {row('▤','Ticket Center','View all tickets')}
+            {row('♡','CP space','',()=>openMeDestination('CP space'))}
+            {row('♧','Family','',()=>openMeDestination('Family'))}
+            {row('♙','Gift received','',()=>openMeDestination('Gift received'))}
+            {row('♧','Invite friends','',()=>openMeDestination('Invite friends'))}
+            {row('?','Help and feedback','',()=>openMeDestination('Help and feedback'))}
+            {row('▤','Ticket Center','View all tickets',()=>openMeDestination('Ticket Center'))}
             {row('⚙','Setting','',()=>setMePage('settings'))}
           </View>
         </ScrollView>
