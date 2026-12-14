@@ -9627,7 +9627,7 @@ function renderEvents() {
                 <Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{item.profile?.display_name || 'TALKZY User'}</Text>
                 <Text style={{ color: '#A2AAA6', fontSize: 10, marginTop: 4 }}>ID:{item.profile?.talkzy_id || '—'}</Text>
               </View>
-              <TouchableOpacity onPress={() => sendMessageFriendRequest(item.profile)} style={{ width: 31, height: 31, borderRadius: 16, backgroundColor: '#E9F9F3', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#20C99C', fontSize: 16 }}>➤</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => openConversation({ ...(item.profile || {}), id: item.friend_id })} style={{ width: 31, height: 31, borderRadius: 16, backgroundColor: '#E9F9F3', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#20C99C', fontSize: 16 }}>➤</Text></TouchableOpacity>
             </TouchableOpacity>
           ))}
           {!messageFriends.length && !friendSearchResults.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 25, fontSize: 11 }}>No friends yet.</Text> : null}
