@@ -1844,6 +1844,16 @@ useEffect(() => {
       return true;
     }
 
+    // Profile navigation: Android Back mirrors the visible profile-page Back controls.
+    if (screen === 'main' && activeTab === 'Me' && publicProfileUser) {
+      setPublicProfileUser(null);
+      return true;
+    }
+    if (screen === 'main' && activeTab === 'Me' && mePage !== 'home') {
+      setMePage('home');
+      return true;
+    }
+
     if (screen === 'walletGold' || screen === 'walletDiamond') { setScreen('wallet'); return true; }
     if (screen === 'wallet') { returnFromWalletPage(); return true; }
 
@@ -1882,7 +1892,7 @@ useEffect(() => {
   return () => subscription.remove();
 }, [
   selectedRoom?.id, screen, eventFrontReturnScreen, roomSettingsReturnScreen, activeTab, greedyWalletReturnGame, walletReturnScreen,
-  roomSettingsReturnToRoomInfo, showRoomTools, showSpecialEffectSettings, showRocketRush, showRoomChatComposer, showRoomChatActionMenu,
+  roomSettingsReturnToRoomInfo, publicProfileUser, mePage, showRoomTools, showSpecialEffectSettings, showRocketRush, showRoomChatComposer, showRoomChatActionMenu,
   showMicCountPicker, showRoomMessageMenu, showRoomInfo, showRoomGiftQuantityOptions,
   showRoomGiftPanel, showRoomGamePanel, showRocketPanel,
   showRoomThemeMenu, showLuckyBagPopup, showHotEventsPopup, showJoinPassword,
