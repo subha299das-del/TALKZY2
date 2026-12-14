@@ -9792,7 +9792,9 @@ function renderEvents() {
         'Family': 'Your family memberships and invitations will appear here.',
         'Gift received': 'Your received gift history will appear here.',
         'Help and feedback': 'For help, use the in-app support channel when it is enabled for your account.',
-        'Ticket Center': 'Your submitted support tickets will appear here.'
+        'Ticket Center': 'Your submitted support tickets will appear here.',
+        'VIP': 'VIP membership details and available benefits will appear here.',
+        'SVIP': 'SVIP membership details and available benefits will appear here.'
       };
       return (
         <View style={lightPage}>
@@ -9811,7 +9813,7 @@ function renderEvents() {
                 <Text style={{fontSize:25,color:'#202226',fontWeight:'900',marginTop:6}}>{Number(profile?.medal_count||0).toLocaleString()}</Text>
               </View>
             ) : meDetail==='Invite friends' ? null : null}
-            {['Achievement','Influence','Game Level','Level','Mystery','Props store','Special ID','Title','CP space','Family','Gift received','Help and feedback','Ticket Center'].includes(meDetail) && (
+            {['Achievement','Influence','Game Level','Level','Mystery','Props store','Special ID','Title','CP space','Family','Gift received','Help and feedback','Ticket Center','VIP','SVIP'].includes(meDetail) && (
               <Text style={{fontSize:11,color:'#A0A4A8',textAlign:'center',marginTop:16}}>No account records are currently available to display.</Text>
             )}
           </ScrollView>
@@ -9836,11 +9838,11 @@ function renderEvents() {
             <Text style={{fontSize:14,color:'#34363A'}}>Avatar</Text>
             {avatarUri || profile?.avatar_url ? <Image source={{uri:avatarUri || profile.avatar_url}} style={{width:50,height:50,borderRadius:25}}/> : <Text style={{fontSize:22}}>👤</Text>}
           </TouchableOpacity>
-          {row('','Nickname',displayName || profile?.display_name || 'Add nickname',()=>Alert.prompt ? Alert.prompt('Nickname','Enter your nickname',v=>setDisplayName(v || '')) : Alert.alert('Nickname','Edit your nickname in the profile setup screen.'))}
+          {row('','Nickname',displayName || profile?.display_name || 'Add nickname',()=>{setProfileEditField('Nickname');setProfileEditValue(displayName || profile?.display_name || '');})}
           {row('','Sex',gender === 'Male' ? 'Boy' : gender === 'Female' ? 'Girl' : gender,()=>Alert.alert('Sex','Choose your gender.',[{text:'Boy',onPress:()=>setGender('Male')},{text:'Girl',onPress:()=>setGender('Female')},{text:'Other',onPress:()=>setGender('Other')},{text:'Cancel',style:'cancel'}]))}
           {row('','Birthday',dateOfBirth || 'Select date',()=>{const d=dateOfBirth?new Date(dateOfBirth+'T00:00:00'):new Date();setDobCalendarMonth(new Date(d.getFullYear(),d.getMonth(),1));setShowDobCalendar(true);})}
-          {row('','Country',country || 'Select country',()=>Alert.prompt ? Alert.prompt('Country','Enter your country',v=>setCountry(v || country)) : Alert.alert('Country','Edit country in profile setup.'))}
-          {row('','Personal Signature',personalSignature || 'Add personal signature',()=>Alert.prompt ? Alert.prompt('Personal Signature','Enter your signature',v=>setPersonalSignature(v || '')) : Alert.alert('Personal Signature','Edit your signature below.',[{text:'OK'}]))}
+          {row('','Country',country || 'Select country',()=>{setProfileEditField('Country');setProfileEditValue(country || profile?.country || 'India');})}
+          {row('','Personal Signature',personalSignature || 'Add personal signature',()=>{setProfileEditField('Personal Signature');setProfileEditValue(personalSignature || profile?.bio || '');})}
           <View style={{paddingHorizontal:16,paddingTop:18}}>
             <TextInput value={personalSignature} onChangeText={setPersonalSignature} placeholder="Enter your personal signature" placeholderTextColor="#A8ADB2" maxLength={100} style={{color:'#33383D',fontSize:13,paddingVertical:10,borderBottomWidth:1,borderBottomColor:'#E9EAEC'}}/>
             <Text style={{color:'#A3A7AC',fontSize:10,textAlign:'right'}}>{personalSignature.length}/100</Text>
@@ -9921,7 +9923,7 @@ function renderEvents() {
           <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,padding:16,marginBottom:12}}>
             <TouchableOpacity onPress={openWallet} style={{flexDirection:'row',alignItems:'center',marginBottom:14}}><Text style={{fontSize:15,color:'#202226',flex:1}}>Wallet</Text><Text style={{fontSize:11,color:'#FFFFFF',backgroundColor:'#FF9B34',overflow:'hidden',borderRadius:12,paddingHorizontal:9,paddingVertical:4}}>🎁 First Buy Offer</Text><Text style={{fontSize:22,color:'#C7CBD0',marginLeft:12}}>›</Text></TouchableOpacity>
             <View style={{flexDirection:'row',gap:10}}>
-              {['VIP','SVIP'].map((v,i)=><TouchableOpacity key={v} onPress={()=>Alert.alert(v,v+' membership')} style={{flex:1,height:67,borderRadius:10,backgroundColor:i===0?'#FFF0BD':'#F9D7C5',flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:14}}><Text style={{fontSize:16,fontWeight:'900',color:'#79501D'}}>{v}</Text><Text style={{fontSize:30}}>{i===0?'👑':'🏆'}</Text></TouchableOpacity>)}
+              {['VIP','SVIP'].map((v,i)=><TouchableOpacity key={v} onPress={()=>openMeDestination(v)} style={{flex:1,height:67,borderRadius:10,backgroundColor:i===0?'#FFF0BD':'#F9D7C5',flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:14}}><Text style={{fontSize:16,fontWeight:'900',color:'#79501D'}}>{v}</Text><Text style={{fontSize:30}}>{i===0?'👑':'🏆'}</Text></TouchableOpacity>)}
             </View>
           </View>
           <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,paddingHorizontal:8,paddingVertical:14,marginBottom:12}}>
