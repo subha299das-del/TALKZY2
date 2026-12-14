@@ -9341,27 +9341,32 @@ function renderEvents() {
     ));
   }
 
-  async function clearMessageUnread() {
+  function clearMessageUnread() {
     const userId = session?.user?.id;
     if (!userId) return;
-    try {
-      const now = new Date().toISOString();
-      const [notifications, messages] = await Promise.all([
-        supabase.from('talkzy_user_notifications').update({ is_read: true })
-          .eq('user_id', userId).eq('is_read', false),
-        supabase.from('talkzy_direct_messages').update({ read_at: now })
-          .eq('recipient_id', userId).is('read_at', null)
-      ]);
-      if (notifications.error) throw notifications.error;
-      if (messages.error) throw messages.error;
-      setSystemNotifications(current => current.map(row => ({ ...row, is_read: true })));
-      setDirectMessages(current => current.map(row =>
-        row.recipient_id === userId ? { ...row, read_at: row.read_at || now } : row
-      ));
-      setMessageClearMode(false);
-    } catch (error) {
-      Alert.alert('Clear', error.message || 'Could not clear unread items.');
-    }
+    Alert.alert('Tips', 'Confirm to clear the unread status of all chats?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Confirm', onPress: async () => {
+        try {
+          const now = new Date().toISOString();
+          const [notifications, messages] = await Promise.all([
+            supabase.from('talkzy_user_notifications').update({ is_read: true })
+              .eq('user_id', userId).eq('is_read', false),
+            supabase.from('talkzy_direct_messages').update({ read_at: now })
+              .eq('recipient_id', userId).is('read_at', null)
+          ]);
+          if (notifications.error) throw notifications.error;
+          if (messages.error) throw messages.error;
+          setSystemNotifications(current => current.map(row => ({ ...row, is_read: true })));
+          setDirectMessages(current => current.map(row =>
+            row.recipient_id === userId ? { ...row, read_at: row.read_at || now } : row
+          ));
+          setMessageClearMode(false);
+        } catch (error) {
+          Alert.alert('Clear', error.message || 'Could not clear unread items.');
+        }
+      }}
+    ]);
   }
 
   function renderMessageNavigation() {
