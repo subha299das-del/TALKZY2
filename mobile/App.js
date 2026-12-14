@@ -4761,15 +4761,14 @@ function renderRoomCard(room, showJoin = true, isMineHeader = false) {
   const isOwner = room.owner_id === session?.user?.id;
   const countryFlag = countries.find(item => String(item[1]).toLowerCase() === String(room.country_name || '').toLowerCase())?.[0] || '🌍';
   const enterRoom = async () => {
-    // Establish a server-side visit before opening every non-owner room.
-    // The previous shortcut skipped /visit and failed room authorization.
-    if (showJoin) {
-      joinRoom(room);
-      return;
-    }
+    // Public (unlocked) rooms are open to every signed-in user.
+    // Membership is independent from visiting; do not force a Join action.
     const isRoomMember = isOwner || joinedRooms.some(item => item.id === room.id);
-    if (!isRoomMember) {
-      joinRoom(room);
+    if (room.room_type === 'locked' && !isRoomMember) {
+      setJoinTargetRoom(room);
+      setJoinMode('tourist');
+      setJoinPassword('');
+      setShowJoinPassword(true);
       return;
     }
     await submitRoomVisit(room, '');
