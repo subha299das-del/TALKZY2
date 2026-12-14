@@ -9530,7 +9530,7 @@ function renderEvents() {
           <View>
             {requests.map(item => (
               <View key={item.id} style={{ minHeight: 74, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 8, backgroundColor: '#FFFFFF' }}>
-                {renderMessageAvatar(item.otherUser, 43)}
+                <TouchableOpacity onPress={()=>openPublicProfile(item.otherUser)}>{renderMessageAvatar(item.otherUser, 43)}</TouchableOpacity>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700', flexShrink: 1 }}>{item.otherUser?.display_name || 'TALKZY User'}</Text>
@@ -9568,9 +9568,9 @@ function renderEvents() {
             {friendSearchLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
             {friendSearchResults.map(person => (
               <View key={person.id} style={{ minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 }}>
-                {renderMessageAvatar(person, 43)}
+                <TouchableOpacity onPress={()=>openPublicProfile(person)}>{renderMessageAvatar(person, 43)}</TouchableOpacity>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{person.display_name || 'TALKZY User'}</Text>
+                  <TouchableOpacity onPress={()=>openPublicProfile(person)}><Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{person.display_name || 'TALKZY User'}</Text></TouchableOpacity>
                   <Text style={{ color: '#A2AAA6', fontSize: 10, marginTop: 3 }}>ID:{person.talkzy_id || '—'}</Text>
                 </View>
                 <TouchableOpacity onPress={() => sendMessageFriendRequest(person)} style={{ width: 33, height: 33, borderRadius: 17, backgroundColor: '#E9F9F3', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#20C99C', fontSize: 18 }}>＋</Text></TouchableOpacity>
