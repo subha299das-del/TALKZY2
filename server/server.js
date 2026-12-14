@@ -387,6 +387,22 @@ app.get('/api/profile', userAuth, async (req, res) => {
   }
 });
 
+app.get('/api/public-profile/:talkzyId', userAuth, async (req, res) => {
+  try {
+    const lookup = String(req.params.talkzyId || '').trim();
+    if (!lookup) return res.status(400).json({ error: 'TALKZY ID is required.' });
+    const { data: profile, error } = await supabase.from('talkzy_profiles')
+      .select('id, talkzy_id, display_name, avatar_url, gender, country, bio, created_at, medal_count')
+      .eq('talkzy_id', lookup).maybeSingle();
+    if (error) throw error;
+    if (!profile) return res.status(404).json({ error: 'Profile not found.' });
+    return res.json({ profile });
+  } catch (error) {
+    console.error('Public profile read failed:', error.message);
+    return res.status(500).json({ error: 'Could not load public profile.' });
+  }
+});
+
 app.put('/api/profile', userAuth, async (req, res) => {
   try {
     const body = req.body || {};
