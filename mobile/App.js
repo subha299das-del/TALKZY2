@@ -1087,6 +1087,13 @@ const [roomActivityGiftQuantity, setRoomActivityGiftQuantity] = useState('1');
   const [language, setLanguage] = useState('English');
 const [bio, setBio] = useState('');
   const [avatarUri, setAvatarUri] = useState(null);
+  const [mePage, setMePage] = useState('home');
+  const [personalSignature, setPersonalSignature] = useState(profile?.bio || '');
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [broadcastDisplay, setBroadcastDisplay] = useState(false);
+  const [micMedalDisplay, setMicMedalDisplay] = useState('VIP');
+  const [privacyMode, setPrivacyMode] = useState(false);
+
 
   // ---------------------------------
   // ROOM STATES
@@ -9715,117 +9722,160 @@ function renderEvents() {
   // =========================================
 
   function renderProfile() {
-    return (
-      <>
-        <Heading>My Profile</Heading>
-
-        <Card style={{ alignItems: 'center' }}>
-          {profile?.avatar_url ? (
-            <Image
-              source={{ uri: profile.avatar_url }}
-              style={{
-                width: 100,
-                height: 100,
-                borderRadius: 50,
-                marginBottom: 12
-              }}
-            />
-          ) : (
-            <View
-              style={{
-                width: 100,
-                height: 100,
-                borderRadius: 50,
-                backgroundColor: C.panel2,
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: 12
-              }}
-            >
-              <Text style={{ fontSize: 42 }}>👤</Text>
-            </View>
-          )}
-
-          <Text
-            style={{
-              color: C.text,
-              fontSize: 21,
-              fontWeight: '900'
-            }}
-          >
-            {profile?.display_name || displayName || 'TALKZY User'}
-          </Text>
-
-          <Text style={{ color: C.gold, marginTop: 8 }}>
-            TALKZY ID: {profile?.talkzy_id || 'Not assigned'}
-          </Text>
-
-          <Text style={{ color: C.muted, marginTop: 6 }}>
-            {profile?.country || country}
-          </Text>
-        </Card>
-
-        <TouchableOpacity
-          onPress={() => openWallet()}
-          style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.accent, borderRadius: 13, padding: 15, marginBottom: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={{ fontSize: 24, marginRight: 12 }}>👛</Text>
-            <View>
-              <Text style={{ color: C.text, fontSize: 15, fontWeight: '900' }}>Wallet</Text>
-              <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>Gold and Diamond balances</Text>
+    const pageHeader = (title, onBack) => (
+      <View style={{height:54,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#F0F0F2',marginHorizontal:-15,paddingHorizontal:16}}>
+        <TouchableOpacity onPress={onBack} style={{position:'absolute',left:16,padding:6}}><Text style={{fontSize:25,color:'#17191D'}}>‹</Text></TouchableOpacity>
+        <Text style={{fontSize:18,fontWeight:'800',color:'#17191D'}}>{title}</Text>
+      </View>
+    );
+    const row = (icon,label,value,onPress,extra) => (
+      <TouchableOpacity onPress={onPress || (()=>Alert.alert(label,'This page will be connected in the next Me-section pass.'))} activeOpacity={0.75} style={{minHeight:52,flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:'#F2F2F4',backgroundColor:'#FFFFFF'}}>
+        <Text style={{width:29,fontSize:18,color:'#33383D'}}>{icon}</Text>
+        <Text style={{flex:1,fontSize:14,color:'#34363A',fontWeight:'500'}}>{label}</Text>
+        {!!value && <Text numberOfLines={1} style={{maxWidth:'42%',fontSize:12,color:'#9A9DA2',marginRight:8}}>{value}</Text>}
+        {extra || <Text style={{fontSize:23,color:'#C9CDD1'}}>›</Text>}
+      </TouchableOpacity>
+    );
+    const savePersonalData = async () => {
+      if (!session?.user?.id) return Alert.alert('Login required','Please sign in again.');
+      try {
+        setProfileSaving(true);
+        const uploadedAvatar = avatarUri && avatarUri !== profile?.avatar_url ? await uploadAvatar(session.user.id) : null;
+        const payload = {
+          display_name: displayName.trim() || profile?.display_name || 'TALKZY User',
+          gender, country: country.trim() || profile?.country || 'India',
+          language: language.trim() || profile?.language || 'English',
+          bio: personalSignature.trim(),
+          date_of_birth: dateOfBirth || profile?.date_of_birth || null
+        };
+        if (uploadedAvatar) payload.avatar_url = uploadedAvatar;
+        const result = await api('/api/profile',{method:'PUT',body:JSON.stringify(payload)});
+        const updated = result?.profile || result;
+        setProfile(updated);
+        setAvatarUri(updated?.avatar_url || avatarUri);
+        setPersonalSignature(payload.bio);
+        Alert.alert('Saved','Your personal data has been updated.');
+      } catch(e) { Alert.alert('Save failed',e?.message || 'Please try again.'); }
+      finally { setProfileSaving(false); }
+    };
+    const lightPage = {flex:1,backgroundColor:'#FFFFFF',marginHorizontal:-15};
+    if (mePage === 'personal') return (
+      <View style={lightPage}>
+        {pageHeader('Personal Data',()=>setMePage('home'))}
+        <ScrollView contentContainerStyle={{paddingBottom:24}} keyboardShouldPersistTaps="handled">
+          <View style={{paddingHorizontal:16,paddingTop:18,paddingBottom:18,borderBottomWidth:1,borderBottomColor:'#F0F0F2'}}>
+            <Text style={{fontSize:14,color:'#34363A',marginBottom:14}}>Home Page Background(1 / 1)</Text>
+            <View style={{flexDirection:'row',alignItems:'center'}}>
+              <TouchableOpacity onPress={chooseAvatar} style={{width:78,height:78,backgroundColor:'#F3F4F5',borderRadius:4,overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+                {avatarUri || profile?.avatar_url ? <Image source={{uri:avatarUri || profile.avatar_url}} style={{width:78,height:78}} /> : <Text style={{fontSize:28,color:'#9DA2A8'}}>＋</Text>}
+                <View style={{position:'absolute',bottom:0,right:0,backgroundColor:'#27C7A3',paddingHorizontal:5,paddingVertical:2}}><Text style={{color:'#FFFFFF',fontSize:10}}>📷</Text></View>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={chooseAvatar} style={{width:78,height:78,marginLeft:12,borderWidth:1,borderStyle:'dashed',borderColor:'#E1E3E6',borderRadius:4,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:30,color:'#D5D7DA'}}>＋</Text></TouchableOpacity>
             </View>
           </View>
-          <Text style={{ color: C.text, fontSize: 22 }}>›</Text>
-        </TouchableOpacity>
-
-        <SectionTitle>Account Information</SectionTitle>
-
-        <Card>
-          <Text style={{ color: C.muted }}>Email</Text>
-          <Text style={{ color: C.text, marginTop: 5 }}>
-            {session?.user?.email || '-'}
-          </Text>
-
-          <View
-            style={{
-              height: 1,
-              backgroundColor: C.line,
-              marginVertical: 13
-            }}
-          />
-
-          <Text style={{ color: C.muted }}>Gender</Text>
-          <Text style={{ color: C.text, marginTop: 5 }}>
-            {profile?.gender || gender}
-          </Text>
-
-          <View
-            style={{
-              height: 1,
-              backgroundColor: C.line,
-              marginVertical: 13
-            }}
-          />
-
-          <Text style={{ color: C.muted }}>Date of Birth</Text>
-          <Text style={{ color: C.text, marginTop: 5 }}>
-            {profile?.date_of_birth || dateOfBirth || '-'}
-          </Text>
-        </Card>
-
-        <Button
-          title="Refresh Profile"
-          secondary
-          onPress={refreshProfile}
-        />
-
-        <Button
-          title="Sign Out"
-          danger
-          onPress={signOut}
-        />
-      </>
+          <TouchableOpacity onPress={chooseAvatar} style={{height:76,paddingHorizontal:16,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:'#F2F2F4'}}>
+            <Text style={{fontSize:14,color:'#34363A'}}>Avatar</Text>
+            {avatarUri || profile?.avatar_url ? <Image source={{uri:avatarUri || profile.avatar_url}} style={{width:50,height:50,borderRadius:25}}/> : <Text style={{fontSize:22}}>👤</Text>}
+          </TouchableOpacity>
+          {row('','Nickname',displayName || profile?.display_name || 'Add nickname',()=>Alert.prompt ? Alert.prompt('Nickname','Enter your nickname',v=>setDisplayName(v || '')) : Alert.alert('Nickname','Edit your nickname in the profile setup screen.'))}
+          {row('','Sex',gender === 'Male' ? 'Boy' : gender === 'Female' ? 'Girl' : gender,()=>Alert.alert('Sex','Choose your gender.',[{text:'Boy',onPress:()=>setGender('Male')},{text:'Girl',onPress:()=>setGender('Female')},{text:'Other',onPress:()=>setGender('Other')},{text:'Cancel',style:'cancel'}]))}
+          {row('','Birthday',dateOfBirth || 'Select date',()=>{const d=dateOfBirth?new Date(dateOfBirth+'T00:00:00'):new Date();setDobCalendarMonth(new Date(d.getFullYear(),d.getMonth(),1));setShowDobCalendar(true);})}
+          {row('','Country',country || 'Select country',()=>Alert.prompt ? Alert.prompt('Country','Enter your country',v=>setCountry(v || country)) : Alert.alert('Country','Edit country in profile setup.'))}
+          {row('','Personal Signature',personalSignature || 'Add personal signature',()=>Alert.prompt ? Alert.prompt('Personal Signature','Enter your signature',v=>setPersonalSignature(v || '')) : Alert.alert('Personal Signature','Edit your signature below.',[{text:'OK'}]))}
+          <View style={{paddingHorizontal:16,paddingTop:18}}>
+            <TextInput value={personalSignature} onChangeText={setPersonalSignature} placeholder="Enter your personal signature" placeholderTextColor="#A8ADB2" maxLength={100} style={{color:'#33383D',fontSize:13,paddingVertical:10,borderBottomWidth:1,borderBottomColor:'#E9EAEC'}}/>
+            <Text style={{color:'#A3A7AC',fontSize:10,textAlign:'right'}}>{personalSignature.length}/100</Text>
+            <TouchableOpacity disabled={profileSaving} onPress={savePersonalData} style={{backgroundColor:'#28C7A4',padding:13,borderRadius:8,alignItems:'center',marginTop:14}}><Text style={{color:'#FFFFFF',fontWeight:'800'}}>{profileSaving?'Saving…':'Save'}</Text></TouchableOpacity>
+          </View>
+        </ScrollView>
+        <Modal visible={showDobCalendar} transparent animationType="slide" onRequestClose={()=>setShowDobCalendar(false)}>
+          <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'flex-end'}}>
+            <View style={{backgroundColor:'#FFFFFF',padding:18,borderTopLeftRadius:18,borderTopRightRadius:18}}>
+              <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
+                <TouchableOpacity onPress={()=>setDobCalendarMonth(m=>new Date(m.getFullYear(),m.getMonth()-1,1))}><Text style={{fontSize:24}}>‹</Text></TouchableOpacity>
+                <Text style={{fontWeight:'800',fontSize:16,color:'#222'}}>{dobCalendarMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
+                <TouchableOpacity onPress={()=>setDobCalendarMonth(m=>new Date(m.getFullYear(),m.getMonth()+1,1))}><Text style={{fontSize:24}}>›</Text></TouchableOpacity>
+              </View>
+              <View style={{flexDirection:'row',flexWrap:'wrap'}}>
+                {Array.from({length:new Date(dobCalendarMonth.getFullYear(),dobCalendarMonth.getMonth(),1).getDay()},(_,i)=><View key={'blank'+i} style={{width:'14.28%',height:42}}/>)}
+                {Array.from({length:new Date(dobCalendarMonth.getFullYear(),dobCalendarMonth.getMonth()+1,0).getDate()},(_,i)=>{const day=i+1;const val=dobCalendarMonth.getFullYear()+'-'+String(dobCalendarMonth.getMonth()+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');return <TouchableOpacity key={val} onPress={()=>{setDateOfBirth(val);setShowDobCalendar(false);}} style={{width:'14.28%',height:42,alignItems:'center',justifyContent:'center'}}><Text style={{color:val===dateOfBirth?'#28C7A4':'#333',fontWeight:val===dateOfBirth?'900':'500'}}>{day}</Text></TouchableOpacity>;})}
+              </View>
+              <TouchableOpacity onPress={()=>setShowDobCalendar(false)} style={{padding:12,alignItems:'center'}}><Text style={{color:'#28C7A4',fontWeight:'800'}}>Cancel</Text></TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+      </View>
+    );
+    if (mePage === 'settings') return (
+      <View style={lightPage}>
+        {pageHeader('Setting',()=>setMePage('home'))}
+        <ScrollView contentContainerStyle={{paddingTop:6,paddingBottom:25}}>
+          {row('♧','Account','🔴 Unprotected',()=>Alert.alert('Account','Account protection settings'))}
+          <View style={{height:10,backgroundColor:'#F5F5F7'}}/>
+          {row('♧','Broadcast display',broadcastDisplay?'Turn on notification':'Turn off notification',()=>setBroadcastDisplay(v=>!v))}
+          {row('♙','Mic medal display',micMedalDisplay,()=>Alert.alert('Mic medal display','Choose medal display.',[{text:'VIP',onPress:()=>setMicMedalDisplay('VIP')},{text:'SVIP',onPress:()=>setMicMedalDisplay('SVIP')},{text:'Hide',onPress:()=>setMicMedalDisplay('Off')},{text:'Cancel',style:'cancel'}]))}
+          {row('♧','Privacy',privacyMode?'Enabled':'',()=>setPrivacyMode(v=>!v))}
+          {row('♙','BlackList','',()=>Alert.alert('BlackList','Your blocked users will appear here.'))}
+          {row('◎','Language',language,()=>Alert.alert('Language','Current language: '+language))}
+          <View style={{height:10,backgroundColor:'#F5F5F7'}}/>
+          {row('▧','Appeal Center','',()=>Alert.alert('Appeal Center','No appeals to display.'))}
+          {row('▱','Version','V1.0.1',()=>Alert.alert('TALKZY','Version V1.0.1'))}
+          {row('▤','Other agreements','',()=>Alert.alert('Agreements','Terms and privacy agreements.'))}
+          <View style={{height:10,backgroundColor:'#F5F5F7'}}/>
+          {row('♜','clear cache','',()=>Alert.alert('Clear cache','Clear temporary app cache?', [{text:'Cancel',style:'cancel'},{text:'Clear',onPress:()=>Alert.alert('Cache','Temporary cache cleared.')}]))}
+          <TouchableOpacity onPress={signOut} style={{height:58,alignItems:'center',justifyContent:'center',backgroundColor:'#FFFFFF',marginTop:10}}><Text style={{fontSize:16,color:'#25C7A3'}}>Logout</Text></TouchableOpacity>
+        </ScrollView>
+      </View>
+    );
+    return (
+      <View style={{flex:1,backgroundColor:'#F4F5FA',marginHorizontal:-15}}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:18}}>
+          <View style={{paddingHorizontal:17,paddingTop:18,paddingBottom:18,backgroundColor:'#F0FFF9'}}>
+            <View style={{flexDirection:'row',alignItems:'center'}}>
+              <TouchableOpacity onPress={()=>setMePage('personal')}>
+                {profile?.avatar_url || avatarUri ? <Image source={{uri:avatarUri || profile.avatar_url}} style={{width:54,height:54,borderRadius:27,borderWidth:2,borderColor:'#31D0B0'}}/> : <View style={{width:54,height:54,borderRadius:27,backgroundColor:'#DDEBE7',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:28}}>👤</Text></View>}
+              </TouchableOpacity>
+              <TouchableOpacity onPress={()=>setMePage('personal')} style={{flex:1,marginLeft:10}}>
+                <Text style={{fontSize:16,fontWeight:'900',color:'#17191D'}}>{profile?.display_name || displayName || 'TALKZY User'} ♂</Text>
+                <Text style={{fontSize:11,color:'#737A80',marginTop:4}}>ID:{profile?.talkzy_id || '—'}</Text>
+                <Text style={{fontSize:12,marginTop:5}}>🟢 33  🟠 35  🟣 33  🏆</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={()=>setMePage('settings')}><Text style={{fontSize:23,color:'#20252A'}}>♙</Text></TouchableOpacity>
+            </View>
+            <TouchableOpacity onPress={()=>setMePage('personal')} style={{marginTop:12,marginLeft:65}}><Text numberOfLines={1} style={{fontSize:11,color:'#A0A4A8'}}>✎ {profile?.bio || personalSignature || 'Add your personal signature'}</Text></TouchableOpacity>
+          </View>
+          <View style={{backgroundColor:'#FFFFFF',paddingVertical:16,flexDirection:'row',justifyContent:'space-around',marginBottom:12}}>
+            {[['361','Visitor'],['3','Fans'],['1','Follow']].map(([n,l])=><TouchableOpacity key={l} onPress={()=>Alert.alert(l,'Your '+l.toLowerCase()+' list')} style={{alignItems:'center',flex:1}}><Text style={{fontSize:22,fontWeight:'800',color:'#202226'}}>{n}</Text><Text style={{fontSize:12,color:'#A0A3A8',marginTop:5}}>{l}</Text></TouchableOpacity>)}
+          </View>
+          <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,padding:16,marginBottom:12}}>
+            <TouchableOpacity onPress={openWallet} style={{flexDirection:'row',alignItems:'center',marginBottom:14}}><Text style={{fontSize:15,color:'#202226',flex:1}}>Wallet</Text><Text style={{fontSize:11,color:'#FFFFFF',backgroundColor:'#FF9B34',overflow:'hidden',borderRadius:12,paddingHorizontal:9,paddingVertical:4}}>🎁 First Buy Offer</Text><Text style={{fontSize:22,color:'#C7CBD0',marginLeft:12}}>›</Text></TouchableOpacity>
+            <View style={{flexDirection:'row',gap:10}}>
+              {['VIP','SVIP'].map((v,i)=><TouchableOpacity key={v} onPress={()=>Alert.alert(v,v+' membership')} style={{flex:1,height:67,borderRadius:10,backgroundColor:i===0?'#FFF0BD':'#F9D7C5',flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:14}}><Text style={{fontSize:16,fontWeight:'900',color:'#79501D'}}>{v}</Text><Text style={{fontSize:30}}>{i===0?'👑':'🏆'}</Text></TouchableOpacity>)}
+            </View>
+          </View>
+          <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,paddingHorizontal:8,paddingVertical:14,marginBottom:12}}>
+            <View style={{flexDirection:'row',flexWrap:'wrap'}}>
+              {[
+                ['⭐','Achievement','#FFF1D9'],['👑','Influence','#F1EEFF'],['🏆','Game Level','#FFE9E2'],['💚','Level','#E4FFF0'],
+                ['🎭','Mystery','#F4E9FF'],['🛍️','Props store','#E1FFF7'],['🛡️','Special ID','#E4F7FF'],['🎖️','Title','#FFE9FB']
+              ].map(([ic,label,bg])=><TouchableOpacity key={label} onPress={()=>Alert.alert(label,label+' details')} style={{width:'25%',alignItems:'center',paddingVertical:9}}>
+                <View style={{width:50,height:50,borderRadius:17,backgroundColor:bg,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:26}}>{ic}</Text></View>
+                <Text style={{fontSize:12,fontWeight:'700',color:'#25272B',marginTop:7}}>{label}</Text>
+              </TouchableOpacity>)}
+            </View>
+          </View>
+          <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,overflow:'hidden'}}>
+            {row('♡','CP space')}
+            {row('♧','Family')}
+            {row('♙','Gift received')}
+            {row('♧','Invite friends')}
+            {row('?','Help and feedback')}
+            {row('▤','Ticket Center','View all tickets')}
+            {row('⚙','Setting','',()=>setMePage('settings'))}
+            {row('▣','Personal Data','',()=>setMePage('personal'))}
+          </View>
+        </ScrollView>
+      </View>
     );
   }
 
@@ -13484,6 +13534,7 @@ if (screen === 'profile' || profileIncomplete) {
         !showPosterOptions &&
         !showPosterTemplates &&
         !showPosterEditor &&
+        !(screen === 'main' && activeTab === 'Me' && mePage !== 'home') &&
         renderBottomNavigation()}
 
 
