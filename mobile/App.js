@@ -4761,40 +4761,18 @@ function renderRoomCard(room, showJoin = true, isMineHeader = false) {
   const isOwner = room.owner_id === session?.user?.id;
   const countryFlag = countries.find(item => String(item[1]).toLowerCase() === String(room.country_name || '').toLowerCase())?.[0] || '🌍';
   const enterRoom = async () => {
-    if (showJoin) { joinRoom(room); return; }
+    // Establish a server-side visit before opening every non-owner room.
+    // The previous shortcut skipped /visit and failed room authorization.
+    if (showJoin) {
+      joinRoom(room);
+      return;
+    }
     const isRoomMember = isOwner || joinedRooms.some(item => item.id === room.id);
-    if (room.room_type === 'locked' && !isRoomMember) {
-      setJoinTargetRoom(room); setJoinMode('tourist'); setJoinPassword(''); setShowJoinPassword(true); return;
+    if (!isRoomMember) {
+      joinRoom(room);
+      return;
     }
-    const requestUserId = session?.user?.id;
-    if (!requestUserId) return;
-    const isCurrentUserRequest = () => activeAuthUserIdRef.current === requestUserId;
-    const pendingLeave = roomLeaveCleanupRef.current[room.id];
-    if (pendingLeave) {
-      try { await pendingLeave; } catch (leaveError) { console.log('Previous room cleanup before entry:', leaveError?.message || leaveError); }
-    }
-    if (!isCurrentUserRequest()) return;
-    try { await api(`/api/rooms/${room.id}/mic-seats`, { method: 'DELETE' }); } catch (error) { console.log('Stale mic seat cleanup:', error?.message || error); }
-    if (!isCurrentUserRequest()) return;
-    try { await api(`/api/rooms/${room.id}/presence/ping`, { method: 'POST' }); }
-    catch (error) { if (isCurrentUserRequest()) Alert.alert('Unable to enter room', error.message || 'Could not establish your room connection.'); return; }
-    if (!isCurrentUserRequest()) return;
-    try { await api(`/api/rooms/${room.id}/chat-session/start`, { method: 'POST' }); }
-    catch (error) {
-      console.log('Room chat session reset failed:', error?.message || error);
-      const cutoff = Date.now(); roomChatLocalCutoffRef.current[room.id] = cutoff;
-      try { await AsyncStorage.setItem(`talkzy-room-chat-cutoff:${requestUserId}:${room.id}`, String(cutoff)); } catch (storageError) { console.log(storageError?.message || storageError); }
-    }
-    if (!isCurrentUserRequest()) return;
-    await saveRecentRoom(room, requestUserId);
-    roomChatActiveRoomIdRef.current = room.id;
-    ++roomChatLoadVersionRef.current; ++micSeatActionVersionRef.current;
-    setShowRoomChatComposer(false); setRoomChatText(''); setSelectedRoom(room);
-    setIsRoomTourist(false); setIsRoomMinimized(false);
-    setMicCount(8); setMicSeats([]); setIsOnMic(false); setMyMicSeat(null); setIsMicMuted(false);
-    setRoomChatMessages(createRoomEntryNotices(room));
-    loadRoomMicSeats(room.id); loadRoomMessages(room.id);
-    setScreen('roomInterior');
+    await submitRoomVisit(room, '');
   };
   const photoSize = isMineHeader ? 52 : 62;
   return (
