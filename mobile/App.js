@@ -4761,9 +4761,9 @@ function renderRoomCard(room, showJoin = true, isMineHeader = false) {
   const isOwner = room.owner_id === session?.user?.id;
   const countryFlag = countries.find(item => String(item[1]).toLowerCase() === String(room.country_name || '').toLowerCase())?.[0] || '🌍';
   const enterRoom = async () => {
-    // Every user must provide the room password before entering a locked room,
-    // regardless of owner/admin/member/visitor status.
-    if (room.room_type === 'locked') {
+    // The room owner can always enter their own locked room without a password.
+    // Admins, members, and visitors must enter the password like other users.
+    if (room.room_type === 'locked' && !isOwner) {
       setJoinTargetRoom(room);
       setJoinMode('tourist');
       setJoinPassword('');
