@@ -9492,7 +9492,7 @@ function renderEvents() {
       const requests = friendRequests.slice().sort((a,b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
       return (
         <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+          <View>
             {requests.map(item => (
               <View key={item.id} style={{ minHeight: 74, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 8, backgroundColor: '#FFFFFF' }}>
                 {renderMessageAvatar(item.otherUser, 43)}
@@ -9513,7 +9513,7 @@ function renderEvents() {
               </View>
             ))}
             {!requests.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 28, fontSize: 12 }}>No friend requests yet.</Text> : null}
-          </ScrollView>
+          </View>
         </View>
       );
     }
@@ -9529,7 +9529,7 @@ function renderEvents() {
             <Text style={{ color: '#A2AAA6', fontSize: 11, fontWeight: '600' }}>History</Text>
             <TouchableOpacity onPress={() => setFriendSearchResults([])}><Text style={{ color: '#A2AAA6', fontSize: 15 }}>▤</Text></TouchableOpacity>
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled">
+          <View style={{ flex: 1 }}>
             {friendSearchLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
             {friendSearchResults.map(person => (
               <View key={person.id} style={{ minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 }}>
@@ -9542,7 +9542,7 @@ function renderEvents() {
               </View>
             ))}
             {!friendSearchLoading && friendSearchText.trim().length >= 2 && !friendSearchResults.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 24, fontSize: 12 }}>No users found.</Text> : null}
-          </ScrollView>
+          </View>
         </View>
       );
     }
@@ -9551,7 +9551,7 @@ function renderEvents() {
         : messageDetailType === 'official' ? officialAnnouncements : momentNotifications;
       return (
         <View style={{ flex: 1, backgroundColor: '#F7F8FA' }}>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 8, paddingBottom: 25 }}>
+          <View>
             {rows.map(item => (
               <View key={item.id} style={{ backgroundColor: '#FFFFFF', borderRadius: 3, marginBottom: 18, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 12 }}>
                 {messageDetailType === 'moment' ? (
@@ -9571,7 +9571,7 @@ function renderEvents() {
               </View>
             ))}
             {!rows.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 28, fontSize: 12 }}>No notifications yet.</Text> : null}
-          </ScrollView>
+          </View>
         </View>
       );
     }
@@ -9616,7 +9616,7 @@ function renderEvents() {
           <Text style={{ color: '#303633', fontSize: 12, fontWeight: '800', flex: 1 }}>New Friend</Text>
           <Text style={{ color: '#B7BFBB', fontSize: 22 }}>›</Text>
         </TouchableOpacity>
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <View style={{ flex: 1 }}>
           {friendSearchLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
           {friendSearchText.trim().length >= 2 ? friendSearchResults.map(person => (
             <View key={person.id} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 15, borderBottomWidth: 0.5, borderBottomColor: '#F3F4F3' }}>
@@ -9636,7 +9636,7 @@ function renderEvents() {
             </TouchableOpacity>
           ))}
           {!messageFriends.length && !friendSearchResults.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 25, fontSize: 11 }}>No friends yet.</Text> : null}
-        </ScrollView>
+        </View>
       </View>
     );
   }
