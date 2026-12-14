@@ -1096,6 +1096,29 @@ const [bio, setBio] = useState('');
   const [privacyMode, setPrivacyMode] = useState(false);
   const [profileEditField, setProfileEditField] = useState(null);
   const [profileEditValue, setProfileEditValue] = useState('');
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+    let active = true;
+    const key = 'talkzy:me-settings:' + userId;
+    AsyncStorage.getItem(key).then(raw => {
+      if (!active || !raw) return;
+      const saved = JSON.parse(raw);
+      if (typeof saved.broadcastDisplay === 'boolean') setBroadcastDisplay(saved.broadcastDisplay);
+      if (typeof saved.privacyMode === 'boolean') setPrivacyMode(saved.privacyMode);
+      if (['VIP','SVIP','Off'].includes(saved.micMedalDisplay)) setMicMedalDisplay(saved.micMedalDisplay);
+    }).catch(error => console.log('Me settings load failed:', error?.message));
+    return () => { active = false; };
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+    const settings = { broadcastDisplay, privacyMode, micMedalDisplay };
+    AsyncStorage.setItem('talkzy:me-settings:' + userId, JSON.stringify(settings))
+      .catch(error => console.log('Me settings save failed:', error?.message));
+  }, [session?.user?.id, broadcastDisplay, privacyMode, micMedalDisplay]);
+
 
 
   // ---------------------------------
@@ -9794,7 +9817,8 @@ function renderEvents() {
         'Help and feedback': 'For help, use the in-app support channel when it is enabled for your account.',
         'Ticket Center': 'Your submitted support tickets will appear here.',
         'VIP': 'VIP membership details and available benefits will appear here.',
-        'SVIP': 'SVIP membership details and available benefits will appear here.'
+        'SVIP': 'SVIP membership details and available benefits will appear here.',
+        'BlackList': 'Blocked accounts are managed from your account safety controls. If no blocked accounts are available, this list remains empty.'
       };
       return (
         <View style={lightPage}>
@@ -9813,7 +9837,7 @@ function renderEvents() {
                 <Text style={{fontSize:25,color:'#202226',fontWeight:'900',marginTop:6}}>{Number(profile?.medal_count||0).toLocaleString()}</Text>
               </View>
             ) : meDetail==='Invite friends' ? null : null}
-            {['Achievement','Influence','Game Level','Level','Mystery','Props store','Special ID','Title','CP space','Family','Gift received','Help and feedback','Ticket Center','VIP','SVIP'].includes(meDetail) && (
+            {['Achievement','Influence','Game Level','Level','Mystery','Props store','Special ID','Title','CP space','Family','Gift received','Help and feedback','Ticket Center','VIP','SVIP','BlackList'].includes(meDetail) && (
               <Text style={{fontSize:11,color:'#A0A4A8',textAlign:'center',marginTop:16}}>No account records are currently available to display.</Text>
             )}
           </ScrollView>
