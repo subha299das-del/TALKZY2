@@ -1093,6 +1093,8 @@ const [bio, setBio] = useState('');
   const [broadcastDisplay, setBroadcastDisplay] = useState(false);
   const [micMedalDisplay, setMicMedalDisplay] = useState('VIP');
   const [privacyMode, setPrivacyMode] = useState(false);
+  const [profileEditField, setProfileEditField] = useState(null);
+  const [profileEditValue, setProfileEditValue] = useState('');
 
 
   // ---------------------------------
@@ -9788,6 +9790,18 @@ function renderEvents() {
             <TouchableOpacity disabled={profileSaving} onPress={savePersonalData} style={{backgroundColor:'#28C7A4',padding:13,borderRadius:8,alignItems:'center',marginTop:14}}><Text style={{color:'#FFFFFF',fontWeight:'800'}}>{profileSaving?'Saving…':'Save'}</Text></TouchableOpacity>
           </View>
         </ScrollView>
+        <Modal visible={!!profileEditField} transparent animationType="fade" onRequestClose={()=>setProfileEditField(null)}>
+          <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'center',padding:24}}>
+            <View style={{backgroundColor:'#FFFFFF',borderRadius:14,padding:18}}>
+              <Text style={{fontSize:17,fontWeight:'800',color:'#222',marginBottom:12}}>{profileEditField}</Text>
+              <TextInput value={profileEditValue} onChangeText={setProfileEditValue} autoFocus placeholder={'Enter '+String(profileEditField||'').toLowerCase()} placeholderTextColor="#A8ADB2" style={{borderBottomWidth:1,borderBottomColor:'#DDE0E3',paddingVertical:10,color:'#222',fontSize:15}}/>
+              <View style={{flexDirection:'row',justifyContent:'flex-end',marginTop:18}}>
+                <TouchableOpacity onPress={()=>setProfileEditField(null)} style={{padding:10}}><Text style={{color:'#777'}}>Cancel</Text></TouchableOpacity>
+                <TouchableOpacity onPress={()=>{if(profileEditField==='Nickname')setDisplayName(profileEditValue);else if(profileEditField==='Country')setCountry(profileEditValue);else if(profileEditField==='Personal Signature')setPersonalSignature(profileEditValue);setProfileEditField(null);}} style={{padding:10}}><Text style={{color:'#25C7A3',fontWeight:'800'}}>Confirm</Text></TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
         <Modal visible={showDobCalendar} transparent animationType="slide" onRequestClose={()=>setShowDobCalendar(false)}>
           <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'flex-end'}}>
             <View style={{backgroundColor:'#FFFFFF',padding:18,borderTopLeftRadius:18,borderTopRightRadius:18}}>
@@ -9838,14 +9852,14 @@ function renderEvents() {
               <TouchableOpacity onPress={()=>setMePage('personal')} style={{flex:1,marginLeft:10}}>
                 <Text style={{fontSize:16,fontWeight:'900',color:'#17191D'}}>{profile?.display_name || displayName || 'TALKZY User'} ♂</Text>
                 <Text style={{fontSize:11,color:'#737A80',marginTop:4}}>ID:{profile?.talkzy_id || '—'}</Text>
-                <Text style={{fontSize:12,marginTop:5}}>🟢 33  🟠 35  🟣 33  🏆</Text>
+                <Text style={{fontSize:12,marginTop:5}}>🏅  {profile?.medal_count || 0} medals</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={()=>setMePage('settings')}><Text style={{fontSize:23,color:'#20252A'}}>♙</Text></TouchableOpacity>
             </View>
             <TouchableOpacity onPress={()=>setMePage('personal')} style={{marginTop:12,marginLeft:65}}><Text numberOfLines={1} style={{fontSize:11,color:'#A0A4A8'}}>✎ {profile?.bio || personalSignature || 'Add your personal signature'}</Text></TouchableOpacity>
           </View>
           <View style={{backgroundColor:'#FFFFFF',paddingVertical:16,flexDirection:'row',justifyContent:'space-around',marginBottom:12}}>
-            {[['361','Visitor'],['3','Fans'],['1','Follow']].map(([n,l])=><TouchableOpacity key={l} onPress={()=>Alert.alert(l,'Your '+l.toLowerCase()+' list')} style={{alignItems:'center',flex:1}}><Text style={{fontSize:22,fontWeight:'800',color:'#202226'}}>{n}</Text><Text style={{fontSize:12,color:'#A0A3A8',marginTop:5}}>{l}</Text></TouchableOpacity>)}
+            {[[String(profile?.visitor_count || 0),'Visitor'],[String(profile?.fans_count || 0),'Fans'],[String(profile?.follow_count || 0),'Follow']].map(([n,l])=><TouchableOpacity key={l} onPress={()=>Alert.alert(l,'Your '+l.toLowerCase()+' list')} style={{alignItems:'center',flex:1}}><Text style={{fontSize:22,fontWeight:'800',color:'#202226'}}>{n}</Text><Text style={{fontSize:12,color:'#A0A3A8',marginTop:5}}>{l}</Text></TouchableOpacity>)}
           </View>
           <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,padding:16,marginBottom:12}}>
             <TouchableOpacity onPress={openWallet} style={{flexDirection:'row',alignItems:'center',marginBottom:14}}><Text style={{fontSize:15,color:'#202226',flex:1}}>Wallet</Text><Text style={{fontSize:11,color:'#FFFFFF',backgroundColor:'#FF9B34',overflow:'hidden',borderRadius:12,paddingHorizontal:9,paddingVertical:4}}>🎁 First Buy Offer</Text><Text style={{fontSize:22,color:'#C7CBD0',marginLeft:12}}>›</Text></TouchableOpacity>
@@ -9872,7 +9886,6 @@ function renderEvents() {
             {row('?','Help and feedback')}
             {row('▤','Ticket Center','View all tickets')}
             {row('⚙','Setting','',()=>setMePage('settings'))}
-            {row('▣','Personal Data','',()=>setMePage('personal'))}
           </View>
         </ScrollView>
       </View>
