@@ -9407,7 +9407,7 @@ function renderEvents() {
               {['Message', 'Friends'].map(item => {
                 const active = messageTab === item;
                 return (
-                  <TouchableOpacity key={item} activeOpacity={0.85} onPress={() => { setMessageTab(item); setMessageClearMode(false); }} style={{ minWidth: item === 'Message' ? 94 : 78, height: '100%', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 2 }}>
+                  <TouchableOpacity key={item} activeOpacity={0.85} onPress={() => { setMessageTab(item); setMessageClearMode(false); }} style={{ minWidth: item === 'Message' ? 94 : 78, marginLeft: item === 'Friends' ? 9 : 0, height: '100%', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 2 }}>
                     <Text style={{ color: active ? '#111715' : '#87948E', fontSize: active ? 20 : 15, fontWeight: active ? '900' : '600' }}>{item === 'Friends' ? 'Friend' : item}</Text>
                     {active && <View style={{ position: 'absolute', bottom: 8, left: 0, width: item === 'Message' ? 34 : 27, height: 3, borderRadius: 3, backgroundColor: '#20D8B2' }} />}
                   </TouchableOpacity>
