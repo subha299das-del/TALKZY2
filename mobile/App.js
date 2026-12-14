@@ -4761,16 +4761,16 @@ function renderRoomCard(room, showJoin = true, isMineHeader = false) {
   const isOwner = room.owner_id === session?.user?.id;
   const countryFlag = countries.find(item => String(item[1]).toLowerCase() === String(room.country_name || '').toLowerCase())?.[0] || '🌍';
   const enterRoom = async () => {
-    // Public (unlocked) rooms are open to every signed-in user.
-    // Membership is independent from visiting; do not force a Join action.
-    const isRoomMember = isOwner || joinedRooms.some(item => item.id === room.id);
-    if (room.room_type === 'locked' && !isRoomMember) {
+    // Every user must provide the room password before entering a locked room,
+    // regardless of owner/admin/member/visitor status.
+    if (room.room_type === 'locked') {
       setJoinTargetRoom(room);
       setJoinMode('tourist');
       setJoinPassword('');
       setShowJoinPassword(true);
       return;
     }
+    // Unlocked rooms are open to all signed-in users; visiting is not joining.
     await submitRoomVisit(room, '');
   };
   const photoSize = isMineHeader ? 52 : 62;
