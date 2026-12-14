@@ -13441,6 +13441,10 @@ if (screen === 'profile' || profileIncomplete) {
               {renderMainContent()}
             </ScrollView>
           </View>
+        ) : screen === 'main' && activeTab === 'Me' ? (
+          <View style={{ flex: 1, minHeight: 0, backgroundColor: '#F4F5FA' }}>
+            {renderMainContent()}
+          </View>
         ) : (
           <ScrollView
             style={{ flex: 1, backgroundColor: C.bg }}
