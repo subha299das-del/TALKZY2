@@ -715,8 +715,11 @@ app.post('/api/rooms/:roomId/gifts', userAuth, roomGiftLimiter, async (req, res)
     const giftName = String(req.body?.gift_name || '');
     const quantity = Number(req.body?.quantity);
     const recipientId = String(req.body?.recipient_id || '');
+    const { data: liveGift, error: giftLookupError } = await supabase.from('talkzy_gift_catalog')
+      .select('gift_name,active').eq('gift_name', giftName).maybeSingle();
+    if (giftLookupError) throw giftLookupError;
     const allowedGifts = ['Rose','Heart','Diamond','Cake','Guitar','Crown','Car','Gift Box'];
-    if (!allowedGifts.includes(giftName) || !Number.isInteger(quantity) || quantity < 1 || quantity > 7777 || !recipientId) {
+    if (!allowedGifts.includes(giftName) || !liveGift?.active || !Number.isInteger(quantity) || quantity < 1 || quantity > 7777 || !recipientId) {
       return res.status(400).json({ error: 'Choose a valid gift, quantity and recipient.' });
     }
     const { data, error } = await supabase.rpc('talkzy_room_gift_send', {
@@ -1636,6 +1639,64 @@ app.put('/api/config', ownerAuth, async (req, res) => {
 
 // List active public rooms. Locked rooms are never listed here.
 // Official TALKZY events are published by the platform owner and read by signed-in users.
+// Live Founder-managed gift catalogue. Prices remain governed by the existing transactional RPC rules.
+app.get('/api/gifts/catalog', userAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('talkzy_gift_catalog')
+      .select('gift_key,gift_name,category,image_url,room_price,moment_price,active,sort_order')
+      .eq('active', true).order('sort_order', { ascending: true });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ gifts: data || [] });
+  } catch (error) {
+    console.error('Could not load live gift catalogue:', error.message);
+    res.status(500).json({ error: 'Could not load gifts.' });
+  }
+});
+
+app.get('/api/owner/gifts/catalog', ownerAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('talkzy_gift_catalog')
+      .select('*').order('sort_order', { ascending: true });
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ gifts: data || [] });
+  } catch (error) {
+    console.error('Could not load Founder gift catalogue:', error.message);
+    res.status(500).json({ error: 'Could not load gift management data.' });
+  }
+});
+
+app.put('/api/owner/gifts/catalog', ownerAuth, async (req, res) => {
+  const items = Array.isArray(req.body?.gifts) ? req.body.gifts : [];
+  const allowed = new Set(['Rose','Heart','Diamond','Cake','Guitar','Crown','Car','Gift Box']);
+  if (!items.length || items.length > 8 || items.some((g, i) =>
+    !g || !allowed.has(String(g.gift_name || '')) ||
+    !['Popular','Luxury','Love','Special'].includes(String(g.category || '')) ||
+    (g.image_url && !/^https:\/\//i.test(String(g.image_url))) ||
+    !Number.isInteger(Number(g.sort_order ?? i)) ||
+    typeof g.active !== 'boolean'
+  ) || new Set(items.map(g => String(g.gift_name))).size !== items.length) {
+    return res.status(400).json({ error: 'Use the existing gift names, valid categories, HTTPS image URLs, unique gifts and active flags.' });
+  }
+  try {
+    const rows = items.map((g, i) => ({
+      gift_key: String(g.gift_name).toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+      gift_name: String(g.gift_name),
+      category: String(g.category),
+      image_url: g.image_url ? String(g.image_url) : null,
+      active: g.active,
+      sort_order: Number(g.sort_order ?? i)
+    }));
+    const { data, error } = await supabase.from('talkzy_gift_catalog')
+      .upsert(rows, { onConflict: 'gift_key' })
+      .select('gift_key,gift_name,category,image_url,room_price,moment_price,active,sort_order');
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store').json({ gifts: data || [] });
+  } catch (error) {
+    console.error('Could not save Founder gift catalogue:', error.message);
+    res.status(500).json({ error: 'Could not save gift catalogue.' });
+  }
+});
+
 app.get('/api/events/management-access', userAuth, (req, res) => {
   const email = String(req.talkzyUser.email || '').trim().toLowerCase();
   res.set('Cache-Control', 'no-store').json({ can_manage: Boolean(OWNER_EMAIL && email === OWNER_EMAIL) });
@@ -1722,6 +1783,52 @@ app.post('/api/owner/events', ownerAuth, async (req, res) => {
   } catch (error) {
     console.error('Could not create official event:', error.message);
     res.status(500).json({ error: 'Could not create official event.' });
+  }
+});
+
+app.put('/api/owner/events/:eventId', ownerAuth, async (req, res) => {
+  const id = String(req.params.eventId || '');
+  const body = req.body || {};
+  const eventName = String(body.event_name || '').trim();
+  const startAt = new Date(body.start_at);
+  const endAt = new Date(body.end_at);
+  const secureUrl = value => { try { return new URL(String(value)).protocol === 'https:'; } catch { return false; } };
+  const gifts = Array.isArray(body.gifts) ? body.gifts : [];
+  const rewards = Array.isArray(body.top_rewards) ? body.top_rewards : [];
+  const milestones = Array.isArray(body.milestones) ? body.milestones : [];
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !eventName || eventName.length > 120 ||
+      !secureUrl(body.poster_url) || !Number.isFinite(startAt.getTime()) ||
+      !Number.isFinite(endAt.getTime()) || endAt <= startAt ||
+      !['7_days','1_month'].includes(body.duration) ||
+      gifts.length !== 3 || rewards.length !== 3 ||
+      gifts.some(g => !g || !String(g.name || '').trim() || !secureUrl(g.image_url) ||
+        !Number.isSafeInteger(Number(g.coin_value)) || Number(g.coin_value) < 1) ||
+      rewards.some(r => !String(r?.description || '').trim()) ||
+      milestones.some(m => !m || !Number.isSafeInteger(Number(m.target)) ||
+        Number(m.target) < 1 || !['gift','coins','vip'].includes(m.reward_type) ||
+        !String(m.reward_description || '').trim())) {
+    return res.status(400).json({ error: 'Complete all required event details, three gifts, three winner rewards and valid milestones.' });
+  }
+  if ((body.background_url && !secureUrl(body.background_url)) || (body.border_url && !secureUrl(body.border_url))) {
+    return res.status(400).json({ error: 'Event background and border must use HTTPS URLs.' });
+  }
+  try {
+    const { data, error } = await supabase.from('talkzy_official_events').update({
+      event_name: eventName, poster_url: String(body.poster_url),
+      background_url: body.background_url || null, border_url: body.border_url || null,
+      duration: body.duration, start_at: startAt.toISOString(), end_at: endAt.toISOString(),
+      rules: String(body.rules || '').slice(0, 12000),
+      gifts: gifts.map(g => ({ name: String(g.name).trim().slice(0,80), coin_value: Number(g.coin_value), image_url: String(g.image_url) })),
+      top_rewards: rewards.map(r => ({ description: String(r.description).trim().slice(0,500) })),
+      milestones: milestones.map(m => ({ target: Number(m.target), reward_type: m.reward_type, reward_description: String(m.reward_description).trim().slice(0,500) })),
+      updated_at: new Date().toISOString()
+    }).eq('id', id).select('*').maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Event not found.' });
+    res.set('Cache-Control', 'no-store').json({ event: data });
+  } catch (error) {
+    console.error('Could not edit official event:', error.message);
+    res.status(500).json({ error: 'Could not update official event.' });
   }
 });
 
