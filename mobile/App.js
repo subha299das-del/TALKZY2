@@ -1093,6 +1093,7 @@ const [bio, setBio] = useState('');
   const [avatarUri, setAvatarUri] = useState(null);
   const [backgroundUri, setBackgroundUri] = useState(null);
   const [mePage, setMePage] = useState('home');
+  const [levelTab, setLevelTab] = useState('Wealth');
   const [publicProfileUser, setPublicProfileUser] = useState(null);
   const [publicProfileTab, setPublicProfileTab] = useState('Profile');
   const [meDetail, setMeDetail] = useState('');
@@ -9879,63 +9880,129 @@ function renderEvents() {
     if (mePage === 'coinSeller') return <CoinSellerPanel onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'level') {
       const wealthRequired = level => Math.round(9992 + ((201992 - 9992) / Math.pow(32, 1.6)) * Math.pow(Math.max(0, level - 1), 1.6));
-      const getProgress = (totalExp, isCharm = false) => {
-        const total = Math.max(0, Number(totalExp) || 0);
-        let remaining = total;
+      const getProgress = (totalExp, multiplier = 1) => {
+        let remaining = Math.max(0, Number(totalExp) || 0);
         let level = 1;
         while (level < 270) {
-          const need = wealthRequired(level) * (isCharm ? 3 : 1);
-          if (remaining < need) return { level, current: remaining, required: need, percent: Math.max(0, Math.min(100, (remaining / need) * 100)) };
-          remaining -= need;
+          const required = wealthRequired(level) * multiplier;
+          if (remaining < required) return { level, current: remaining, required, percent: Math.max(0, Math.min(100, remaining / required * 100)) };
+          remaining -= required;
           level += 1;
         }
         return { level: 270, current: 0, required: 0, percent: 100 };
       };
-      const expCards = [
-        { key:'wealth', title:'Wealth Level', icon:'💎', color:'#6B75E8', background:'#EEF0FF', exp:profile?.wealth_exp || 0, note:'Wealth experience progression' },
-        { key:'charm', title:'Charm Level', icon:'💗', color:'#E56B9B', background:'#FFF0F6', exp:profile?.charm_exp || 0, note:'Exactly 3× Wealth EXP at every matching level' },
+      const wealthExp = Number(profile?.wealth_exp || 0);
+      const charmExp = Number(profile?.charm_exp || 0);
+      const activeExp = Number(profile?.activity_exp ?? profile?.active_exp ?? 0);
+      const isWealth = levelTab === 'Wealth';
+      const isCharm = levelTab === 'Charm';
+      const isActive = levelTab === 'Active';
+      const currentExp = isWealth ? wealthExp : isCharm ? charmExp : activeExp;
+      const progress = getProgress(currentExp, isCharm ? 3 : 1);
+      const accent = isWealth ? '#D94BEA' : isCharm ? '#F06C9E' : '#20CBB9';
+      const accent2 = isWealth ? '#F4A4E9' : isCharm ? '#FFB8C9' : '#91F0DD';
+      const format = value => Math.max(0, Number(value) || 0).toLocaleString();
+      const headerBack = () => setMePage('home');
+      const sectionTitle = title => <Text style={{fontSize:13,fontWeight:'900',color:'#33383D',marginBottom:9}}>{title}</Text>;
+      const levelRows = Array.from({length:270},(_,index) => {
+        const level=index+1;
+        const low=wealthRequired(level)*(isCharm?3:1);
+        const high=level===270?null:wealthRequired(level+1)*(isCharm?3:1);
+        const labels=['🟡','🟢','🔵','🟣','🟠','🔴'];
+        return {level,range:high===null?format(low)+'+':format(low)+' - '+format(high-1),icon:labels[Math.floor(index/10)%labels.length],effect:['Entry light','Color aura','Glow effect','Premium entrance'][Math.floor(index/20)%4]};
+      });
+      const activeTasks = [
+        {icon:'🎙️',title:'Stay on mic',subtitle:'Participate in room voice activity'},
+        {icon:'🎲',title:'Play LUDO',subtitle:'Play LUDO with other TALKZY users'},
+        {icon:'🎁',title:'Send gifts',subtitle:'Send gifts during room activities'}
+      ];
+      const rewardGroups = [
+        {title:'Active level sign',items:['🌈','💠','🌟','💖','🏵️','✨']},
+        {title:'Active level medal',items:['🏅','🥇','🏆','💎','👑']},
+        {title:'Active level headwear',items:['👑','🎀','💫','🌸']},
+        {title:'Active level mount',items:['🦄','🐉','🦚','🐎']}
       ];
       return (
         <View style={lightPage}>
-          {pageHeader('My Levels',()=>setMePage('home'))}
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{padding:16,paddingBottom:30}}>
-            <View style={{backgroundColor:'#101B2C',borderRadius:16,padding:17,marginBottom:14}}>
-              <Text style={{fontSize:11,color:'#AAB7CC',fontWeight:'800',letterSpacing:1}}>TALKZY ACCOUNT PROGRESSION</Text>
-              <Text style={{fontSize:21,color:'#FFFFFF',fontWeight:'900',marginTop:6}}>Two independent levels</Text>
-              <Text style={{fontSize:12,color:'#C3CDDC',lineHeight:18,marginTop:6}}>Wealth and Charm each have their own EXP balance and level from 1 to 270.</Text>
-            </View>
-            {expCards.map(card => {
-              const progress = getProgress(card.exp, card.key === 'charm');
-              return (
-                <View key={card.key} style={{backgroundColor:'#FFFFFF',borderRadius:15,padding:16,marginBottom:12,borderWidth:1,borderColor:'#ECEEF2'}}>
-                  <View style={{flexDirection:'row',alignItems:'center'}}>
-                    <View style={{width:44,height:44,borderRadius:13,backgroundColor:card.background,alignItems:'center',justifyContent:'center'}}>
-                      <Text style={{fontSize:23}}>{card.icon}</Text>
-                    </View>
-                    <View style={{flex:1,marginLeft:11}}>
-                      <Text style={{fontSize:15,fontWeight:'900',color:'#20242B'}}>{card.title}</Text>
-                      <Text style={{fontSize:11,color:'#8B929B',marginTop:3}}>{card.note}</Text>
-                    </View>
-                    <View style={{alignItems:'flex-end'}}>
-                      <Text style={{fontSize:19,fontWeight:'900',color:card.color}}>LV {progress.level}</Text>
-                      <Text style={{fontSize:10,color:'#9299A2'}}>MAX 270</Text>
-                    </View>
-                  </View>
-                  <View style={{height:8,backgroundColor:'#EFF1F4',borderRadius:8,overflow:'hidden',marginTop:16}}>
-                    <View style={{height:8,width:progress.percent+'%',backgroundColor:card.color,borderRadius:8}}/>
-                  </View>
-                  <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:8}}>
-                    <Text style={{fontSize:11,color:'#747C86'}}>{Number(card.exp).toLocaleString()} total EXP</Text>
-                    <Text style={{fontSize:11,color:'#747C86'}}>{progress.level >= 270 ? 'Maximum level reached' : progress.current.toLocaleString()+' / '+progress.required.toLocaleString()+' EXP'}</Text>
-                  </View>
-                  {progress.level < 270 && <Text style={{fontSize:10,color:'#A0A6AE',marginTop:6}}>{(progress.required-progress.current).toLocaleString()} EXP to next level</Text>}
+          <View style={{height:48,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#F1F1F3'}}>
+            <TouchableOpacity onPress={headerBack} style={{position:'absolute',left:13,padding:7}}><Text style={{fontSize:25,color:'#222'}}>‹</Text></TouchableOpacity>
+            <Text style={{fontSize:16,fontWeight:'900',color:'#20242A'}}>Level</Text>
+            <TouchableOpacity onPress={()=>{}} style={{position:'absolute',right:14,padding:7}}><Text style={{fontSize:18,color:'#68727D'}}>⟳</Text></TouchableOpacity>
+          </View>
+          <View style={{height:39,backgroundColor:'#FFFFFF',flexDirection:'row',borderBottomWidth:1,borderBottomColor:'#E9ECEF'}}>
+            {['Wealth','Charm','Active'].map(tab=><TouchableOpacity key={tab} onPress={()=>setLevelTab(tab)} style={{flex:1,alignItems:'center',justifyContent:'center',borderBottomWidth:2.5,borderBottomColor:levelTab===tab?(tab==='Wealth'?'#D94BEA':tab==='Charm'?'#F06C9E':'#20CBB9'):'transparent'}}>
+              <Text style={{fontSize:12,fontWeight:levelTab===tab?'900':'600',color:levelTab===tab?'#30343A':'#A3A8AE'}}>{tab}</Text>
+            </TouchableOpacity>)}
+          </View>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:26}}>
+            <View style={{marginHorizontal:10,marginTop:9,borderRadius:7,overflow:'hidden',height:104,backgroundColor:accent}}>
+              <Svg width="100%" height="100%" style={{position:'absolute'}}>
+                <Defs><SvgLinearGradient id="levelGradient" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={accent2}/><Stop offset="0.52" stopColor={accent}/><Stop offset="1" stopColor={isActive?'#00AFAF':isCharm?'#EA4F87':'#9C36D7'}/></SvgLinearGradient></Defs>
+                <Rect x="0" y="0" width="100%" height="100%" fill="url(#levelGradient)"/>
+              </Svg>
+              <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:12,paddingTop:12}}>
+                <View style={{width:48,height:48,borderRadius:24,borderWidth:2,borderColor:'rgba(255,255,255,0.9)',backgroundColor:'rgba(255,255,255,0.25)',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
+                  {profile?.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:44,height:44,borderRadius:22}}/>:<Text style={{fontSize:25}}>👤</Text>}
                 </View>
-              );
-            })}
-            <View style={{backgroundColor:'#F7F8FA',borderRadius:12,padding:14,marginTop:2}}>
-              <Text style={{fontSize:12,color:'#343A42',fontWeight:'900'}}>Progression rules</Text>
-              <Text style={{fontSize:11,color:'#737B85',lineHeight:18,marginTop:6}}>• Nonlinear EXP requirements become harder at higher levels.{"\n"}• Charm requires exactly 3 times the Wealth EXP for every corresponding level.{"\n"}• Level cap: 270.</Text>
+                <View style={{flex:1,marginLeft:10}}>
+                  <Text style={{fontSize:18,color:'#FFFFFF',fontWeight:'900'}}>LV.{progress.level}</Text>
+                  <Text style={{fontSize:10,color:'#FFFFFF',marginTop:4}}>{isWealth?'Wealth level':isCharm?'Charm level':'Active level'}</Text>
+                </View>
+                <Text style={{fontSize:22,color:'#FFFFFF',fontWeight:'900'}}>✦</Text>
+              </View>
+              <View style={{height:5,marginHorizontal:12,marginTop:12,borderRadius:5,backgroundColor:'rgba(255,255,255,0.35)',overflow:'hidden'}}>
+                <View style={{height:5,width:progress.percent+'%',backgroundColor:'#FFFFFF',borderRadius:5}}/>
+              </View>
+              <View style={{flexDirection:'row',justifyContent:'space-between',paddingHorizontal:12,marginTop:5}}>
+                <Text style={{fontSize:9,color:'#FFFFFF',fontWeight:'800'}}>{format(progress.current)} EXP</Text>
+                <Text style={{fontSize:9,color:'#FFFFFF',fontWeight:'800'}}>{progress.required?format(progress.required)+' EXP':'MAX LEVEL'}</Text>
+              </View>
             </View>
+            <View style={{marginHorizontal:10,marginTop:8,flexDirection:'row',gap:7}}>
+              <View style={{flex:1,backgroundColor:'#FFFFFF',padding:10,borderRadius:5,alignItems:'center'}}>
+                <Text style={{fontSize:15,fontWeight:'900',color:'#343942'}}>{format(currentExp)}</Text>
+                <Text style={{fontSize:9,color:'#9299A2',marginTop:3}}>Current experience</Text>
+              </View>
+              <View style={{flex:1,backgroundColor:'#FFFFFF',padding:10,borderRadius:5,alignItems:'center'}}>
+                <Text style={{fontSize:15,fontWeight:'900',color:'#343942'}}>{format(progress.level)}</Text>
+                <Text style={{fontSize:9,color:'#9299A2',marginTop:3}}>Current level</Text>
+              </View>
+            </View>
+            {isActive ? (
+              <View style={{marginHorizontal:10,marginTop:12}}>
+                <View style={{backgroundColor:'#FFFFFF',borderRadius:6,padding:12}}>
+                  {sectionTitle('How to upgrade your active level')}
+                  {activeTasks.map((task,index)=><View key={task.title} style={{height:58,flexDirection:'row',alignItems:'center',borderTopWidth:index===0?0:1,borderTopColor:'#F0F2F3'}}>
+                    <View style={{width:37,height:37,borderRadius:19,backgroundColor:'#E7FAF5',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:20}}>{task.icon}</Text></View>
+                    <View style={{flex:1,marginLeft:10}}><Text style={{fontSize:12,fontWeight:'800',color:'#343A40'}}>{task.title}</Text><Text style={{fontSize:9,color:'#A0A6AC',marginTop:3}}>{task.subtitle}</Text></View>
+                  </View>)}
+                  <Text style={{fontSize:9,color:'#A0A6AC',lineHeight:14,marginTop:5}}>Activity EXP rewards and task completion rules will follow the rules configured for TALKZY.</Text>
+                </View>
+                {rewardGroups.map(group=><View key={group.title} style={{backgroundColor:'#FFFFFF',borderRadius:6,padding:12,marginTop:9}}>
+                  <Text style={{fontSize:12,fontWeight:'900',color:'#343A40',marginBottom:10}}>{group.title}</Text>
+                  <View style={{flexDirection:'row',justifyContent:'space-around',flexWrap:'wrap'}}>
+                    {group.items.map((item,index)=><View key={index} style={{width:'18%',alignItems:'center',marginBottom:5}}>
+                      <View style={{width:38,height:38,borderRadius:19,backgroundColor:'#F1F7F6',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:23}}>{item}</Text></View>
+                      <Text style={{fontSize:8,color:'#969DA3',marginTop:4}}>Lv.{index*10+1}</Text>
+                    </View>)}
+                  </View>
+                </View>)}
+              </View>
+            ) : (
+              <View style={{marginHorizontal:10,marginTop:12,backgroundColor:'#FFFFFF',borderRadius:6,overflow:'hidden'}}>
+                <View style={{paddingHorizontal:10,paddingVertical:10,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:'#EDEFF1'}}>
+                  <Text style={{flex:1,fontSize:11,fontWeight:'900',color:'#3B4046'}}>Level range (EXP)</Text>
+                  <Text style={{width:65,textAlign:'center',fontSize:10,fontWeight:'900',color:'#3B4046'}}>Level icon</Text>
+                  <Text style={{width:92,textAlign:'center',fontSize:10,fontWeight:'900',color:'#3B4046'}}>Entry effect</Text>
+                </View>
+                {levelRows.map(item=><View key={item.level} style={{height:35,paddingHorizontal:10,flexDirection:'row',alignItems:'center',borderBottomWidth:0.5,borderBottomColor:'#F1F2F4'}}>
+                  <Text style={{flex:1,fontSize:9,color:'#727981'}}>{item.range}</Text>
+                  <View style={{width:65,alignItems:'center'}}><View style={{minWidth:30,paddingHorizontal:5,paddingVertical:2,borderRadius:8,backgroundColor:['#E5F8A9','#B5F2D2','#BDE8FA','#E3CBFF','#FFE0B8','#FFC7D2'][Math.floor((item.level-1)/10)%6]}}><Text style={{fontSize:9,textAlign:'center',fontWeight:'900',color:'#5B5D64'}}>{item.icon} {item.level}</Text></View></View>
+                  <View style={{width:92,alignItems:'center'}}><View style={{backgroundColor:['#5ACB9A','#35B8D6','#8D6BE8','#EA70B5'][Math.floor((item.level-1)/20)%4],paddingHorizontal:7,paddingVertical:4,borderRadius:9,minWidth:67}}><Text style={{fontSize:8,color:'#FFFFFF',fontWeight:'900',textAlign:'center'}}>{item.effect}</Text></View></View>
+                </View>)}
+              </View>
+            )}
+            {!isActive && <Text style={{fontSize:9,color:'#A0A6AC',marginHorizontal:14,marginTop:9,lineHeight:14}}>{isCharm?'Charm level uses three times the Wealth EXP threshold at each matching level.':'Wealth EXP is earned from Gold Gifts you send.'}</Text>}
           </ScrollView>
         </View>
       );
