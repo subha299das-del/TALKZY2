@@ -486,7 +486,14 @@ app.get('/api/public-profile/:talkzyId', userAuth, async (req, res) => {
       .eq('talkzy_id', lookup).maybeSingle();
     if (error) throw error;
     if (!profile) return res.status(404).json({ error: 'Profile not found.' });
-    return res.json({ profile });
+    const { data: experience, error: experienceError } = await supabase.from('talkzy_user_experience')
+      .select('wealth_exp,charm_exp,wealth_level,charm_level,wealth_coins_sent,charm_coins_received')
+      .eq('user_id', profile.id).maybeSingle();
+    if (experienceError) throw experienceError;
+    return res.json({ profile, experience: experience || {
+      wealth_exp: 0, charm_exp: 0, wealth_level: 0, charm_level: 0,
+      wealth_coins_sent: 0, charm_coins_received: 0
+    } });
   } catch (error) {
     console.error('Public profile read failed:', error.message);
     return res.status(500).json({ error: 'Could not load public profile.' });
