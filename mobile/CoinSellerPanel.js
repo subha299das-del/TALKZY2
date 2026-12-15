@@ -84,9 +84,9 @@ export default function CoinSellerPanel({ api, onClose }) {
       </View>
       <View style={card}>
         <Text style={{color:'#E9EDFA',fontWeight:'800',fontSize:12,marginBottom:8}}>RECEIVER TALKZY ID</Text>
-        <TextInput value={talkzyId} onChangeText={v=>{setTalkzyId(v.replace(/\D/g,'').slice(0,7));setRequestId('');}} keyboardType="number-pad" maxLength={7} placeholder="Enter 7-digit TALKZY ID" placeholderTextColor="#7D89A4" style={{backgroundColor:'#0D1423',borderRadius:11,borderWidth:1,borderColor:'#35415D',padding:14,color:'#FFFFFF',fontSize:16,letterSpacing:2}}/>
+        <TextInput value={talkzyId} editable={!sending} onChangeText={v=>{setTalkzyId(v.replace(/\D/g,'').slice(0,7));setRequestId('');}} keyboardType="number-pad" maxLength={7} placeholder="Enter 7-digit TALKZY ID" placeholderTextColor="#7D89A4" style={{backgroundColor:'#0D1423',borderRadius:11,borderWidth:1,borderColor:'#35415D',padding:14,color:'#FFFFFF',fontSize:16,letterSpacing:2}}/>
         <Text style={{color:'#E9EDFA',fontWeight:'800',fontSize:12,marginTop:18,marginBottom:8}}>GOLD COINS TO SEND</Text>
-        <TextInput value={coins} onChangeText={v=>{setCoins(v);setRequestId('');}} keyboardType="number-pad" placeholder="Enter coin amount" placeholderTextColor="#7D89A4" style={{backgroundColor:'#0D1423',borderRadius:11,borderWidth:1,borderColor:'#35415D',padding:14,color:'#FFFFFF',fontSize:16}}/>
+        <TextInput value={coins} editable={!sending} onChangeText={v=>{setCoins(v);setRequestId('');}} keyboardType="number-pad" placeholder="Enter coin amount" placeholderTextColor="#7D89A4" style={{backgroundColor:'#0D1423',borderRadius:11,borderWidth:1,borderColor:'#35415D',padding:14,color:'#FFFFFF',fontSize:16}}/>
         <TouchableOpacity disabled={sending} onPress={sendCoins} style={{backgroundColor:sending?'#5A5260':'#9B7736',padding:15,borderRadius:12,alignItems:'center',marginTop:20}}>
           {sending ? <ActivityIndicator color="#FFFFFF"/> : <Text style={{color:'#FFFFFF',fontWeight:'900',fontSize:14}}>Send Gold Coins</Text>}
         </TouchableOpacity>
