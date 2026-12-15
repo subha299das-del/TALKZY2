@@ -3546,9 +3546,9 @@ setActivityPosterTemplate(null);
     const extension = String(uri.split('?')[0].split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
     const path = `${userId}/profile/${imageType}-${Date.now()}.${extension}`;
     const contentType = extension === 'png' ? 'image/png' : extension === 'webp' ? 'image/webp' : 'image/jpeg';
-    const { error } = await supabase.storage.from('talkzy-community-activities').upload(path, bytes, { contentType, upsert: false });
+    const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType, upsert: false });
     if (error) throw error;
-    const { data } = supabase.storage.from('talkzy-community-activities').getPublicUrl(path);
+    const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
     if (!data?.publicUrl) throw new Error('Photo upload did not return a public URL.');
     return data.publicUrl;
   }
