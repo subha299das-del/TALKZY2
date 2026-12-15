@@ -9882,24 +9882,26 @@ function renderEvents() {
       const experience = profile?.experience || profile || {};
       const isWealth = levelTab === 'Wealth';
       const isCharm = levelTab === 'Charm';
-      const isActive = levelTab === 'Active';
-      const currentExp = Number(isWealth ? experience.wealth_exp : isCharm ? experience.charm_exp : (experience.activity_exp ?? experience.active_exp ?? 0)) || 0;
+      const isActive = levelTab === 'Activity' || levelTab === 'Active';
+      const currentExp = Number(isWealth ? experience.wealth_exp : isCharm ? experience.charm_exp : (experience.active_exp ?? experience.activity_exp ?? 0)) || 0;
       const currentLevel = Number(isWealth ? experience.wealth_level : isCharm ? experience.charm_level : (experience.activity_level ?? experience.active_level ?? 0)) || 0;
       const nextLevelExp = Number(isWealth ? experience.wealth_next_level_exp : isCharm ? experience.charm_next_level_exp : experience.activity_next_level_exp) || 0;
+      const activityExpForLevel = level => level <= 0 ? 0 : Math.round(500000 * level * level * (1 + (level - 1) / 270));
+      const activityCurrentFloor = isActive ? activityExpForLevel(currentLevel) : 0;
+      const activityNextFloor = isActive && currentLevel < 270 ? activityExpForLevel(currentLevel + 1) : activityCurrentFloor;
+      const levelProgress = isActive
+        ? (currentLevel >= 270 ? 1 : Math.max(0, Math.min(1, (currentExp - activityCurrentFloor) / Math.max(1, activityNextFloor - activityCurrentFloor))))
+        : 0;
       const format = value => Math.max(0, Number(value) || 0).toLocaleString();
       const accent = isWealth ? '#E34BCE' : isCharm ? '#FF8C67' : '#16C6C4';
       const accent2 = isWealth ? '#4779F5' : isCharm ? '#F44C9D' : '#35D5C2';
       const ranges = Array.from({length:27},(_,i)=>({from:i*10+1,to:i*10+10,level:(i+1)*10}));
-      const activeTasks = [
-        {title:'Stay on mic',detail:'10 minutes = 10 EXP',progress:'0/300',color:'#F3A11B',symbol:'◉'},
-        {title:'Play LUDO',detail:'1 round = 10 EXP',progress:'0/100',color:'#20B9C9',symbol:'◆'},
-        {title:'Send gifts',detail:'250 coins = 10 EXP',progress:'0/100',color:'#B45BE5',symbol:'✿'}
-      ];
+
       const rewardGroups = [
-        {title:'Active level sign',levels:[1,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170,180,190,200,210,220,230,240,250,260,270],kind:'sign',bg:'#D9F8F7',colors:['#E9B65B','#50C6E9','#BA75ED','#F06EAB','#47CFA8']},
-        {title:'Active level medal',levels:[30,50,80,100],kind:'medal',bg:'#EAF1FF',colors:['#36B77C','#347FE8','#B14CE0','#D84C3D']},
-        {title:'Active level headwear',levels:[10,20,35],kind:'headwear',bg:'#FFF1E1',colors:['#49BDE8','#DB64C7','#E6A23B']},
-        {title:'Active level mount',levels:[15,25,40],kind:'mount',bg:'#DDF9F0',colors:['#3D9ED8','#E64F4F','#B3B83D']}
+        {title:'Activity level sign',levels:[1,10,20,30,40,50,60,70,80,90,100,110,120,130,140],kind:'sign',bg:'#D9F8F7',colors:['#E9B65B','#50C6E9','#BA75ED','#F06EAB','#47CFA8']},
+        {title:'Activity level medal',levels:[30,50,80,100],kind:'medal',bg:'#EAF1FF',colors:['#36B77C','#347FE8','#B14CE0','#D84C3D']},
+        {title:'Activity level headwear',levels:[10,20,35],kind:'headwear',bg:'#FFF1E1',colors:['#49BDE8','#DB64C7','#E6A23B']},
+        {title:'Activity level mount',levels:[15,25,40],kind:'mount',bg:'#DDF9F0',colors:['#3D9ED8','#E64F4F','#B3B83D']}
       ];
       const renderRewardMark = (group,index,level) => {
         const color = group.colors[index % group.colors.length];
@@ -9917,7 +9919,7 @@ function renderEvents() {
           </View>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:28,backgroundColor:'#FFFFFF'}}>
             <View style={{height:49,marginHorizontal:15,marginTop:8,borderRadius:25,backgroundColor:'#F4EEFF',flexDirection:'row',alignItems:'center',padding:4}}>
-              {['Wealth','Charm','Active'].map(tab=><TouchableOpacity key={tab} onPress={()=>setLevelTab(tab)} style={{flex:1,height:39,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:levelTab===tab?'#FFFFFF':'transparent',elevation:levelTab===tab?1:0}}>
+              {['Wealth','Charm','Activity'].map(tab=><TouchableOpacity key={tab} onPress={()=>setLevelTab(tab)} style={{flex:1,height:39,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:levelTab===tab?'#FFFFFF':'transparent',elevation:levelTab===tab?1:0}}>
                 <Text style={{fontSize:14,fontWeight:levelTab===tab?'800':'600',color:levelTab===tab?'#292B31':'#9996A5'}}>{tab}</Text>
               </TouchableOpacity>)}
             </View>
@@ -9952,22 +9954,27 @@ function renderEvents() {
             </View>
             {isActive ? (
               <View style={{marginHorizontal:15,marginTop:18}}>
-                <Text style={{fontSize:14,color:'#777777',marginBottom:10}}>How to upgrade your active level</Text>
-                <View style={{backgroundColor:'#FFFFFF',paddingHorizontal:15,paddingTop:3,paddingBottom:12}}>
-                  {activeTasks.map((task,index)=><View key={task.title} style={{height:85,justifyContent:'center'}}>
-                    <Text style={{fontSize:14,fontWeight:'800',color:'#333333',marginBottom:7}}>{task.title}</Text>
-                    <View style={{flexDirection:'row',alignItems:'center'}}>
-                      <View style={{width:27,height:27,borderRadius:6,backgroundColor:task.color,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:17,color:'#FFFFFF',fontWeight:'900'}}>{task.symbol}</Text></View>
-                      <View style={{flex:1,marginLeft:5}}>
-                        <View style={{height:4,backgroundColor:'#EAEAEA',borderRadius:5}}/>
-                        <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:5}}>
-                          <Text style={{fontSize:10,color:'#A0A0A0'}}>{task.detail}</Text>
-                          <Text style={{fontSize:10,color:'#22BDAE',fontWeight:'700'}}>{task.progress}</Text>
-                        </View>
-                      </View>
-                    </View>
-                  </View>)}
-                  <Text style={{fontSize:11,color:'#A5A5A5',textAlign:'center',lineHeight:17,marginTop:0}}>The task is refreshed at{ '\\n' }KSA time 00:00 every day</Text>
+                <View style={{backgroundColor:'#E9FBFA',borderRadius:9,padding:13,marginBottom:13,borderWidth:1,borderColor:'#C7F0ED'}}>
+                  <Text style={{fontSize:14,fontWeight:'900',color:'#176E6A',marginBottom:5}}>How to earn Activity EXP</Text>
+                  <Text style={{fontSize:12,color:'#426C6A',lineHeight:19}}>Participate in a Room Rocket Launch and finish in the Top 3 to earn Activity EXP. The EXP reward for each rank is configured separately and is not displayed as an invented amount.</Text>
+                </View>
+                <View style={{backgroundColor:'#FFFFFF',borderRadius:8,padding:13,marginBottom:13}}>
+                  <Text style={{fontSize:14,fontWeight:'900',color:'#333333',marginBottom:9}}>Activity level progression</Text>
+                  <Text style={{fontSize:12,color:'#777777',lineHeight:19}}>Level 1 starts at 500,000 EXP. Progression increases non-linearly through Level 270.</Text>
+                  <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:10}}>
+                    <Text style={{fontSize:11,color:'#777777'}}>LV.1 · 500,000 EXP</Text>
+                    <Text style={{fontSize:11,color:'#777777'}}>LV.270 · 72,765,000,000 EXP</Text>
+                  </View>
+                  <View style={{height:5,backgroundColor:'#EAEAEA',borderRadius:5,marginTop:8,overflow:'hidden'}}>
+                    <View style={{height:5,width:`${Math.round(levelProgress*100)}%`,backgroundColor:'#16BDB5',borderRadius:5}}/>
+                  </View>
+                  <Text style={{fontSize:11,color:'#777777',marginTop:7}}>Current level progress: {Math.round(levelProgress*100)}%</Text>
+                  <View style={{marginTop:12}}>
+                    {Array.from({length:27},(_,i)=>(i+1)*10).map(level=><View key={level} style={{height:30,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:'#F2F2F2'}}>
+                      <Text style={{fontSize:11,color:'#777777'}}>Level {level}</Text>
+                      <Text style={{fontSize:11,color:'#555555',fontWeight:'700'}}>{activityExpForLevel(level).toLocaleString()} EXP</Text>
+                    </View>)}
+                  </View>
                 </View>
                 {rewardGroups.map((group,groupIndex)=><View key={group.title} style={{marginTop:13,borderRadius:7,overflow:'hidden',backgroundColor:group.bg,paddingHorizontal:10,paddingTop:10,paddingBottom:8}}>
                   <Text style={{fontSize:16,fontWeight:'900',textAlign:'center',color:'#34363A',marginBottom:10}}>{group.title}</Text>
