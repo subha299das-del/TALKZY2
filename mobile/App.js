@@ -13973,7 +13973,7 @@ if (screen === 'profile' || profileIncomplete) {
           borderBottomColor: C.line
         }}
       >
-        {['Information', ...(roomRelationship.isOwner || roomRelationship.isAdmin || roomRelationship.isMember ? ['Members'] : []), 'Activity'].map(tab => (
+        {['Information', 'Members', 'Activity'].map(tab => (
           <TouchableOpacity
             key={tab}
             onPress={() => { setRoomDetailsTab(tab); if (tab === 'Activity') loadRoomActivities(roomDetails?.id); }}
@@ -14209,7 +14209,7 @@ if (screen === 'profile' || profileIncomplete) {
             )}
 
             {/* MEMBERS TAB */}
-            {roomDetailsTab === 'Members' && (roomRelationship.isOwner || roomRelationship.isAdmin || roomRelationship.isMember) && (
+            {roomDetailsTab === 'Members' && (
               <View>
                 <Text style={{ color: C.text, fontWeight: '900', marginBottom: 10 }}>
                   Room Members ({roomDetailMembers.filter(member => !member.is_visitor).length})
