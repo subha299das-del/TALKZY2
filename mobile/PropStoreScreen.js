@@ -108,6 +108,8 @@ export default function PropStoreScreen({ onClose, userId, api, profile }) {
     } finally { setEquipping(false); }
   };
 
+  const equippedAvatarProp = inventory.find(row => row.is_equipped && ['Relationships', 'Mount', 'Headwear'].includes(row.category) && row.image_url);
+
   const mainTabs = backpack ? BACKPACK_CATEGORIES : STORE_CATEGORIES;
   const showSubTabs = subTabs.length > 0;
 
@@ -135,6 +137,7 @@ export default function PropStoreScreen({ onClose, userId, api, profile }) {
         <View style={{ height: 104, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ width: 74, height: 74, borderRadius: 40, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#D8F7EC', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
             {profile?.avatar_url ? <Image source={{ uri: profile.avatar_url }} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <Text style={{ fontSize: 34 }}>{String(profile?.display_name || 'U').slice(0,1).toUpperCase()}</Text>}
+            {!!equippedAvatarProp && <Image source={{ uri: equippedAvatarProp.image_url }} resizeMode="contain" style={{ position: 'absolute', width: 104, height: 104 }} />}
           </View>
         </View>
       </View>
