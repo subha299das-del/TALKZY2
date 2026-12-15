@@ -16059,7 +16059,7 @@ function renderEvents() {
       setMePage('detail');
     };
     const lightPage = {flex:1,backgroundColor:'#FFFFFF',marginHorizontal:-15};
-    if (mePage === 'propStore') return <PropStoreScreen onClose={() => setMePage('home')} userId={session?.user?.id} />;
+    if (mePage === 'propStore') return <PropStoreScreen onClose={() => setMePage('home')} userId={session?.user?.id} api={api} />;
     if (mePage === 'level') {
       const wealthRequired = level => Math.round(9992 + ((201992 - 9992) / Math.pow(32, 1.6)) * Math.pow(Math.max(0, level - 1), 1.6));
       const getProgress = (totalExp, isCharm = false) => {
