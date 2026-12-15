@@ -9,7 +9,7 @@ const MUTED = '#92999A';
 const DARK = '#252A32';
 
 const categoryForInventory = value => ({
-  Headwear: 'Headwear', Mounts: 'Mount', Mount: 'Mount', 'profile card': 'Relationships',
+  Headwear: 'Headwear', Mounts: 'Mount', Mount: 'Mount', 'profile card': 'Relationships', 'Room Chatbar': 'Room Chat',
   'homepage banner': 'Relationships', Entry: 'Room Chat', Chatbar: 'Room Chat',
   '1v1 Chatbar': 'Room Chat', LUDO: 'LUDO', Carrom: 'LUDO', Relationships: 'Relationships'
 }[value] || value);
@@ -25,6 +25,7 @@ export default function PropStoreScreen({ onClose, userId, api }) {
   const [balance, setBalance] = useState(null);
   const [loading, setLoading] = useState(true);
   const [buying, setBuying] = useState(false);
+  const [equipping, setEquipping] = useState(false);
   const [error, setError] = useState('');
   const [backpack, setBackpack] = useState(false);
 
@@ -74,9 +75,20 @@ export default function PropStoreScreen({ onClose, userId, api }) {
     ]);
   };
 
-  const useSelected = () => {
-    if (!selected) return;
-    Alert.alert('My props', 'This prop is in your Backpack. Equipping and expiry controls will work when the prop-use service is connected.');
+  const useSelected = async () => {
+    if (!selected || equipping) return;
+    const productId = selected.product_id || selected.id;
+    setEquipping(true);
+    try {
+      const result = await api('/api/props/equip', {
+        method: 'POST',
+        body: JSON.stringify({ productId, enabled: !selected.is_equipped })
+      });
+      setInventory(Array.isArray(result.inventory) ? result.inventory : inventory);
+      setSelected(current => current ? { ...current, is_equipped: !current.is_equipped } : current);
+    } catch (e) {
+      Alert.alert('Could not update prop', e?.message || 'Please try again.');
+    } finally { setEquipping(false); }
   };
 
   const mainTabs = backpack ? BACKPACK_CATEGORIES : STORE_CATEGORIES;
@@ -153,10 +165,10 @@ export default function PropStoreScreen({ onClose, userId, api }) {
     </View>
 
     {!loading && !error && products.length > 0 && <View style={{ minHeight: 52, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECEEEE', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      {backpack ? <Text style={{ color: '#5B6062', fontSize: 13 }}>⌛ {selected?.expires_at || ' '}</Text>
+      {backpack ? <Text style={{ color: '#5B6062', fontSize: 13 }}>{selected ? (selected.is_equipped ? 'Currently using' : 'Owned · ' + (selected.quantity || 1)) : 'Select a prop'}</Text>
         : category === 'Relationships' ? <Text style={{ color: '#E7A000', fontSize: 13 }}>SVIP reach Lv10 to get</Text>
         : <Text style={{ color: '#E7A000', fontSize: 13 }}>{balance == null ? ' ' : '🟡 ' + formatCoins(balance)}</Text>}
-      {backpack ? <TouchableOpacity onPress={useSelected} disabled={!selected} style={{ width: 104, borderRadius: 22, paddingVertical: 10, alignItems: 'center', backgroundColor: selected ? GREEN : '#D5DAD9' }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Use</Text></TouchableOpacity>
+      {backpack ? <TouchableOpacity onPress={useSelected} disabled={!selected || equipping} style={{ width: 104, borderRadius: 22, paddingVertical: 10, alignItems: 'center', backgroundColor: selected ? GREEN : '#D5DAD9' }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{equipping ? '…' : selected?.is_equipped ? 'Cancel use' : 'Use'}</Text></TouchableOpacity>
         : category === 'Relationships' ? <View style={{ flexDirection: 'row' }}>
           <TouchableOpacity onPress={() => Alert.alert('Details', selected?.description || 'Select a prop to view its details.')} style={{ borderWidth: 1, borderColor: GREEN, borderTopLeftRadius: 20, borderBottomLeftRadius: 20, paddingHorizontal: 16, paddingVertical: 8 }}><Text style={{ color: '#18B997' }}>Details</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => Alert.alert('SVIP benefits', 'SVIP exclusive props and benefits.')} style={{ backgroundColor: GREEN, borderTopRightRadius: 20, borderBottomRightRadius: 20, paddingHorizontal: 12, paddingVertical: 8 }}><Text style={{ color: '#FFFFFF' }}>SVIP benefits</Text></TouchableOpacity>
