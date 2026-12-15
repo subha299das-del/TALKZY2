@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 const GOLD = '#FFD27A';
 const DIAMOND = '#8EDBFF';
@@ -20,7 +20,7 @@ function amountLabel(value) {
   return (n > 0 ? '+' : '') + n.toLocaleString('en-IN');
 }
 
-export default function WalletScreens({ screen, setScreen, onBack, supabase, userId, walletBalance, diamondBalance, setWalletBalance, setDiamondBalance }) {
+export default function WalletScreens({ screen, setScreen, onBack, supabase, api, userId, walletBalance, diamondBalance, setWalletBalance, setDiamondBalance }) {
   const [historyTab, setHistoryTab] = useState('coins');
   const [coinRows, setCoinRows] = useState([]);
   const [diamondRows, setDiamondRows] = useState([]);
@@ -30,6 +30,8 @@ export default function WalletScreens({ screen, setScreen, onBack, supabase, use
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
+  const [convertAmount, setConvertAmount] = useState('');
+  const [converting, setConverting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -91,6 +93,34 @@ export default function WalletScreens({ screen, setScreen, onBack, supabase, use
     loadRechargePage(true);
   }, [screen, userId]);
 
+  async function convertDiamonds() {
+    const amount = Number(String(convertAmount).replace(/,/g, '').trim());
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      Alert.alert('Invalid amount', 'Enter the whole number of diamonds you want to convert.');
+      return;
+    }
+    if (amount > Number(diamondBalance || 0)) {
+      Alert.alert('Insufficient diamonds', 'Your available balance is ' + Number(diamondBalance || 0).toLocaleString('en-IN') + ' diamonds.');
+      return;
+    }
+    if (converting) return;
+    setConverting(true);
+    try {
+      const result = await api('/api/wallet/convert-diamonds', {
+        method: 'POST',
+        body: JSON.stringify({ diamonds: amount })
+      });
+      setDiamondBalance?.(Number(result.diamond_balance));
+      setWalletBalance?.(Number(result.coin_balance));
+      setConvertAmount('');
+      Alert.alert('Conversion successful', amount.toLocaleString('en-IN') + ' Diamonds converted into ' + amount.toLocaleString('en-IN') + ' Gold Coins.');
+    } catch (e) {
+      Alert.alert('Conversion failed', e.message || 'Please try again.');
+    } finally {
+      setConverting(false);
+    }
+  }
+
   const title = screen === 'walletGold' ? 'Gold Coins' : 'Diamonds';
   const balance = screen === 'walletGold' ? walletBalance : diamondBalance;
   const color = screen === 'walletGold' ? GOLD : DIAMOND;
@@ -145,6 +175,25 @@ export default function WalletScreens({ screen, setScreen, onBack, supabase, use
         <Text style={{ color, fontSize: 16, fontWeight: '900', marginTop: 7 }}>{title}</Text>
         <Text style={{ color: '#F5F6FF', fontSize: 30, fontWeight: '900', marginTop: 12 }}>{Number(balance || 0).toLocaleString('en-IN')}</Text>
       </View>
+      {screen === 'walletDiamond' ? (
+        <View style={{ backgroundColor: '#141B2B', borderColor: '#34536A', borderWidth: 1, borderRadius: 14, padding: 15, marginBottom: 12 }}>
+          <Text style={{ color: DIAMOND, fontSize: 13, fontWeight: '900' }}>Convert Diamonds to Gold Coins</Text>
+          <Text style={{ color: MUTED, fontSize: 11, marginTop: 6 }}>Exchange rate: 1 Diamond = 1 Gold Coin</Text>
+          <TextInput
+            value={convertAmount}
+            onChangeText={value => setConvertAmount(value.replace(/[^0-9]/g, ''))}
+            keyboardType="number-pad"
+            placeholder="Enter diamonds"
+            placeholderTextColor="#75829D"
+            editable={!converting}
+            style={{ color: '#F5F6FF', backgroundColor: '#0D1422', borderWidth: 1, borderColor: '#293453', borderRadius: 10, paddingHorizontal: 13, paddingVertical: 12, marginTop: 12, fontSize: 15 }}
+          />
+          <Text style={{ color: MUTED, fontSize: 10, marginTop: 7 }}>You receive {Number(convertAmount || 0).toLocaleString('en-IN')} Gold Coins.</Text>
+          <TouchableOpacity disabled={converting || !convertAmount || Number(convertAmount) <= 0} onPress={convertDiamonds} style={{ marginTop: 12, backgroundColor: converting || !convertAmount || Number(convertAmount) <= 0 ? '#41485A' : '#24516A', borderRadius: 10, padding: 13, alignItems: 'center' }}>
+            {converting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>Convert to Gold Coins</Text>}
+          </TouchableOpacity>
+        </View>
+      ) : null}
       <TouchableOpacity onPress={() => { setHistoryTab(screen === 'walletGold' ? 'coins' : 'diamonds'); setScreen('walletHistory'); }} style={{ backgroundColor: '#141B2B', borderRadius: 12, borderWidth: 1, borderColor: '#293453', padding: 15 }}><Text style={{ color: '#F5F6FF', fontWeight: '800' }}>View {screen === 'walletGold' ? 'Coin' : 'Diamond'} History ›</Text></TouchableOpacity>
       {screen === 'walletGold' ? <TouchableOpacity onPress={() => setScreen('walletRecharge')} style={{ marginTop: 10, backgroundColor: '#2A2440', borderRadius: 12, padding: 15 }}><Text style={{ color: GOLD, fontWeight: '900' }}>Recharge ›</Text></TouchableOpacity> : null}
     </View>
