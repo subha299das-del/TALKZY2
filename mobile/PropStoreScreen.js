@@ -1,11 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Image, SafeAreaView, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
-const CATEGORIES = ['Backpack', 'Headwear', 'Mount', 'LUDO', 'Relationships', 'Room Chat'];
-const GREEN = '#55CFA5';
+const STORE_CATEGORIES = ['Headwear', 'Mount', 'LUDO', 'Relationships', 'Room Chatbar'];
+const BACKPACK_CATEGORIES = ['Headwear', 'Mounts', 'profile card', 'homepage banner', 'Entry', 'Chatbar', '1v1 Chatbar', 'LUDO', 'Carrom', 'Relationships'];
+const GREEN = '#18D9A5';
+const PALE = '#EFF2F2';
+const MUTED = '#92999A';
+const DARK = '#252A32';
+
+const categoryForInventory = value => ({
+  Headwear: 'Headwear', Mounts: 'Mount', Mount: 'Mount', 'profile card': 'Relationships',
+  'homepage banner': 'Relationships', Entry: 'Room Chat', Chatbar: 'Room Chat',
+  '1v1 Chatbar': 'Room Chat', LUDO: 'LUDO', Carrom: 'LUDO', Relationships: 'Relationships'
+}[value] || value);
+
+const formatCoins = value => Number(value || 0).toLocaleString('en-IN');
 
 export default function PropStoreScreen({ onClose, userId, api }) {
   const [category, setCategory] = useState('Headwear');
+  const [subCategory, setSubCategory] = useState('Card');
   const [catalog, setCatalog] = useState([]);
   const [inventory, setInventory] = useState([]);
   const [selected, setSelected] = useState(null);
@@ -13,102 +26,144 @@ export default function PropStoreScreen({ onClose, userId, api }) {
   const [loading, setLoading] = useState(true);
   const [buying, setBuying] = useState(false);
   const [error, setError] = useState('');
+  const [backpack, setBackpack] = useState(false);
 
   const loadStore = useCallback(async () => {
     if (!userId) { setLoading(false); setError('Please sign in to use Prop Store.'); return; }
-    setLoading(true);
-    setError('');
+    setLoading(true); setError('');
     try {
       const [catalogResult, inventoryResult] = await Promise.all([
-        api('/api/props/catalog'),
-        api('/api/props/inventory')
+        api('/api/props/catalog'), api('/api/props/inventory')
       ]);
       setCatalog(Array.isArray(catalogResult.items) ? catalogResult.items : []);
       setInventory(Array.isArray(inventoryResult.items) ? inventoryResult.items : []);
       if (Number.isFinite(Number(inventoryResult.balance))) setBalance(Number(inventoryResult.balance));
-    } catch (e) {
-      setError(e?.message || 'Could not load the Prop Store.');
-    } finally {
-      setLoading(false);
-    }
+    } catch (e) { setError(e?.message || 'Could not load the Prop Store.'); }
+    finally { setLoading(false); }
   }, [api, userId]);
 
   useEffect(() => { loadStore(); }, [loadStore]);
 
-  const products = useMemo(() => category === 'Backpack'
-    ? inventory.map(row => ({ ...row, id: row.product_id, name: row.name, image_url: row.image_url, quantity: row.quantity }))
-    : catalog.filter(item => item.category === category && item.active !== false), [category, catalog, inventory]);
+  const products = useMemo(() => backpack
+    ? inventory.filter(row => categoryForInventory(row.category || row.prop_type || row.type) === categoryForInventory(category))
+    : catalog.filter(item => item.category === categoryForInventory(category) && item.active !== false)
+        .filter(item => !item.sub_category || item.sub_category.toLowerCase() === subCategory.toLowerCase()),
+    [backpack, category, catalog, inventory, subCategory]);
 
-  const purchase = async () => {
-    if (!selected || category === 'Backpack' || buying) return;
+  const changeCategory = value => { setCategory(value); setSelected(null); setSubCategory(value === 'Relationships' ? 'CP Ring' : value === 'LUDO' ? 'Piece' : 'Card'); };
+
+  const purchase = () => {
+    if (!selected || backpack || buying) return;
     if (selected.price == null || !Number.isSafeInteger(Number(selected.price)) || Number(selected.price) < 0) {
-      Alert.alert('Not available yet', 'The Founder has not published a coin price for this prop yet.');
-      return;
+      Alert.alert('Not available yet', 'The Founder has not published a coin price for this prop yet.'); return;
     }
-    Alert.alert('Confirm purchase', `Buy ${selected.name} for ${Number(selected.price).toLocaleString()} coins?`, [
+    Alert.alert('Confirm purchase', `Buy ${selected.name} for ${formatCoins(selected.price)} coins?`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'BUY', onPress: async () => {
         setBuying(true);
         try {
           const requestKey = 'prop-' + userId + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
-          const result = await api('/api/props/purchase', {
-            method: 'POST',
-            body: JSON.stringify({ productId: selected.id, requestKey })
-          });
+          const result = await api('/api/props/purchase', { method: 'POST', body: JSON.stringify({ productId: selected.id, requestKey }) });
           setBalance(Number(result.balance));
           setInventory(Array.isArray(result.inventory) ? result.inventory : inventory);
           Alert.alert('Purchase successful', selected.name + ' has been added to your Backpack.');
-          setCategory('Backpack');
-          setSelected(null);
-        } catch (e) {
-          Alert.alert('Purchase failed', e?.message || 'No coins were deducted. Please try again.');
-        } finally { setBuying(false); }
+          setBackpack(true); setSelected(null);
+        } catch (e) { Alert.alert('Purchase failed', e?.message || 'No coins were deducted. Please try again.'); }
+        finally { setBuying(false); }
       }}
     ]);
   };
 
-  const primaryLabel = category === 'Backpack' ? 'USE' : 'BUY';
-  const selectedOwned = category === 'Backpack' || inventory.some(row => row.product_id === selected?.id);
+  const useSelected = () => {
+    if (!selected) return;
+    Alert.alert('My props', 'This prop is in your Backpack. Equipping and expiry controls will work when the prop-use service is connected.');
+  };
 
-  return <SafeAreaView style={{ flex: 1, backgroundColor: '#F4F8F6' }}>
-    <View style={{ backgroundColor: GREEN, paddingHorizontal: 15, paddingTop: 10, paddingBottom: 14 }}>
-      <View style={{ height: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <TouchableOpacity onPress={onClose} style={{ padding: 5 }}><Text style={{ fontSize: 28, color: '#103E32' }}>‹</Text></TouchableOpacity>
-        <Text style={{ fontSize: 19, fontWeight: '900', color: '#103E32' }}>Prop Store</Text>
-        <View style={{ width: 34 }} />
-      </View>
-      <Text style={{ color: '#164F40', fontSize: 11, textAlign: 'center', marginTop: 2 }}>Discover props. Personalise your TALKZY presence.</Text>
-      <Text style={{ color: '#103E32', fontSize: 11, fontWeight: '800', textAlign: 'center', marginTop: 7 }}>
-        {balance == null ? 'Wallet balance loading…' : 'Wallet · ' + balance.toLocaleString() + ' coins'}
-      </Text>
+  const mainTabs = backpack ? BACKPACK_CATEGORIES : STORE_CATEGORIES;
+  const subTabs = category === 'Headwear' ? ['Card', 'CP Ring']
+    : category === 'Relationships' ? ['Card', 'CP Ring']
+    : category === 'LUDO' ? ['Piece', 'dice', 'chessboard']
+    : category === 'Mount' ? ['Place', 'Car', 'dashboard'] : [];
+  const showSubTabs = subTabs.length > 0;
+
+  const EmptyState = ({ message }) => <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+    <View style={{ width: 205, height: 155, borderRadius: 90, backgroundColor: '#E8FBF5', alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontSize: 68 }}>🎁</Text>
     </View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 57, backgroundColor: '#FFFFFF' }} contentContainerStyle={{ paddingHorizontal: 8, alignItems: 'center' }}>
-      {CATEGORIES.map(c => <TouchableOpacity key={c} onPress={() => { setCategory(c); setSelected(null); }} style={{ paddingHorizontal: 12, paddingVertical: 11, borderBottomWidth: category === c ? 3 : 0, borderBottomColor: GREEN }}>
-        <Text style={{ fontSize: 12, fontWeight: category === c ? '900' : '600', color: category === c ? '#258B6B' : '#77817D' }}>{c}</Text>
-      </TouchableOpacity>)}
-    </ScrollView>
-    <View style={{ flex: 1, paddingHorizontal: 10, paddingTop: 12 }}>
-      {category === 'Backpack' && <Text style={{ fontSize: 12, color: '#7A8580', marginBottom: 10 }}>Your owned props · {inventory.length}</Text>}
-      {loading ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator size="large" color={GREEN} /><Text style={{ color: '#7A8580', marginTop: 10 }}>Loading live catalogue…</Text></View>
-      : error ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 }}><Text style={{ color: '#9A4B4B', textAlign: 'center' }}>{error}</Text><TouchableOpacity onPress={loadStore} style={{ marginTop: 14, padding: 12, backgroundColor: GREEN, borderRadius: 9 }}><Text style={{ color: '#103E32', fontWeight: '900' }}>RETRY</Text></TouchableOpacity></View>
-      : products.length === 0 ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 42 }}>{category === 'Backpack' ? '🎒' : '🛍️'}</Text><Text style={{ color: '#7A8580', fontSize: 13, marginTop: 8, textAlign: 'center' }}>{category === 'Backpack' ? 'Your Backpack is empty' : 'No props published in this category yet.'}</Text></View>
-      : <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-        {products.map(item => <TouchableOpacity key={item.id} onPress={() => setSelected(item)} activeOpacity={0.8} style={{ width: '32%', backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: selected?.id === item.id ? 2 : 1, borderColor: selected?.id === item.id ? GREEN : '#E5ECE8', padding: 8, marginBottom: 10, alignItems: 'center' }}>
-          <View style={{ width: '100%', aspectRatio: 1, backgroundColor: '#EAF7F1', borderRadius: 9, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            {item.image_url ? <Image source={{ uri: item.image_url }} resizeMode="contain" style={{ width: '100%', height: '100%' }} /> : <Text style={{ fontSize: 43 }}>🎁</Text>}
+    <Text style={{ color: '#B6BABC', fontSize: 14, marginTop: 18 }}>{message}</Text>
+  </View>;
+
+  return <SafeAreaView style={{ flex: 1, backgroundColor: backpack ? '#FFFFFF' : PALE }}>
+    {!backpack ? <>
+      <View style={{ backgroundColor: '#24D5A0', paddingTop: 8, paddingBottom: 18, overflow: 'hidden' }}>
+        <View style={{ height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 }}>
+          <TouchableOpacity onPress={onClose} style={{ width: 62 }}><Text style={{ color: '#FFFFFF', fontSize: 29 }}>‹</Text></TouchableOpacity>
+          <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }}>Props store</Text>
+          <TouchableOpacity onPress={() => { setBackpack(true); setSelected(null); }} style={{ width: 82, alignItems: 'flex-end' }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 15 }}>Backpack</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={{ height: 90, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 72, height: 72, borderRadius: 40, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#D8F7EC', alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 34 }}>👤</Text>
           </View>
-          <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: '800', color: '#35413B', marginTop: 7 }}>{item.name}</Text>
-          <Text style={{ fontSize: 10, color: '#87928C', marginTop: 4 }}>{category === 'Backpack' ? 'Owned · ' + (item.quantity || 1) : item.price == null ? 'Price not set' : Number(item.price).toLocaleString() + ' coins'}</Text>
+        </View>
+      </View>
+    </> : <View style={{ height: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, backgroundColor: '#FFFFFF' }}>
+      <TouchableOpacity onPress={() => { setBackpack(false); setSelected(null); }} style={{ width: 42 }}><Text style={{ color: '#111111', fontSize: 28 }}>‹</Text></TouchableOpacity>
+      <Text style={{ flex: 1, textAlign: 'center', color: '#17191B', fontSize: 18, fontWeight: '800', marginRight: 42 }}>My props</Text>
+    </View>}
+
+    <View style={{ flex: 1, backgroundColor: backpack ? '#FFFFFF' : '#F0F1F1', borderTopLeftRadius: backpack ? 0 : 16, borderTopRightRadius: backpack ? 0 : 16, overflow: 'hidden' }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 64, flexGrow: 0, backgroundColor: backpack ? '#FFFFFF' : '#F0F1F1' }} contentContainerStyle={{ paddingHorizontal: 12, alignItems: 'center' }}>
+        {mainTabs.map(tab => <TouchableOpacity key={tab} onPress={() => changeCategory(tab)} style={{ paddingHorizontal: 13, height: 56, justifyContent: 'center', alignItems: 'center' }}>
+          <Text style={{ color: category === tab ? '#292D30' : MUTED, fontSize: 15, fontWeight: category === tab ? '800' : '500' }}>{tab}</Text>
+          {category === tab && <View style={{ width: 20, height: 4, borderRadius: 3, backgroundColor: GREEN, marginTop: 7 }} />}
+        </TouchableOpacity>)}
+      </ScrollView>
+
+      {showSubTabs && !loading && !error && <View style={{ flexDirection: 'row', justifyContent: 'center', paddingBottom: 12, gap: 10 }}>
+        {subTabs.map(tab => <TouchableOpacity key={tab} onPress={() => { setSubCategory(tab); setSelected(null); }} style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: subCategory === tab ? '#9CEBD7' : '#E0E4E4', backgroundColor: subCategory === tab ? '#DDF8F0' : '#F6F7F7' }}>
+          <Text style={{ color: subCategory === tab ? '#246D5A' : '#8C9294', fontSize: 12, fontWeight: '700' }}>{tab === 'CP Ring' ? '💍 ' : ''}{tab}</Text>
         </TouchableOpacity>)}
       </View>}
+
+      {loading ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator size="large" color={GREEN} /><Text style={{ color: MUTED, marginTop: 10 }}>Loading props…</Text></View>
+      : error ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 22 }}><Text style={{ color: '#9A4B4B', textAlign: 'center' }}>{error}</Text><TouchableOpacity onPress={loadStore} style={{ marginTop: 14, backgroundColor: GREEN, padding: 12, borderRadius: 9 }}><Text style={{ color: '#174B3C', fontWeight: '800' }}>RETRY</Text></TouchableOpacity></View>
+      : products.length === 0 ? <EmptyState message={backpack ? 'No data' : 'No props available'} />
+      : <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 5, paddingBottom: 18 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+          {products.map(item => {
+            const itemId = item.id || item.product_id;
+            const active = selected && (selected.id || selected.product_id) === itemId;
+            const price = item.price == null ? null : Number(item.price);
+            return <TouchableOpacity key={itemId} onPress={() => setSelected(item)} activeOpacity={0.82} style={{ width: '31.5%', marginBottom: 13, alignItems: 'center' }}>
+              <View style={{ width: '100%', aspectRatio: 1, borderRadius: 5, borderWidth: active ? 1.5 : 0, borderColor: GREEN, backgroundColor: '#E5ECEE', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                {item.image_url ? <Image source={{ uri: item.image_url }} resizeMode="contain" style={{ width: '100%', height: '100%' }} /> : <Text style={{ fontSize: 42 }}>🎁</Text>}
+                {backpack && item.is_equipped && <View style={{ position: 'absolute', top: 0, left: 0, backgroundColor: '#FF8B48', paddingHorizontal: 8, paddingVertical: 3, borderBottomRightRadius: 6 }}><Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>Using</Text></View>}
+              </View>
+              <Text numberOfLines={1} style={{ color: '#8C9294', fontSize: 12, marginTop: 8 }}>{item.name}</Text>
+              {backpack ? <Text style={{ color: '#A0A5A6', fontSize: 11, marginTop: 5 }}>◷ {item.remaining || item.duration || ''}</Text>
+                : price == null ? <Text style={{ color: '#A0A5A6', fontSize: 11, marginTop: 5 }}>Exclusive</Text>
+                : <Text style={{ color: '#F1A000', fontSize: 15, marginTop: 4 }}>🟡 {formatCoins(price)}</Text>}
+            </TouchableOpacity>;
+          })}
+        </View>
+      </ScrollView>}
     </View>
-    <View style={{ backgroundColor: '#FFFFFF', padding: 12, borderTopWidth: 1, borderTopColor: '#E5ECE8', flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-      <TouchableOpacity disabled={buying || loading || !selected || (category !== 'Backpack' && selected.price == null)} onPress={category === 'Backpack' ? () => Alert.alert('Prop selected', 'Equipping props will be connected separately.') : purchase} style={{ flex: 1, backgroundColor: GREEN, opacity: (!selected || (category !== 'Backpack' && selected.price == null) || buying) ? 0.45 : 1, borderRadius: 10, paddingVertical: 13, alignItems: 'center' }}>
-        {buying ? <ActivityIndicator color="#103E32" /> : <Text style={{ fontSize: 13, fontWeight: '900', color: '#103E32' }}>{primaryLabel}</Text>}
-      </TouchableOpacity>
-      <TouchableOpacity onPress={() => Alert.alert('Send prop', 'Prop gifting will be enabled after the inventory transfer feature is added.')} style={{ flex: 1, backgroundColor: '#173D32', borderRadius: 10, paddingVertical: 13, alignItems: 'center' }}>
-        <Text style={{ fontSize: 13, fontWeight: '900', color: '#FFFFFF' }}>SEND</Text>
-      </TouchableOpacity>
-    </View>
+
+    {!loading && !error && products.length > 0 && <View style={{ minHeight: 52, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECEEEE', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      {backpack ? <Text style={{ color: '#5B6062', fontSize: 13 }}>⌛ {selected?.expires_at || ' '}</Text>
+        : category === 'Relationships' ? <Text style={{ color: '#E7A000', fontSize: 13 }}>SVIP reach Lv10 to get</Text>
+        : <Text style={{ color: '#E7A000', fontSize: 13 }}>{balance == null ? ' ' : '🟡 ' + formatCoins(balance)}</Text>}
+      {backpack ? <TouchableOpacity onPress={useSelected} disabled={!selected} style={{ width: 104, borderRadius: 22, paddingVertical: 10, alignItems: 'center', backgroundColor: selected ? GREEN : '#D5DAD9' }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Use</Text></TouchableOpacity>
+        : category === 'Relationships' ? <View style={{ flexDirection: 'row' }}>
+          <TouchableOpacity onPress={() => Alert.alert('Details', selected?.description || 'Select a prop to view its details.')} style={{ borderWidth: 1, borderColor: GREEN, borderTopLeftRadius: 20, borderBottomLeftRadius: 20, paddingHorizontal: 16, paddingVertical: 8 }}><Text style={{ color: '#18B997' }}>Details</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => Alert.alert('SVIP benefits', 'SVIP exclusive props and benefits.')} style={{ backgroundColor: GREEN, borderTopRightRadius: 20, borderBottomRightRadius: 20, paddingHorizontal: 12, paddingVertical: 8 }}><Text style={{ color: '#FFFFFF' }}>SVIP benefits</Text></TouchableOpacity>
+        </View> : <View style={{ flexDirection: 'row', gap: 8 }}>
+          <TouchableOpacity onPress={() => Alert.alert('Send prop', 'Prop gifting is not available yet.')} style={{ borderWidth: 1, borderColor: GREEN, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 8 }}><Text style={{ color: '#18B997' }}>Send</Text></TouchableOpacity>
+          <TouchableOpacity onPress={purchase} disabled={!selected || buying} style={{ backgroundColor: selected ? GREEN : '#B9E8D9', borderRadius: 20, paddingHorizontal: 22, paddingVertical: 8 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{buying ? '…' : 'Buy'}</Text></TouchableOpacity>
+        </View>}
+    </View>}
   </SafeAreaView>;
 }
