@@ -413,7 +413,7 @@ app.post('/api/coin-seller/transfers', userAuth, async (req, res) => {
   const recipientTalkzyId = String(req.body?.recipient_talkzy_id || '').trim();
   const coins = Number(req.body?.coins);
   const requestId = String(req.body?.request_id || '').trim();
-  if (!/^\\d{7}$/.test(recipientTalkzyId) || !Number.isSafeInteger(coins) || coins <= 0 || coins > 1000000000000 ||
+  if (!/^\d{7}$/.test(recipientTalkzyId) || !Number.isSafeInteger(coins) || coins <= 0 || coins > 1000000000000 ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
     return res.status(400).json({ error: 'Enter a valid 7-digit TALKZY ID, coin amount and request ID.' });
   }
