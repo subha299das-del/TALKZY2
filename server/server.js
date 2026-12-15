@@ -521,7 +521,7 @@ app.get('/api/unique-id/historical-recharge', userAuth, async (req, res) => {
     const result = await pool.query(
       `SELECT COALESCE(SUM(coins), 0)::bigint AS eligible_coins
          FROM public.talkzy_recharge_history
-        WHERE user_id = $1 AND lower(status) = 'completed'`,
+        WHERE user_id = $1 AND lower(status) = 'completed' AND payment_provider = 'coin_seller'`,
       [req.talkzyUser.id]
     );
     const eligibleCoins = Number(result.rows[0]?.eligible_coins || 0);
