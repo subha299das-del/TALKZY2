@@ -3360,13 +3360,9 @@ app.get('/api/rooms/:roomId/members', userAuth, async (req, res) => {
       .select('user_id').eq('room_id', room.id);
     if (adminRowsError) throw adminRowsError;
     const adminIds = new Set((adminRows || []).map(item => item.user_id));
-    const { data: visitorRows, error: visitorError } = await supabase.from('talkzy_room_visitors')
-      .select('user_id,last_seen_at').eq('room_id', room.id)
-      .gt('last_seen_at', new Date(Date.now() - 5 * 60 * 1000).toISOString());
-    if (visitorError) throw visitorError;
-    const visitorIds = (visitorRows || []).map(v => v.user_id).filter(id => !userIds.includes(id));
-    // Always include the owner, even if the owner is not separately present in the membership table.
-    const allIds = [...new Set([room.owner_id, ...userIds, ...visitorIds].filter(Boolean))];
+    // The public directory contains only the owner, admins, and joined members.
+    // Current visitors are deliberately excluded from this endpoint.
+    const allIds = [...new Set([room.owner_id, ...userIds, ...adminIds].filter(Boolean))];
     const { data: allProfiles, error: allProfileError } = allIds.length
       ? await supabase.from('talkzy_profiles').select('id,talkzy_id,display_name,avatar_url,country').in('id', allIds)
       : { data: [], error: null };
@@ -3375,10 +3371,12 @@ app.get('/api/rooms/:roomId/members', userAuth, async (req, res) => {
       .select('user_id').eq('room_id', room.id);
     if (chatBanError) throw chatBanError;
     const bannedIds = new Set((chatBans || []).map(row => row.user_id));
-    const membershipRows = [
-      ...(data || []).map(member => ({ ...member, is_visitor: false })),
-      ...(visitorRows || []).filter(v => !userIds.includes(v.user_id)).map(visitor => ({ ...visitor, role: 'visitor', is_visitor: true }))
-    ];
+    const membershipRows = (data || []).map(member => ({ ...member, is_visitor: false }));
+    for (const adminId of adminIds) {
+      if (!membershipRows.some(member => member.user_id === adminId)) {
+        membershipRows.push({ user_id: adminId, role: 'admin', is_visitor: false });
+      }
+    }
     if (room.owner_id && !membershipRows.some(member => member.user_id === room.owner_id)) {
       membershipRows.unshift({ user_id: room.owner_id, role: 'owner', is_visitor: false });
     }
@@ -3387,7 +3385,7 @@ app.get('/api/rooms/:roomId/members', userAuth, async (req, res) => {
       const isOwner = member.user_id === room.owner_id;
       return {
         ...member,
-        role: isOwner ? 'owner' : member.is_visitor ? 'visitor' : adminIds.has(member.user_id) ? 'admin' : 'member',
+        role: isOwner ? 'owner' : adminIds.has(member.user_id) ? 'admin' : 'member',
         talkzy_id: profile?.talkzy_id || null,
         display_name: profile?.display_name || 'TALKZY User',
         avatar_url: profile?.avatar_url || null,
