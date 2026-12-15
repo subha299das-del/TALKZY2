@@ -368,6 +368,154 @@ async function userAuth(req, res, next) {
   }
 }
 
+app.get('/api/coin-seller/status', userAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT active FROM public.talkzy_coin_sellers WHERE user_id=$1',
+      [req.talkzyUser.id]
+    );
+    res.set('Cache-Control', 'no-store').json({ is_coin_seller: !!result.rows[0]?.active });
+  } catch (error) {
+    console.error('Coin Seller status lookup failed:', error.message);
+    res.status(503).json({ error: 'Coin Seller status is temporarily unavailable.' });
+  }
+});
+
+// Only the Founder/owner session can designate or deactivate Coin Sellers.
+app.put('/api/owner/coin-sellers/:userId', ownerAuth, async (req, res) => {
+  const userId = String(req.params.userId || '').trim();
+  const active = req.body?.active;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId) || typeof active !== 'boolean') {
+    return res.status(400).json({ error: 'A valid user ID and active true/false value are required.' });
+  }
+  try {
+    if (active) {
+      await pool.query(
+        `INSERT INTO public.talkzy_coin_sellers(user_id,active,updated_at)
+         VALUES($1,true,now())
+         ON CONFLICT(user_id) DO UPDATE SET active=true,updated_at=now()`,
+        [userId]
+      );
+    } else {
+      await pool.query(
+        'UPDATE public.talkzy_coin_sellers SET active=false,updated_at=now() WHERE user_id=$1',
+        [userId]
+      );
+    }
+    res.set('Cache-Control', 'no-store').json({ user_id: userId, active });
+  } catch (error) {
+    console.error('Coin Seller designation failed:', error.message);
+    res.status(503).json({ error: 'Could not update Coin Seller access.' });
+  }
+});
+
+app.post('/api/coin-seller/transfers', userAuth, async (req, res) => {
+  const recipientTalkzyId = String(req.body?.recipient_talkzy_id || '').trim();
+  const coins = Number(req.body?.coins);
+  const requestId = String(req.body?.request_id || '').trim();
+  if (!/^\\d{7}$/.test(recipientTalkzyId) || !Number.isSafeInteger(coins) || coins <= 0 || coins > 1000000000000 ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    return res.status(400).json({ error: 'Enter a valid 7-digit TALKZY ID, coin amount and request ID.' });
+  }
+  const sellerId = req.talkzyUser.id;
+  let client;
+  try {
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const seller = await client.query(
+      'SELECT active FROM public.talkzy_coin_sellers WHERE user_id=$1 FOR SHARE',
+      [sellerId]
+    );
+    if (!seller.rows[0]?.active) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Your account is not an active Coin Seller.' });
+    }
+    const recipient = await client.query(
+      'SELECT id,talkzy_id,display_name FROM public.talkzy_profiles WHERE talkzy_id=$1 LIMIT 1',
+      [recipientTalkzyId]
+    );
+    if (!recipient.rowCount || recipient.rows[0].id === sellerId) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Receiver not found. Check the TALKZY ID.' });
+    }
+    const recipientId = recipient.rows[0].id;
+    const prior = await client.query(
+      'SELECT * FROM public.talkzy_coin_seller_transfers WHERE request_id=$1',
+      [requestId]
+    );
+    if (prior.rowCount) {
+      const row = prior.rows[0];
+      if (row.seller_user_id !== sellerId || row.recipient_user_id !== recipientId || Number(row.coins) !== coins) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ error: 'This request ID was already used for a different transfer.' });
+      }
+      await client.query('COMMIT');
+      return res.json({ success:true, already_processed:true, coins, seller_balance:Number(row.seller_balance_after), recipient_balance:Number(row.recipient_balance_after), receiver:recipient.rows[0] });
+    }
+    const sellerWallet = await client.query(
+      'SELECT balance FROM public.talkzy_wallets WHERE user_id=$1 FOR UPDATE', [sellerId]
+    );
+    if (!sellerWallet.rowCount || Number(sellerWallet.rows[0].balance || 0) < coins) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Insufficient Gold Coins in your seller wallet.' });
+    }
+    await client.query(
+      'INSERT INTO public.talkzy_wallets(user_id,balance) VALUES($1,0) ON CONFLICT(user_id) DO NOTHING',
+      [recipientId]
+    );
+    const debit = await client.query(
+      'UPDATE public.talkzy_wallets SET balance=balance-$2,updated_at=now() WHERE user_id=$1 AND balance >= $2 RETURNING balance',
+      [sellerId, coins]
+    );
+    if (!debit.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Insufficient Gold Coins. Refresh your balance and try again.' });
+    }
+    const credit = await client.query(
+      'UPDATE public.talkzy_wallets SET balance=balance+$2,updated_at=now() WHERE user_id=$1 RETURNING balance',
+      [recipientId, coins]
+    );
+    await client.query(
+      `INSERT INTO public.talkzy_coin_seller_transfers
+       (request_id,seller_user_id,recipient_user_id,coins,seller_balance_after,recipient_balance_after)
+       VALUES($1,$2,$3,$4,$5,$6)`,
+      [requestId,sellerId,recipientId,coins,Number(debit.rows[0].balance),Number(credit.rows[0].balance)]
+    );
+    await client.query(
+      `INSERT INTO public.talkzy_coin_ledger(user_id,amount,balance_after,event_type,reference_id,note)
+       VALUES($1,$2,$3,'coin_seller_transfer_out',$4,$5),
+             ($6,$7,$8,'coin_seller_transfer_in',$4,$9)`,
+      [sellerId,-coins,Number(debit.rows[0].balance),requestId,'Gold Coins sent to TALKZY ID '+recipientTalkzyId,
+       recipientId,coins,Number(credit.rows[0].balance),'Gold Coins received from Coin Seller']
+    );
+    await client.query(
+      `INSERT INTO public.talkzy_recharge_history
+       (user_id,coins,amount_paid,currency,payment_provider,provider_order_id,provider_payment_id,status,seller_user_id,seller_talkzy_id)
+       VALUES($1,$2,0,'COIN','coin_seller',$3,$3,'completed',$4,$5)`,
+      [recipientId,coins,requestId,sellerId,(await client.query('SELECT talkzy_id FROM public.talkzy_profiles WHERE id=$1',[sellerId])).rows[0]?.talkzy_id || null]
+    );
+    await client.query(
+      `INSERT INTO public.talkzy_user_notifications(user_id,notification_type,title,body,data)
+       VALUES($1,'coin_seller_received','Gold Coins Received',$2,$3::jsonb)`,
+      [recipientId,
+       'You received '+coins.toLocaleString('en-IN')+' Gold Coins from Coin Seller '+(await client.query('SELECT display_name FROM public.talkzy_profiles WHERE id=$1',[sellerId])).rows[0]?.display_name,
+       JSON.stringify({event:'coin_seller_transfer',transfer_id:requestId,amount:coins,seller_user_id:sellerId,seller_talkzy_id:(await client.query('SELECT talkzy_id FROM public.talkzy_profiles WHERE id=$1',[sellerId])).rows[0]?.talkzy_id || null})]
+    );
+    await client.query('COMMIT');
+    res.set('Cache-Control','no-store').json({
+      success:true, coins, seller_balance:Number(debit.rows[0].balance),
+      recipient_balance:Number(credit.rows[0].balance),
+      receiver:{talkzy_id:recipientTalkzyId,display_name:recipient.rows[0].display_name}
+    });
+  } catch (error) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    console.error('Coin Seller transfer failed:', error.message);
+    res.status(500).json({ error: 'Coin transfer failed. No wallet balance was changed.' });
+  } finally {
+    client?.release();
+  }
+});
+
 app.get('/api/unique-id/historical-recharge', userAuth, async (req, res) => {
   try {
     const result = await pool.query(
