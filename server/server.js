@@ -401,11 +401,7 @@ app.post('/api/wallet/convert-diamonds', userAuth, async (req, res) => {
       'INSERT INTO public.talkzy_wallets (user_id, balance) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET balance = public.talkzy_wallets.balance + EXCLUDED.balance, updated_at = now() RETURNING balance',
       [userId, amount]
     );
-    await client.query(
-      `INSERT INTO public.talkzy_diamond_ledger (user_id, amount, balance_after, event_type, note)
-       VALUES ($1, $2, $3, 'diamond_to_coin_conversion', 'Converted 1:1 into Gold Coins')`,
-      [userId, -amount, Number(debit.rows[0].balance)]
-    );
+    // The database trigger on talkzy_diamond_wallets records the diamond debit.
     await client.query(
       `INSERT INTO public.talkzy_coin_ledger (user_id, amount, balance_after, event_type, note)
        VALUES ($1, $2, $3, 'diamond_to_coin_conversion', 'Received from 1:1 Diamond conversion')`,
