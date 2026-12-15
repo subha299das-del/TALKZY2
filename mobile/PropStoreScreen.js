@@ -48,8 +48,7 @@ export default function PropStoreScreen({ onClose, userId, api, profile }) {
 
   const subTabs = !backpack && category === 'Relationships' ? ['Card', 'CP Ring']
     : !backpack && category === 'LUDO' ? ['Piece', 'dice', 'chessboard']
-    : backpack && category === 'Relationships' ? ['Headwear', 'Entry']
-    : backpack && category === 'LUDO' ? ['Piece', 'dice', 'chessboard'] : [];
+    : [];
 
   const products = useMemo(() => {
     if (backpack) {
@@ -59,8 +58,10 @@ export default function PropStoreScreen({ onClose, userId, api, profile }) {
         const sub = String(row.sub_category || '').toLowerCase();
         const tab = category.toLowerCase();
         if (['profile card','homepage banner','entry','chatbar','1v1 chatbar','carrom'].includes(tab)) return sub === tab;
-        if (category === 'LUDO') return !sub || sub === subCategory.toLowerCase();
-        if (category === 'Relationships' && backpack) return !sub || sub === subCategory.toLowerCase();
+        if (['LUDO', 'Carrom'].includes(category)) return !sub || (category === 'Carrom' ? sub === 'carrom' : ['piece','dice','chessboard'].includes(sub));
+        if (['profile card','homepage banner'].includes(tab)) return sub === tab;
+        if (['entry','chatbar','1v1 chatbar'].includes(tab)) return sub === tab;
+        if (category === 'Relationships') return !sub || ['card','cp ring','relationship'].includes(sub);
         return true;
       });
     }
@@ -68,7 +69,7 @@ export default function PropStoreScreen({ onClose, userId, api, profile }) {
       .filter(item => !subTabs.length || !item.sub_category || item.sub_category.toLowerCase() === subCategory.toLowerCase());
   }, [backpack, category, catalog, inventory, subCategory, subTabs]);
 
-  const changeCategory = value => { setCategory(value); setSelected(null); setSubCategory(backpack && value === 'Relationships' ? 'Headwear' : value === 'Relationships' ? 'CP Ring' : value === 'LUDO' ? 'Piece' : value); };
+  const changeCategory = value => { setCategory(value); setSelected(null); setSubCategory(value === 'Relationships' ? 'CP Ring' : value === 'LUDO' ? 'Piece' : value); };
 
   const purchase = () => {
     if (!selected || backpack || buying) return;
@@ -185,7 +186,7 @@ export default function PropStoreScreen({ onClose, userId, api, profile }) {
       </ScrollView>}
     </View>
 
-    {!loading && !error && products.length > 0 && <View style={{ minHeight: 52, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECEEEE', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    {!loading && !error && <View style={{ minHeight: 58, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECEEEE', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       {backpack ? <Text style={{ color: '#5B6062', fontSize: 13 }}>{selected ? (selected.is_equipped ? 'Currently using' : 'Owned · ' + (selected.quantity || 1)) : 'Select a prop'}</Text>
         : category === 'Relationships' ? <Text style={{ color: '#E7A000', fontSize: 13 }}>SVIP reach Lv10 to get</Text>
         : category === 'LUDO' || category === 'Room Chatbar' ? <Text style={{ color: '#E7A000', fontSize: 13 }}>Free for svip10</Text>
