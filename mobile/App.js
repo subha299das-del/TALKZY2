@@ -2671,9 +2671,9 @@ async function sendRoomGift() {
   try {
     const result = await api('/api/rooms/' + selectedRoom.id + '/gifts', {
       method: 'POST',
-      body: JSON.stringify({ gift_name: selectedRoomGift, quantity })
+      body: JSON.stringify({ gift_name: selectedRoomGift, quantity, recipient_id: giftRecipient.user_id })
     });
-    setWalletBalance(Number(result?.balance ?? walletBalance - quantity * 60000));
+    setWalletBalance(Number(result?.balance ?? walletBalance - quantity * 20));
     const giftActivity = {
       id: `room-gift-${Date.now()}-${session.user.id}`,
       room_id: selectedRoom.id,
