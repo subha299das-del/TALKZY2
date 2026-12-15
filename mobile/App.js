@@ -9887,21 +9887,27 @@ function renderEvents() {
       const currentLevel = Number(isWealth ? experience.wealth_level : isCharm ? experience.charm_level : (experience.activity_level ?? experience.active_level ?? 0)) || 0;
       const nextLevelExp = Number(isWealth ? experience.wealth_next_level_exp : isCharm ? experience.charm_next_level_exp : experience.activity_next_level_exp) || 0;
       const format = value => Math.max(0, Number(value) || 0).toLocaleString();
-      const accent = isWealth ? '#C75CFF' : isCharm ? '#FF9B7A' : '#20C8C9';
-      const accent2 = isWealth ? '#4D8BFF' : isCharm ? '#F43C9D' : '#16B7D2';
-      const nextLevel = currentLevel + 1;
+      const accent = isWealth ? '#E34BCE' : isCharm ? '#FF8C67' : '#16C6C4';
+      const accent2 = isWealth ? '#4779F5' : isCharm ? '#F44C9D' : '#35D5C2';
       const ranges = Array.from({length:27},(_,i)=>({from:i*10+1,to:i*10+10,level:(i+1)*10}));
       const activeTasks = [
-        {icon:'🎙️',title:'Stay on mic',detail:'10 minutes = 10 EXP',progress:'0/300'},
-        {icon:'🎮',title:'Play LUDO',detail:'1 round = 10 EXP',progress:'0/100'},
-        {icon:'🎁',title:'Send gifts',detail:'250 coins = 10 EXP',progress:'0/100'}
+        {title:'Stay on mic',detail:'10 minutes = 10 EXP',progress:'0/300',color:'#F3A11B',symbol:'◉'},
+        {title:'Play LUDO',detail:'1 round = 10 EXP',progress:'0/100',color:'#20B9C9',symbol:'◆'},
+        {title:'Send gifts',detail:'250 coins = 10 EXP',progress:'0/100',color:'#B45BE5',symbol:'✿'}
       ];
       const rewardGroups = [
-        {title:'Active level sign',levels:[1,10,20,30,40,50,60,70,80,90,100,110,120,130,140],colors:['#E9B65B','#50C6E9','#BA75ED','#F06EAB','#47CFA8']},
-        {title:'Active level medal',levels:[30,50,80,100],colors:['#36B77C','#347FE8','#B14CE0','#D84C3D']},
-        {title:'Active level headwear',levels:[10,20,35],colors:['#49BDE8','#DB64C7','#E6A23B']},
-        {title:'Active level mount',levels:[15,25,40],colors:['#3D9ED8','#E64F4F','#B3B83D']}
+        {title:'Active level sign',levels:[1,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170,180,190,200,210,220,230,240,250,260,270],kind:'sign',bg:'#D9F8F7',colors:['#E9B65B','#50C6E9','#BA75ED','#F06EAB','#47CFA8']},
+        {title:'Active level medal',levels:[30,50,80,100],kind:'medal',bg:'#EAF1FF',colors:['#36B77C','#347FE8','#B14CE0','#D84C3D']},
+        {title:'Active level headwear',levels:[10,20,35],kind:'headwear',bg:'#FFF1E1',colors:['#49BDE8','#DB64C7','#E6A23B']},
+        {title:'Active level mount',levels:[15,25,40],kind:'mount',bg:'#DDF9F0',colors:['#3D9ED8','#E64F4F','#B3B83D']}
       ];
+      const renderRewardMark = (group,index,level) => {
+        const color = group.colors[index % group.colors.length];
+        if (group.kind === 'sign') return <View style={{minWidth:38,height:22,paddingHorizontal:7,borderRadius:13,backgroundColor:color,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'rgba(255,255,255,0.9)'}}><Text style={{fontSize:10,fontWeight:'900',color:'#FFFFFF'}}>★ {level}</Text></View>;
+        if (group.kind === 'medal') return <View style={{width:42,height:42,alignItems:'center',justifyContent:'center'}}><Svg width="42" height="42" viewBox="0 0 42 42"><Path d="M11 3 L21 12 L31 3 L29 24 L13 24 Z" fill={color}/><Circle cx="21" cy="21" r="14" fill={color} stroke="#F9D77C" strokeWidth="3"/><Circle cx="21" cy="21" r="9" fill="none" stroke="#FFF3B0" strokeWidth="1.5"/></Svg><Text style={{position:'absolute',fontSize:10,fontWeight:'900',color:'#FFFFFF'}}>{level}</Text></View>;
+        if (group.kind === 'headwear') return <View style={{width:43,height:38,alignItems:'center',justifyContent:'center'}}><Svg width="43" height="38" viewBox="0 0 43 38"><Path d="M6 26 C6 8 37 8 37 26" stroke={color} strokeWidth="4" fill="none"/><Path d="M4 27 Q21 33 39 27" stroke="#E7C77A" strokeWidth="3" fill="none"/><Circle cx="21" cy="10" r="4" fill={color}/></Svg></View>;
+        return <View style={{width:48,height:36,alignItems:'center',justifyContent:'center'}}><Svg width="48" height="36" viewBox="0 0 48 36"><Path d="M5 22 L13 11 L27 11 L37 18 L44 20 L42 27 L8 27 Z" fill={color} stroke="#FFFFFF" strokeWidth="1.5"/><Circle cx="15" cy="28" r="4" fill="#48515D"/><Circle cx="35" cy="28" r="4" fill="#48515D"/><Path d="M26 11 L30 4 L35 12" stroke="#48515D" strokeWidth="2" fill="none"/></Svg></View>;
+      };
       return (
         <View style={lightPage}>
           <View style={{height:52,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#F1F1F3'}}>
@@ -9910,92 +9916,90 @@ function renderEvents() {
             <TouchableOpacity onPress={()=>setLevelTab(levelTab)} style={{position:'absolute',right:13,padding:8}}><Text style={{fontSize:21,color:'#25282D'}}>⟳</Text></TouchableOpacity>
           </View>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:28,backgroundColor:'#FFFFFF'}}>
-            <View style={{height:49,marginHorizontal:15,marginTop:8,borderRadius:25,backgroundColor:'#F8F8FA',flexDirection:'row',alignItems:'center',padding:4}}>
-              {['Wealth','Charm','Active'].map(tab=><TouchableOpacity key={tab} onPress={()=>setLevelTab(tab)} style={{flex:1,height:39,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:levelTab===tab?'#FFFFFF':'transparent'}}>
-                <Text style={{fontSize:14,fontWeight:levelTab===tab?'800':'600',color:levelTab===tab?'#303238':'#A4A5AA'}}>{tab}</Text>
+            <View style={{height:49,marginHorizontal:15,marginTop:8,borderRadius:25,backgroundColor:'#F4EEFF',flexDirection:'row',alignItems:'center',padding:4}}>
+              {['Wealth','Charm','Active'].map(tab=><TouchableOpacity key={tab} onPress={()=>setLevelTab(tab)} style={{flex:1,height:39,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:levelTab===tab?'#FFFFFF':'transparent',elevation:levelTab===tab?1:0}}>
+                <Text style={{fontSize:14,fontWeight:levelTab===tab?'800':'600',color:levelTab===tab?'#292B31':'#9996A5'}}>{tab}</Text>
               </TouchableOpacity>)}
             </View>
-            <View style={{height:105,marginHorizontal:15,marginTop:11,borderRadius:8,overflow:'hidden',backgroundColor:accent2}}>
+            <View style={{height:112,marginHorizontal:15,marginTop:11,borderRadius:8,overflow:'hidden',backgroundColor:accent2}}>
               <Svg width="100%" height="100%" style={{position:'absolute'}}>
                 <Defs><SvgLinearGradient id="levelCardGradient" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={accent2}/><Stop offset="1" stopColor={accent}/></SvgLinearGradient></Defs>
                 <Rect x="0" y="0" width="100%" height="100%" fill="url(#levelCardGradient)"/>
               </Svg>
-              <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:28,paddingTop:17}}>
-                <View style={{width:55,height:55,borderRadius:28,borderWidth:3,borderColor:'rgba(255,255,255,0.8)',backgroundColor:'rgba(255,255,255,0.25)',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
-                  {profile?.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:50,height:50,borderRadius:25}}/>:<Text style={{fontSize:27}}>👤</Text>}
+              <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:27,paddingTop:16}}>
+                <View style={{width:61,height:61,borderRadius:31,borderWidth:3,borderColor:'rgba(255,255,255,0.85)',backgroundColor:'rgba(255,255,255,0.25)',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
+                  {profile?.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:55,height:55,borderRadius:28}}/>:<Text style={{fontSize:27}}>👤</Text>}
                 </View>
-                <View style={{flex:1,marginLeft:12}}>
-                  <Text style={{fontSize:25,fontWeight:'900',color:'#FFFFFF'}}>LV.{currentLevel}</Text>
-                  <View style={{height:3,backgroundColor:'rgba(255,255,255,0.5)',marginTop:4,borderRadius:4}}/>
-                  <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:4}}>
+                <View style={{flex:1,marginLeft:13}}>
+                  <Text style={{fontSize:26,fontWeight:'900',color:'#FFFFFF'}}>LV.{currentLevel}</Text>
+                  <View style={{height:4,backgroundColor:'rgba(255,255,255,0.5)',marginTop:5,borderRadius:4}}/>
+                  <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:5}}>
                     <Text style={{fontSize:10,color:'#FFFFFF'}}>LV.{currentLevel}</Text>
-                    <Text style={{fontSize:10,color:'#FFFFFF'}}>LV.{nextLevel}</Text>
+                    <Text style={{fontSize:10,color:'#FFFFFF'}}>LV.{currentLevel+1}</Text>
                   </View>
                 </View>
               </View>
             </View>
-            <View style={{height:66,marginHorizontal:15,backgroundColor:'#FFFFFF',borderBottomLeftRadius:8,borderBottomRightRadius:8,flexDirection:'row',alignItems:'center'}}>
+            <View style={{height:69,marginHorizontal:15,backgroundColor:'#FFFFFF',borderBottomLeftRadius:8,borderBottomRightRadius:8,flexDirection:'row',alignItems:'center'}}>
               <View style={{flex:1,alignItems:'center',borderRightWidth:1,borderRightColor:'#F0F0F0'}}>
-                <Text style={{fontSize:24,fontWeight:'800',color:'#34363A'}}>{format(currentExp)}</Text>
-                <Text style={{fontSize:14,color:'#A2A2A2'}}>Current experience</Text>
+                <Text style={{fontSize:23,fontWeight:'800',color:'#34363A'}}>{format(currentExp)}</Text>
+                <Text style={{fontSize:13,color:'#A2A2A2'}}>Current experience</Text>
               </View>
               <View style={{flex:1,alignItems:'center'}}>
-                <Text style={{fontSize:24,fontWeight:'800',color:'#34363A'}}>{format(nextLevelExp)}</Text>
-                <Text style={{fontSize:14,color:'#A2A2A2'}}>Next level experience</Text>
+                <Text style={{fontSize:23,fontWeight:'800',color:'#34363A'}}>{format(nextLevelExp)}</Text>
+                <Text style={{fontSize:13,color:'#A2A2A2'}}>Next level experience</Text>
               </View>
             </View>
             {isActive ? (
-              <View style={{marginHorizontal:15,marginTop:20}}>
-                <Text style={{fontSize:15,color:'#777777',marginBottom:12}}>How to upgrade your active level</Text>
-                <View style={{backgroundColor:'#FFFFFF',borderRadius:9,paddingHorizontal:16,paddingTop:2,paddingBottom:9}}>
-                  {activeTasks.map((task,index)=><View key={task.title} style={{height:105,justifyContent:'center',borderBottomWidth:index===2?0:0,borderBottomColor:'#F4F4F4'}}>
-                    <Text style={{fontSize:15,fontWeight:'800',color:'#333333',marginBottom:9}}>{task.title}</Text>
+              <View style={{marginHorizontal:15,marginTop:18}}>
+                <Text style={{fontSize:14,color:'#777777',marginBottom:10}}>How to upgrade your active level</Text>
+                <View style={{backgroundColor:'#FFFFFF',paddingHorizontal:15,paddingTop:3,paddingBottom:12}}>
+                  {activeTasks.map((task,index)=><View key={task.title} style={{height:85,justifyContent:'center'}}>
+                    <Text style={{fontSize:14,fontWeight:'800',color:'#333333',marginBottom:7}}>{task.title}</Text>
                     <View style={{flexDirection:'row',alignItems:'center'}}>
-                      <View style={{width:31,height:31,borderRadius:7,backgroundColor:index===0?'#F6A51B':index===1?'#21B9C7':'#B44DE0',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:19}}>{task.icon}</Text></View>
+                      <View style={{width:27,height:27,borderRadius:6,backgroundColor:task.color,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:17,color:'#FFFFFF',fontWeight:'900'}}>{task.symbol}</Text></View>
                       <View style={{flex:1,marginLeft:5}}>
-                        <View style={{height:5,backgroundColor:'#EAEAEA',borderRadius:5}}/>
+                        <View style={{height:4,backgroundColor:'#EAEAEA',borderRadius:5}}/>
                         <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:5}}>
-                          <Text style={{fontSize:11,color:'#9A9A9A'}}>{task.detail}</Text>
-                          <Text style={{fontSize:11,color:'#22BDAE',fontWeight:'700'}}>{task.progress}</Text>
+                          <Text style={{fontSize:10,color:'#A0A0A0'}}>{task.detail}</Text>
+                          <Text style={{fontSize:10,color:'#22BDAE',fontWeight:'700'}}>{task.progress}</Text>
                         </View>
                       </View>
                     </View>
                   </View>)}
-                  <Text style={{fontSize:12,color:'#A5A5A5',textAlign:'center',lineHeight:18,marginTop:2}}>The task is refreshed at{'\n'}KSA time 00:00 every day</Text>
+                  <Text style={{fontSize:11,color:'#A5A5A5',textAlign:'center',lineHeight:17,marginTop:0}}>The task is refreshed at{ '\\n' }KSA time 00:00 every day</Text>
                 </View>
-                {rewardGroups.map((group,groupIndex)=><View key={group.title} style={{marginTop:16,borderRadius:8,overflow:'hidden',backgroundColor:groupIndex===0?'#B7F2F1':groupIndex===1?'#E9F0FF':groupIndex===2?'#FFF0DF':'#DDF9F0',padding:12}}>
-                  <Text style={{fontSize:18,fontWeight:'900',textAlign:'center',color:'#34363A',marginBottom:12}}>{group.title}</Text>
+                {rewardGroups.map((group,groupIndex)=><View key={group.title} style={{marginTop:13,borderRadius:7,overflow:'hidden',backgroundColor:group.bg,paddingHorizontal:10,paddingTop:10,paddingBottom:8}}>
+                  <Text style={{fontSize:16,fontWeight:'900',textAlign:'center',color:'#34363A',marginBottom:10}}>{group.title}</Text>
                   <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around'}}>
-                    {group.levels.map((level,index)=><View key={level} style={{width:group.levels.length>8?'13%':'28%',alignItems:'center',marginBottom:12}}>
-                      <View style={{minWidth:34,height:24,borderRadius:14,backgroundColor:group.colors[index%group.colors.length],alignItems:'center',justifyContent:'center',paddingHorizontal:5}}>
-                        <Text style={{fontSize:10,fontWeight:'900',color:'#FFFFFF'}}>★{level}</Text>
-                      </View>
-                      {groupIndex>0&&<Text style={{fontSize:11,color:'#555555',marginTop:5}}>Lv.{level}</Text>}
+                    {group.levels.map((level,index)=><View key={level} style={{width:group.kind==='sign'?'19%':'23%',alignItems:'center',justifyContent:'center',marginBottom:group.kind==='sign'?8:12}}>
+                      {renderRewardMark(group,index,level)}
+                      {group.kind!=='sign'&&<Text style={{fontSize:10,color:'#50545A',marginTop:3}}>Lv.{level}</Text>}
                     </View>)}
                   </View>
                 </View>)}
               </View>
             ) : (
-              <View style={{marginHorizontal:15,marginTop:15}}>
-                <View style={{height:35,flexDirection:'row',alignItems:'center'}}>
-                  <Text style={{flex:1,textAlign:'center',fontSize:13,fontWeight:'800',color:'#111111'}}>Level range(Lv.)</Text>
-                  <Text style={{flex:1,textAlign:'center',fontSize:13,fontWeight:'800',color:'#111111'}}>Level icon</Text>
-                  {isWealth&&<Text style={{flex:1,textAlign:'center',fontSize:13,fontWeight:'800',color:'#111111'}}>Entry effect</Text>}
+              <View style={{marginHorizontal:15,marginTop:14}}>
+                <View style={{height:32,flexDirection:'row',alignItems:'center'}}>
+                  <Text style={{flex:1,textAlign:'center',fontSize:12,fontWeight:'800',color:'#111111'}}>Level range(Lv.)</Text>
+                  <Text style={{flex:1,textAlign:'center',fontSize:12,fontWeight:'800',color:'#111111'}}>Level icon</Text>
+                  {isWealth&&<Text style={{flex:1,textAlign:'center',fontSize:12,fontWeight:'800',color:'#111111'}}>Entry effect</Text>}
                 </View>
                 {ranges.map((item,index)=><View key={item.from} style={{height:42,flexDirection:'row',alignItems:'center'}}>
-                  <Text style={{flex:1,textAlign:'center',fontSize:13,color:'#9B9B9B'}}>{item.from}-{item.to}</Text>
+                  <Text style={{flex:1,textAlign:'center',fontSize:12,color:'#999999'}}>{item.from}-{item.to}</Text>
                   <View style={{flex:1,alignItems:'center'}}>
-                    <View style={{minWidth:35,height:17,borderRadius:10,backgroundColor:isCharm?['#F5B2C9','#F37EAF','#EC579D','#F28C65'][index%4]:['#F6D75B','#6ACD9D','#50B8E8','#A77AE8','#F08E55'][index%5],paddingHorizontal:7,alignItems:'center',justifyContent:'center'}}>
-                      <Text style={{fontSize:10,fontWeight:'900',color:'#FFFFFF'}}>{item.level}</Text>
+                    <View style={{minWidth:36,height:17,borderRadius:10,backgroundColor:isCharm?['#F5B2C9','#F37EAF','#EC579D','#F28C65'][index%4]:['#F6D75B','#6ACD9D','#50B8E8','#A77AE8','#F08E55'][index%5],paddingHorizontal:7,alignItems:'center',justifyContent:'center'}}>
+                      <Text style={{fontSize:9,fontWeight:'900',color:'#FFFFFF'}}>{item.level}</Text>
                     </View>
                   </View>
                   {isWealth&&<View style={{flex:1,alignItems:'center'}}>
-                    <View style={{minWidth:76,height:18,borderRadius:12,backgroundColor:['#58C9A5','#54B6E8','#9C7BE8','#E875A8'][index%4],alignItems:'center',justifyContent:'center',paddingHorizontal:5}}>
-                      <Text style={{fontSize:8,fontWeight:'800',color:'#FFFFFF'}}>✦ Entry</Text>
+                    <View style={{minWidth:77,height:18,borderRadius:12,backgroundColor:['#58C9A5','#54B6E8','#9C7BE8','#E875A8'][index%4],alignItems:'center',justifyContent:'center',paddingHorizontal:5}}>
+                      <Text style={{fontSize:8,fontWeight:'800',color:'#FFFFFF'}}>✦ Entry effect</Text>
                     </View>
                   </View>}
                 </View>)}
-                {isWealth&&<Text style={{fontSize:11,color:'#A5A5A5',lineHeight:17,marginTop:13,marginBottom:8}}>Note: Send Gold Gifts to increase Wealth experience. 10 coins = 1 EXP</Text>}
+                {isWealth&&<Text style={{fontSize:11,color:'#A5A5A5',lineHeight:17,marginTop:12,marginBottom:8}}>Note: 10 coins' worth of Gold Gifts sent = 1 Wealth EXP.</Text>}
               </View>
             )}
           </ScrollView>
