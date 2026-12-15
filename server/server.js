@@ -459,13 +459,18 @@ app.get('/api/auth/me', userAuth, (req, res) => {
 
 app.get('/api/profile', userAuth, async (req, res) => {
   try {
-    const [{ data: profile, error }, { data: privateProfile, error: privateError }] = await Promise.all([
+    const [{ data: profile, error }, { data: privateProfile, error: privateError }, { data: experience, error: experienceError }] = await Promise.all([
       supabase.from('talkzy_profiles').select('*').eq('id', req.talkzyUser.id).maybeSingle(),
-      supabase.from('talkzy_profile_private').select('date_of_birth').eq('user_id', req.talkzyUser.id).maybeSingle()
+      supabase.from('talkzy_profile_private').select('date_of_birth').eq('user_id', req.talkzyUser.id).maybeSingle(),
+      supabase.from('talkzy_user_experience').select('wealth_exp,charm_exp,wealth_level,charm_level,wealth_coins_sent,charm_coins_received').eq('user_id', req.talkzyUser.id).maybeSingle()
     ]);
     if (error) throw error;
     if (privateError) throw privateError;
-    return res.json({ profile, privateProfile });
+    if (experienceError) throw experienceError;
+    return res.json({ profile, privateProfile, experience: experience || {
+      wealth_exp: 0, charm_exp: 0, wealth_level: 0, charm_level: 0,
+      wealth_coins_sent: 0, charm_coins_received: 0
+    } });
   } catch (error) {
     console.error('Profile read failed:', error.message);
     return res.status(500).json({ error: 'Could not load profile.' });
@@ -688,13 +693,15 @@ app.post('/api/rooms/:roomId/gifts', userAuth, roomGiftLimiter, async (req, res)
     }
     const giftName = String(req.body?.gift_name || '');
     const quantity = Number(req.body?.quantity);
+    const recipientId = String(req.body?.recipient_id || '');
     const allowedGifts = ['Rose','Heart','Diamond','Cake','Guitar','Crown','Car','Gift Box'];
-    if (!allowedGifts.includes(giftName) || !Number.isInteger(quantity) || quantity < 1 || quantity > 7777) {
-      return res.status(400).json({ error: 'Choose a valid gift and quantity.' });
+    if (!allowedGifts.includes(giftName) || !Number.isInteger(quantity) || quantity < 1 || quantity > 7777 || !recipientId) {
+      return res.status(400).json({ error: 'Choose a valid gift, quantity and recipient.' });
     }
     const { data, error } = await supabase.rpc('talkzy_room_gift_send', {
       p_room_id: room.id,
       p_user_id: userId,
+      p_recipient_id: recipientId,
       p_gift_name: giftName,
       p_quantity: quantity
     });
