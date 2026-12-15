@@ -4692,7 +4692,8 @@ if (require.main === module) {
     console.log(`TALKZY owner backend listening on port ${PORT}`);
     startGreedyGameClockDriver();
     startThreePattiClockDriver();
-    startCrashRocketClockDriver();
+    // Crash Rocket is already advanced by talkzy_game_clock_dispatcher();
+    // do not start a second per-second driver for the same database clocks.
   });
 }
 
