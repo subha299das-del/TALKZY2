@@ -368,6 +368,65 @@ async function userAuth(req, res, next) {
   }
 }
 
+app.post('/api/wallet/convert-diamonds', userAuth, async (req, res) => {
+  const rawAmount = req.body?.diamonds;
+  const amount = Number(rawAmount);
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 1000000000) {
+    return res.status(400).json({ error: 'Enter a valid whole number of diamonds.' });
+  }
+  const userId = req.talkzyUser.id;
+  let client;
+  try {
+    client = await pool.connect();
+    await client.query('BEGIN');
+    // Lock the caller's own wallet rows so concurrent conversions cannot overspend.
+    const diamond = await client.query(
+      'SELECT balance FROM public.talkzy_diamond_wallets WHERE user_id = $1 FOR UPDATE',
+      [userId]
+    );
+    const available = Number(diamond.rows[0]?.balance || 0);
+    if (available < amount) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Insufficient diamonds.', diamond_balance: available });
+    }
+    const debit = await client.query(
+      'UPDATE public.talkzy_diamond_wallets SET balance = balance - $2, updated_at = now() WHERE user_id = $1 AND balance >= $2 RETURNING balance',
+      [userId, amount]
+    );
+    if (!debit.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Insufficient diamonds. Please refresh your wallet.' });
+    }
+    const credit = await client.query(
+      'INSERT INTO public.talkzy_wallets (user_id, balance) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET balance = public.talkzy_wallets.balance + EXCLUDED.balance, updated_at = now() RETURNING balance',
+      [userId, amount]
+    );
+    await client.query(
+      `INSERT INTO public.talkzy_diamond_ledger (user_id, amount, balance_after, event_type, note)
+       VALUES ($1, $2, $3, 'diamond_to_coin_conversion', 'Converted 1:1 into Gold Coins')`,
+      [userId, -amount, Number(debit.rows[0].balance)]
+    );
+    await client.query(
+      `INSERT INTO public.talkzy_coin_ledger (user_id, amount, balance_after, event_type, note)
+       VALUES ($1, $2, $3, 'diamond_to_coin_conversion', 'Received from 1:1 Diamond conversion')`,
+      [userId, amount, Number(credit.rows[0].balance)]
+    );
+    await client.query('COMMIT');
+    return res.json({
+      converted_diamonds: amount,
+      received_coins: amount,
+      diamond_balance: Number(debit.rows[0].balance),
+      coin_balance: Number(credit.rows[0].balance)
+    });
+  } catch (error) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    console.error('Diamond-to-coin conversion failed:', error.message);
+    return res.status(500).json({ error: 'Conversion failed. No balance was changed.' });
+  } finally {
+    client?.release();
+  }
+});
+
 app.get('/api/auth/me', userAuth, (req, res) => {
   res.json({ user: req.talkzyUser });
 });
