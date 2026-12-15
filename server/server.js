@@ -383,14 +383,23 @@ app.post('/api/wallet/convert-diamonds', userAuth, async (req, res) => {
   try {
     client = await pool.connect();
     await client.query('BEGIN');
+    // Lock first so simultaneous retries for this user serialize before idempotency is checked.
+    const diamond = await client.query(
+      'SELECT balance FROM public.talkzy_diamond_wallets WHERE user_id = $1 FOR UPDATE',
+      [userId]
+    );
     // A retry with the same request ID returns the original result, never a second credit.
     const previous = await client.query(
-      `SELECT balance_after FROM public.talkzy_coin_ledger
+      `SELECT amount, balance_after FROM public.talkzy_coin_ledger
         WHERE user_id = $1 AND event_type = 'diamond_to_coin_conversion' AND reference_id = $2
         LIMIT 1`,
       [userId, requestId]
     );
     if (previous.rowCount) {
+      if (Number(previous.rows[0].amount) !== amount) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ error: 'This conversion request ID was already used for a different amount.' });
+      }
       const current = await client.query(
         'SELECT (SELECT balance FROM public.talkzy_diamond_wallets WHERE user_id=$1) AS diamond_balance, (SELECT balance FROM public.talkzy_wallets WHERE user_id=$1) AS coin_balance',
         [userId]
@@ -404,11 +413,6 @@ app.post('/api/wallet/convert-diamonds', userAuth, async (req, res) => {
         already_processed: true
       });
     }
-    // Lock the caller's diamond wallet so concurrent conversions cannot overspend.
-    const diamond = await client.query(
-      'SELECT balance FROM public.talkzy_diamond_wallets WHERE user_id = $1 FOR UPDATE',
-      [userId]
-    );
     const available = Number(diamond.rows[0]?.balance || 0);
     if (available < amount) {
       await client.query('ROLLBACK');
