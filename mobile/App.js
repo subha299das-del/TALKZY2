@@ -9995,7 +9995,7 @@ function renderEvents() {
                     </View>
                   </View>}
                 </View>)}
-                {isWealth&&<Text style={{fontSize:11,color:'#A5A5A5',lineHeight:17,marginTop:13,marginBottom:8}}>Note: you need to spend gold coins purchasing or sending to increase experience value, 1 gold coin = 1 experience value</Text>}
+                {isWealth&&<Text style={{fontSize:11,color:'#A5A5A5',lineHeight:17,marginTop:13,marginBottom:8}}>Note: Send Gold Gifts to increase Wealth experience. 10 coins = 1 EXP</Text>}
               </View>
             )}
           </ScrollView>
