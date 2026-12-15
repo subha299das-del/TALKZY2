@@ -4699,6 +4699,179 @@ app.put('/api/owner/crash-rocket/settings', ownerAuth, async (req, res) => {
   }
 });
 
+
+/* Dynamic Prop Store. Catalogue is Founder-managed and fetched live by every client. */
+let propStoreSchemaReady = null;
+async function ensurePropStoreSchema() {
+  if (!propStoreSchemaReady) {
+    propStoreSchemaReady = pool.query(`
+      CREATE TABLE IF NOT EXISTS public.talkzy_prop_catalog (
+        id text PRIMARY KEY,
+        category text NOT NULL CHECK (category IN ('Headwear','Mount','LUDO','Relationships','Room Chat')),
+        name text NOT NULL, image_url text, price bigint CHECK (price IS NULL OR price >= 0),
+        active boolean NOT NULL DEFAULT true, sort_order integer NOT NULL DEFAULT 0,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX IF NOT EXISTS talkzy_prop_catalog_visible_idx ON public.talkzy_prop_catalog(active,category,sort_order);
+      CREATE TABLE IF NOT EXISTS public.talkzy_user_props (
+        user_id uuid NOT NULL, product_id text NOT NULL REFERENCES public.talkzy_prop_catalog(id),
+        quantity integer NOT NULL DEFAULT 1 CHECK(quantity > 0), acquired_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(user_id,product_id)
+      );
+      CREATE TABLE IF NOT EXISTS public.talkzy_prop_purchases (
+        id bigserial PRIMARY KEY, user_id uuid NOT NULL,
+        product_id text NOT NULL REFERENCES public.talkzy_prop_catalog(id),
+        request_key text NOT NULL, amount bigint NOT NULL CHECK(amount >= 0),
+        created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(user_id,request_key)
+      );
+    `).catch(error => { propStoreSchemaReady = null; throw error; });
+  }
+  return propStoreSchemaReady;
+}
+
+app.get('/api/props/catalog', async (req, res) => {
+  try {
+    await ensurePropStoreSchema();
+    const result = await pool.query(
+      "SELECT id,category,name,image_url,price,active,sort_order FROM public.talkzy_prop_catalog WHERE active=true ORDER BY category,sort_order,name"
+    );
+    res.set('Cache-Control','no-store').json({ items: result.rows.map(row => ({...row, price: row.price == null ? null : Number(row.price)})) });
+  } catch (error) {
+    console.error('Prop Store catalogue error:', error.message);
+    res.status(503).json({ error: 'Prop Store is temporarily unavailable.' });
+  }
+});
+
+app.get('/api/props/inventory', userAuth, async (req, res) => {
+  try {
+    await ensurePropStoreSchema();
+    const [items, wallet] = await Promise.all([
+      pool.query(`SELECT p.product_id,c.category,c.name,c.image_url,p.quantity,p.acquired_at
+        FROM public.talkzy_user_props p JOIN public.talkzy_prop_catalog c ON c.id=p.product_id
+        WHERE p.user_id=$1 ORDER BY p.acquired_at DESC`, [req.talkzyUser.id]),
+      pool.query('SELECT balance FROM public.talkzy_wallets WHERE user_id=$1', [req.talkzyUser.id])
+    ]);
+    res.set('Cache-Control','no-store').json({ items: items.rows, balance: Number(wallet.rows[0]?.balance || 0) });
+  } catch (error) {
+    console.error('Prop Store inventory error:', error.message);
+    res.status(503).json({ error: 'Could not load your Backpack or wallet balance.' });
+  }
+});
+
+app.post('/api/props/purchase', userAuth, async (req, res) => {
+  const productId = String(req.body?.productId || '').trim();
+  const requestKey = String(req.body?.requestKey || '').trim();
+  if (!/^[A-Za-z0-9._:-]{1,100}$/.test(productId) || requestKey.length < 12 || requestKey.length > 160) {
+    return res.status(400).json({ error: 'Choose a valid prop and retry the purchase.' });
+  }
+  const client = await pool.connect();
+  try {
+    await ensurePropStoreSchema();
+    await client.query('BEGIN');
+    const previous = await client.query(
+      'SELECT amount FROM public.talkzy_prop_purchases WHERE user_id=$1 AND request_key=$2',
+      [req.talkzyUser.id, requestKey]
+    );
+    if (previous.rowCount) {
+      const wallet = await client.query('SELECT balance FROM public.talkzy_wallets WHERE user_id=$1', [req.talkzyUser.id]);
+      const inventory = await client.query(`SELECT p.product_id,c.category,c.name,c.image_url,p.quantity,p.acquired_at
+        FROM public.talkzy_user_props p JOIN public.talkzy_prop_catalog c ON c.id=p.product_id WHERE p.user_id=$1`, [req.talkzyUser.id]);
+      await client.query('COMMIT');
+      return res.set('Cache-Control','no-store').json({ already_processed:true, balance:Number(wallet.rows[0]?.balance || 0), inventory:inventory.rows });
+    }
+    const product = await client.query(
+      'SELECT id,name,price,active FROM public.talkzy_prop_catalog WHERE id=$1 FOR SHARE', [productId]
+    );
+    if (!product.rowCount || !product.rows[0].active || product.rows[0].price == null) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'This prop is not published for purchase yet.' });
+    }
+    const price = Number(product.rows[0].price);
+    if (!Number.isSafeInteger(price) || price < 0) throw new Error('Invalid catalogue price');
+    const wallet = await client.query('SELECT balance FROM public.talkzy_wallets WHERE user_id=$1 FOR UPDATE', [req.talkzyUser.id]);
+    if (!wallet.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Your TALKZY wallet is not ready yet.' });
+    }
+    const currentBalance = Number(wallet.rows[0].balance || 0);
+    if (currentBalance < price) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Not enough coins in your TALKZY wallet.', balance:currentBalance });
+    }
+    const debit = await client.query(
+      'UPDATE public.talkzy_wallets SET balance=balance-$2,updated_at=now() WHERE user_id=$1 AND balance >= $2 RETURNING balance',
+      [req.talkzyUser.id, price]
+    );
+    if (!debit.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Not enough coins in your TALKZY wallet.' });
+    }
+    await client.query(
+      'INSERT INTO public.talkzy_prop_purchases(user_id,product_id,request_key,amount) VALUES($1,$2,$3,$4)',
+      [req.talkzyUser.id, productId, requestKey, price]
+    );
+    await client.query(
+      `INSERT INTO public.talkzy_user_props(user_id,product_id,quantity)
+       VALUES($1,$2,1) ON CONFLICT(user_id,product_id)
+       DO UPDATE SET quantity=public.talkzy_user_props.quantity+1,updated_at=now()`,
+      [req.talkzyUser.id, productId]
+    );
+    await client.query(
+      `INSERT INTO public.talkzy_coin_ledger(user_id,amount,balance_after,event_type,reference_id,note)
+       VALUES($1,$2,$3,'prop_purchase',$4,$5)`,
+      [req.talkzyUser.id, -price, Number(debit.rows[0].balance), requestKey, 'Prop Store purchase: '+product.rows[0].name]
+    );
+    const inventory = await client.query(`SELECT p.product_id,c.category,c.name,c.image_url,p.quantity,p.acquired_at
+      FROM public.talkzy_user_props p JOIN public.talkzy_prop_catalog c ON c.id=p.product_id WHERE p.user_id=$1`, [req.talkzyUser.id]);
+    await client.query('COMMIT');
+    res.set('Cache-Control','no-store').json({ purchased:true, balance:Number(debit.rows[0].balance), inventory:inventory.rows });
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch {}
+    console.error('Prop Store purchase error:', error.message);
+    res.status(503).json({ error: 'Purchase could not be completed. No successful purchase was recorded.' });
+  } finally {
+    client.release();
+  }
+});
+
+/* Founder Panel writes the shared catalogue; changes are live for all clients. */
+app.put('/api/owner/props/catalog', ownerAuth, async (req, res) => {
+  const items = req.body?.items;
+  if (!Array.isArray(items) || items.length > 300) {
+    return res.status(400).json({ error: 'Send a catalogue items array (maximum 300 props).' });
+  }
+  const allowedCategories = new Set(['Headwear','Mount','LUDO','Relationships','Room Chat']);
+  for (const item of items) {
+    if (!item || !/^[A-Za-z0-9._:-]{1,100}$/.test(String(item.id || ''))
+      || !allowedCategories.has(item.category) || !String(item.name || '').trim()
+      || String(item.name).length > 100
+      || (item.price !== null && item.price !== undefined && (!Number.isSafeInteger(Number(item.price)) || Number(item.price) < 0))
+      || (item.image_url && (!/^https:\/\//i.test(item.image_url) || String(item.image_url).length > 2000))) {
+      return res.status(400).json({ error: 'One or more prop entries contain invalid fields.' });
+    }
+  }
+  const client = await pool.connect();
+  try {
+    await ensurePropStoreSchema();
+    await client.query('BEGIN');
+    for (const item of items) {
+      await client.query(`INSERT INTO public.talkzy_prop_catalog(id,category,name,image_url,price,active,sort_order,updated_at)
+        VALUES($1,$2,$3,$4,$5,$6,$7,now())
+        ON CONFLICT(id) DO UPDATE SET category=EXCLUDED.category,name=EXCLUDED.name,image_url=EXCLUDED.image_url,
+        price=EXCLUDED.price,active=EXCLUDED.active,sort_order=EXCLUDED.sort_order,updated_at=now()`,
+        [item.id,item.category,String(item.name).trim(),item.image_url || null,
+         item.price === undefined ? null : item.price, item.active !== false,
+         Number.isSafeInteger(Number(item.sort_order)) ? Number(item.sort_order) : 0]);
+    }
+    await client.query('COMMIT');
+    res.set('Cache-Control','no-store').json({ saved:true, count:items.length });
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch {}
+    console.error('Founder Prop Store catalogue save error:', error.message);
+    res.status(503).json({ error: 'Could not save the Prop Store catalogue.' });
+  } finally { client.release(); }
+});
+
 // Handle unexpected errors.
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
