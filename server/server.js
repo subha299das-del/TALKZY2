@@ -5007,6 +5007,11 @@ async function ensurePropStoreSchema() {
         request_key text NOT NULL, amount bigint NOT NULL CHECK(amount >= 0),
         created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(user_id,request_key)
       );
+      CREATE TABLE IF NOT EXISTS public.talkzy_user_prop_equipment (
+        user_id uuid NOT NULL, category text NOT NULL CHECK(category IN ('Headwear','Mount','LUDO','Relationships','Room Chat')),
+        product_id text NOT NULL REFERENCES public.talkzy_prop_catalog(id) ON DELETE CASCADE,
+        equipped_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(user_id,category)
+      );
     `).catch(error => { propStoreSchemaReady = null; throw error; });
   }
   return propStoreSchemaReady;
@@ -5029,8 +5034,10 @@ app.get('/api/props/inventory', userAuth, async (req, res) => {
   try {
     await ensurePropStoreSchema();
     const [items, wallet] = await Promise.all([
-      pool.query(`SELECT p.product_id,c.category,c.name,c.image_url,p.quantity,p.acquired_at
+      pool.query(`SELECT p.product_id,c.category,c.name,c.image_url,p.quantity,p.acquired_at,
+        (e.product_id IS NOT NULL) AS is_equipped
         FROM public.talkzy_user_props p JOIN public.talkzy_prop_catalog c ON c.id=p.product_id
+        LEFT JOIN public.talkzy_user_prop_equipment e ON e.user_id=p.user_id AND e.product_id=p.product_id
         WHERE p.user_id=$1 ORDER BY p.acquired_at DESC`, [req.talkzyUser.id]),
       pool.query('SELECT balance FROM public.talkzy_wallets WHERE user_id=$1', [req.talkzyUser.id])
     ]);
@@ -5057,8 +5064,11 @@ app.post('/api/props/purchase', userAuth, async (req, res) => {
     );
     if (previous.rowCount) {
       const wallet = await client.query('SELECT balance FROM public.talkzy_wallets WHERE user_id=$1', [req.talkzyUser.id]);
-      const inventory = await client.query(`SELECT p.product_id,c.category,c.name,c.image_url,p.quantity,p.acquired_at
-        FROM public.talkzy_user_props p JOIN public.talkzy_prop_catalog c ON c.id=p.product_id WHERE p.user_id=$1`, [req.talkzyUser.id]);
+      const inventory = await client.query(`SELECT p.product_id,c.category,c.name,c.image_url,p.quantity,p.acquired_at,
+        (e.product_id IS NOT NULL) AS is_equipped
+        FROM public.talkzy_user_props p JOIN public.talkzy_prop_catalog c ON c.id=p.product_id
+        LEFT JOIN public.talkzy_user_prop_equipment e ON e.user_id=p.user_id AND e.product_id=p.product_id
+        WHERE p.user_id=$1`, [req.talkzyUser.id]);
       await client.query('COMMIT');
       return res.set('Cache-Control','no-store').json({ already_processed:true, balance:Number(wallet.rows[0]?.balance || 0), inventory:inventory.rows });
     }
@@ -5115,6 +5125,48 @@ app.post('/api/props/purchase', userAuth, async (req, res) => {
   } finally {
     client.release();
   }
+});
+
+app.post('/api/props/equip', userAuth, async (req, res) => {
+  const productId = String(req.body?.productId || '').trim();
+  const enabled = req.body?.enabled !== false;
+  if (!/^[A-Za-z0-9._:-]{1,100}$/.test(productId)) {
+    return res.status(400).json({ error: 'Choose a valid owned prop.' });
+  }
+  const client = await pool.connect();
+  try {
+    await ensurePropStoreSchema();
+    await client.query('BEGIN');
+    const owned = await client.query(`SELECT c.id,c.category FROM public.talkzy_user_props p
+      JOIN public.talkzy_prop_catalog c ON c.id=p.product_id
+      WHERE p.user_id=$1 AND p.product_id=$2 AND c.active=true FOR UPDATE`,
+      [req.talkzyUser.id, productId]);
+    if (!owned.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'This prop is not in your Backpack.' });
+    }
+    const { category } = owned.rows[0];
+    if (enabled) {
+      await client.query(`INSERT INTO public.talkzy_user_prop_equipment(user_id,category,product_id)
+        VALUES($1,$2,$3) ON CONFLICT(user_id,category)
+        DO UPDATE SET product_id=EXCLUDED.product_id,equipped_at=now()`,
+        [req.talkzyUser.id, category, productId]);
+    } else {
+      await client.query('DELETE FROM public.talkzy_user_prop_equipment WHERE user_id=$1 AND product_id=$2',
+        [req.talkzyUser.id, productId]);
+    }
+    const inventory = await client.query(`SELECT p.product_id,c.category,c.name,c.image_url,p.quantity,p.acquired_at,
+      (e.product_id IS NOT NULL) AS is_equipped
+      FROM public.talkzy_user_props p JOIN public.talkzy_prop_catalog c ON c.id=p.product_id
+      LEFT JOIN public.talkzy_user_prop_equipment e ON e.user_id=p.user_id AND e.product_id=p.product_id
+      WHERE p.user_id=$1 ORDER BY p.acquired_at DESC`, [req.talkzyUser.id]);
+    await client.query('COMMIT');
+    return res.set('Cache-Control','no-store').json({ success:true, inventory:inventory.rows });
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch {}
+    console.error('Prop equip error:', error.message);
+    return res.status(503).json({ error: 'Could not update your equipped prop.' });
+  } finally { client.release(); }
 });
 
 app.get('/api/owner/props/catalog', ownerAuth, async (req, res) => {
