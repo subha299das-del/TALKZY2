@@ -20,7 +20,7 @@ function amountLabel(value) {
   return (n > 0 ? '+' : '') + n.toLocaleString('en-IN');
 }
 
-export default function WalletScreens({ screen, setScreen, onBack, supabase, userId, walletBalance, diamondBalance }) {
+export default function WalletScreens({ screen, setScreen, onBack, supabase, userId, walletBalance, diamondBalance, setWalletBalance, setDiamondBalance }) {
   const [historyTab, setHistoryTab] = useState('coins');
   const [coinRows, setCoinRows] = useState([]);
   const [diamondRows, setDiamondRows] = useState([]);
@@ -30,6 +30,20 @@ export default function WalletScreens({ screen, setScreen, onBack, supabase, use
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    if (!userId || !['wallet', 'walletGold', 'walletDiamond'].includes(screen)) return undefined;
+    Promise.all([
+      supabase.from('talkzy_wallets').select('balance').eq('user_id', userId).maybeSingle(),
+      supabase.from('talkzy_diamond_wallets').select('balance').eq('user_id', userId).maybeSingle()
+    ]).then(([coins, diamonds]) => {
+      if (!active) return;
+      if (!coins.error) setWalletBalance?.(Number(coins.data?.balance || 0));
+      if (!diamonds.error) setDiamondBalance?.(Number(diamonds.data?.balance || 0));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [screen, userId, supabase, setWalletBalance, setDiamondBalance]);
 
   useEffect(() => {
     let active = true;
