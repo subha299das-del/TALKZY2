@@ -1087,6 +1087,7 @@ const [roomActivityGiftQuantity, setRoomActivityGiftQuantity] = useState('1');
   const [language, setLanguage] = useState('English');
 const [bio, setBio] = useState('');
   const [avatarUri, setAvatarUri] = useState(null);
+  const [backgroundUri, setBackgroundUri] = useState(null);
   const [mePage, setMePage] = useState('home');
   const [publicProfileUser, setPublicProfileUser] = useState(null);
   const [publicProfileTab, setPublicProfileTab] = useState('Profile');
@@ -3164,6 +3165,7 @@ async function loadUserProfile(currentSession) {
       setLanguage(profileData.language || 'English');
       setBio(profileData.bio || '');
       setAvatarUri(profileData.avatar_url || null);
+      setBackgroundUri(profileData.background_url || null);
 
       setScreen('main');
 
@@ -3534,17 +3536,41 @@ setActivityPosterTemplate(null);
   // UPLOAD PROFILE PHOTO
   // ---------------------------------
 
+  async function uploadProfileImage(uri, userId, imageType) {
+    if (!uri) return null;
+    if (/^https:\/\//i.test(uri)) return uri;
+    if (!userId) throw new Error('Please sign in again.');
+    const response = await fetch(uri);
+    if (!response.ok) throw new Error('Could not read the selected photo.');
+    const bytes = await response.arrayBuffer();
+    const extension = String(uri.split('?')[0].split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    const path = `${userId}/profile/${imageType}-${Date.now()}.${extension}`;
+    const contentType = extension === 'png' ? 'image/png' : extension === 'webp' ? 'image/webp' : 'image/jpeg';
+    const { error } = await supabase.storage.from('talkzy-community-activities').upload(path, bytes, { contentType, upsert: false });
+    if (error) throw error;
+    const { data } = supabase.storage.from('talkzy-community-activities').getPublicUrl(path);
+    if (!data?.publicUrl) throw new Error('Photo upload did not return a public URL.');
+    return data.publicUrl;
+  }
+
   async function uploadAvatar(userId) {
-    if (!avatarUri) return null;
+    return uploadProfileImage(avatarUri, userId, 'avatar');
+  }
 
-    if (avatarUri.startsWith('http')) {
-      return avatarUri;
+  async function chooseBackground() {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Permission required', 'Please allow photo access to select your profile background.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'], allowsEditing: true, aspect: [16, 9], quality: 0.85
+      });
+      if (!result.canceled && result.assets?.[0]?.uri) setBackgroundUri(result.assets[0].uri);
+    } catch (error) {
+      Alert.alert('Background photo error', error?.message || 'Could not select the background photo.');
     }
-
-    // Supabase storage was retired during the Appwrite migration.
-    // Keep a newly selected photo local for this session rather than making
-    // a request to the deleted Supabase project and blocking profile creation.
-    return null;
   }
 
   // ---------------------------------
@@ -9765,15 +9791,17 @@ function renderEvents() {
           <TouchableOpacity onPress={()=>Alert.alert('Profile','Profile options')}><Text style={{fontSize:21,color:'#FFFFFF'}}>♙</Text></TouchableOpacity>
         </View>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:24}}>
-          <View style={{height:205,backgroundColor:'#263342',overflow:'hidden'}}>
-            {(u.cover_url || u.background_url) ? <Image source={{uri:u.cover_url || u.background_url}} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="cover"/> : null}
-            <View style={{position:'absolute',left:14,bottom:0,width:100,height:100,borderRadius:50,borderWidth:3,borderColor:'#FFFFFF',backgroundColor:'#E7ECEF',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
-              {avatar ? <Image source={{uri:avatar}} style={{width:'100%',height:'100%'}}/> : <Text style={{fontSize:42}}>👤</Text>}
-            </View>
-            <View style={{position:'absolute',right:14,bottom:12,alignItems:'flex-end'}}>
-              <Text style={{color:'#FFFFFF',fontSize:16,fontWeight:'900'}}>{displayNameValue}</Text>
-              <Text style={{color:'#FFFFFF',fontSize:11,marginTop:3}}>ID:{u.talkzy_id || '—'}{u.country ? '  |  '+u.country : ''}</Text>
-              <Text style={{color:'#FFFFFF',fontSize:10,marginTop:5}}>🏅 {count(u.medal_count)} medals</Text>
+          <View style={{height:290,backgroundColor:'#172638',overflow:'hidden'}}>
+            {u.background_url ? <Image source={{uri:u.background_url}} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="cover"/> : null}
+            <View style={{position:'absolute',left:18,top:68,alignItems:'flex-start',maxWidth:'65%'}}>
+              <View style={{width:112,height:112,borderRadius:56,borderWidth:4,borderColor:'#F4D27A',backgroundColor:'#E7ECEF',overflow:'hidden',alignItems:'center',justifyContent:'center',shadowColor:'#000000',shadowOpacity:0.35,shadowRadius:8,elevation:8}}>
+                {avatar ? <Image source={{uri:avatar}} style={{width:'100%',height:'100%'}} resizeMode="cover"/> : <Text style={{fontSize:46}}>👤</Text>}
+              </View>
+              <Text numberOfLines={1} style={{color:'#FFFFFF',fontSize:18,fontWeight:'900',marginTop:12,textShadowColor:'#000000',textShadowRadius:5}}>{displayNameValue}</Text>
+              <Text style={{color:'#FFE18A',fontSize:12,fontWeight:'900',marginTop:3,textShadowColor:'#000000',textShadowRadius:4}}>Level {Number(u.account_level || 1)}</Text>
+              <Text style={{color:'#FFFFFF',fontSize:11,marginTop:8,textShadowColor:'#000000',textShadowRadius:4}}>{u.gender || '—'}{u.country ? '  |  '+u.country : ''}</Text>
+              <Text style={{color:'#FFFFFF',fontSize:11,marginTop:3,textShadowColor:'#000000',textShadowRadius:4}}>ID: {u.talkzy_id || '—'}</Text>
+              <Text style={{color:'#FFFFFF',fontSize:10,marginTop:5,textShadowColor:'#000000',textShadowRadius:4}}>🏅 {count(u.medal_count)} medals</Text>
             </View>
           </View>
           <View style={{backgroundColor:'#FFFFFF',paddingVertical:13,flexDirection:'row',justifyContent:'space-around'}}>
@@ -9830,6 +9858,7 @@ function renderEvents() {
       try {
         setProfileSaving(true);
         const uploadedAvatar = avatarUri && avatarUri !== profile?.avatar_url ? await uploadAvatar(session.user.id) : null;
+        const uploadedBackground = backgroundUri && backgroundUri !== profile?.background_url ? await uploadProfileImage(backgroundUri, session.user.id, 'background') : null;
         const payload = {
           display_name: displayName.trim() || profile?.display_name || 'TALKZY User',
           gender, country: country.trim() || profile?.country || 'India',
@@ -9838,10 +9867,12 @@ function renderEvents() {
           date_of_birth: dateOfBirth || profile?.date_of_birth || ''
         };
         if (uploadedAvatar) payload.avatar_url = uploadedAvatar;
+        if (uploadedBackground) payload.background_url = uploadedBackground;
         const result = await api('/api/profile',{method:'PUT',body:JSON.stringify(payload)});
         const updated = result?.profile || result;
         setProfile(updated);
         setAvatarUri(updated?.avatar_url || avatarUri);
+        setBackgroundUri(updated?.background_url || backgroundUri);
         setPersonalSignature(payload.bio);
         Alert.alert('Saved','Your personal data has been updated.');
       } catch(e) { Alert.alert('Save failed',e?.message || 'Please try again.'); }
@@ -9912,18 +9943,15 @@ function renderEvents() {
         {pageHeader('Personal Data',()=>setMePage('home'))}
         <ScrollView contentContainerStyle={{paddingBottom:24}} keyboardShouldPersistTaps="handled">
           <View style={{paddingHorizontal:16,paddingTop:18,paddingBottom:18,borderBottomWidth:1,borderBottomColor:'#F0F0F2'}}>
-            <Text style={{fontSize:14,color:'#34363A',marginBottom:14}}>Home Page Background(1 / 1)</Text>
-            <View style={{flexDirection:'row',alignItems:'center'}}>
-              <TouchableOpacity onPress={chooseAvatar} style={{width:78,height:78,backgroundColor:'#F3F4F5',borderRadius:4,overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
-                {avatarUri || profile?.avatar_url ? <Image source={{uri:avatarUri || profile.avatar_url}} style={{width:78,height:78}} /> : <Text style={{fontSize:28,color:'#9DA2A8'}}>＋</Text>}
-                <View style={{position:'absolute',bottom:0,right:0,backgroundColor:'#27C7A3',paddingHorizontal:5,paddingVertical:2}}><Text style={{color:'#FFFFFF',fontSize:10}}>📷</Text></View>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={chooseAvatar} style={{width:78,height:78,marginLeft:12,borderWidth:1,borderStyle:'dashed',borderColor:'#E1E3E6',borderRadius:4,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:30,color:'#D5D7DA'}}>＋</Text></TouchableOpacity>
-            </View>
+            <Text style={{fontSize:14,color:'#34363A',fontWeight:'800',marginBottom:12}}>Home Page Background</Text>
+            <TouchableOpacity onPress={chooseBackground} style={{height:112,borderRadius:10,backgroundColor:'#F3F4F5',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+              {backgroundUri || profile?.background_url ? <Image source={{uri:backgroundUri || profile.background_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/> : <Text style={{fontSize:28,color:'#9DA2A8'}}>＋ Select background photo</Text>}
+              <View style={{position:'absolute',right:8,bottom:8,backgroundColor:'#27C7A3',paddingHorizontal:10,paddingVertical:6,borderRadius:14}}><Text style={{color:'#FFFFFF',fontSize:11,fontWeight:'800'}}>Change background</Text></View>
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity onPress={chooseAvatar} style={{height:76,paddingHorizontal:16,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:'#F2F2F4'}}>
-            <Text style={{fontSize:14,color:'#34363A'}}>Avatar</Text>
-            {avatarUri || profile?.avatar_url ? <Image source={{uri:avatarUri || profile.avatar_url}} style={{width:50,height:50,borderRadius:25}}/> : <Text style={{fontSize:22}}>👤</Text>}
+          <TouchableOpacity onPress={chooseAvatar} style={{height:82,paddingHorizontal:16,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:'#F2F2F4'}}>
+            <View><Text style={{fontSize:14,color:'#34363A',fontWeight:'800'}}>Profile DP</Text><Text style={{fontSize:11,color:'#9A9DA2',marginTop:4}}>Shown in your profile header</Text></View>
+            {avatarUri || profile?.avatar_url ? <Image source={{uri:avatarUri || profile.avatar_url}} style={{width:58,height:58,borderRadius:29}}/> : <Text style={{fontSize:22}}>＋</Text>}
           </TouchableOpacity>
           {row('','Nickname',displayName || profile?.display_name || 'Add nickname',()=>{setProfileEditField('Nickname');setProfileEditValue(displayName || profile?.display_name || '');})}
           {row('','Sex',gender === 'Male' ? 'Boy' : gender === 'Female' ? 'Girl' : gender,()=>Alert.alert('Sex','Choose your gender.',[{text:'Boy',onPress:()=>setGender('Male')},{text:'Girl',onPress:()=>setGender('Female')},{text:'Other',onPress:()=>setGender('Other')},{text:'Cancel',style:'cancel'}]))}
