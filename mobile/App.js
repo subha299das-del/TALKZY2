@@ -28,7 +28,7 @@ Dimensions,
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
-import { appwriteSignUp, appwriteSignIn, appwriteGetCurrentSession, appwriteCreateJwt, appwriteSignInWithGoogle, appwriteSignOut, appwriteAccount, appwriteStorage, APPWRITE_PROFILE_BUCKET_ID, appwriteProfileFileUrl, appwriteProfileFilePermissions } from './appwrite';
+import { appwriteSignUp, appwriteSignIn, appwriteGetCurrentSession, appwriteCreateJwt, appwriteSignInWithGoogle, appwriteSignOut, appwriteAccount, appwriteStorage, APPWRITE_PROFILE_BUCKET_ID, APPWRITE_PROFILE_FOLDER_ID, appwriteUniqueId, appwriteProfileFileUrl, appwriteProfileFilePermissions } from './appwrite';
 import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
@@ -3551,21 +3551,24 @@ setActivityPosterTemplate(null);
     const extension = String(uri.split('?')[0].split('.').pop() || 'jpg')
       .toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
     const mimeType = extension === 'png' ? 'image/png' : extension === 'webp' ? 'image/webp' : 'image/jpeg';
-    const fileId = ID.unique();
+    const fileId = appwriteUniqueId();
     const file = {
       name: `${imageType}-${Date.now()}.${extension}`,
       type: mimeType,
       size: blob.size,
       uri,
     };
+    try {
+      await appwriteStorage.createFolder({ bucketId: APPWRITE_PROFILE_BUCKET_ID, folderId: APPWRITE_PROFILE_FOLDER_ID, name: 'profiles' });
+    } catch (folderError) {
+      if (folderError?.code !== 409) throw folderError;
+    }
     await appwriteStorage.createFile({
       bucketId: APPWRITE_PROFILE_BUCKET_ID,
       fileId,
       file,
       permissions: appwriteProfileFilePermissions(appwriteUser.$id),
-      // Keep profile media isolated from other TALKZY assets in this shared bucket.
-      // Appwrite stores folders as virtual paths; this folder is not a separate bucket.
-      folderId: undefined,
+      folderId: APPWRITE_PROFILE_FOLDER_ID,
     });
     return appwriteProfileFileUrl(fileId);
   }
