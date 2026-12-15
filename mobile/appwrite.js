@@ -1,4 +1,4 @@
-import { Account, Client, ID, OAuthProvider } from 'react-native-appwrite';
+import { Account, Client, ID, OAuthProvider, Storage, Permission, Role } from 'react-native-appwrite';
 import * as WebBrowser from 'expo-web-browser';
 
 export const APPWRITE_ENDPOINT =
@@ -14,6 +14,20 @@ const client = new Client()
   .setPlatform('com.talkzy.app');
 
 export const appwriteAccount = new Account(client);
+export const appwriteStorage = new Storage(client);
+export const APPWRITE_PROFILE_BUCKET_ID = 'talkzy_backup_media';
+
+export function appwriteProfileFileUrl(fileId) {
+  return `${APPWRITE_ENDPOINT}/storage/buckets/${APPWRITE_PROFILE_BUCKET_ID}/files/${encodeURIComponent(fileId)}/view?project=${encodeURIComponent(APPWRITE_PROJECT_ID)}`;
+}
+
+export function appwriteProfileFilePermissions(appwriteUserId) {
+  return [
+    Permission.read(Role.any()),
+    Permission.update(Role.user(appwriteUserId)),
+    Permission.delete(Role.user(appwriteUserId)),
+  ];
+}
 
 async function makeTalkzySession() {
   const [appwriteUser, jwtResult] = await Promise.all([
