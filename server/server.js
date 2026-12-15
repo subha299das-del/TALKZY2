@@ -422,6 +422,9 @@ app.post('/api/coin-seller/transfers', userAuth, async (req, res) => {
   try {
     client = await pool.connect();
     await client.query('BEGIN');
+    // Serialize requests sharing the same id before checking prior completion.
+    // This closes the race where two simultaneous retries both see no prior row.
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [requestId]);
     const seller = await client.query(
       'SELECT active FROM public.talkzy_coin_sellers WHERE user_id=$1 FOR SHARE',
       [sellerId]
