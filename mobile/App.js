@@ -28,7 +28,7 @@ Dimensions,
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
-import { appwriteSignUp, appwriteSignIn, appwriteGetCurrentSession, appwriteCreateJwt, appwriteSignInWithGoogle, appwriteSignOut } from './appwrite';
+import { appwriteSignUp, appwriteSignIn, appwriteGetCurrentSession, appwriteCreateJwt, appwriteSignInWithGoogle, appwriteSignOut, appwriteAccount, appwriteStorage, APPWRITE_PROFILE_BUCKET_ID, appwriteProfileFileUrl, appwriteProfileFilePermissions } from './appwrite';
 import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
@@ -106,7 +106,7 @@ const API_BASE_URL = (
   'https://talkzy2.onrender.com'
 ).replace(/\/+$/, '');
 
-const BUCKET = 'talkzy-profiles';
+const BUCKET = 'talkzy-profiles'; // Existing Supabase bucket remains in use for non-profile media.
 
 const YOUTUBE_PLAYER_HTML = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html,body,#player{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style></head><body><div id="player"></div><script src="https://www.youtube.com/iframe_api"></script><script>let player;function onYouTubeIframeAPIReady(){player=new YT.Player('player',{height:'100%',width:'100%',videoId:'',playerVars:{playsinline:1,controls:0,rel:0,modestbranding:1,fs:0,disablekb:1},events:{onReady:function(){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('ready')},onStateChange:function(e){if(e.data===0&&window.ReactNativeWebView)window.ReactNativeWebView.postMessage('ended')}}})}setInterval(function(){if(player&&player.getCurrentTime&&player.getPlayerState&&player.getPlayerState()===1&&window.ReactNativeWebView)window.ReactNativeWebView.postMessage('time:'+player.getCurrentTime())},2000);function talkzyLoad(id,seconds,playing){if(!player||!player.loadVideoById)return;if(id){player.loadVideoById({videoId:id,startSeconds:Math.max(0,seconds||0)});if(!playing)player.pauseVideo()}}function talkzySync(seconds,playing){if(!player||!player.getCurrentTime)return;let current=player.getCurrentTime();if(Math.abs(current-(seconds||0))>3)player.seekTo(seconds||0,true);if(playing)player.playVideo();else player.pauseVideo()}function talkzyPlay(){if(player)player.playVideo()}function talkzyPause(){if(player)player.pauseVideo()}function talkzySetVolume(v){if(player&&player.setVolume)player.setVolume(Math.max(0,Math.min(100,Number(v)||0)))}</script></body></html>`;
 
@@ -3540,19 +3540,35 @@ setActivityPosterTemplate(null);
     if (!uri) return null;
     if (/^https:\/\//i.test(uri)) return uri;
     if (!userId) throw new Error('Please sign in again.');
+
+    const appwriteUser = await appwriteAccount.get();
     const response = await fetch(uri);
     if (!response.ok) throw new Error('Could not read the selected photo.');
-    const bytes = await response.arrayBuffer();
-    const extension = String(uri.split('?')[0].split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-    const path = `${userId}/profile/${imageType}-${Date.now()}.${extension}`;
-    const contentType = extension === 'png' ? 'image/png' : extension === 'webp' ? 'image/webp' : 'image/jpeg';
-    const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType, upsert: false });
-    if (error) throw error;
-    const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
-    if (!data?.publicUrl) throw new Error('Photo upload did not return a public URL.');
-    return data.publicUrl;
-  }
+    const blob = await response.blob();
+    if (!blob?.size) throw new Error('The selected photo is empty.');
+    if (blob.size > 10 * 1024 * 1024) throw new Error('Profile images must be smaller than 10 MB.');
 
+    const extension = String(uri.split('?')[0].split('.').pop() || 'jpg')
+      .toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    const mimeType = extension === 'png' ? 'image/png' : extension === 'webp' ? 'image/webp' : 'image/jpeg';
+    const fileId = ID.unique();
+    const file = {
+      name: `${imageType}-${Date.now()}.${extension}`,
+      type: mimeType,
+      size: blob.size,
+      uri,
+    };
+    await appwriteStorage.createFile({
+      bucketId: APPWRITE_PROFILE_BUCKET_ID,
+      fileId,
+      file,
+      permissions: appwriteProfileFilePermissions(appwriteUser.$id),
+      // Keep profile media isolated from other TALKZY assets in this shared bucket.
+      // Appwrite stores folders as virtual paths; this folder is not a separate bucket.
+      folderId: undefined,
+    });
+    return appwriteProfileFileUrl(fileId);
+  }
   async function uploadAvatar(userId) {
     return uploadProfileImage(avatarUri, userId, 'avatar');
   }
