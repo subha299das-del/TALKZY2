@@ -14212,7 +14212,7 @@ if (screen === 'profile' || profileIncomplete) {
             {roomDetailsTab === 'Members' && (
               <View>
                 <Text style={{ color: C.text, fontWeight: '900', marginBottom: 10 }}>
-                  Room Members ({roomDetailMembers.filter(member => !member.is_visitor).length})
+                  Room Members ({roomDetailMembers.length})
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, borderRadius: 11, paddingHorizontal: 12, marginBottom: 12 }}>
                   <Text style={{ color: C.muted, fontSize: 15, marginRight: 8 }}>⌕</Text>
@@ -14235,12 +14235,12 @@ if (screen === 'profile' || profileIncomplete) {
                 </View>
                 {loadingRoomDetailMembers ? (
                   <ActivityIndicator color={C.accent} />
-                ) : roomDetailMembers.filter(member => !member.is_visitor).length === 0 ? (
+                ) : roomDetailMembers.length === 0 ? (
                   <Text style={{ color: C.muted, marginTop: 8 }}>
                     No members have joined this room yet.
                   </Text>
                 ) : roomDetailMembers
-                  .filter(member => !member.is_visitor && (!memberSearch.trim() || String(member.talkzy_id || '').toLowerCase().includes(memberSearch.trim().toLowerCase())))
+                  .filter(member => (!memberSearch.trim() || String(member.talkzy_id || '').toLowerCase().includes(memberSearch.trim().toLowerCase())))
                   .length === 0 ? (
                     <Text style={{ color: C.muted, marginTop: 8 }}>
                       No joined member found with TALKZY ID "{memberSearch.trim()}".
@@ -14250,17 +14250,24 @@ if (screen === 'profile' || profileIncomplete) {
                   .map(member => (
                     <View key={member.user_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
                       {member.avatar_url ? <Image source={{ uri: member.avatar_url }} style={{ width: 44, height: 44, borderRadius: 22, marginRight: 8 }} /> : <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.panel2, marginRight: 8, alignItems: 'center', justifyContent: 'center' }}><Text>👤</Text></View>}
-                      <Image
-                        source={member.user_id === roomDetails?.owner_id
-                          ? require('./assets/owner.png')
-                          : member.is_admin
-                            ? require('./assets/admin.png')
-                            : require('./assets/member.png')}
-                        style={{ width: 20, height: 20, marginRight: 6 }}
-                        resizeMode="contain"
-                      />
+                      {member.role === 'visitor' || member.is_visitor ? (
+                        <Text style={{ width: 20, marginRight: 6, textAlign: 'center' }}>🌐</Text>
+                      ) : (
+                        <Image
+                          source={member.is_owner || member.user_id === roomDetails?.owner_id
+                            ? require('./assets/owner.png')
+                            : member.is_admin
+                              ? require('./assets/admin.png')
+                              : require('./assets/member.png')}
+                          style={{ width: 20, height: 20, marginRight: 6 }}
+                          resizeMode="contain"
+                        />
+                      )}
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: C.text, fontSize: 13, fontWeight: '800' }}>{member.display_name || 'TALKZY User'}</Text>
+                        <Text style={{ color: C.muted, fontSize: 10, marginTop: 2 }}>
+                          {member.is_owner || member.user_id === roomDetails?.owner_id ? 'Owner' : member.is_visitor || member.role === 'visitor' ? 'Visitor' : member.is_admin ? 'Admin' : 'Member'}
+                        </Text>
                       </View>
                     </View>
                   ))}
