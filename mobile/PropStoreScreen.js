@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Image, SafeAreaView, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 const STORE_CATEGORIES = ['Headwear', 'Mount', 'LUDO', 'Relationships', 'Room Chatbar'];
 const BACKPACK_CATEGORIES = ['Headwear', 'Mounts', 'profile card', 'homepage banner', 'Entry', 'Chatbar', '1v1 Chatbar', 'LUDO', 'Carrom', 'Relationships'];
 const GREEN = '#18D9A5';
-const PALE = '#EFF2F2';
+const PALE = '#FFFFFF';
 const MUTED = '#92999A';
 const DARK = '#252A32';
 
@@ -16,7 +17,7 @@ const categoryForInventory = value => ({
 
 const formatCoins = value => Number(value || 0).toLocaleString('en-IN');
 
-export default function PropStoreScreen({ onClose, userId, api }) {
+export default function PropStoreScreen({ onClose, userId, api, profile }) {
   const [category, setCategory] = useState('Headwear');
   const [subCategory, setSubCategory] = useState('Card');
   const [catalog, setCatalog] = useState([]);
@@ -117,21 +118,23 @@ export default function PropStoreScreen({ onClose, userId, api }) {
     <Text style={{ color: '#B6BABC', fontSize: 14, marginTop: 18 }}>{message}</Text>
   </View>;
 
-  return <SafeAreaView style={{ flex: 1, backgroundColor: backpack ? '#FFFFFF' : PALE }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
     {!backpack ? <>
-      <View style={{ backgroundColor: '#24D5A0', paddingTop: 8, paddingBottom: 18, overflow: 'hidden' }}>
+      <View style={{ backgroundColor: '#24D5A0', paddingTop: 8, paddingBottom: 20, overflow: 'hidden', minHeight: 205 }}>
         <View style={{ height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 }}>
           <TouchableOpacity onPress={onClose} style={{ width: 62 }}><Text style={{ color: '#FFFFFF', fontSize: 29 }}>‹</Text></TouchableOpacity>
-          <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }}>Props store</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}>Props store</Text>
           <TouchableOpacity onPress={() => { setBackpack(true); setSelected(null); }} style={{ width: 82, alignItems: 'flex-end' }}>
             <Text style={{ color: '#FFFFFF', fontSize: 15 }}>Backpack</Text>
           </TouchableOpacity>
         </View>
-        <View pointerEvents="none" style={{ position: 'absolute', left: -95, bottom: -25, width: 430, height: 145, borderRadius: 220, backgroundColor: 'rgba(255,255,255,0.16)' }} />
-        <View pointerEvents="none" style={{ position: 'absolute', right: -150, bottom: -18, width: 390, height: 125, borderRadius: 200, backgroundColor: 'rgba(255,255,255,0.12)' }} />
-        <View style={{ height: 90, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 72, height: 72, borderRadius: 40, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#D8F7EC', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 34 }}>👤</Text>
+        <Svg pointerEvents="none" viewBox="0 0 420 105" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', height: 105 }}>
+          <Path d="M0 34 C48 4 78 7 125 35 S205 70 250 35 S340 4 420 34 L420 105 L0 105Z" fill="#FFFFFF" opacity="0.18" />
+          <Path d="M0 57 C55 25 88 28 135 54 S205 86 258 53 S345 24 420 54 L420 105 L0 105Z" fill="#FFFFFF" opacity="0.12" />
+        </Svg>
+        <View style={{ height: 104, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 74, height: 74, borderRadius: 40, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#D8F7EC', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            {profile?.avatar_url ? <Image source={{ uri: profile.avatar_url }} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <Text style={{ fontSize: 34 }}>{String(profile?.display_name || 'U').slice(0,1).toUpperCase()}</Text>}
           </View>
         </View>
       </View>
@@ -140,9 +143,9 @@ export default function PropStoreScreen({ onClose, userId, api }) {
       <Text style={{ flex: 1, textAlign: 'center', color: '#17191B', fontSize: 18, fontWeight: '800', marginRight: 42 }}>My props</Text>
     </View>}
 
-    <View style={{ flex: 1, backgroundColor: backpack ? '#FFFFFF' : '#F0F1F1', borderTopLeftRadius: backpack ? 0 : 16, borderTopRightRadius: backpack ? 0 : 16, overflow: 'hidden' }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 64, flexGrow: 0, backgroundColor: backpack ? '#FFFFFF' : '#F0F1F1' }} contentContainerStyle={{ paddingHorizontal: 12, alignItems: 'center' }}>
-        {mainTabs.map(tab => <TouchableOpacity key={tab} onPress={() => changeCategory(tab)} style={{ paddingHorizontal: 13, height: 56, justifyContent: 'center', alignItems: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: '#FFFFFF', borderTopLeftRadius: backpack ? 0 : 18, borderTopRightRadius: backpack ? 0 : 18, overflow: 'hidden' }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 64, flexGrow: 0, backgroundColor: '#FFFFFF' }} contentContainerStyle={{ paddingHorizontal: 12, alignItems: 'center' }}>
+        {mainTabs.map(tab => <TouchableOpacity key={tab} onPress={() => changeCategory(tab)} style={{ paddingHorizontal: 14, height: 56, justifyContent: 'center', alignItems: 'center' }}>
           <Text style={{ color: category === tab ? '#292D30' : MUTED, fontSize: 15, fontWeight: category === tab ? '800' : '500' }}>{tab}</Text>
           {category === tab && <View style={{ width: 20, height: 4, borderRadius: 3, backgroundColor: GREEN, marginTop: 7 }} />}
         </TouchableOpacity>)}
@@ -164,7 +167,7 @@ export default function PropStoreScreen({ onClose, userId, api }) {
             const active = selected && (selected.id || selected.product_id) === itemId;
             const price = item.price == null ? null : Number(item.price);
             return <TouchableOpacity key={itemId} onPress={() => setSelected(item)} activeOpacity={0.82} style={{ width: '31.5%', marginBottom: 13, alignItems: 'center' }}>
-              <View style={{ width: '100%', aspectRatio: 1, borderRadius: 5, borderWidth: active ? 1.5 : 0, borderColor: GREEN, backgroundColor: '#E5ECEE', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <View style={{ width: '100%', aspectRatio: 1, borderRadius: 5, borderWidth: active ? 1.5 : 0, borderColor: GREEN, backgroundColor: '#F0F6F7', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                 {item.image_url ? <Image source={{ uri: item.image_url }} resizeMode="contain" style={{ width: '100%', height: '100%' }} /> : <Text style={{ fontSize: 42 }}>🎁</Text>}
                 {backpack && item.is_equipped && <View style={{ position: 'absolute', top: 0, left: 0, backgroundColor: '#FF8B48', paddingHorizontal: 8, paddingVertical: 3, borderBottomRightRadius: 6 }}><Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>Using</Text></View>}
               </View>
