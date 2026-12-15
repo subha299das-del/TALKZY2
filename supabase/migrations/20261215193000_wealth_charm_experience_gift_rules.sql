@@ -20,8 +20,7 @@ create table if not exists public.talkzy_experience_coin_events (
   unique(user_id, category, source_type, source_id)
 );
 alter table public.talkzy_experience_coin_events enable row level security;
-revoke all on public.talkzy_experience_coin_events from public, anon, authenticated;
-grant all on public.talkzy_experience_coin_events to service_role;
+revoke all on public.talkzy_experience_coin_events from public;
 
 create or replace function public.talkzy_experience_level_for_exp(p_exp bigint, p_category text)
 returns smallint
@@ -273,9 +272,9 @@ begin
 end;
 $$;
 
-revoke all on function public.talkzy_experience_level_for_exp(bigint,text) from public, anon, authenticated;
+revoke all on function public.talkzy_experience_level_for_exp(bigint,text) from public;
 revoke all on function public.talkzy_award_experience_from_coins(uuid,text,bigint,text,text) from public, anon, authenticated;
 revoke all on function public.talkzy_award_room_and_moment_gift_experience() from public, anon, authenticated;
 revoke all on function public.talkzy_award_activity_gift_wealth_experience() from public, anon, authenticated;
 revoke all on function public.talkzy_room_gift_send(uuid,uuid,uuid,text,integer) from public, anon, authenticated;
-grant execute on function public.talkzy_room_gift_send(uuid,uuid,uuid,text,integer) to service_role;
+
