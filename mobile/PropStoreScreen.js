@@ -15,12 +15,18 @@ export default function PropStoreScreen({ onClose, userId }) {
   const [category,setCategory] = useState('Headwear');
   const [owned,setOwned] = useState([]);
   const [selected,setSelected] = useState(null);
-  const [sending,setSending] = useState(false);
   const storageKey = 'talkzy:prop-inventory:' + (userId || 'guest');
   useEffect(()=>{ let live=true; AsyncStorage.getItem(storageKey).then(raw=>{if(live&&raw)setOwned(JSON.parse(raw));}).catch(()=>{}); return ()=>{live=false;}; },[storageKey]);
   const products = useMemo(()=>category==='Backpack' ? owned.map(id=>Object.values(SAMPLE).flat().find(p=>p.id===id)).filter(Boolean) : (SAMPLE[category]||[]),[category,owned]);
   const own = async item => {
     Alert.alert('Purchase unavailable','The Prop Store catalogue, coin prices and secure wallet purchase endpoint have not been configured yet. No coins have been deducted.');
+  };
+  const primaryAction = () => {
+    if(!selected) return Alert.alert('Choose a prop','Select a prop from the grid first.');
+    if(category === 'Backpack') {
+      return Alert.alert('Prop selected','Equipping this prop across your TALKZY profile and room is not connected yet. Your inventory has not been changed.');
+    }
+    own(selected);
   };
   const send = () => {
     if(!selected) return Alert.alert('Select a prop','Choose a prop first.');
@@ -52,7 +58,7 @@ export default function PropStoreScreen({ onClose, userId }) {
       </View>}
     </View>
     <View style={{backgroundColor:'#FFFFFF',padding:12,borderTopWidth:1,borderTopColor:'#E5ECE8',flexDirection:'row',alignItems:'center',gap:9}}>
-      <TouchableOpacity onPress={()=>{if(selected)own(selected);else Alert.alert('Choose a prop','Select a prop from the grid first.');}} style={{flex:1,backgroundColor:GREEN,borderRadius:10,paddingVertical:13,alignItems:'center'}}>
+      <TouchableOpacity onPress={primaryAction} style={{flex:1,backgroundColor:GREEN,borderRadius:10,paddingVertical:13,alignItems:'center'}}>
         <Text style={{fontSize:13,fontWeight:'900',color:'#103E32'}}>{category==='Backpack'?'USE':'BUY'}</Text>
       </TouchableOpacity>
       <TouchableOpacity onPress={send} style={{flex:1,backgroundColor:'#173D32',borderRadius:10,paddingVertical:13,alignItems:'center'}}>
