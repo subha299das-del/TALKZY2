@@ -45,6 +45,11 @@ export default function PropStoreScreen({ onClose, userId, api }) {
 
   useEffect(() => { loadStore(); }, [loadStore]);
 
+  const subTabs = !backpack && category === 'Relationships' ? ['Card', 'CP Ring']
+    : !backpack && category === 'LUDO' ? ['Piece', 'dice', 'chessboard']
+    : backpack && category === 'Relationships' ? ['Headwear', 'Entry']
+    : backpack && category === 'LUDO' ? ['Piece', 'dice', 'chessboard'] : [];
+
   const products = useMemo(() => {
     if (backpack) {
       const group = categoryForInventory(category);
@@ -102,10 +107,6 @@ export default function PropStoreScreen({ onClose, userId, api }) {
   };
 
   const mainTabs = backpack ? BACKPACK_CATEGORIES : STORE_CATEGORIES;
-  const subTabs = !backpack && category === 'Relationships' ? ['Card', 'CP Ring']
-    : !backpack && category === 'LUDO' ? ['Piece', 'dice', 'chessboard']
-    : backpack && category === 'Relationships' ? ['Headwear', 'Entry']
-    : backpack && category === 'LUDO' ? ['Piece', 'dice', 'chessboard'] : [];
   const showSubTabs = subTabs.length > 0;
 
   const EmptyState = ({ message }) => <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
