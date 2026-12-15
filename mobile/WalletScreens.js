@@ -32,6 +32,7 @@ export default function WalletScreens({ screen, setScreen, onBack, supabase, api
   const [error, setError] = useState('');
   const [convertAmount, setConvertAmount] = useState('');
   const [converting, setConverting] = useState(false);
+  const [conversionRequestId, setConversionRequestId] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -106,13 +107,16 @@ export default function WalletScreens({ screen, setScreen, onBack, supabase, api
     if (converting) return;
     setConverting(true);
     try {
+      const requestId = conversionRequestId || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => { const r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 3 | 8)).toString(16); });
+      if (!conversionRequestId) setConversionRequestId(requestId);
       const result = await api('/api/wallet/convert-diamonds', {
         method: 'POST',
-        body: JSON.stringify({ diamonds: amount })
+        body: JSON.stringify({ diamonds: amount, request_id: requestId })
       });
       setDiamondBalance?.(Number(result.diamond_balance));
       setWalletBalance?.(Number(result.coin_balance));
       setConvertAmount('');
+      setConversionRequestId('');
       Alert.alert('Conversion successful', amount.toLocaleString('en-IN') + ' Diamonds converted into ' + amount.toLocaleString('en-IN') + ' Gold Coins.');
     } catch (e) {
       Alert.alert('Conversion failed', e.message || 'Please try again.');
