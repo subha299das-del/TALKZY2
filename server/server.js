@@ -639,6 +639,20 @@ function talkzyExperienceLevel(exp, category) {
   return 0;
 }
 
+function talkzyActivityLevel(exp) {
+  const value = Math.max(0, Number(exp || 0));
+  for (let level = 270; level >= 1; level -= 1) {
+    const required = Math.round(500000 * level * level * (1 + (level - 1) / 270));
+    if (value >= required) return level;
+  }
+  return 0;
+}
+
+function talkzyActivityNextLevelExp(level) {
+  const nextLevel = Math.min(270, Math.max(0, Number(level || 0)) + 1);
+  return nextLevel === 0 ? 0 : Math.round(500000 * nextLevel * nextLevel * (1 + (nextLevel - 1) / 270));
+}
+
 app.get('/api/auth/me', userAuth, (req, res) => {
   res.json({ user: req.talkzyUser });
 });
@@ -648,16 +662,19 @@ app.get('/api/profile', userAuth, async (req, res) => {
     const [{ data: profile, error }, { data: privateProfile, error: privateError }, { data: experience, error: experienceError }] = await Promise.all([
       supabase.from('talkzy_profiles').select('*').eq('id', req.talkzyUser.id).maybeSingle(),
       supabase.from('talkzy_profile_private').select('date_of_birth').eq('user_id', req.talkzyUser.id).maybeSingle(),
-      supabase.from('talkzy_user_experience').select('wealth_exp,charm_exp,wealth_coin_remainder,charm_coin_remainder').eq('user_id', req.talkzyUser.id).maybeSingle()
+      supabase.from('talkzy_user_experience').select('wealth_exp,charm_exp,active_exp,wealth_coin_remainder,charm_coin_remainder').eq('user_id', req.talkzyUser.id).maybeSingle()
     ]);
     if (error) throw error;
     if (privateError) throw privateError;
     if (experienceError) throw experienceError;
-    const experienceStats = experience || { wealth_exp: 0, charm_exp: 0 };
+    const experienceStats = experience || { wealth_exp: 0, charm_exp: 0, active_exp: 0 };
+    const activityLevel = talkzyActivityLevel(experienceStats.active_exp);
     return res.json({ profile, privateProfile, experience: {
       ...experienceStats,
       wealth_level: talkzyExperienceLevel(experienceStats.wealth_exp, 'wealth'),
-      charm_level: talkzyExperienceLevel(experienceStats.charm_exp, 'charm')
+      charm_level: talkzyExperienceLevel(experienceStats.charm_exp, 'charm'),
+      activity_level: activityLevel,
+      activity_next_level_exp: activityLevel >= 270 ? 0 : talkzyActivityNextLevelExp(activityLevel)
     } });
   } catch (error) {
     console.error('Profile read failed:', error.message);
