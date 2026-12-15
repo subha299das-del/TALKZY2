@@ -453,6 +453,16 @@ app.post('/api/wallet/convert-diamonds', userAuth, async (req, res) => {
   }
 });
 
+function talkzyExperienceLevel(exp, category) {
+  const value = Math.max(0, Number(exp || 0));
+  for (let level = 270; level >= 1; level -= 1) {
+    const wealthRequired = Math.round(10000 * level * level * (1 + (level - 1) / 270));
+    const required = category === 'charm' ? wealthRequired * 3 : wealthRequired;
+    if (value >= required) return level;
+  }
+  return 0;
+}
+
 app.get('/api/auth/me', userAuth, (req, res) => {
   res.json({ user: req.talkzyUser });
 });
@@ -467,9 +477,11 @@ app.get('/api/profile', userAuth, async (req, res) => {
     if (error) throw error;
     if (privateError) throw privateError;
     if (experienceError) throw experienceError;
-    return res.json({ profile, privateProfile, experience: experience || {
-      wealth_exp: 0, charm_exp: 0, wealth_level: 0, charm_level: 0,
-      wealth_coins_sent: 0, charm_coins_received: 0
+    const experienceStats = experience || { wealth_exp: 0, charm_exp: 0 };
+    return res.json({ profile, privateProfile, experience: {
+      ...experienceStats,
+      wealth_level: talkzyExperienceLevel(experienceStats.wealth_exp, 'wealth'),
+      charm_level: talkzyExperienceLevel(experienceStats.charm_exp, 'charm')
     } });
   } catch (error) {
     console.error('Profile read failed:', error.message);
@@ -490,9 +502,11 @@ app.get('/api/public-profile/:talkzyId', userAuth, async (req, res) => {
       .select('wealth_exp,charm_exp,wealth_level,charm_level,wealth_coins_sent,charm_coins_received')
       .eq('user_id', profile.id).maybeSingle();
     if (experienceError) throw experienceError;
-    return res.json({ profile, experience: experience || {
-      wealth_exp: 0, charm_exp: 0, wealth_level: 0, charm_level: 0,
-      wealth_coins_sent: 0, charm_coins_received: 0
+    const experienceStats = experience || { wealth_exp: 0, charm_exp: 0 };
+    return res.json({ profile, experience: {
+      ...experienceStats,
+      wealth_level: talkzyExperienceLevel(experienceStats.wealth_exp, 'wealth'),
+      charm_level: talkzyExperienceLevel(experienceStats.charm_exp, 'charm')
     } });
   } catch (error) {
     console.error('Public profile read failed:', error.message);
