@@ -26,6 +26,3 @@ CREATE INDEX IF NOT EXISTS talkzy_coin_seller_transfers_seller_created_idx
   ON public.talkzy_coin_seller_transfers(seller_user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS talkzy_coin_seller_transfers_recipient_created_idx
   ON public.talkzy_coin_seller_transfers(recipient_user_id, created_at DESC);
-
-REVOKE ALL ON public.talkzy_coin_sellers FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON public.talkzy_coin_seller_transfers FROM PUBLIC, anon, authenticated;
