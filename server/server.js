@@ -371,15 +371,40 @@ async function userAuth(req, res, next) {
 app.post('/api/wallet/convert-diamonds', userAuth, async (req, res) => {
   const rawAmount = req.body?.diamonds;
   const amount = Number(rawAmount);
+  const requestId = String(req.body?.request_id || '').trim();
   if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 1000000000) {
     return res.status(400).json({ error: 'Enter a valid whole number of diamonds.' });
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    return res.status(400).json({ error: 'A valid conversion request ID is required.' });
   }
   const userId = req.talkzyUser.id;
   let client;
   try {
     client = await pool.connect();
     await client.query('BEGIN');
-    // Lock the caller's own wallet rows so concurrent conversions cannot overspend.
+    // A retry with the same request ID returns the original result, never a second credit.
+    const previous = await client.query(
+      `SELECT balance_after FROM public.talkzy_coin_ledger
+        WHERE user_id = $1 AND event_type = 'diamond_to_coin_conversion' AND reference_id = $2
+        LIMIT 1`,
+      [userId, requestId]
+    );
+    if (previous.rowCount) {
+      const current = await client.query(
+        'SELECT (SELECT balance FROM public.talkzy_diamond_wallets WHERE user_id=$1) AS diamond_balance, (SELECT balance FROM public.talkzy_wallets WHERE user_id=$1) AS coin_balance',
+        [userId]
+      );
+      await client.query('COMMIT');
+      return res.json({
+        converted_diamonds: amount,
+        received_coins: amount,
+        diamond_balance: Number(current.rows[0]?.diamond_balance || 0),
+        coin_balance: Number(current.rows[0]?.coin_balance || previous.rows[0].balance_after),
+        already_processed: true
+      });
+    }
+    // Lock the caller's diamond wallet so concurrent conversions cannot overspend.
     const diamond = await client.query(
       'SELECT balance FROM public.talkzy_diamond_wallets WHERE user_id = $1 FOR UPDATE',
       [userId]
@@ -403,16 +428,17 @@ app.post('/api/wallet/convert-diamonds', userAuth, async (req, res) => {
     );
     // The database trigger on talkzy_diamond_wallets records the diamond debit.
     await client.query(
-      `INSERT INTO public.talkzy_coin_ledger (user_id, amount, balance_after, event_type, note)
-       VALUES ($1, $2, $3, 'diamond_to_coin_conversion', 'Received from 1:1 Diamond conversion')`,
-      [userId, amount, Number(credit.rows[0].balance)]
+      `INSERT INTO public.talkzy_coin_ledger (user_id, amount, balance_after, event_type, reference_id, note)
+       VALUES ($1, $2, $3, 'diamond_to_coin_conversion', $4, 'Received from 1:1 Diamond conversion')`,
+      [userId, amount, Number(credit.rows[0].balance), requestId]
     );
     await client.query('COMMIT');
     return res.json({
       converted_diamonds: amount,
       received_coins: amount,
       diamond_balance: Number(debit.rows[0].balance),
-      coin_balance: Number(credit.rows[0].balance)
+      coin_balance: Number(credit.rows[0].balance),
+      already_processed: false
     });
   } catch (error) {
     if (client) await client.query('ROLLBACK').catch(() => {});
