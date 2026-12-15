@@ -472,7 +472,7 @@ app.get('/api/profile', userAuth, async (req, res) => {
     const [{ data: profile, error }, { data: privateProfile, error: privateError }, { data: experience, error: experienceError }] = await Promise.all([
       supabase.from('talkzy_profiles').select('*').eq('id', req.talkzyUser.id).maybeSingle(),
       supabase.from('talkzy_profile_private').select('date_of_birth').eq('user_id', req.talkzyUser.id).maybeSingle(),
-      supabase.from('talkzy_user_experience').select('wealth_exp,charm_exp,wealth_level,charm_level,wealth_coins_sent,charm_coins_received').eq('user_id', req.talkzyUser.id).maybeSingle()
+      supabase.from('talkzy_user_experience').select('wealth_exp,charm_exp,wealth_coin_remainder,charm_coin_remainder').eq('user_id', req.talkzyUser.id).maybeSingle()
     ]);
     if (error) throw error;
     if (privateError) throw privateError;
