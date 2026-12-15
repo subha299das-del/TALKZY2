@@ -5065,7 +5065,7 @@ app.post('/api/props/purchase', userAuth, async (req, res) => {
     );
     if (previous.rowCount) {
       const wallet = await client.query('SELECT balance FROM public.talkzy_wallets WHERE user_id=$1', [req.talkzyUser.id]);
-      const inventory = await client.query(`SELECT p.product_id,c.category,c.name,c.image_url,p.quantity,p.acquired_at,
+      const inventory = await client.query(`SELECT p.product_id,c.category,c.sub_category,c.name,c.image_url,p.quantity,p.acquired_at,
         (e.product_id IS NOT NULL) AS is_equipped
         FROM public.talkzy_user_props p JOIN public.talkzy_prop_catalog c ON c.id=p.product_id
         LEFT JOIN public.talkzy_user_prop_equipment e ON e.user_id=p.user_id AND e.product_id=p.product_id
@@ -5115,7 +5115,7 @@ app.post('/api/props/purchase', userAuth, async (req, res) => {
        VALUES($1,$2,$3,'prop_purchase',$4,$5)`,
       [req.talkzyUser.id, -price, Number(debit.rows[0].balance), requestKey, 'Prop Store purchase: '+product.rows[0].name]
     );
-    const inventory = await client.query(`SELECT p.product_id,c.category,c.name,c.image_url,p.quantity,p.acquired_at,
+    const inventory = await client.query(`SELECT p.product_id,c.category,c.sub_category,c.name,c.image_url,p.quantity,p.acquired_at,
       (e.product_id IS NOT NULL) AS is_equipped
       FROM public.talkzy_user_props p JOIN public.talkzy_prop_catalog c ON c.id=p.product_id
       LEFT JOIN public.talkzy_user_prop_equipment e ON e.user_id=p.user_id AND e.product_id=p.product_id
@@ -5159,7 +5159,7 @@ app.post('/api/props/equip', userAuth, async (req, res) => {
       await client.query('DELETE FROM public.talkzy_user_prop_equipment WHERE user_id=$1 AND product_id=$2',
         [req.talkzyUser.id, productId]);
     }
-    const inventory = await client.query(`SELECT p.product_id,c.category,c.name,c.image_url,p.quantity,p.acquired_at,
+    const inventory = await client.query(`SELECT p.product_id,c.category,c.sub_category,c.name,c.image_url,p.quantity,p.acquired_at,
       (e.product_id IS NOT NULL) AS is_equipped
       FROM public.talkzy_user_props p JOIN public.talkzy_prop_catalog c ON c.id=p.product_id
       LEFT JOIN public.talkzy_user_prop_equipment e ON e.user_id=p.user_id AND e.product_id=p.product_id
