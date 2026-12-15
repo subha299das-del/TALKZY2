@@ -19,6 +19,7 @@ export default function CoinSellerPanel({ api, onClose }) {
   const [coins, setCoins] = useState('');
   const [sending, setSending] = useState(false);
   const [balance, setBalance] = useState(null);
+  const [requestId, setRequestId] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -37,14 +38,17 @@ export default function CoinSellerPanel({ api, onClose }) {
     if (!Number.isSafeInteger(amount) || amount <= 0) return Alert.alert('Invalid amount', 'Enter a positive whole number of Gold Coins.');
     if (sending) return;
     setSending(true);
+    const stableRequestId = requestId || newRequestId();
+    if (!requestId) setRequestId(stableRequestId);
     try {
       const result = await api('/api/coin-seller/transfers', {
         method: 'POST',
-        body: JSON.stringify({ recipient_talkzy_id: receiver, coins: amount, request_id: newRequestId() })
+        body: JSON.stringify({ recipient_talkzy_id: receiver, coins: amount, request_id: stableRequestId })
       });
       setBalance(Number(result.seller_balance));
       setTalkzyId('');
       setCoins('');
+      setRequestId('');
       Alert.alert('Coins sent successfully', amount.toLocaleString('en-IN') + ' Gold Coins sent to ' + receiver + '. The receiver has been notified.');
     } catch (error) {
       Alert.alert('Transfer failed', error.message || 'Please try again.');
