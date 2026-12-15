@@ -4991,11 +4991,12 @@ async function ensurePropStoreSchema() {
       CREATE TABLE IF NOT EXISTS public.talkzy_prop_catalog (
         id text PRIMARY KEY,
         category text NOT NULL CHECK (category IN ('Headwear','Mount','LUDO','Relationships','Room Chat')),
-        name text NOT NULL, image_url text, price bigint CHECK (price IS NULL OR price >= 0),
+        sub_category text, name text NOT NULL, image_url text, price bigint CHECK (price IS NULL OR price >= 0),
         active boolean NOT NULL DEFAULT true, sort_order integer NOT NULL DEFAULT 0,
         updated_at timestamptz NOT NULL DEFAULT now()
       );
       CREATE INDEX IF NOT EXISTS talkzy_prop_catalog_visible_idx ON public.talkzy_prop_catalog(active,category,sort_order);
+      ALTER TABLE public.talkzy_prop_catalog ADD COLUMN IF NOT EXISTS sub_category text;
       CREATE TABLE IF NOT EXISTS public.talkzy_user_props (
         user_id uuid NOT NULL, product_id text NOT NULL REFERENCES public.talkzy_prop_catalog(id),
         quantity integer NOT NULL DEFAULT 1 CHECK(quantity > 0), acquired_at timestamptz NOT NULL DEFAULT now(),
@@ -5021,7 +5022,7 @@ app.get('/api/props/catalog', async (req, res) => {
   try {
     await ensurePropStoreSchema();
     const result = await pool.query(
-      "SELECT id,category,name,image_url,price,active,sort_order FROM public.talkzy_prop_catalog WHERE active=true ORDER BY category,sort_order,name"
+      "SELECT id,category,sub_category,name,image_url,price,active,sort_order FROM public.talkzy_prop_catalog WHERE active=true ORDER BY category,sort_order,name"
     );
     res.set('Cache-Control','no-store').json({ items: result.rows.map(row => ({...row, price: row.price == null ? null : Number(row.price)})) });
   } catch (error) {
@@ -5034,7 +5035,7 @@ app.get('/api/props/inventory', userAuth, async (req, res) => {
   try {
     await ensurePropStoreSchema();
     const [items, wallet] = await Promise.all([
-      pool.query(`SELECT p.product_id,c.category,c.name,c.image_url,p.quantity,p.acquired_at,
+      pool.query(`SELECT p.product_id,c.category,c.sub_category,c.name,c.image_url,p.quantity,p.acquired_at,
         (e.product_id IS NOT NULL) AS is_equipped
         FROM public.talkzy_user_props p JOIN public.talkzy_prop_catalog c ON c.id=p.product_id
         LEFT JOIN public.talkzy_user_prop_equipment e ON e.user_id=p.user_id AND e.product_id=p.product_id
@@ -5176,7 +5177,7 @@ app.get('/api/owner/props/catalog', ownerAuth, async (req, res) => {
   try {
     await ensurePropStoreSchema();
     const result = await pool.query(
-      'SELECT id,category,name,image_url,price,active,sort_order,updated_at FROM public.talkzy_prop_catalog ORDER BY category,sort_order,name'
+      'SELECT id,category,sub_category,name,image_url,price,active,sort_order,updated_at FROM public.talkzy_prop_catalog ORDER BY category,sort_order,name'
     );
     res.set('Cache-Control','no-store').json({
       items: result.rows.map(row => ({...row, price: row.price == null ? null : Number(row.price)}))
@@ -5196,7 +5197,7 @@ app.put('/api/owner/props/catalog', ownerAuth, async (req, res) => {
   const allowedCategories = new Set(['Headwear','Mount','LUDO','Relationships','Room Chat']);
   for (const item of items) {
     if (!item || !/^[A-Za-z0-9._:-]{1,100}$/.test(String(item.id || ''))
-      || !allowedCategories.has(item.category) || !String(item.name || '').trim()
+      || !allowedCategories.has(item.category) || (item.sub_category != null && String(item.sub_category).length > 40) || !String(item.name || '').trim()
       || String(item.name).length > 100
       || (item.price !== null && item.price !== undefined && (!Number.isSafeInteger(Number(item.price)) || Number(item.price) < 0))
       || (item.image_url && (!/^https:\/\//i.test(item.image_url) || String(item.image_url).length > 2000))) {
@@ -5208,11 +5209,11 @@ app.put('/api/owner/props/catalog', ownerAuth, async (req, res) => {
     await ensurePropStoreSchema();
     await client.query('BEGIN');
     for (const item of items) {
-      await client.query(`INSERT INTO public.talkzy_prop_catalog(id,category,name,image_url,price,active,sort_order,updated_at)
-        VALUES($1,$2,$3,$4,$5,$6,$7,now())
-        ON CONFLICT(id) DO UPDATE SET category=EXCLUDED.category,name=EXCLUDED.name,image_url=EXCLUDED.image_url,
+      await client.query(`INSERT INTO public.talkzy_prop_catalog(id,category,sub_category,name,image_url,price,active,sort_order,updated_at)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,now())
+        ON CONFLICT(id) DO UPDATE SET category=EXCLUDED.category,sub_category=EXCLUDED.sub_category,name=EXCLUDED.name,image_url=EXCLUDED.image_url,
         price=EXCLUDED.price,active=EXCLUDED.active,sort_order=EXCLUDED.sort_order,updated_at=now()`,
-        [item.id,item.category,String(item.name).trim(),item.image_url || null,
+        [item.id,item.category,item.sub_category || null,String(item.name).trim(),item.image_url || null,
          item.price === undefined ? null : item.price, item.active !== false,
          Number.isSafeInteger(Number(item.sort_order)) ? Number(item.sort_order) : 0]);
     }
