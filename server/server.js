@@ -4834,6 +4834,21 @@ app.post('/api/props/purchase', userAuth, async (req, res) => {
   }
 });
 
+app.get('/api/owner/props/catalog', ownerAuth, async (req, res) => {
+  try {
+    await ensurePropStoreSchema();
+    const result = await pool.query(
+      'SELECT id,category,name,image_url,price,active,sort_order,updated_at FROM public.talkzy_prop_catalog ORDER BY category,sort_order,name'
+    );
+    res.set('Cache-Control','no-store').json({
+      items: result.rows.map(row => ({...row, price: row.price == null ? null : Number(row.price)}))
+    });
+  } catch (error) {
+    console.error('Founder Prop Store catalogue read error:', error.message);
+    res.status(503).json({ error: 'Could not load the Founder Prop Store catalogue.' });
+  }
+});
+
 /* Founder Panel writes the shared catalogue; changes are live for all clients. */
 app.put('/api/owner/props/catalog', ownerAuth, async (req, res) => {
   const items = req.body?.items;
