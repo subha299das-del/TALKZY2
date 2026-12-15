@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
 
 const GOLD = '#D8B15C';
@@ -16,8 +16,23 @@ const DIGIT_GROUPS = {
   L8: ['2 Digits','2 Digits matching','2 Straights'],
 };
 
-export default function UniqueIdScreen({ onClose, catalog = [], coinSellerPurchasedCoins = 0, historicalRecharge, level = 0, onApply }) {
-  // Only completed coin-seller purchases count toward Unique ID historical recharge.\n  const calculatedHistoricalRecharge = historicalRecharge == null ? (Math.max(0, Number(coinSellerPurchasedCoins) || 0) / 4000000) : Math.max(0, Number(historicalRecharge) || 0);\n  const [tab, setTab] = useState('Digit');
+export default function UniqueIdScreen({ onClose, catalog = [], api, historicalRecharge, level = 0, onApply }) {
+  const [verifiedPurchasedCoins, setVerifiedPurchasedCoins] = useState(0);
+  const [rechargeLoading, setRechargeLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    if (!api) { setRechargeLoading(false); return () => { active = false; }; }
+    api('/api/unique-id/historical-recharge').then(result => {
+      if (active) setVerifiedPurchasedCoins(Math.max(0, Number(result?.eligible_coins) || 0));
+    }).catch(() => {
+      if (active) Alert.alert('Recharge history unavailable', 'Your verified Coin Seller recharge total could not be loaded. Please try again.');
+    }).finally(() => { if (active) setRechargeLoading(false); });
+    return () => { active = false; };
+  }, [api]);
+  const calculatedHistoricalRecharge = historicalRecharge == null
+    ? verifiedPurchasedCoins / 4000000
+    : Math.max(0, Number(historicalRecharge) || 0);
+  const [tab, setTab] = useState('Digit');
   const [tier, setTier] = useState('L1');
   const [group, setGroup] = useState(DIGIT_GROUPS.L1[0]);
   const [query, setQuery] = useState('');
@@ -67,7 +82,7 @@ export default function UniqueIdScreen({ onClose, catalog = [], coinSellerPurcha
           <View style={{backgroundColor:'#171615',borderRadius:10,borderWidth:1,borderColor:'#7D6336',padding:16,shadowColor:'#000',shadowOpacity:.5,shadowRadius:8,elevation:7}}>
             <TouchableOpacity onPress={()=>Alert.alert('Recharge level','Your historical eligible recharge determines which ID levels you can access.')} style={{position:'absolute',right:10,top:8}}><Text style={{color:'#D6C6A4',fontSize:17}}>ⓘ</Text></TouchableOpacity>
             <View style={{flexDirection:'row',justifyContent:'space-around'}}>
-              <View style={{alignItems:'center',flex:1}}><Text style={{color:'#F4D99F',fontSize:14,fontWeight:'800'}}>Historical recharge</Text><Text style={{color:'#FFE0A0',fontSize:27,fontWeight:'900',marginTop:5}}>$ {calculatedHistoricalRecharge.toFixed(2)}</Text></View>
+              <View style={{alignItems:'center',flex:1}}><Text style={{color:'#F4D99F',fontSize:14,fontWeight:'800'}}>Historical recharge</Text><Text style={{color:'#FFE0A0',fontSize:27,fontWeight:'900',marginTop:5}}>{rechargeLoading ? 'Loading…' : '$ ' + calculatedHistoricalRecharge.toFixed(2)}</Text></View>
               <View style={{alignItems:'center',flex:1}}><Text style={{color:'#F4D99F',fontSize:14,fontWeight:'800'}}>Your Level</Text><Text style={{color:'#FFE0A0',fontSize:27,fontWeight:'900',marginTop:5}}>L{Number(level||0)}</Text></View>
             </View>
             <View style={{height:7,backgroundColor:'#454545',borderRadius:8,marginTop:16,overflow:'hidden'}}><View style={{height:7,width:'0%',backgroundColor:GOLD}}/></View>
