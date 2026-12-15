@@ -9854,10 +9854,77 @@ function renderEvents() {
       }
       if (label === 'Setting') { setMePage('settings'); return; }
       if (label === 'Wallet') { openWallet(); return; }
+      if (label === 'Level') { setMePage('level'); return; }
       setMeDetail(label);
       setMePage('detail');
     };
     const lightPage = {flex:1,backgroundColor:'#FFFFFF',marginHorizontal:-15};
+    if (mePage === 'level') {
+      const wealthRequired = level => Math.round(9992 + ((201992 - 9992) / Math.pow(32, 1.6)) * Math.pow(Math.max(0, level - 1), 1.6));
+      const activeRequired = level => Math.round(400 + ((1040 - 400) / Math.pow(32, 1.6)) * Math.pow(Math.max(0, level - 1), 1.6));
+      const getProgress = (totalExp, category) => {
+        const total = Math.max(0, Number(totalExp) || 0);
+        let remaining = total;
+        let level = 1;
+        while (level < 270) {
+          const wealthNeed = wealthRequired(level);
+          const need = category === 'Charm' ? wealthNeed * 3 : category === 'Active' ? activeRequired(level) : wealthNeed;
+          if (remaining < need) return { level, current: remaining, required: need, percent: Math.max(0, Math.min(100, (remaining / need) * 100)) };
+          remaining -= need;
+          level += 1;
+        }
+        return { level: 270, current: 0, required: 0, percent: 100 };
+      };
+      const expCards = [
+        { key:'wealth', title:'Wealth Level', icon:'💎', color:'#6B75E8', background:'#EEF0FF', exp:profile?.wealth_exp || 0, note:'Wealth experience progression' },
+        { key:'charm', title:'Charm Level', icon:'💗', color:'#E56B9B', background:'#FFF0F6', exp:profile?.charm_exp || 0, note:'Exactly 3× Wealth EXP at every matching level' },
+        { key:'active', title:'Active Level', icon:'⚡', color:'#1FAE91', background:'#E9FBF5', exp:profile?.active_exp || 0, note:'Activity experience progression' }
+      ];
+      return (
+        <View style={lightPage}>
+          {pageHeader('My Levels',()=>setMePage('home'))}
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{padding:16,paddingBottom:30}}>
+            <View style={{backgroundColor:'#101B2C',borderRadius:16,padding:17,marginBottom:14}}>
+              <Text style={{fontSize:11,color:'#AAB7CC',fontWeight:'800',letterSpacing:1}}>TALKZY ACCOUNT PROGRESSION</Text>
+              <Text style={{fontSize:21,color:'#FFFFFF',fontWeight:'900',marginTop:6}}>Three independent levels</Text>
+              <Text style={{fontSize:12,color:'#C3CDDC',lineHeight:18,marginTop:6}}>Wealth, Charm and Active each have their own EXP balance and level from 1 to 270.</Text>
+            </View>
+            {expCards.map(card => {
+              const progress = getProgress(card.exp, card.title.startsWith('Wealth') ? 'Wealth' : card.title.startsWith('Charm') ? 'Charm' : 'Active');
+              return (
+                <View key={card.key} style={{backgroundColor:'#FFFFFF',borderRadius:15,padding:16,marginBottom:12,borderWidth:1,borderColor:'#ECEEF2'}}>
+                  <View style={{flexDirection:'row',alignItems:'center'}}>
+                    <View style={{width:44,height:44,borderRadius:13,backgroundColor:card.background,alignItems:'center',justifyContent:'center'}}>
+                      <Text style={{fontSize:23}}>{card.icon}</Text>
+                    </View>
+                    <View style={{flex:1,marginLeft:11}}>
+                      <Text style={{fontSize:15,fontWeight:'900',color:'#20242B'}}>{card.title}</Text>
+                      <Text style={{fontSize:11,color:'#8B929B',marginTop:3}}>{card.note}</Text>
+                    </View>
+                    <View style={{alignItems:'flex-end'}}>
+                      <Text style={{fontSize:19,fontWeight:'900',color:card.color}}>LV {progress.level}</Text>
+                      <Text style={{fontSize:10,color:'#9299A2'}}>MAX 270</Text>
+                    </View>
+                  </View>
+                  <View style={{height:8,backgroundColor:'#EFF1F4',borderRadius:8,overflow:'hidden',marginTop:16}}>
+                    <View style={{height:8,width:progress.percent+'%',backgroundColor:card.color,borderRadius:8}}/>
+                  </View>
+                  <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:8}}>
+                    <Text style={{fontSize:11,color:'#747C86'}}>{Number(card.exp).toLocaleString()} total EXP</Text>
+                    <Text style={{fontSize:11,color:'#747C86'}}>{progress.level >= 270 ? 'Maximum level reached' : progress.current.toLocaleString()+' / '+progress.required.toLocaleString()+' EXP'}</Text>
+                  </View>
+                  {progress.level < 270 && <Text style={{fontSize:10,color:'#A0A6AE',marginTop:6}}>{(progress.required-progress.current).toLocaleString()} EXP to next level</Text>}
+                </View>
+              );
+            })}
+            <View style={{backgroundColor:'#F7F8FA',borderRadius:12,padding:14,marginTop:2}}>
+              <Text style={{fontSize:12,color:'#343A42',fontWeight:'900'}}>Progression rules</Text>
+              <Text style={{fontSize:11,color:'#737B85',lineHeight:18,marginTop:6}}>• Nonlinear EXP requirements become harder at higher levels.{"\n"}• Charm requires exactly 3 times the Wealth EXP for every corresponding level.{"\n"}• Active uses its own independent EXP curve.{"\n"}• Level cap: 270.</Text>
+            </View>
+          </ScrollView>
+        </View>
+      );
+    }
     if (mePage === 'detail') {
       const detailDescriptions = {
         'Achievement': 'Your TALKZY achievements and milestones will appear here when they are available on your account.',
