@@ -16,6 +16,8 @@ const client = new Client()
 export const appwriteAccount = new Account(client);
 export const appwriteStorage = new Storage(client);
 export const APPWRITE_PROFILE_BUCKET_ID = 'talkzy_backup_media';
+export const APPWRITE_PROFILE_FOLDER_ID = 'profiles';
+export const appwriteUniqueId = () => ID.unique();
 
 export function appwriteProfileFileUrl(fileId) {
   return `${APPWRITE_ENDPOINT}/storage/buckets/${APPWRITE_PROFILE_BUCKET_ID}/files/${encodeURIComponent(fileId)}/view?project=${encodeURIComponent(APPWRITE_PROJECT_ID)}`;
