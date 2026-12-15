@@ -58,7 +58,8 @@ export default function PropStoreScreen({ onClose, userId, api }) {
         const sub = String(row.sub_category || '').toLowerCase();
         const tab = category.toLowerCase();
         if (['profile card','homepage banner','entry','chatbar','1v1 chatbar','carrom'].includes(tab)) return sub === tab;
-        if (category === 'LUDO') return !sub || ['piece','ludo'].includes(sub);
+        if (category === 'LUDO') return !sub || sub === subCategory.toLowerCase();
+        if (category === 'Relationships' && backpack) return !sub || sub === subCategory.toLowerCase();
         return true;
       });
     }
@@ -66,7 +67,7 @@ export default function PropStoreScreen({ onClose, userId, api }) {
       .filter(item => !subTabs.length || !item.sub_category || item.sub_category.toLowerCase() === subCategory.toLowerCase());
   }, [backpack, category, catalog, inventory, subCategory, subTabs]);
 
-  const changeCategory = value => { setCategory(value); setSelected(null); setSubCategory(value === 'Relationships' ? 'CP Ring' : value === 'LUDO' ? 'Piece' : value); };
+  const changeCategory = value => { setCategory(value); setSelected(null); setSubCategory(backpack && value === 'Relationships' ? 'Headwear' : value === 'Relationships' ? 'CP Ring' : value === 'LUDO' ? 'Piece' : value); };
 
   const purchase = () => {
     if (!selected || backpack || buying) return;
@@ -126,6 +127,8 @@ export default function PropStoreScreen({ onClose, userId, api }) {
             <Text style={{ color: '#FFFFFF', fontSize: 15 }}>Backpack</Text>
           </TouchableOpacity>
         </View>
+        <View pointerEvents="none" style={{ position: 'absolute', left: -95, bottom: -25, width: 430, height: 145, borderRadius: 220, backgroundColor: 'rgba(255,255,255,0.16)' }} />
+        <View pointerEvents="none" style={{ position: 'absolute', right: -150, bottom: -18, width: 390, height: 125, borderRadius: 200, backgroundColor: 'rgba(255,255,255,0.12)' }} />
         <View style={{ height: 90, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ width: 72, height: 72, borderRadius: 40, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#D8F7EC', alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontSize: 34 }}>👤</Text>
