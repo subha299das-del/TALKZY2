@@ -33,6 +33,7 @@ import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
 import PropStoreScreen from './PropStoreScreen';
+import UniqueIdScreen from './UniqueIdScreen';
 import RoomRewards from './RoomRewards';
 import RoomLevelPanel from './RoomLevelPanel'; // Shared live room EXP and level progression
 import * as ImagePicker from 'expo-image-picker';
@@ -16054,12 +16055,14 @@ function renderEvents() {
       if (label === 'Setting') { setMePage('settings'); return; }
       if (label === 'Wallet') { openWallet(); return; }
       if (label === 'Props store' || label === 'Prop Store' || label === 'My Props') { setMePage('propStore'); return; }
+      if (label === 'Special ID' || label === 'Unique ID') { setMePage('uniqueId'); return; }
       if (label === 'Level') { setMePage('level'); return; }
       setMeDetail(label);
       setMePage('detail');
     };
     const lightPage = {flex:1,backgroundColor:'#FFFFFF',marginHorizontal:-15};
     if (mePage === 'propStore') return <PropStoreScreen onClose={() => setMePage('home')} userId={session?.user?.id} api={api} />;
+    if (mePage === 'uniqueId') return <UniqueIdScreen onClose={() => setMePage('home')} />;
     if (mePage === 'level') {
       const wealthRequired = level => Math.round(9992 + ((201992 - 9992) / Math.pow(32, 1.6)) * Math.pow(Math.max(0, level - 1), 1.6));
       const getProgress = (totalExp, isCharm = false) => {
