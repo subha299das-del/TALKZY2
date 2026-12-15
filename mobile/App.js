@@ -13680,7 +13680,7 @@ if (screen === 'profile' || profileIncomplete) {
         </View>
       )}
 
-      {!['roomInterior', 'roomSettings', 'roomCoins', 'roomSupport', 'createRoom', 'hotRooms', 'newRooms', 'eventDetail', 'eventManagement', 'eventManagementList', 'wallet', 'walletGold', 'walletDiamond'].includes(screen) &&
+      {!['roomInterior', 'roomSettings', 'roomCoins', 'roomSupport', 'createRoom', 'hotRooms', 'newRooms', 'eventDetail', 'eventManagement', 'eventManagementList', 'wallet', 'walletGold', 'walletDiamond', 'walletHistory', 'walletRecharge'].includes(screen) &&
         !showEventPreview &&
         !showCountryRooms &&
         !showCountryRegion &&
