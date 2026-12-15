@@ -368,6 +368,26 @@ async function userAuth(req, res, next) {
   }
 }
 
+app.get('/api/unique-id/historical-recharge', userAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT COALESCE(SUM(coins), 0)::bigint AS eligible_coins
+         FROM public.talkzy_recharge_history
+        WHERE user_id = $1 AND lower(status) = 'completed'`,
+      [req.talkzyUser.id]
+    );
+    const eligibleCoins = Number(result.rows[0]?.eligible_coins || 0);
+    res.set('Cache-Control', 'no-store').json({
+      eligible_coins: eligibleCoins,
+      historical_recharge_usd: Math.floor(eligibleCoins / 4000000 * 100) / 100,
+      coins_per_usd: 4000000
+    });
+  } catch (error) {
+    console.error('Unique ID historical recharge read failed:', error.message);
+    res.status(503).json({ error: 'Verified Coin Seller recharge history is temporarily unavailable.' });
+  }
+});
+
 app.post('/api/wallet/convert-diamonds', userAuth, async (req, res) => {
   const rawAmount = req.body?.diamonds;
   const amount = Number(rawAmount);
