@@ -3135,8 +3135,12 @@ async function loadUserProfile(currentSession) {
 
   const loadPromise = (async () => {
     try {
-      const { profile: data, privateProfile } = await api('/api/profile');
-      const profileData = { ...(data || {}), date_of_birth: privateProfile?.date_of_birth || null };
+      const { profile: data, privateProfile, experience } = await api('/api/profile');
+      const profileData = {
+        ...(data || {}),
+        experience: experience || { wealth_exp: 0, charm_exp: 0, wealth_level: 0, charm_level: 0 },
+        date_of_birth: privateProfile?.date_of_birth || null
+      };
 
       if (profileLoadRef.current?.promise !== loadPromise) {
         return;
@@ -9734,7 +9738,7 @@ function renderEvents() {
     try {
       const result = await api('/api/public-profile/' + encodeURIComponent(String(lookup)));
       if (!result?.profile) throw new Error('Profile not found.');
-      setPublicProfileUser(result.profile);
+      setPublicProfileUser({ ...result.profile, experience: result.experience || { wealth_exp: 0, charm_exp: 0, wealth_level: 0, charm_level: 0 } });
       setPublicProfileTab('Profile');
     } catch (error) { Alert.alert('Profile unavailable',error?.message || 'Could not load this profile.'); }
   }
@@ -9762,6 +9766,8 @@ function renderEvents() {
               </View>
               <Text numberOfLines={1} style={{color:'#FFFFFF',fontSize:18,fontWeight:'900',marginTop:12,textShadowColor:'#000000',textShadowRadius:5}}>{displayNameValue}</Text>
               <Text style={{color:'#FFE18A',fontSize:12,fontWeight:'900',marginTop:3,textShadowColor:'#000000',textShadowRadius:4}}>Level {Number(u.account_level || 1)}</Text>
+              <Text style={{color:'#D8E6FF',fontSize:10,fontWeight:'800',marginTop:5,textShadowColor:'#000000',textShadowRadius:4}}>Wealth Lv {Number(u.experience?.wealth_level || 0)} · {Number(u.experience?.wealth_exp || 0).toLocaleString()} EXP</Text>
+              <Text style={{color:'#D8E6FF',fontSize:10,fontWeight:'800',marginTop:2,textShadowColor:'#000000',textShadowRadius:4}}>Charm Lv {Number(u.experience?.charm_level || 0)} · {Number(u.experience?.charm_exp || 0).toLocaleString()} EXP</Text>
               <Text style={{color:'#FFFFFF',fontSize:11,marginTop:8,textShadowColor:'#000000',textShadowRadius:4}}>{u.gender || '—'}{u.country ? '  |  '+u.country : ''}</Text>
               <Text style={{color:'#FFFFFF',fontSize:11,marginTop:3,textShadowColor:'#000000',textShadowRadius:4}}>ID: {u.talkzy_id || '—'}</Text>
               <Text style={{color:'#FFFFFF',fontSize:10,marginTop:5,textShadowColor:'#000000',textShadowRadius:4}}>🏅 {count(u.medal_count)} medals</Text>
