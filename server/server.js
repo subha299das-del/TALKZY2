@@ -392,7 +392,7 @@ app.get('/api/public-profile/:talkzyId', userAuth, async (req, res) => {
     const lookup = String(req.params.talkzyId || '').trim();
     if (!lookup) return res.status(400).json({ error: 'TALKZY ID is required.' });
     const { data: profile, error } = await supabase.from('talkzy_profiles')
-      .select('id, talkzy_id, display_name, avatar_url, gender, country, bio, created_at, medal_count')
+      .select('id, talkzy_id, display_name, avatar_url, background_url, account_level, gender, country, bio, created_at, medal_count')
       .eq('talkzy_id', lookup).maybeSingle();
     if (error) throw error;
     if (!profile) return res.status(404).json({ error: 'Profile not found.' });
@@ -419,6 +419,9 @@ app.put('/api/profile', userAuth, async (req, res) => {
     const update = { display_name, gender, country, language, bio };
     if (typeof body.avatar_url === 'string' && body.avatar_url.startsWith('https://')) {
       update.avatar_url = body.avatar_url;
+    }
+    if (typeof body.background_url === 'string' && body.background_url.startsWith('https://')) {
+      update.background_url = body.background_url;
     }
     const { data: profile, error } = await supabase.from('talkzy_profiles')
       .update(update).eq('id', req.talkzyUser.id).select('*').single();
