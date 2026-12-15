@@ -9714,11 +9714,11 @@ function renderEvents() {
   // =========================================
 
   function renderWallet() {
-    return <WalletScreens screen={screen} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} supabase={supabase} userId={session?.user?.id} walletBalance={walletBalance} diamondBalance={diamondBalance} />;
+    return <WalletScreens screen={screen} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} supabase={supabase} userId={session?.user?.id} walletBalance={walletBalance} diamondBalance={diamondBalance} setWalletBalance={setWalletBalance} setDiamondBalance={setDiamondBalance} />;
   }
 
   function renderWalletBalance(type) {
-    return <WalletScreens screen={type === 'gold' ? 'walletGold' : 'walletDiamond'} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} supabase={supabase} userId={session?.user?.id} walletBalance={walletBalance} diamondBalance={diamondBalance} />;
+    return <WalletScreens screen={type === 'gold' ? 'walletGold' : 'walletDiamond'} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} supabase={supabase} userId={session?.user?.id} walletBalance={walletBalance} diamondBalance={diamondBalance} setWalletBalance={setWalletBalance} setDiamondBalance={setDiamondBalance} />;
   }
 
   async function openPublicProfile(user) {
@@ -13214,7 +13214,7 @@ function renderMainContent() {
     if (screen === 'wallet') return renderWallet();
     if (screen === 'walletGold') return renderWalletBalance('gold');
     if (screen === 'walletDiamond') return renderWalletBalance('diamond');
-    if (screen === 'walletHistory' || screen === 'walletRecharge') return <WalletScreens screen={screen} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} supabase={supabase} userId={session?.user?.id} walletBalance={walletBalance} diamondBalance={diamondBalance} />;
+    if (screen === 'walletHistory' || screen === 'walletRecharge') return <WalletScreens screen={screen} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} supabase={supabase} userId={session?.user?.id} walletBalance={walletBalance} diamondBalance={diamondBalance} setWalletBalance={setWalletBalance} setDiamondBalance={setDiamondBalance} />;
     if (screen === 'eventManagementList') {
     return renderEventManagementList();
     }
