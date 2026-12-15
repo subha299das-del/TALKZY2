@@ -45,13 +45,23 @@ export default function PropStoreScreen({ onClose, userId, api }) {
 
   useEffect(() => { loadStore(); }, [loadStore]);
 
-  const products = useMemo(() => backpack
-    ? inventory.filter(row => categoryForInventory(row.category || row.prop_type || row.type) === categoryForInventory(category))
-    : catalog.filter(item => item.category === categoryForInventory(category) && item.active !== false)
-        .filter(item => !item.sub_category || item.sub_category.toLowerCase() === subCategory.toLowerCase()),
-    [backpack, category, catalog, inventory, subCategory]);
+  const products = useMemo(() => {
+    if (backpack) {
+      const group = categoryForInventory(category);
+      return inventory.filter(row => {
+        if (categoryForInventory(row.category) !== group) return false;
+        const sub = String(row.sub_category || '').toLowerCase();
+        const tab = category.toLowerCase();
+        if (['profile card','homepage banner','entry','chatbar','1v1 chatbar','carrom'].includes(tab)) return sub === tab;
+        if (category === 'LUDO') return !sub || ['piece','ludo'].includes(sub);
+        return true;
+      });
+    }
+    return catalog.filter(item => item.category === categoryForInventory(category) && item.active !== false)
+      .filter(item => !subTabs.length || !item.sub_category || item.sub_category.toLowerCase() === subCategory.toLowerCase());
+  }, [backpack, category, catalog, inventory, subCategory, subTabs]);
 
-  const changeCategory = value => { setCategory(value); setSelected(null); setSubCategory(value === 'Relationships' ? 'CP Ring' : value === 'LUDO' ? 'Piece' : 'Card'); };
+  const changeCategory = value => { setCategory(value); setSelected(null); setSubCategory(value === 'Relationships' ? 'CP Ring' : value === 'LUDO' ? 'Piece' : value); };
 
   const purchase = () => {
     if (!selected || backpack || buying) return;
@@ -92,10 +102,10 @@ export default function PropStoreScreen({ onClose, userId, api }) {
   };
 
   const mainTabs = backpack ? BACKPACK_CATEGORIES : STORE_CATEGORIES;
-  const subTabs = category === 'Headwear' ? ['Card', 'CP Ring']
-    : category === 'Relationships' ? ['Card', 'CP Ring']
-    : category === 'LUDO' ? ['Piece', 'dice', 'chessboard']
-    : category === 'Mount' ? ['Place', 'Car', 'dashboard'] : [];
+  const subTabs = !backpack && category === 'Relationships' ? ['Card', 'CP Ring']
+    : !backpack && category === 'LUDO' ? ['Piece', 'dice', 'chessboard']
+    : backpack && category === 'Relationships' ? ['Headwear', 'Entry']
+    : backpack && category === 'LUDO' ? ['Piece', 'dice', 'chessboard'] : [];
   const showSubTabs = subTabs.length > 0;
 
   const EmptyState = ({ message }) => <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
