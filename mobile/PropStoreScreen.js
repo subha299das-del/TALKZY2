@@ -134,9 +134,11 @@ export default function PropStoreScreen({ onClose, userId, api, profile }) {
           <Path d="M0 57 C55 25 88 28 135 54 S205 86 258 53 S345 24 420 54 L420 105 L0 105Z" fill="#FFFFFF" opacity="0.12" />
         </Svg>
         <View style={{ height: 104, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 74, height: 74, borderRadius: 40, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#D8F7EC', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            {profile?.avatar_url ? <Image source={{ uri: profile.avatar_url }} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <Text style={{ fontSize: 34 }}>{String(profile?.display_name || 'U').slice(0,1).toUpperCase()}</Text>}
-            {!!equippedAvatarProp && <Image source={{ uri: equippedAvatarProp.image_url }} resizeMode="contain" style={{ position: 'absolute', width: 104, height: 104 }} />}
+          <View style={{ width: 74, height: 74, borderRadius: 40, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#D8F7EC', alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}>
+            <View style={{ width: 68, height: 68, borderRadius: 35, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+              {profile?.avatar_url ? <Image source={{ uri: profile.avatar_url }} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <Text style={{ fontSize: 34 }}>{String(profile?.display_name || 'U').slice(0,1).toUpperCase()}</Text>}
+            </View>
+            {!!equippedAvatarProp && <Image source={{ uri: equippedAvatarProp.image_url }} resizeMode="contain" style={{ position: 'absolute', width: 104, height: 104, left: -15, top: -15 }} />}
           </View>
         </View>
       </View>
