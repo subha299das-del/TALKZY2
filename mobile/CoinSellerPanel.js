@@ -33,7 +33,7 @@ export default function CoinSellerPanel({ api, onClose }) {
   async function sendCoins() {
     const receiver = talkzyId.trim();
     const amount = Number(String(coins).replace(/,/g, '').trim());
-    if (!/^\\d{7}$/.test(receiver)) return Alert.alert('Invalid TALKZY ID', 'Enter the receiver’s 7-digit TALKZY ID.');
+    if (!/^\d{7}$/.test(receiver)) return Alert.alert('Invalid TALKZY ID', 'Enter the receiver’s 7-digit TALKZY ID.');
     if (!Number.isSafeInteger(amount) || amount <= 0) return Alert.alert('Invalid amount', 'Enter a positive whole number of Gold Coins.');
     if (sending) return;
     setSending(true);
@@ -68,7 +68,7 @@ export default function CoinSellerPanel({ api, onClose }) {
       </View>
       <View style={card}>
         <Text style={{color:'#E9EDFA',fontWeight:'800',fontSize:12,marginBottom:8}}>RECEIVER TALKZY ID</Text>
-        <TextInput value={talkzyId} onChangeText={v=>setTalkzyId(v.replace(/\\D/g,'').slice(0,7))} keyboardType="number-pad" maxLength={7} placeholder="Enter 7-digit TALKZY ID" placeholderTextColor="#7D89A4" style={{backgroundColor:'#0D1423',borderRadius:11,borderWidth:1,borderColor:'#35415D',padding:14,color:'#FFFFFF',fontSize:16,letterSpacing:2}}/>
+        <TextInput value={talkzyId} onChangeText={v=>setTalkzyId(v.replace(/\D/g,'').slice(0,7))} keyboardType="number-pad" maxLength={7} placeholder="Enter 7-digit TALKZY ID" placeholderTextColor="#7D89A4" style={{backgroundColor:'#0D1423',borderRadius:11,borderWidth:1,borderColor:'#35415D',padding:14,color:'#FFFFFF',fontSize:16,letterSpacing:2}}/>
         <Text style={{color:'#E9EDFA',fontWeight:'800',fontSize:12,marginTop:18,marginBottom:8}}>GOLD COINS TO SEND</Text>
         <TextInput value={coins} onChangeText={setCoins} keyboardType="number-pad" placeholder="Enter coin amount" placeholderTextColor="#7D89A4" style={{backgroundColor:'#0D1423',borderRadius:11,borderWidth:1,borderColor:'#35415D',padding:14,color:'#FFFFFF',fontSize:16}}/>
         <TouchableOpacity disabled={sending} onPress={sendCoins} style={{backgroundColor:sending?'#5A5260':'#9B7736',padding:15,borderRadius:12,alignItems:'center',marginTop:20}}>
