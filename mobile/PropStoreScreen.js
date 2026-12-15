@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Image, SafeAreaView, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Stop, Path, Circle, Ellipse, Rect } from 'react-native-svg';
 
 const STORE_CATEGORIES = ['Headwear', 'Mount', 'LUDO', 'Relationships', 'Room Chatbar'];
 const BACKPACK_CATEGORIES = ['Headwear', 'Mounts', 'profile card', 'homepage banner', 'Entry', 'Chatbar', '1v1 Chatbar', 'LUDO', 'Carrom', 'Relationships'];
@@ -114,15 +114,14 @@ export default function PropStoreScreen({ onClose, userId, api, profile }) {
   const showSubTabs = subTabs.length > 0;
 
   const EmptyState = ({ message }) => <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-    <View style={{ width: 205, height: 155, borderRadius: 90, backgroundColor: '#E8FBF5', alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 68 }}>🎁</Text>
-    </View>
-    <Text style={{ color: '#B6BABC', fontSize: 14, marginTop: 18 }}>{message}</Text>
+    <Svg width="190" height="150" viewBox="0 0 190 150"><Path d="M22 92 C8 58 33 25 73 28 C97 2 147 24 159 54 C185 79 164 126 125 130 L54 130 C31 127 14 113 22 92Z" fill="#E9FBF6"/><Ellipse cx="95" cy="115" rx="43" ry="7" fill="#C9F1E6"/><Rect x="57" y="85" width="77" height="44" rx="5" fill="#7DE3D0"/><Path d="M57 92 L95 108 L134 92" fill="none" stroke="#43CDBA" strokeWidth="3"/><Rect x="88" y="85" width="13" height="44" fill="#B5F6E8"/><Circle cx="94" cy="65" r="17" fill="#FFD9B7"/><Path d="M77 63 Q78 40 97 43 Q112 45 111 62 Q100 51 89 55Z" fill="#273B4C"/><Path d="M111 40 Q133 23 144 34 Q131 48 116 52Z" fill="#6AD6E6"/><Path d="M121 48 Q145 41 151 55 Q134 65 119 59Z" fill="#8AE8E0"/><Circle cx="88" cy="67" r="2" fill="#344A57"/><Circle cx="100" cy="67" r="2" fill="#344A57"/><Path d="M89 75 Q95 80 101 74" fill="none" stroke="#D98E83" strokeWidth="1.5"/></Svg>
+    <Text style={{ color: '#B6BABC', fontSize: 14, marginTop: 10, textAlign: 'center' }}>{message}</Text>
   </View>;
 
   return <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
     {!backpack ? <>
       <View style={{ backgroundColor: '#24D5A0', paddingTop: 8, paddingBottom: 20, overflow: 'hidden', minHeight: 205 }}>
+        <Svg pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} viewBox="0 0 420 220" preserveAspectRatio="none"><Defs><LinearGradient id="propStoreHeader" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#48D99B"/><Stop offset="1" stopColor="#10CBAA"/></LinearGradient></Defs><Rect x="0" y="0" width="420" height="220" fill="url(#propStoreHeader)" /></Svg>
         <View style={{ height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 }}>
           <TouchableOpacity onPress={onClose} style={{ width: 62 }}><Text style={{ color: '#FFFFFF', fontSize: 29 }}>‹</Text></TouchableOpacity>
           <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}>Props store</Text>
@@ -187,12 +186,13 @@ export default function PropStoreScreen({ onClose, userId, api, profile }) {
     {!loading && !error && products.length > 0 && <View style={{ minHeight: 52, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECEEEE', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       {backpack ? <Text style={{ color: '#5B6062', fontSize: 13 }}>{selected ? (selected.is_equipped ? 'Currently using' : 'Owned · ' + (selected.quantity || 1)) : 'Select a prop'}</Text>
         : category === 'Relationships' ? <Text style={{ color: '#E7A000', fontSize: 13 }}>SVIP reach Lv10 to get</Text>
+        : category === 'LUDO' || category === 'Room Chatbar' ? <Text style={{ color: '#E7A000', fontSize: 13 }}>Free for svip10</Text>
         : <Text style={{ color: '#E7A000', fontSize: 13 }}>{balance == null ? ' ' : '🟡 ' + formatCoins(balance)}</Text>}
       {backpack ? <TouchableOpacity onPress={useSelected} disabled={!selected || equipping} style={{ width: 104, borderRadius: 22, paddingVertical: 10, alignItems: 'center', backgroundColor: selected ? GREEN : '#D5DAD9' }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{equipping ? '…' : selected?.is_equipped ? 'Cancel use' : 'Use'}</Text></TouchableOpacity>
         : category === 'Relationships' ? <View style={{ flexDirection: 'row' }}>
           <TouchableOpacity onPress={() => Alert.alert('Details', selected?.description || 'Select a prop to view its details.')} style={{ borderWidth: 1, borderColor: GREEN, borderTopLeftRadius: 20, borderBottomLeftRadius: 20, paddingHorizontal: 16, paddingVertical: 8 }}><Text style={{ color: '#18B997' }}>Details</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => Alert.alert('SVIP benefits', 'SVIP exclusive props and benefits.')} style={{ backgroundColor: GREEN, borderTopRightRadius: 20, borderBottomRightRadius: 20, paddingHorizontal: 12, paddingVertical: 8 }}><Text style={{ color: '#FFFFFF' }}>SVIP benefits</Text></TouchableOpacity>
-        </View> : <View style={{ flexDirection: 'row', gap: 8 }}>
+          <TouchableOpacity onPress={() => Alert.alert('SVIP benefits', 'SVIP exclusive props and benefits.')} style={{ backgroundColor: GREEN, borderTopRightRadius: 20, borderBottomRightRadius: 20, paddingHorizontal: 12, paddingVertical: 8 }}><Text style={{ color: '#FFFFFF' }}>SVIP ben...</Text></TouchableOpacity>
+        </View> : category === 'LUDO' || category === 'Room Chatbar' ? <TouchableOpacity onPress={() => Alert.alert('Details', selected?.description || 'Select a prop to view its details.')} style={{ backgroundColor: GREEN, borderRadius: 20, paddingHorizontal: 24, paddingVertical: 8 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Details</Text></TouchableOpacity> : <View style={{ flexDirection: 'row', gap: 8 }}>
           <TouchableOpacity onPress={() => Alert.alert('Send prop', 'Prop gifting is not available yet.')} style={{ borderWidth: 1, borderColor: GREEN, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 8 }}><Text style={{ color: '#18B997' }}>Send</Text></TouchableOpacity>
           <TouchableOpacity onPress={purchase} disabled={!selected || buying} style={{ backgroundColor: selected ? GREEN : '#B9E8D9', borderRadius: 20, paddingHorizontal: 22, paddingVertical: 8 }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{buying ? '…' : 'Buy'}</Text></TouchableOpacity>
         </View>}
