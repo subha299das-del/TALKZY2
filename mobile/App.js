@@ -9718,7 +9718,7 @@ function renderEvents() {
   }
 
   function renderWalletBalance(type) {
-    return <WalletScreens screen={type === 'gold' ? 'walletGold' : 'walletDiamond'} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} supabase={supabase} userId={session?.user?.id} walletBalance={walletBalance} diamondBalance={diamondBalance} setWalletBalance={setWalletBalance} setDiamondBalance={setDiamondBalance} />;
+    return <WalletScreens api={api} screen={type === 'gold' ? 'walletGold' : 'walletDiamond'} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} supabase={supabase} userId={session?.user?.id} walletBalance={walletBalance} diamondBalance={diamondBalance} setWalletBalance={setWalletBalance} setDiamondBalance={setDiamondBalance} />;
   }
 
   async function openPublicProfile(user) {
