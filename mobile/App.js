@@ -2673,7 +2673,7 @@ async function sendRoomGift() {
       method: 'POST',
       body: JSON.stringify({ gift_name: selectedRoomGift, quantity, recipient_id: giftRecipient.user_id })
     });
-    setWalletBalance(Number(result?.balance ?? walletBalance - quantity * 20));
+    setWalletBalance(Number(result?.balance ?? walletBalance - quantity * 60000));
     const giftActivity = {
       id: `room-gift-${Date.now()}-${session.user.id}`,
       room_id: selectedRoom.id,
