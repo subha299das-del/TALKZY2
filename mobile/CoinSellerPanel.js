@@ -37,6 +37,18 @@ export default function CoinSellerPanel({ api, onClose }) {
     if (!/^\d{7}$/.test(receiver)) return Alert.alert('Invalid TALKZY ID', 'Enter the receiver’s 7-digit TALKZY ID.');
     if (!Number.isSafeInteger(amount) || amount <= 0) return Alert.alert('Invalid amount', 'Enter a positive whole number of Gold Coins.');
     if (sending) return;
+    Alert.alert(
+      'Confirm Coin Transfer',
+      'Receiver TALKZY ID: ' + receiver + '\n\nGold Coins: ' + amount.toLocaleString('en-IN') + '\n\nAre you sure you want to send these coins?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Confirm & Send', onPress: () => executeTransfer(receiver, amount) }
+      ]
+    );
+  }
+
+  async function executeTransfer(receiver, amount) {
+    if (sending) return;
     setSending(true);
     const stableRequestId = requestId || newRequestId();
     if (!requestId) setRequestId(stableRequestId);
@@ -72,14 +84,14 @@ export default function CoinSellerPanel({ api, onClose }) {
       </View>
       <View style={card}>
         <Text style={{color:'#E9EDFA',fontWeight:'800',fontSize:12,marginBottom:8}}>RECEIVER TALKZY ID</Text>
-        <TextInput value={talkzyId} onChangeText={v=>setTalkzyId(v.replace(/\D/g,'').slice(0,7))} keyboardType="number-pad" maxLength={7} placeholder="Enter 7-digit TALKZY ID" placeholderTextColor="#7D89A4" style={{backgroundColor:'#0D1423',borderRadius:11,borderWidth:1,borderColor:'#35415D',padding:14,color:'#FFFFFF',fontSize:16,letterSpacing:2}}/>
+        <TextInput value={talkzyId} onChangeText={v=>{setTalkzyId(v.replace(/\D/g,'').slice(0,7));setRequestId('');}} keyboardType="number-pad" maxLength={7} placeholder="Enter 7-digit TALKZY ID" placeholderTextColor="#7D89A4" style={{backgroundColor:'#0D1423',borderRadius:11,borderWidth:1,borderColor:'#35415D',padding:14,color:'#FFFFFF',fontSize:16,letterSpacing:2}}/>
         <Text style={{color:'#E9EDFA',fontWeight:'800',fontSize:12,marginTop:18,marginBottom:8}}>GOLD COINS TO SEND</Text>
-        <TextInput value={coins} onChangeText={setCoins} keyboardType="number-pad" placeholder="Enter coin amount" placeholderTextColor="#7D89A4" style={{backgroundColor:'#0D1423',borderRadius:11,borderWidth:1,borderColor:'#35415D',padding:14,color:'#FFFFFF',fontSize:16}}/>
+        <TextInput value={coins} onChangeText={v=>{setCoins(v);setRequestId('');}} keyboardType="number-pad" placeholder="Enter coin amount" placeholderTextColor="#7D89A4" style={{backgroundColor:'#0D1423',borderRadius:11,borderWidth:1,borderColor:'#35415D',padding:14,color:'#FFFFFF',fontSize:16}}/>
         <TouchableOpacity disabled={sending} onPress={sendCoins} style={{backgroundColor:sending?'#5A5260':'#9B7736',padding:15,borderRadius:12,alignItems:'center',marginTop:20}}>
           {sending ? <ActivityIndicator color="#FFFFFF"/> : <Text style={{color:'#FFFFFF',fontWeight:'900',fontSize:14}}>Send Gold Coins</Text>}
         </TouchableOpacity>
       </View>
-      <Text style={{color:'#7F8BA5',fontSize:11,lineHeight:17}}>Transfers are final once completed. Each transfer is recorded in the receiver’s Recharge History and contributes to Historical Recharge.</Text>
+      <Text style={{color:'#7F8BA5',fontSize:11,lineHeight:17}}>Every transfer requires confirmation. Sending the same amount again is allowed; accidental retries of the same request cannot credit coins twice.</Text>
     </ScrollView>
   </View>;
 }
