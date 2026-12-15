@@ -433,6 +433,11 @@ app.post('/api/coin-seller/transfers', userAuth, async (req, res) => {
       await client.query('ROLLBACK');
       return res.status(403).json({ error: 'Your account is not an active Coin Seller.' });
     }
+    const sellerProfileResult = await client.query(
+      'SELECT talkzy_id,display_name FROM public.talkzy_profiles WHERE id=$1 LIMIT 1',
+      [sellerId]
+    );
+    const sellerProfile = sellerProfileResult.rows[0] || {};
     const recipient = await client.query(
       'SELECT id,talkzy_id,display_name FROM public.talkzy_profiles WHERE talkzy_id=$1 LIMIT 1',
       [recipientTalkzyId]
@@ -495,14 +500,14 @@ app.post('/api/coin-seller/transfers', userAuth, async (req, res) => {
       `INSERT INTO public.talkzy_recharge_history
        (user_id,coins,amount_paid,currency,payment_provider,provider_order_id,provider_payment_id,status,seller_user_id,seller_talkzy_id)
        VALUES($1,$2,0,'COIN','coin_seller',$3,$3,'completed',$4,$5)`,
-      [recipientId,coins,requestId,sellerId,(await client.query('SELECT talkzy_id FROM public.talkzy_profiles WHERE id=$1',[sellerId])).rows[0]?.talkzy_id || null]
+      [recipientId,coins,requestId,sellerId,sellerProfile.talkzy_id || null]
     );
     await client.query(
       `INSERT INTO public.talkzy_user_notifications(user_id,notification_type,title,body,data)
        VALUES($1,'coin_seller_received','Gold Coins Received',$2,$3::jsonb)`,
       [recipientId,
-       'You received '+coins.toLocaleString('en-IN')+' Gold Coins from Coin Seller '+(await client.query('SELECT display_name FROM public.talkzy_profiles WHERE id=$1',[sellerId])).rows[0]?.display_name,
-       JSON.stringify({event:'coin_seller_transfer',transfer_id:requestId,amount:coins,seller_user_id:sellerId,seller_talkzy_id:(await client.query('SELECT talkzy_id FROM public.talkzy_profiles WHERE id=$1',[sellerId])).rows[0]?.talkzy_id || null})]
+       'You received '+coins.toLocaleString('en-IN')+' Gold Coins from Coin Seller '+(sellerProfile.display_name || 'a Coin Seller')+'.',
+       JSON.stringify({event:'coin_seller_transfer',transfer_id:requestId,amount:coins,seller_user_id:sellerId,seller_talkzy_id:sellerProfile.talkzy_id || null})]
     );
     await client.query('COMMIT');
     res.set('Cache-Control','no-store').json({
