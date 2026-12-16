@@ -244,7 +244,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   return (
     <View style={s.screen}>
       {page === 'home' ? <View style={s.header}>
-        <TouchableOpacity onPress={onClose} style={s.back}><Text style={s.backText}>‹</Text></TouchableOpacity>
+        <TouchableOpacity onPress={onClose} style={s.back}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
         <Text style={s.headerTitle}>CP space</Text>
         <TouchableOpacity onPress={() => setShowIntro(true)}><Text style={s.help}>•••</Text></TouchableOpacity>
       </View> : header('CP space')}
