@@ -307,52 +307,42 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
 
   return (
     <View style={s.screen}>
-      {page !== 'home' && header('CP space')}
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 28 }}>
+      <View style={s.cpTopbar}>
+        <TouchableOpacity style={s.cpTopTabActive}><Text style={s.cpTopTabActiveText}>CP</Text></TouchableOpacity>
+        <TouchableOpacity style={s.cpTopTab} onPress={openContacts}><Text style={s.cpTopTabText}>Friend</Text></TouchableOpacity>
+        <TouchableOpacity style={s.rulesButton} onPress={() => setShowIntro(true)}><Text style={s.rulesButtonText}>Rules</Text></TouchableOpacity>
+      </View>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 22 }}>
         <View style={s.hero}>
-          <WebView originWhitelist={['*']} source={{ html: animationHtml }} style={s.animation} scrollEnabled={false} javaScriptEnabled={true} />
-          <View style={s.profilePair}>
-            <View style={s.person}>
-              {profile?.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={s.avatarLarge}/> : <Text style={s.avatarEmoji}>👤</Text>}
-              <Text style={s.personName}>{displayName}</Text>
+          <WebView originWhitelist={['*']} source={{ html: animationHtml }} style={s.animation} scrollEnabled={false} javaScriptEnabled />
+          <View style={s.announcementRibbon}><Text numberOfLines={1} style={s.announcementText}>💗  CP Space · Send rings and gifts to increase CP value  💗</Text></View>
+          <View style={s.referenceProfileRow}>
+            <View style={s.referencePerson}>
+              {profile?.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={s.referenceAvatar}/> : <Text style={s.referenceAvatarFallback}>👤</Text>}
+              <Text numberOfLines={1} style={s.referencePersonName}>{displayName}</Text>
             </View>
-            <Text style={s.question}>?</Text>
-            <View style={s.person}>
-              {relationship?.partner?.avatar_url ? <Image source={{ uri: relationship.partner.avatar_url }} style={s.avatarLarge}/> : <Text style={s.avatarEmoji}>?</Text>}
-              <Text style={s.personName}>{relationship?.partner?.display_name || 'Bind CP'}</Text>
+            <View style={s.referenceHeart}><Text style={s.referenceHeartText}>♥</Text></View>
+            <TouchableOpacity onPress={openContacts} style={s.referenceInviteCircle}><Text style={s.referencePlus}>＋</Text></TouchableOpacity>
+            <View style={s.referencePerson}>
+              {relationship?.partner?.avatar_url ? <Image source={{ uri: relationship.partner.avatar_url }} style={s.referenceAvatar}/> : <Text style={s.referenceAvatarFallback}>?</Text>}
+              <Text numberOfLines={1} style={s.referencePersonName}>{relationship?.partner?.display_name || 'Invite'}</Text>
             </View>
           </View>
-          <View style={s.pills}>
-            <TouchableOpacity onPress={() => setPage('rings')} style={s.pill}><Text style={s.pillText}>💍 Ring Gallery</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => setShowPrivileges(true)} style={s.pill}><Text style={s.pillText}>👑 Level privileges</Text></TouchableOpacity>
-          </View>
-          <View style={s.cpValueBadge}><Text style={s.cpValueText}>💗 {Number(relationship?.cp_value ?? relationship?.intimacy ?? relationship?.value ?? 0).toLocaleString('en-IN')}</Text></View>
-          
+          <View style={s.referenceInviteCaption}><Text style={s.referenceInviteText}>{relationship?.partner ? 'CP Partner' : 'Invite'}</Text><Text style={s.referenceInviteAction} onPress={openContacts}>Invite</Text></View>
+          <View style={s.cpValueRibbon}><Text style={s.cpValueRibbonText}>💗 {Number(relationship?.cp_value ?? relationship?.intimacy ?? relationship?.value ?? 0).toLocaleString('en-IN')}</Text></View>
         </View>
-        {!relationship?.partner && <View style={s.invitePrompt}><TouchableOpacity onPress={() => setShowIntro(true)} style={s.inviteHelp}><Text style={s.inviteHelpText}>?</Text></TouchableOpacity><Text style={s.invitePromptText}>Invite friends <Text onPress={openContacts} style={s.invitePromptLink}>Bind CP</Text> to give rings to each other</Text></View>}
-        {incomingRequests.length > 0 && <View style={s.inviteCard}>
-          <Text style={s.inviteTitle}>CP invitations</Text>
-          {incomingRequests.map(request => <View key={request.id} style={s.requestRow}>
-            <Text style={s.requestName}>{request.display_name || 'TALKZY User'} wants to bind CP with you</Text>
-            <View style={s.requestActions}>
-              <TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, true)} style={s.acceptButton}><Text style={s.requestActionText}>Accept</Text></TouchableOpacity>
-              <TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, false)} style={s.declineButton}><Text style={s.requestActionText}>Decline</Text></TouchableOpacity>
-            </View>
-          </View>)}
-        </View>}
-        {outgoingRequests.length > 0 && <View style={s.inviteCard}>
-          <Text style={s.inviteTitle}>Waiting for response</Text>
-          {outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}
-        </View>}
-        {relationship?.partner && <View style={s.inviteCard}>{pinkButton(busy ? 'PLEASE WAIT…' : 'Unbind CP', unbindCP, busy)}</View>}
-        <TouchableOpacity onPress={() => setPage('rings')} style={s.ringBoxButton}>
-          <Text style={s.ringBoxText}>Ring Box</Text>
-          <Text style={s.ringBoxArrow}>›</Text>
-        </TouchableOpacity>
-        {renderLevel()}
+        <View style={s.referenceSectionTabs}>
+          <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => { setActiveSection('Ring Gallery'); setPage('rings'); }} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
+        </View>
+        {loading && <ActivityIndicator color={PINK} style={{ marginTop: 10 }}/ >}
+        {!relationship?.partner && <TouchableOpacity onPress={openContacts} style={s.referenceBindHint}><Text style={s.referenceBindHintText}>＋  Invite a friend to bind CP</Text></TouchableOpacity>}
+        {incomingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>CP invitations</Text>{incomingRequests.map(request => <View key={request.id} style={s.requestRow}><Text style={s.requestName}>{request.display_name || 'TALKZY User'} wants to bind CP with you</Text><View style={s.requestActions}><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, true)} style={s.acceptButton}><Text style={s.requestActionText}>Accept</Text></TouchableOpacity><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, false)} style={s.declineButton}><Text style={s.requestActionText}>Decline</Text></TouchableOpacity></View></View>)}</View>}
+        {outgoingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>Waiting for response</Text>{outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}</View>}
+        {relationship?.partner && <View style={s.referenceUnbind}>{pinkButton(busy ? 'PLEASE WAIT…' : 'Unbind CP', unbindCP, busy)}</View>}
+        {activeSection === 'Privileges' && renderLevel()}
       </ScrollView>
-
-      <Modal visible={showIntro} transparent animationType="fade" onRequestClose={() => setShowIntro(false)}>
+            <Modal visible={showIntro} transparent animationType="fade" onRequestClose={() => setShowIntro(false)}>
         <View style={s.overlay}><View style={s.modalCard}>
           <Text style={s.modalTitle}>CP Introduction</Text>
           <ScrollView style={{ maxHeight: 390 }}>
