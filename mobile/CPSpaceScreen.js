@@ -335,7 +335,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
           <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => { setActiveSection('Ring Gallery'); setPage('rings'); }} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
         </View>
-        {loading && <ActivityIndicator color={PINK} style={{ marginTop: 10 }}/ >}
+        {loading && <ActivityIndicator color={PINK} style={{ marginTop: 10 }}/>}
         {!relationship?.partner && <TouchableOpacity onPress={openContacts} style={s.referenceBindHint}><Text style={s.referenceBindHintText}>＋  Invite a friend to bind CP</Text></TouchableOpacity>}
         {incomingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>CP invitations</Text>{incomingRequests.map(request => <View key={request.id} style={s.requestRow}><Text style={s.requestName}>{request.display_name || 'TALKZY User'} wants to bind CP with you</Text><View style={s.requestActions}><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, true)} style={s.acceptButton}><Text style={s.requestActionText}>Accept</Text></TouchableOpacity><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, false)} style={s.declineButton}><Text style={s.requestActionText}>Decline</Text></TouchableOpacity></View></View>)}</View>}
         {outgoingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>Waiting for response</Text>{outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}</View>}
@@ -383,7 +383,7 @@ const s = StyleSheet.create({
   header:{height:50,backgroundColor:'#FFF5FB',alignItems:'center',justifyContent:'center',flexDirection:'row',borderBottomWidth:1,borderBottomColor:'#F9C7E4'},
   back:{position:'absolute',left:12,padding:6},backText:{fontSize:28,color:'#4A263B',lineHeight:30},
   headerTitle:{fontSize:17,fontWeight:'800',color:'#402136'},help:{position:'absolute',right:15,fontSize:20,color:'#A43A79'},
-  hero:{height:420,marginHorizontal:0,marginTop:0,borderRadius:0,overflow:'hidden',borderWidth:0,borderColor:'#F7A8D4'},
+  hero:{height:205,marginHorizontal:0,marginTop:0,borderRadius:0,overflow:'hidden',borderWidth:0,borderColor:'#F7A8D4'},
   animation:{position:'absolute',width:'100%',height:'100%',backgroundColor:'transparent'},
   profilePair:{position:'absolute',top:80,left:18,right:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   person:{alignItems:'center',width:90},avatarLarge:{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFF'},avatarEmoji:{width:52,height:52,borderRadius:26,backgroundColor:'#F7C9E5',textAlign:'center',textAlignVertical:'center',fontSize:29,overflow:'hidden'},
@@ -415,5 +415,50 @@ const s = StyleSheet.create({
   storeTabText:{fontSize:12,fontWeight:'800',color:'#A34A79'},
   storeTabTextActive:{color:'#FFF'},
   requestRow:{paddingVertical:8,borderTopWidth:1,borderColor:'#F8C6E1'},requestName:{fontSize:12,color:'#7A3158',fontWeight:'800'},requestActions:{flexDirection:'row',gap:8,marginTop:8},acceptButton:{backgroundColor:'#E948A6',paddingVertical:7,paddingHorizontal:16,borderRadius:16},declineButton:{backgroundColor:'#C18AA7',paddingVertical:7,paddingHorizontal:16,borderRadius:16},requestActionText:{color:'#FFF',fontWeight:'900',fontSize:11},
-  bindCard:{margin:14,backgroundColor:'#FFF5FB',borderRadius:15,padding:16,borderWidth:1,borderColor:'#F6B8D9',alignItems:'center'},bindHeart:{fontSize:62,marginBottom:10},contactSelected:{alignItems:'center',padding:12},ringPreview:{fontSize:17,color:'#9A2B69',marginVertical:14,fontWeight:'800'},ringGrid:{padding:12,flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'},ringTile:{width:'48%',backgroundColor:'#FFF',borderRadius:13,borderWidth:1,borderColor:'#F4B9D8',padding:15,alignItems:'center',marginBottom:10},ringSelected:{borderWidth:2,borderColor:PINK},ringIcon:{fontSize:46},ringPrice:{fontSize:10,color:'#C65A97',marginTop:5},ringDetails:{fontSize:11,color:'#E948A6',fontWeight:'800',marginTop:8}
+  bindCard:{margin:14,backgroundColor:'#FFF5FB',borderRadius:15,padding:16,borderWidth:1,borderColor:'#F6B8D9',alignItems:'center'},bindHeart:{fontSize:62,marginBottom:10},contactSelected:{alignItems:'center',padding:12},ringPreview:{fontSize:17,color:'#9A2B69',marginVertical:14,fontWeight:'800'},ringGrid:{padding:12,flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'},ringTile:{width:'48%',backgroundColor:'#FFF',borderRadius:13,borderWidth:1,borderColor:'#F4B9D8',padding:15,alignItems:'center',marginBottom:10},ringSelected:{borderWidth:2,borderColor:PINK},ringIcon:{fontSize:46},ringPrice:{fontSize:10,color:'#C65A97',marginTop:5},ringDetails:{fontSize:11,color:'#E948A6',fontWeight:'800',marginTop:8},
+  cpTopbar:{height:48,backgroundColor:'#EBA6D8',flexDirection:'row',alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderColor:'#F8D8EE'},
+  cpTopTab:{height:36,minWidth:72,alignItems:'center',justifyContent:'center'},
+  cpTopTabActive:{height:36,minWidth:72,alignItems:'center',justifyContent:'center',borderBottomWidth:3,borderColor:'#FFFFFF'},
+  cpTopTabText:{fontSize:16,fontWeight:'800',color:'#FFF0FA'},
+  cpTopTabActiveText:{fontSize:17,fontWeight:'900',color:'#FFFFFF'},
+  rulesButton:{position:'absolute',right:12,top:8,paddingHorizontal:12,paddingVertical:5,borderRadius:15,backgroundColor:'#FF9CBE',borderWidth:1,borderColor:'#FFE7F4'},
+  rulesButtonText:{fontSize:11,fontWeight:'900',color:'#FFFFFF'},
+  announcementRibbon:{position:'absolute',top:7,left:10,right:10,height:31,borderRadius:18,backgroundColor:'#F04435',borderWidth:2,borderColor:'#FFD46A',justifyContent:'center',paddingHorizontal:12,elevation:4},
+  announcementText:{fontSize:10,fontWeight:'900',color:'#FFF8C7',textAlign:'center'},
+  referenceProfileRow:{position:'absolute',top:64,left:14,right:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  referencePerson:{width:66,alignItems:'center'},
+  referenceAvatar:{width:48,height:48,borderRadius:24,borderWidth:2,borderColor:'#FFFFFF'},
+  referenceAvatarFallback:{width:48,height:48,borderRadius:24,overflow:'hidden',textAlign:'center',textAlignVertical:'center',fontSize:27,color:'#FFFFFF',backgroundColor:'#E87CC8',borderWidth:2,borderColor:'#FFFFFF'},
+  referencePersonName:{fontSize:9,fontWeight:'900',color:'#FFFFFF',textShadowColor:'#9B4E9C',textShadowRadius:3,marginTop:3,maxWidth:68},
+  referenceHeart:{position:'absolute',left:'41%',top:0,width:58,height:55,alignItems:'center',justifyContent:'center'},
+  referenceHeartText:{fontSize:52,color:'#FF5DBA',textShadowColor:'#FFFFFF',textShadowRadius:8},
+  referenceInviteCircle:{position:'absolute',left:'43%',top:66,width:43,height:43,borderRadius:22,backgroundColor:'#F34DB8',borderWidth:2,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',elevation:4},
+  referencePlus:{fontSize:32,color:'#FFFFFF',lineHeight:34,fontWeight:'300'},
+  referenceInviteCaption:{position:'absolute',top:126,left:0,right:0,flexDirection:'row',justifyContent:'center',alignItems:'center',gap:7},
+  referenceInviteText:{fontSize:10,color:'#FFFFFF',fontWeight:'900',textShadowColor:'#A74391',textShadowRadius:3},
+  referenceInviteAction:{fontSize:10,color:'#FFFFFF',fontWeight:'900',backgroundColor:'#EC4AB0',paddingHorizontal:10,paddingVertical:4,borderRadius:12,overflow:'hidden'},
+  cpValueRibbon:{position:'absolute',right:12,bottom:8,paddingHorizontal:10,paddingVertical:4,borderRadius:14,backgroundColor:'#EF4BAF',borderWidth:1,borderColor:'#FFFFFF'},
+  cpValueRibbonText:{fontSize:10,fontWeight:'900',color:'#FFFFFF'},
+  referenceSectionTabs:{marginHorizontal:9,marginTop:8,marginBottom:7,height:40,borderRadius:22,backgroundColor:'#F7B5DF',flexDirection:'row',padding:3,borderWidth:1,borderColor:'#FFFFFF'},
+  referenceSectionTab:{flex:1,borderRadius:19,alignItems:'center',justifyContent:'center'},
+  referenceSectionTabActive:{backgroundColor:'#F34AA8',borderWidth:1,borderColor:'#FFDAEF'},
+  referenceSectionText:{fontSize:12,fontWeight:'900',color:'#FFFFFF'},
+  referenceBindHint:{marginHorizontal:14,marginBottom:7,alignItems:'center',paddingVertical:8,borderRadius:15,backgroundColor:'#F5A6D7'},
+  referenceBindHintText:{fontSize:11,fontWeight:'900',color:'#FFFFFF'},
+  referenceUnbind:{alignItems:'center',paddingVertical:7},
+  levelSelector:{paddingHorizontal:6,alignItems:'center',gap:5},
+  levelTab:{width:45,height:59,alignItems:'center',justifyContent:'center',borderRadius:8,backgroundColor:'#282331',borderWidth:1,borderColor:'#5D4C62'},
+  levelTabActive:{backgroundColor:'#302039',borderColor:'#FF5BB9',borderWidth:2},
+  levelTabMedal:{fontSize:22,color:'#AAA',opacity:.75},
+  levelTabMedalActive:{opacity:1},
+  levelTabLabel:{fontSize:10,color:'#B8A8B8',fontWeight:'800',marginTop:2},
+  levelTabLabelActive:{color:'#FF4BB3'},
+  selectedLevelTitle:{marginTop:8,marginBottom:7,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7},
+  selectedLevelMedal:{fontSize:22},
+  selectedLevelName:{fontSize:12,fontWeight:'900',color:'#FFF2FB'},
+  referenceRewardGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:5},
+  referenceRewardCard:{width:'32%',height:72,alignItems:'center',justifyContent:'center',backgroundColor:'#E975D1',borderRadius:6,borderWidth:2,borderColor:'#FFFFFF',paddingVertical:3},
+  referenceRewardArt:{height:43,width:'100%',alignItems:'center',justifyContent:'center'},
+  referenceRewardEmoji:{fontSize:29,textShadowColor:'#9C3A8B',textShadowRadius:4},
+  referenceRewardLabel:{fontSize:9,fontWeight:'800',color:'#FFFFFF',textAlign:'center',lineHeight:11}
 });
