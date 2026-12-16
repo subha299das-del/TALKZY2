@@ -643,6 +643,65 @@ app.post('/api/unique-id/applications', userAuth, async (req, res) => {
   }
 });
 
+app.get('/api/wallet/balances', userAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+         COALESCE((SELECT balance FROM public.talkzy_wallets WHERE user_id=$1),0)::bigint AS coin_balance,
+         COALESCE((SELECT balance FROM public.talkzy_diamond_wallets WHERE user_id=$1),0)::bigint AS diamond_balance`,
+      [req.talkzyUser.id]
+    );
+    res.set('Cache-Control','no-store').json({
+      coin_balance:Number(result.rows[0]?.coin_balance || 0),
+      diamond_balance:Number(result.rows[0]?.diamond_balance || 0)
+    });
+  } catch (error) {
+    console.error('Wallet balance read failed:', error.message);
+    res.status(503).json({ error:'Wallet balances are temporarily unavailable.' });
+  }
+});
+
+app.get('/api/wallet/history', userAuth, async (req, res) => {
+  const type = String(req.query.type || 'coins');
+  if (!['coins','diamonds'].includes(type)) return res.status(400).json({error:'Choose coins or diamonds.'});
+  const limit = Math.min(7000, Math.max(1, Number(req.query.limit) || 7000));
+  try {
+    const table = type === 'coins' ? 'talkzy_coin_ledger' : 'talkzy_diamond_ledger';
+    const result = await pool.query(
+      `SELECT id,amount,balance_after,event_type,note,created_at
+         FROM public.${table}
+        WHERE user_id=$1
+        ORDER BY created_at DESC,id DESC
+        LIMIT $2`,
+      [req.talkzyUser.id, limit]
+    );
+    res.set('Cache-Control','no-store').json({records:result.rows});
+  } catch (error) {
+    console.error('Wallet history read failed:', error.message);
+    res.status(503).json({error:'Wallet history is temporarily unavailable.'});
+  }
+});
+
+app.get('/api/wallet/recharge-history', userAuth, async (req, res) => {
+  const offset = Math.max(0, Math.min(10000000, Number(req.query.offset) || 0));
+  const limit = Math.min(500, Math.max(1, Number(req.query.limit) || 100));
+  try {
+    const result = await pool.query(
+      `SELECT id,coins,amount_paid,currency,payment_provider,provider_order_id,
+              provider_payment_id,status,created_at
+         FROM public.talkzy_recharge_history
+        WHERE user_id=$1
+        ORDER BY created_at DESC,id DESC
+        LIMIT $2 OFFSET $3`,
+      [req.talkzyUser.id, limit, offset]
+    );
+    res.set('Cache-Control','no-store').json({records:result.rows,offset,limit,has_more:result.rows.length===limit});
+  } catch (error) {
+    console.error('Recharge history read failed:', error.message);
+    res.status(503).json({error:'Recharge history is temporarily unavailable.'});
+  }
+});
+
 app.post('/api/wallet/convert-diamonds', userAuth, async (req, res) => {
   const rawAmount = req.body?.diamonds;
   const amount = Number(rawAmount);
