@@ -353,22 +353,19 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
               {profile?.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={s.referenceAvatar}/> : <Text style={s.referenceAvatarFallback}>👤</Text>}
               <Text numberOfLines={1} style={s.referencePersonName}>{displayName}</Text>
             </View>
-            <View style={s.referenceHeart}><Text style={s.referenceHeartText}>♥</Text></View>
             <TouchableOpacity onPress={openContacts} style={s.referenceInviteCircle}><Text style={s.referencePlus}>＋</Text></TouchableOpacity>
-            <View style={s.referencePerson}>
-              {relationship?.partner?.avatar_url ? <Image source={{ uri: relationship.partner.avatar_url }} style={s.referenceAvatar}/> : <Text style={s.referenceAvatarFallback}>?</Text>}
-              <Text numberOfLines={1} style={s.referencePersonName}>{relationship?.partner?.display_name || 'Invite'}</Text>
-            </View>
+            {relationship?.partner && <View style={s.referencePerson}>
+              {relationship.partner.avatar_url ? <Image source={{ uri: relationship.partner.avatar_url }} style={s.referenceAvatar}/> : <Text style={s.referenceAvatarFallback}>👤</Text>}
+              <Text numberOfLines={1} style={s.referencePersonName}>{relationship.partner.display_name || 'CP Partner'}</Text>
+            </View>}
           </View>
           <View style={s.referenceInviteCaption}><Text style={s.referenceInviteText}>{relationship?.partner ? 'CP Partner' : 'Invite'}</Text><Text style={s.referenceInviteAction} onPress={openContacts}>Invite</Text></View>
-          <View style={s.cpValueRibbon}><Text style={s.cpValueRibbonText}>💗 {Number(relationship?.cp_value ?? relationship?.intimacy ?? relationship?.value ?? 0).toLocaleString('en-IN')}</Text></View>
         </View>
         <View style={s.referenceSectionTabs}>
           <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
         </View>
         {loading && <ActivityIndicator color={PINK} style={{ marginTop: 10 }}/>}
-        {!relationship?.partner && <TouchableOpacity onPress={openContacts} style={s.referenceBindHint}><Text style={s.referenceBindHintText}>＋  Invite a friend to bind CP</Text></TouchableOpacity>}
         {incomingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>CP invitations</Text>{incomingRequests.map(request => <View key={request.id} style={s.requestRow}><Text style={s.requestName}>{request.display_name || 'TALKZY User'} wants to bind CP with you</Text><View style={s.requestActions}><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, true)} style={s.acceptButton}><Text style={s.requestActionText}>Accept</Text></TouchableOpacity><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, false)} style={s.declineButton}><Text style={s.requestActionText}>Decline</Text></TouchableOpacity></View></View>)}</View>}
         {outgoingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>Waiting for response</Text>{outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}</View>}
         {relationship?.partner && <View style={s.referenceUnbind}>{pinkButton(busy ? 'PLEASE WAIT…' : 'Unbind CP', unbindCP, busy)}</View>}
@@ -464,7 +461,7 @@ const s = StyleSheet.create({
   referencePersonName:{fontSize:9,fontWeight:'900',color:'#FFFFFF',textShadowColor:'#9B4E9C',textShadowRadius:3,marginTop:3,maxWidth:68},
   referenceHeart:{position:'absolute',left:'41%',top:0,width:58,height:55,alignItems:'center',justifyContent:'center'},
   referenceHeartText:{fontSize:52,color:'#FF5DBA',textShadowColor:'#FFFFFF',textShadowRadius:8},
-  referenceInviteCircle:{position:'absolute',left:'43%',top:66,width:43,height:43,borderRadius:22,backgroundColor:'#F34DB8',borderWidth:2,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',elevation:4},
+  referenceInviteCircle:{position:'absolute',right:'13%',top:0,width:43,height:43,borderRadius:22,backgroundColor:'#F34DB8',borderWidth:2,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',elevation:4},
   referencePlus:{fontSize:32,color:'#FFFFFF',lineHeight:34,fontWeight:'300'},
   referenceInviteCaption:{position:'absolute',top:126,left:0,right:0,flexDirection:'row',justifyContent:'center',alignItems:'center',gap:7},
   referenceInviteText:{fontSize:10,color:'#FFFFFF',fontWeight:'900',textShadowColor:'#A74391',textShadowRadius:3},
