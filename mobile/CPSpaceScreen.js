@@ -82,6 +82,18 @@ const animationHtml = `<!doctype html><html><head><meta name="viewport" content=
 @keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-52%) scale(1.035)}}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
 </style></head><body><div class="scene"><div class="sky"></div><div class="arch"></div><div class="column c1"></div><div class="column c2"></div><div class="glow"></div><div class="crown">♛</div><div class="wings"><svg viewBox="0 0 500 260"><defs><linearGradient id="feather" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#e9e6ff"/><stop offset="1" stop-color="#b9a9f3"/></linearGradient></defs><g fill="url(#feather)" stroke="#fff" stroke-width="2"><path d="M246 132 Q120 -15 5 40 Q65 155 238 174Z"/><path d="M240 150 Q98 55 14 118 Q95 207 244 190Z"/><path d="M234 174 Q107 128 38 190 Q135 239 244 207Z"/><path d="M254 132 Q380 -15 495 40 Q435 155 262 174Z"/><path d="M260 150 Q402 55 486 118 Q405 207 256 190Z"/><path d="M266 174 Q393 128 462 190 Q365 239 256 207Z"/></g></svg></div><div class="bigheart"><svg viewBox="0 0 220 200"><defs><linearGradient id="heart" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4fb"/><stop offset=".28" stop-color="#ffb9e5"/><stop offset=".65" stop-color="#f46ac4"/><stop offset="1" stop-color="#d82e9c"/></linearGradient></defs><path d="M110 183 C88 159 8 102 8 54 C8 4 74 -8 110 43 C146 -8 212 4 212 54 C212 102 132 159 110 183Z" fill="url(#heart)" stroke="#ffdafa" stroke-width="6"/><path d="M39 48 Q48 15 78 24" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".8"/></svg></div><span class="petal p1">♡</span><span class="petal p2">♡</span><span class="petal p3">✧</span><span class="petal p4">✧</span><div class="base"></div></div></body></html>`;
 
+const miniLevelMedalHtml = (level) => {
+  const palette = [
+    ['#dce8f3','#7189a8','#ffffff'],['#ffb5e9','#b82d91','#fff0a8'],
+    ['#ffe09b','#d2762a','#fff5c7'],['#d6b1ff','#7336b6','#fff0b9'],
+    ['#ffb2b2','#b51f3c','#fff0a0'],['#a8e8ff','#176aaf','#fff7bf'],
+    ['#ffe1a6','#b57a22','#fff7d1'],['#d6c8ff','#7445bd','#ffffff']
+  ];
+  const index = Math.max(0, Math.min(7, Number(level) - 1));
+  const colors = palette[index];
+  const roman = ['I','II','III','IV','V','VI','VII','VIII'][index];
+  return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}.medal{width:100%;height:100%;display:grid;place-items:center;animation:float 2.6s ease-in-out infinite}.medal svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 3px #0005)}.shine{animation:shine 2.8s linear infinite;transform-origin:center}.ribbon{animation:glow 2.2s ease-in-out infinite}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}@keyframes shine{0%,100%{opacity:.35}50%{opacity:1}}@keyframes glow{0%,100%{filter:drop-shadow(0 0 1px #fff)}50%{filter:drop-shadow(0 0 5px #fff)}}</style></head><body><div class="medal"><svg viewBox="0 0 100 100"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="'+colors[2]+'"/><stop offset=".45" stop-color="'+colors[0]+'"/><stop offset="1" stop-color="'+colors[1]+'"/></linearGradient></defs><path d="M35 57 16 88 43 81 50 97 55 65ZM65 57 84 88 57 81 50 97 45 65" fill="'+colors[1]+'" stroke="'+colors[2]+'" stroke-width="2"/><circle cx="50" cy="43" r="34" fill="url(#g)" stroke="'+colors[2]+'" stroke-width="4"/><circle cx="50" cy="43" r="27" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3"/><path class="shine" d="M27 34Q34 14 50 18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M50 20 56 34 72 35 60 46 63 62 50 54 37 62 40 46 28 35 44 34Z" fill="#fff4b2" stroke="#b77b32" stroke-width="1.5"/><text x="50" y="49" text-anchor="middle" font-size="14" font-weight="900" fill="'+colors[1]+'">'+roman+'</text><path class="ribbon" d="M25 65Q50 74 75 65L69 76Q50 84 31 76Z" fill="'+colors[2]+'" stroke="'+colors[1]+'" stroke-width="1.5"/></svg></div></body></html>';
+};
 const announcementHtml = '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Arial,sans-serif}.track{height:100%;display:flex;align-items:center;white-space:nowrap;animation:slide 11s linear infinite;color:#fff6bd;font-size:12px;font-weight:900;text-shadow:0 1px 2px #9b342a}@keyframes slide{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}</style></head><body><div class="track">💗 CP Space · Send rings and gifts to increase CP value · 💗 CP Space · Send rings and gifts to increase CP value · 💗</div></body></html>';
 export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   const [page, setPage] = useState('home');
@@ -244,7 +256,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
         ))}
       </ScrollView>
       <View style={s.selectedLevelTitle}>
-        <Text style={s.selectedLevelMedal}>{currentLevel.medal}</Text>
+        <WebView originWhitelist={['*']} source={{ html: miniLevelMedalHtml(level) }} style={s.selectedLevelMedalWeb} scrollEnabled={false} javaScriptEnabled />
         <Text style={s.selectedLevelName}>LV.{currentLevel.n}  {currentLevel.name}</Text>
       </View>
       <View style={s.referenceRewardGrid}>
@@ -461,5 +473,6 @@ const s = StyleSheet.create({
   referenceRewardCard:{width:'32%',height:72,alignItems:'center',justifyContent:'center',backgroundColor:'#E975D1',borderRadius:6,borderWidth:2,borderColor:'#FFFFFF',paddingVertical:3},
   referenceRewardArt:{height:43,width:'100%',alignItems:'center',justifyContent:'center'},
   referenceRewardEmoji:{fontSize:29,textShadowColor:'#9C3A8B',textShadowRadius:4},
-  referenceRewardLabel:{fontSize:9,fontWeight:'800',color:'#FFFFFF',textAlign:'center',lineHeight:11}
+  referenceRewardLabel:{fontSize:9,fontWeight:'800',color:'#FFFFFF',textAlign:'center',lineHeight:11},
+  selectedLevelMedalWeb:{width:42,height:42,backgroundColor:'transparent'}
 });
