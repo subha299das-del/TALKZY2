@@ -56,17 +56,17 @@ const levelAnimationHtml = (level) => {
 
 const animationHtml = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
-.scene{height:100%;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#fffaff 0%,#ffe9f8 34%,#ffc9e9 66%,#f18dca 100%)}
+.scene{height:100%;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#dff5ff 0%,#fff5fc 34%,#ffd4ef 67%,#f39bd0 100%)}
 .scene:before{content:"";position:absolute;inset:7% 4% 5%;border:2px solid #fff9;border-radius:48% 48% 18% 18%;box-shadow:0 0 24px #fff,inset 0 0 30px #fff8}
 .scene:after{content:"";position:absolute;left:5%;right:5%;bottom:-5%;height:25%;border-radius:50% 50% 0 0;background:linear-gradient(180deg,#fff9,#f36ab866);border-top:3px solid #fff;box-shadow:0 -6px 22px #fff}
-.arch{position:absolute;top:5%;left:15%;right:15%;height:18%;border-top:5px double #fff;border-radius:50%;filter:drop-shadow(0 2px 4px #e88ac4)}
-.crown{position:absolute;top:4%;left:0;right:0;text-align:center;font-size:38px;color:#f5c45a;text-shadow:0 2px 3px #9d6522;animation:crownGlow 2.5s ease-in-out infinite}
-.heart{position:absolute;left:50%;top:43%;width:49%;height:43%;transform:translate(-50%,-50%) rotate(-45deg);border-radius:12px;background:linear-gradient(145deg,#fff0fa 0%,#ffb4dd 30%,#f45aa9 65%,#d62c8b 100%);box-shadow:inset 7px 7px 15px #fff9,inset -8px -9px 18px #b52b7955,0 10px 18px #c54b9a66;animation:heartBeat 2.5s ease-in-out infinite}
+.arch{position:absolute;top:4%;left:10%;right:10%;height:48%;border:5px double #fff;border-bottom:0;border-radius:48% 48% 0 0;filter:drop-shadow(0 2px 4px #e88ac4);background:repeating-linear-gradient(90deg,transparent 0 17%,#fff5 17.5% 18.5%,transparent 19% 33%)}
+.crown{position:absolute;z-index:5;top:10%;left:0;right:0;text-align:center;font-size:42px;color:#f5c45a;text-shadow:0 2px 3px #9d6522;animation:crownGlow 2.5s ease-in-out infinite}
+.heart{position:absolute;z-index:2;left:50%;top:47%;width:43%;height:38%;transform:translate(-50%,-50%) rotate(-45deg);border-radius:12px;background:linear-gradient(145deg,#fff0fa 0%,#ffb4dd 30%,#f45aa9 65%,#d62c8b 100%);box-shadow:inset 7px 7px 15px #fff9,inset -8px -9px 18px #b52b7955,0 10px 18px #c54b9a66;animation:heartBeat 2.5s ease-in-out infinite}
 .heart:before,.heart:after{content:"";position:absolute;width:100%;height:100%;border-radius:50%;background:inherit}.heart:before{top:-50%;left:0}.heart:after{left:50%;top:0}
-.heartshine{position:absolute;z-index:2;left:39%;top:26%;width:10%;height:5%;border-radius:50%;background:#fff9;filter:blur(5px);transform:rotate(-40deg)}
+.heartshine{position:absolute;z-index:3;left:39%;top:31%;width:10%;height:5%;border-radius:50%;background:#fff9;filter:blur(5px);transform:rotate(-40deg)}
 .ornament{position:absolute;z-index:3;color:#fff;font-size:24px;text-shadow:0 0 8px #fff;animation:twinkle 1.8s infinite}.o1{left:13%;top:22%}.o2{right:13%;top:28%;animation-delay:.6s}.o3{left:17%;bottom:18%;animation-delay:1s}.o4{right:18%;bottom:14%;animation-delay:.3s}
 .petal{position:absolute;color:#fff9;font-size:19px;animation:float 5s ease-in-out infinite}.p1{left:8%;top:12%}.p2{right:9%;top:15%;animation-delay:1.3s}.p3{left:25%;bottom:12%;animation-delay:2s}.p4{right:25%;bottom:20%;animation-delay:.7s}
-.platform{position:absolute;left:15%;right:15%;bottom:7%;height:13%;border-radius:50%;border:3px solid #fff;background:linear-gradient(180deg,#fff9,#f6a6d8aa);box-shadow:0 0 20px #fff,inset 0 0 15px #fff}
+.platform{position:absolute;left:8%;right:8%;bottom:5%;height:16%;border-radius:50%;border:3px solid #fff;background:linear-gradient(180deg,#fff9,#f6a6d8aa);box-shadow:0 0 20px #fff,inset 0 0 15px #fff}
 @keyframes heartBeat{0%,100%{margin-top:0;filter:drop-shadow(0 0 9px #f18bc4)}50%{margin-top:-5px;filter:drop-shadow(0 0 18px #fff)}}@keyframes crownGlow{0%,100%{filter:drop-shadow(0 0 3px #fff)}50%{filter:drop-shadow(0 0 12px #ffdc75);transform:translateY(-3px)}}@keyframes twinkle{0%,100%{opacity:.35;transform:scale(.75)}50%{opacity:1;transform:scale(1.25)}}@keyframes float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-13px) rotate(8deg)}}
 </style></head><body><div class="scene"><div class="arch"></div><div class="crown">♛</div><div class="heart"></div><div class="heartshine"></div><span class="ornament o1">✧</span><span class="ornament o2">✦</span><span class="ornament o3">✧</span><span class="ornament o4">✦</span><span class="petal p1">♡</span><span class="petal p2">✿</span><span class="petal p3">♡</span><span class="petal p4">✿</span><div class="platform"></div></div></body></html>`;
 
@@ -361,13 +361,13 @@ const s = StyleSheet.create({
   header:{height:50,backgroundColor:'#FFF5FB',alignItems:'center',justifyContent:'center',flexDirection:'row',borderBottomWidth:1,borderBottomColor:'#F9C7E4'},
   back:{position:'absolute',left:12,padding:6},backText:{fontSize:28,color:'#4A263B',lineHeight:30},
   headerTitle:{fontSize:17,fontWeight:'800',color:'#402136'},help:{position:'absolute',right:15,fontSize:20,color:'#A43A79'},
-  hero:{height:360,marginHorizontal:9,marginTop:5,borderRadius:14,overflow:'hidden',borderWidth:1,borderColor:'#F7A8D4'},
+  hero:{height:560,marginHorizontal:0,marginTop:0,borderRadius:0,overflow:'hidden',borderWidth:0,borderColor:'#F7A8D4'},
   animation:{position:'absolute',width:'100%',height:'100%',backgroundColor:'transparent'},
-  profilePair:{position:'absolute',top:63,left:18,right:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  profilePair:{position:'absolute',top:80,left:18,right:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   person:{alignItems:'center',width:90},avatarLarge:{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFF'},avatarEmoji:{width:52,height:52,borderRadius:26,backgroundColor:'#F7C9E5',textAlign:'center',textAlignVertical:'center',fontSize:29,overflow:'hidden'},
   personName:{fontSize:11,fontWeight:'800',color:'#8E2D68',marginTop:4},question:{fontSize:26,color:'#C63C8C',fontWeight:'900',marginTop:-20},
-  pills:{position:'absolute',bottom:63,left:8,right:8,flexDirection:'row',justifyContent:'space-around'},
-  bindStage:{position:'absolute',bottom:8,left:0,right:0,alignItems:'center'},stageHint:{fontSize:10,color:'#B74787',fontWeight:'800',marginTop:3},
+  pills:{position:'absolute',top:300,left:8,right:8,flexDirection:'row',justifyContent:'space-around'},
+  bindStage:{position:'absolute',top:375,left:0,right:0,alignItems:'center'},stageHint:{fontSize:10,color:'#B74787',fontWeight:'800',marginTop:3},
   pill:{backgroundColor:'#E948A6',borderRadius:18,paddingHorizontal:12,paddingVertical:8,borderWidth:1,borderColor:'#FFF1FA'},pillText:{color:'#FFF',fontSize:11,fontWeight:'900'},
   inviteCard:{marginHorizontal:9,marginTop:10,backgroundColor:'#F49AD0',borderRadius:10,borderWidth:2,borderColor:'#FFF',padding:13,minHeight:105},
   inviteTitle:{color:'#FFF',fontWeight:'900',fontSize:12},inviteCopy:{color:'#FFF5FB',fontSize:11,marginTop:6,marginBottom:9},
@@ -376,7 +376,7 @@ const s = StyleSheet.create({
   bottomAction:{paddingHorizontal:24,paddingVertical:9,backgroundColor:'#FFD5EC',borderTopWidth:1,borderColor:'#F4ACD3'},
   levelCard:{margin:10,backgroundColor:'#F58BCB',borderRadius:13,borderWidth:2,borderColor:'#FFF',padding:12},
   sectionTitle:{fontSize:15,fontWeight:'900',color:'#8C285F',textAlign:'center',marginBottom:8},
-  levelAnimationFrame:{height:360,marginBottom:9,borderRadius:12,overflow:'hidden',borderWidth:1,borderColor:'#FFF'},levelAnimation:{flex:1,backgroundColor:'transparent'},levelPrev:{position:'absolute',left:8,top:145,width:46,height:46,borderRadius:23,backgroundColor:'#e94cae',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},levelNext:{position:'absolute',right:8,top:145,width:46,height:46,borderRadius:23,backgroundColor:'#e94cae',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},levelArrow:{fontSize:36,color:'#fff',lineHeight:40},
+  levelAnimationFrame:{height:500,marginBottom:9,borderRadius:12,overflow:'hidden',borderWidth:1,borderColor:'#FFF'},levelAnimation:{flex:1,backgroundColor:'transparent'},levelPrev:{position:'absolute',left:8,top:145,width:46,height:46,borderRadius:23,backgroundColor:'#e94cae',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},levelNext:{position:'absolute',right:8,top:145,width:46,height:46,borderRadius:23,backgroundColor:'#e94cae',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},levelArrow:{fontSize:36,color:'#fff',lineHeight:40},
   levelHero:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#F9B6DE',borderRadius:12,padding:8},
   arrow:{fontSize:34,color:'#FFF',paddingHorizontal:8},levelMedal:{fontSize:62},levelTitle:{fontSize:15,fontWeight:'900',color:'#FFF',backgroundColor:'#EC58B0',paddingHorizontal:16,paddingVertical:6,borderRadius:15},
   privilegeLink:{alignSelf:'center',marginVertical:10,backgroundColor:'#E95AAE',borderRadius:16,paddingHorizontal:17,paddingVertical:6},privilegeText:{color:'#FFF',fontSize:11,fontWeight:'900'},
