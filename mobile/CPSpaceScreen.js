@@ -109,6 +109,20 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   };
 
 
+
+  const unbindCP = () => Alert.alert('Unbind CP', 'This relationship cannot be restored. CP value and shared privileges will be cleared.', [
+    { text: 'Keep relationship', style: 'cancel' },
+    { text: 'Unbind', style: 'destructive', onPress: async () => {
+      setBusy(true);
+      try {
+        await api('/api/cp/unbind', { method: 'POST', body: JSON.stringify({}) });
+        setRelationship(null);
+        Alert.alert('CP unbound', 'The CP relationship has ended.');
+      } catch (e) { Alert.alert('Unable to unbind', e?.message || 'Please try again.'); }
+      finally { setBusy(false); }
+    }}
+  ]);
+
   const respondToRequest = async (requestId, accept) => {
     setBusy(true);
     try {
@@ -190,7 +204,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
           {selectedContact.avatar_url ? <Image source={{ uri: selectedContact.avatar_url }} style={s.avatar}/> : <View style={s.avatar}><Text>👤</Text></View>}
           <Text style={s.contactName}>{selectedContact.display_name || selectedContact.name || 'TALKZY User'}</Text>
           <Text style={s.contactId}>ID: {selectedContact.talkzy_id || '—'}</Text>
-        </View> : <Text style={s.empty}>Select a contact to continue.</Text>}
+        </View> : <View style={s.contactSelected}><Text style={s.empty}>Select a contact to continue.</Text>{pinkButton('Choose partner', openContacts)}</View>}
         <Text style={s.sectionTitle}>Selected ring</Text>
         <TouchableOpacity onPress={() => setPage('rings')} style={s.ringPreviewButton}><Text style={s.ringPreview}>{selectedRing?.icon || '💍'} {selectedRing?.name || 'Choose a ring'}  ›</Text></TouchableOpacity>
         {pinkButton(busy ? 'SENDING…' : 'Send CP request', bindPartner, busy || !selectedContact || !selectedRing)}
@@ -263,6 +277,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
           <Text style={s.inviteTitle}>Waiting for response</Text>
           {outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}
         </View>}
+        {relationship?.partner && <View style={s.inviteCard}>{pinkButton(busy ? 'PLEASE WAIT…' : 'Unbind CP', unbindCP, busy)}</View>}
         <View style={s.inviteCard}>
           <Text style={s.inviteTitle}>Invite friends  Bind CP to give rings to each other</Text>
           <Text style={s.inviteCopy}>Create a special CP relationship and unlock romantic privileges together.</Text>
