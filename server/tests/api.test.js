@@ -44,6 +44,9 @@ test('health endpoint responds without database or identity-provider access', as
 
 test('private room and chat APIs reject requests without a user session', async () => {
   const paths = [
+    '/api/wallet/balances',
+    '/api/wallet/history?type=coins',
+    '/api/wallet/recharge-history',
     '/api/rooms/mine',
     '/api/rooms/test-room/messages',
     '/api/rooms/test-room/presence',
