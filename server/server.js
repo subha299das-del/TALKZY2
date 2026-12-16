@@ -661,6 +661,35 @@ app.get('/api/wallet/balances', userAuth, async (req, res) => {
   }
 });
 
+app.get('/api/wallet/task-progress', userAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+         COALESCE(SUM(amount_paid) FILTER (
+           WHERE created_at >= date_trunc('week', now())
+             AND upper(currency) = 'USD'
+         ),0)::numeric AS weekly_paid_usd,
+         COALESCE(SUM(amount_paid) FILTER (
+           WHERE created_at >= date_trunc('month', now())
+             AND upper(currency) = 'USD'
+         ),0)::numeric AS monthly_paid_usd
+       FROM public.talkzy_recharge_history
+       WHERE user_id=$1
+         AND lower(status)='completed'
+         AND payment_provider IS DISTINCT FROM 'coin_seller'`,
+      [req.talkzyUser.id]
+    );
+    res.set('Cache-Control','no-store').json({
+      weekly_paid_usd:Number(result.rows[0]?.weekly_paid_usd || 0),
+      monthly_paid_usd:Number(result.rows[0]?.monthly_paid_usd || 0),
+      weekly_target_usd:5
+    });
+  } catch (error) {
+    console.error('Wallet task progress read failed:', error.message);
+    res.status(503).json({error:'Recharge task progress is temporarily unavailable.'});
+  }
+});
+
 app.get('/api/wallet/history', userAuth, async (req, res) => {
   const type = String(req.query.type || 'coins');
   if (!['coins','diamonds'].includes(type)) return res.status(400).json({error:'Choose coins or diamonds.'});
