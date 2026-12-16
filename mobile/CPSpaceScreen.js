@@ -4,6 +4,7 @@ import {
   ActivityIndicator, Alert, Image, StyleSheet
 } from 'react-native';
 import { WebView } from 'react-native-webview';
+import HtmlCssIcon from './HtmlCssIcon';
 
 const PINK = '#F45AB5';
 const levels = [
@@ -157,9 +158,9 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
 
   const header = (title, back = () => setPage('home')) => (
     <View style={s.header}>
-      <TouchableOpacity onPress={back} style={s.back}><Text style={s.backText}>‹</Text></TouchableOpacity>
+      <TouchableOpacity onPress={back} style={s.back}><HtmlCssIcon name="back" size={25} color="#FFFFFF" /></TouchableOpacity>
       <Text style={s.headerTitle}>{title}</Text>
-      <TouchableOpacity onPress={() => setShowIntro(true)}><Text style={s.help}>ⓘ</Text></TouchableOpacity>
+      <TouchableOpacity onPress={() => setShowIntro(true)}><HtmlCssIcon name="info" size={22} color="#FFFFFF" /></TouchableOpacity>
     </View>
   );
 
@@ -172,7 +173,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   const renderLevel = () => (
     <View style={s.levelCard}>
       <Text style={s.sectionTitle}>CP level</Text>
-      <View style={s.levelAnimationFrame}><WebView originWhitelist={['*']} source={{ html: levelAnimationHtml(currentLevel.n) }} style={s.levelAnimation} scrollEnabled={false} javaScriptEnabled /><TouchableOpacity onPress={() => setLevel(v => Math.max(1, v - 1))} style={s.levelPrev}><Text style={s.levelArrow}>‹</Text></TouchableOpacity><TouchableOpacity onPress={() => setLevel(v => Math.min(6, v + 1))} style={s.levelNext}><Text style={s.levelArrow}>›</Text></TouchableOpacity></View>
+      <View style={s.levelAnimationFrame}><WebView originWhitelist={['*']} source={{ html: levelAnimationHtml(currentLevel.n) }} style={s.levelAnimation} scrollEnabled={false} javaScriptEnabled /><TouchableOpacity onPress={() => setLevel(v => Math.max(1, v - 1))} style={s.levelPrev}><HtmlCssIcon name="back" size={23} color="#FFFFFF" /></TouchableOpacity><TouchableOpacity onPress={() => setLevel(v => Math.min(6, v + 1))} style={s.levelNext}><HtmlCssIcon name="arrowRight" size={23} color="#FFFFFF" /></TouchableOpacity></View>
       <TouchableOpacity onPress={() => setShowPrivileges(true)} style={s.privilegeLink}><Text style={s.privilegeText}>〈  CP privileges  〉</Text></TouchableOpacity>
       <View style={s.rewardGrid}>
         {currentLevel.rewards.map((item, i) => (
@@ -187,7 +188,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
 
   if (page === 'contacts') return (
     <View style={s.screen}>{header('Contacts')}
-      <View style={s.search}><Text style={{ color: '#B6A0B0' }}>⌕</Text><TextInput value={query} onChangeText={setQuery} placeholder="Search username/ID" placeholderTextColor="#B9AAB4" style={s.searchInput}/></View>
+      <View style={s.search}><HtmlCssIcon name="search" size={20} color="#B6A0B0" /><TextInput value={query} onChangeText={setQuery} placeholder="Search username/ID" placeholderTextColor="#B9AAB4" style={s.searchInput}/></View>
       {loading ? <ActivityIndicator color={PINK} style={{ marginTop: 30 }}/> :
         <ScrollView>{filteredContacts.map((c, i) => (
           <TouchableOpacity key={c.user_id || c.id || i} onPress={() => { setSelectedContact(c); setPage('bind'); }} style={s.contactRow}>
