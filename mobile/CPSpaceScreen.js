@@ -198,16 +198,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
 
   const renderLevel = () => (
     <View style={s.levelCard}>
-      <Text style={s.sectionTitle}>CP level</Text>
       <View style={s.levelAnimationFrame}><WebView originWhitelist={['*']} source={{ html: levelAnimationHtml(currentLevel.n) }} style={s.levelAnimation} scrollEnabled={false} javaScriptEnabled /><TouchableOpacity onPress={() => setLevel(v => Math.max(1, v - 1))} style={s.levelPrev}><HtmlCssIcon name="back" size={23} color="#FFFFFF" /></TouchableOpacity><TouchableOpacity onPress={() => setLevel(v => Math.min(6, v + 1))} style={s.levelNext}><HtmlCssIcon name="arrowRight" size={23} color="#FFFFFF" /></TouchableOpacity><TouchableOpacity onPress={() => setShowPrivileges(true)} style={s.privilegeOverlay} /></View>
-      <View style={s.rewardGrid}>
-        {currentLevel.rewards.map((item, i) => (
-          <View key={item} style={s.rewardItem}>
-            <View style={s.rewardIcon}><Text style={{ fontSize: 24 }}>{['💗','🏅','📜','👑','💬','🎙️','🏠','🌸','🚪','✨'][i]}</Text></View>
-            <Text numberOfLines={2} style={s.rewardLabel}>{item}</Text>
-          </View>
-        ))}
-      </View>
     </View>
   );
 
