@@ -49,21 +49,23 @@ const levelAnimationHtml = (level) => {
     '<div class="arrows"><div class="arrow">←</div><div class="arrow">➜</div></div><div class="leveltag">LV.'+n+' '+title+' CP</div><div class="priv"><span>Title privilege</span></div></div></body></html>';
 };
 
-const animationHtml = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
-.scene{height:100%;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#dff5ff 0%,#fff5fc 34%,#ffd4ef 67%,#f39bd0 100%)}
-.scene:before{content:"";position:absolute;inset:7% 4% 5%;border:2px solid #fff9;border-radius:48% 48% 18% 18%;box-shadow:0 0 24px #fff,inset 0 0 30px #fff8}
-.scene:after{content:"";position:absolute;left:5%;right:5%;bottom:-5%;height:25%;border-radius:50% 50% 0 0;background:linear-gradient(180deg,#fff9,#f36ab866);border-top:3px solid #fff;box-shadow:0 -6px 22px #fff}
-.arch{position:absolute;top:4%;left:10%;right:10%;height:48%;border:5px double #fff;border-bottom:0;border-radius:48% 48% 0 0;filter:drop-shadow(0 2px 4px #e88ac4);background:repeating-linear-gradient(90deg,transparent 0 17%,#fff5 17.5% 18.5%,transparent 19% 33%)}
-.crown{position:absolute;z-index:5;top:10%;left:0;right:0;text-align:center;font-size:42px;color:#f5c45a;text-shadow:0 2px 3px #9d6522;animation:crownGlow 2.5s ease-in-out infinite}
-.heart{position:absolute;z-index:2;left:50%;top:47%;width:43%;height:38%;transform:translate(-50%,-50%) rotate(-45deg);border-radius:12px;background:linear-gradient(145deg,#fff0fa 0%,#ffb4dd 30%,#f45aa9 65%,#d62c8b 100%);box-shadow:inset 7px 7px 15px #fff9,inset -8px -9px 18px #b52b7955,0 10px 18px #c54b9a66;animation:heartBeat 2.5s ease-in-out infinite}
-.heart:before,.heart:after{content:"";position:absolute;width:100%;height:100%;border-radius:50%;background:inherit}.heart:before{top:-50%;left:0}.heart:after{left:50%;top:0}
-.heartshine{position:absolute;z-index:3;left:39%;top:31%;width:10%;height:5%;border-radius:50%;background:#fff9;filter:blur(5px);transform:rotate(-40deg)}
-.ornament{position:absolute;z-index:3;color:#fff;font-size:24px;text-shadow:0 0 8px #fff;animation:twinkle 1.8s infinite}.o1{left:13%;top:22%}.o2{right:13%;top:28%;animation-delay:.6s}.o3{left:17%;bottom:18%;animation-delay:1s}.o4{right:18%;bottom:14%;animation-delay:.3s}
-.petal{position:absolute;color:#fff9;font-size:19px;animation:float 5s ease-in-out infinite}.p1{left:8%;top:12%}.p2{right:9%;top:15%;animation-delay:1.3s}.p3{left:25%;bottom:12%;animation-delay:2s}.p4{right:25%;bottom:20%;animation-delay:.7s}
-.platform{position:absolute;left:8%;right:8%;bottom:5%;height:16%;border-radius:50%;border:3px solid #fff;background:linear-gradient(180deg,#fff9,#f6a6d8aa);box-shadow:0 0 20px #fff,inset 0 0 15px #fff}
-@keyframes heartBeat{0%,100%{margin-top:0;filter:drop-shadow(0 0 9px #f18bc4)}50%{margin-top:-5px;filter:drop-shadow(0 0 18px #fff)}}@keyframes crownGlow{0%,100%{filter:drop-shadow(0 0 3px #fff)}50%{filter:drop-shadow(0 0 12px #ffdc75);transform:translateY(-3px)}}@keyframes twinkle{0%,100%{opacity:.35;transform:scale(.75)}50%{opacity:1;transform:scale(1.25)}}@keyframes float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-13px) rotate(8deg)}}
-</style></head><body><div class="scene"><div class="arch"></div><div class="crown">♛</div><div class="heart"></div><div class="heartshine"></div><span class="ornament o1">✧</span><span class="ornament o2">✦</span><span class="ornament o3">✧</span><span class="ornament o4">✦</span><span class="petal p1">♡</span><span class="petal p2">✿</span><span class="petal p3">♡</span><span class="petal p4">✿</span><div class="platform"></div></div></body></html>`;
+const animationHtml = \`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+.scene{height:100%;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 28%,#fff 0%,#ffe8f7 35%,#f9c7ed 72%,#e7b6f1 100%)}
+.sky{position:absolute;inset:0;background:linear-gradient(180deg,#d8edff55,#fff0 44%,#fff8)}
+.arch{position:absolute;left:-9%;right:-9%;top:20%;height:73%;border:9px double #fff8;border-radius:50% 50% 0 0;background:linear-gradient(90deg,#d6c8ff66,#fff8 17%,#e8dcff66 50%,#fff8 83%,#d6c8ff66);box-shadow:inset 0 0 28px #fff,0 0 25px #fff}
+.arch:before{content:"";position:absolute;inset:9% 10% 0;border:4px solid #fff9;border-bottom:0;border-radius:50% 50% 0 0;background:repeating-linear-gradient(90deg,transparent 0 13%,#fff8 13.5% 15%,transparent 15.5% 28%)}
+.column{position:absolute;top:39%;bottom:0;width:8%;background:linear-gradient(90deg,#d8c9ff,#fff 35%,#e7d8ff 75%,#fff);border:3px solid #fff;box-shadow:0 0 12px #fff}.c1{left:7%}.c2{right:7%}
+.crown{position:absolute;z-index:4;top:5%;left:50%;transform:translateX(-50%);font-size:58px;color:#f5c24c;text-shadow:0 3px #a86b23,0 0 12px #fff;filter:drop-shadow(0 0 5px #fff)}
+.wings{position:absolute;z-index:2;left:2%;right:2%;top:13%;height:50%;filter:drop-shadow(0 5px 7px #b18ad855)}
+.wings svg{width:100%;height:100%}
+.bigheart{position:absolute;z-index:3;left:50%;top:38%;width:42%;height:37%;transform:translate(-50%,-50%);filter:drop-shadow(0 12px 10px #b94eaa66);animation:pulse 3s ease-in-out infinite}
+.bigheart svg{width:100%;height:100%;overflow:visible}
+.glow{position:absolute;z-index:1;left:18%;right:18%;top:26%;height:31%;border-radius:50%;background:#fff9;filter:blur(22px)}
+.petal{position:absolute;color:#fff9;font-size:35px;text-shadow:0 0 10px #fff;animation:float 5s ease-in-out infinite}.p1{left:4%;top:4%}.p2{right:5%;top:12%;animation-delay:1s}.p3{left:13%;bottom:12%;animation-delay:2s}.p4{right:13%;bottom:18%;animation-delay:.5s}
+.base{position:absolute;left:0;right:0;bottom:-8%;height:25%;border-radius:50% 50% 0 0;background:linear-gradient(180deg,#fff9,#f5b6e5aa);border-top:4px solid #fff;box-shadow:0 -5px 20px #fff}
+@keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-52%) scale(1.035)}}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+</style></head><body><div class="scene"><div class="sky"></div><div class="arch"></div><div class="column c1"></div><div class="column c2"></div><div class="glow"></div><div class="crown">♛</div><div class="wings"><svg viewBox="0 0 500 260"><defs><linearGradient id="feather" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#e9e6ff"/><stop offset="1" stop-color="#b9a9f3"/></linearGradient></defs><g fill="url(#feather)" stroke="#fff" stroke-width="2"><path d="M246 132 Q120 -15 5 40 Q65 155 238 174Z"/><path d="M240 150 Q98 55 14 118 Q95 207 244 190Z"/><path d="M234 174 Q107 128 38 190 Q135 239 244 207Z"/><path d="M254 132 Q380 -15 495 40 Q435 155 262 174Z"/><path d="M260 150 Q402 55 486 118 Q405 207 256 190Z"/><path d="M266 174 Q393 128 462 190 Q365 239 256 207Z"/></g></svg></div><div class="bigheart"><svg viewBox="0 0 220 200"><defs><linearGradient id="heart" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4fb"/><stop offset=".28" stop-color="#ffb9e5"/><stop offset=".65" stop-color="#f46ac4"/><stop offset="1" stop-color="#d82e9c"/></linearGradient></defs><path d="M110 183 C88 159 8 102 8 54 C8 4 74 -8 110 43 C146 -8 212 4 212 54 C212 102 132 159 110 183Z" fill="url(#heart)" stroke="#ffdafa" stroke-width="6"/><path d="M39 48 Q48 15 78 24" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".8"/></svg></div><span class="petal p1">♡</span><span class="petal p2">♡</span><span class="petal p3">✧</span><span class="petal p4">✧</span><div class="base"></div></div></body></html>\`;
 
 export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   const [page, setPage] = useState('home');
@@ -289,8 +291,9 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
             <TouchableOpacity onPress={() => setPage('rings')} style={s.pill}><Text style={s.pillText}>💍 Ring Gallery</Text></TouchableOpacity>
             <TouchableOpacity onPress={() => setShowPrivileges(true)} style={s.pill}><Text style={s.pillText}>👑 Level privileges</Text></TouchableOpacity>
           </View>
-          {!relationship?.partner && <View style={s.bindStage}>{pinkButton('Bind now', openContacts)}<Text style={s.stageHint}>Please bind CP first</Text></View>}
+          
         </View>
+        {!relationship?.partner && <View style={s.invitePrompt}><Text style={s.invitePromptText}>Invite friends <Text onPress={openContacts} style={s.invitePromptLink}>Bind CP</Text> to give rings to each other</Text></View>}
         {incomingRequests.length > 0 && <View style={s.inviteCard}>
           <Text style={s.inviteTitle}>CP invitations</Text>
           {incomingRequests.map(request => <View key={request.id} style={s.requestRow}>
@@ -361,6 +364,7 @@ const s = StyleSheet.create({
   personName:{fontSize:11,fontWeight:'800',color:'#8E2D68',marginTop:4},question:{fontSize:26,color:'#C63C8C',fontWeight:'900',marginTop:-20},
   pills:{position:'absolute',top:300,left:8,right:8,flexDirection:'row',justifyContent:'space-around'},
   bindStage:{position:'absolute',top:375,left:0,right:0,alignItems:'center'},stageHint:{fontSize:10,color:'#B74787',fontWeight:'800',marginTop:3},
+  invitePrompt:{marginHorizontal:12,marginTop:8,minHeight:250,borderRadius:14,borderWidth:4,borderColor:'#FFF',backgroundColor:'#F28BE2',padding:24,justifyContent:'center'},invitePromptText:{fontSize:17,color:'#FFF',lineHeight:26,fontWeight:'600'},invitePromptLink:{color:'#A72578',fontWeight:'900'},
   pill:{backgroundColor:'#E948A6',borderRadius:18,paddingHorizontal:12,paddingVertical:8,borderWidth:1,borderColor:'#FFF1FA'},pillText:{color:'#FFF',fontSize:11,fontWeight:'900'},
   inviteCard:{marginHorizontal:9,marginTop:10,backgroundColor:'#F49AD0',borderRadius:10,borderWidth:2,borderColor:'#FFF',padding:13,minHeight:105},
   inviteTitle:{color:'#FFF',fontWeight:'900',fontSize:12},inviteCopy:{color:'#FFF5FB',fontSize:11,marginTop:6,marginBottom:9},
