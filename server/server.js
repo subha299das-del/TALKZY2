@@ -807,35 +807,93 @@ app.get('/api/public-profile/:talkzyId', userAuth, async (req, res) => {
 });
 
 app.put('/api/profile', userAuth, async (req, res) => {
+  const body = req.body || {};
+  const display_name = String(body.display_name || '').trim();
+  const gender = String(body.gender || '').trim();
+  const country = String(body.country || '').trim();
+  const language = String(body.language || '').trim();
+  const bio = String(body.bio || '').trim();
+  const date_of_birth = String(body.date_of_birth || '').trim();
+
+  // Validate a real calendar date, not just a YYYY-MM-DD-shaped string.
+  const dobMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date_of_birth);
+  const dobDate = dobMatch ? new Date(Date.UTC(+dobMatch[1], +dobMatch[2] - 1, +dobMatch[3])) : null;
+  const validDob = !!dobDate && dobDate.getUTCFullYear() === +dobMatch[1] &&
+    dobDate.getUTCMonth() === +dobMatch[2] - 1 && dobDate.getUTCDate() === +dobMatch[3] &&
+    dobDate.getTime() < Date.now() && +dobMatch[1] >= 1900;
+  if (!display_name || !gender || !country || !language || !validDob) {
+    return res.status(400).json({ error: 'Enter your name, gender, country, language and a valid date of birth.' });
+  }
+  if (display_name.length > 80 || gender.length > 30 || country.length > 80 ||
+      language.length > 80 || bio.length > 500) {
+    return res.status(400).json({ error: 'One or more profile fields are too long.' });
+  }
+
+  const client = await pool.connect();
   try {
-    const body = req.body || {};
-    const display_name = String(body.display_name || '').trim();
-    const gender = String(body.gender || '').trim();
-    const country = String(body.country || '').trim();
-    const language = String(body.language || '').trim();
-    const bio = String(body.bio || '').trim();
-    const date_of_birth = String(body.date_of_birth || '').trim();
-    if (!display_name || !gender || !country || !language || !bio ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(date_of_birth)) {
-      return res.status(400).json({ error: 'Complete all required profile fields.' });
+    await client.query('BEGIN');
+    const userId = req.talkzyUser.id;
+    const existing = await client.query(
+      'SELECT id,talkzy_id FROM public.talkzy_profiles WHERE id=$1 FOR UPDATE', [userId]
+    );
+    let profile;
+    if (existing.rowCount) {
+      const updated = await client.query(
+        `UPDATE public.talkzy_profiles
+            SET display_name=$2,gender=$3,country=$4,language=$5,bio=$6,
+                avatar_url=CASE WHEN $7::text IS NULL THEN avatar_url ELSE $7 END,
+                background_url=CASE WHEN $8::text IS NULL THEN background_url ELSE $8 END
+          WHERE id=$1 RETURNING *`,
+        [userId, display_name, gender, country, language, bio,
+         typeof body.avatar_url === 'string' && body.avatar_url.startsWith('https://') ? body.avatar_url : null,
+         typeof body.background_url === 'string' && body.background_url.startsWith('https://') ? body.background_url : null]
+      );
+      profile = updated.rows[0];
+    } else {
+      // Recover accounts whose Appwrite identity exists but whose TALKZY profile
+      // row was never created. Allocate a unique 7-digit ID without changing
+      // any existing user's ID.
+      let created = false;
+      for (let attempt = 0; attempt < 30 && !created; attempt++) {
+        const talkzyId = String(1000000 + crypto.randomInt(0, 9000000));
+        try {
+          const inserted = await client.query(
+            `INSERT INTO public.talkzy_profiles
+               (id,talkzy_id,display_name,gender,country,language,bio,avatar_url,background_url)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+             ON CONFLICT (id) DO UPDATE SET
+               display_name=EXCLUDED.display_name,gender=EXCLUDED.gender,
+               country=EXCLUDED.country,language=EXCLUDED.language,bio=EXCLUDED.bio,
+               avatar_url=coalesce(EXCLUDED.avatar_url,public.talkzy_profiles.avatar_url),
+               background_url=coalesce(EXCLUDED.background_url,public.talkzy_profiles.background_url)
+             RETURNING *`,
+            [userId, talkzyId, display_name, gender, country, language, bio,
+             typeof body.avatar_url === 'string' && body.avatar_url.startsWith('https://') ? body.avatar_url : null,
+             typeof body.background_url === 'string' && body.background_url.startsWith('https://') ? body.background_url : null]
+          );
+          profile = inserted.rows[0];
+          created = !!profile;
+        } catch (error) {
+          if (error.code !== '23505') throw error;
+        }
+      }
+      if (!created) throw new Error('Could not allocate a unique TALKZY ID. Please retry.');
     }
-    const update = { display_name, gender, country, language, bio };
-    if (typeof body.avatar_url === 'string' && body.avatar_url.startsWith('https://')) {
-      update.avatar_url = body.avatar_url;
-    }
-    if (typeof body.background_url === 'string' && body.background_url.startsWith('https://')) {
-      update.background_url = body.background_url;
-    }
-    const { data: profile, error } = await supabase.from('talkzy_profiles')
-      .update(update).eq('id', req.talkzyUser.id).select('*').single();
-    if (error) throw error;
-    const { error: privateError } = await supabase.from('talkzy_profile_private')
-      .upsert({ user_id: req.talkzyUser.id, date_of_birth }, { onConflict: 'user_id' });
-    if (privateError) throw privateError;
+
+    await client.query(
+      `INSERT INTO public.talkzy_profile_private(user_id,date_of_birth)
+       VALUES($1,$2::date)
+       ON CONFLICT(user_id) DO UPDATE SET date_of_birth=EXCLUDED.date_of_birth`,
+      [userId, date_of_birth]
+    );
+    await client.query('COMMIT');
     return res.json({ profile });
   } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
     console.error('Profile save failed:', error.message);
-    return res.status(400).json({ error: error.message || 'Could not save profile.' });
+    return res.status(500).json({ error: 'Could not save your profile right now. Please try again.' });
+  } finally {
+    client.release();
   }
 });
 
