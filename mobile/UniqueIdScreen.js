@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import HtmlCssIcon from './HtmlCssIcon';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, Modal } from 'react-native';
 
 const GOLD = '#D8B15C';
@@ -134,16 +135,16 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
   return (
     <View style={{flex:1,backgroundColor:BG,marginHorizontal:-15}}>
       <View style={{height:54,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#ECECEC'}}>
-        <TouchableOpacity onPress={onClose} style={{position:'absolute',left:15,padding:6}}><Text style={{fontSize:26,color:'#17191D'}}>‹</Text></TouchableOpacity>
+        <TouchableOpacity onPress={onClose} style={{position:'absolute',left:15,padding:6}}><HtmlCssIcon name="back" size={26} color="#17191D" /></TouchableOpacity>
         <Text style={{fontSize:18,fontWeight:'900',color:'#17191D'}}>Apply Center</Text>
-        <TouchableOpacity onPress={()=>setRefreshKey(v=>v+1)} style={{position:'absolute',right:15,padding:7}}><Text style={{fontSize:22,color:'#252525'}}>⟳</Text></TouchableOpacity>
+        <TouchableOpacity onPress={()=>setRefreshKey(v=>v+1)} style={{position:'absolute',right:15,padding:7}}><HtmlCssIcon name="refresh" size={22} color="#252525" /></TouchableOpacity>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:30}}>
         <View style={{padding:16,paddingBottom:13,backgroundColor:'#3A2C18'}}>
           <View style={{backgroundColor:'#171615',borderRadius:10,borderWidth:1,borderColor:'#7D6336',padding:16,shadowColor:'#000',shadowOpacity:.5,shadowRadius:8,elevation:7}}>
             <View style={{flexDirection:'row',justifyContent:'space-around'}}>
               <View style={{alignItems:'center',flex:1}}><Text style={{color:'#F4D99F',fontSize:14,fontWeight:'800'}}>Historical recharge</Text><Text style={{color:'#FFE0A0',fontSize:27,fontWeight:'900',marginTop:5}}>{rechargeLoading ? 'Loading…' : '$ ' + calculatedHistoricalRecharge.toFixed(2)}</Text></View>
-              <View style={{alignItems:'center',flex:1}}><View style={{flexDirection:'row',alignItems:'center'}}><Text style={{color:'#F4D99F',fontSize:14,fontWeight:'800'}}>Your Level</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Special ID rules" onPress={()=>setShowRules(true)} hitSlop={{top:10,bottom:10,left:10,right:10}} style={{marginLeft:5,padding:2}}><Text style={{color:'#D6C6A4',fontSize:16,fontWeight:'900'}}>ⓘ</Text></TouchableOpacity></View><Text style={{color:'#FFE0A0',fontSize:27,fontWeight:'900',marginTop:5}}>L{unlockedLevel}</Text></View>
+              <View style={{alignItems:'center',flex:1}}><View style={{flexDirection:'row',alignItems:'center'}}><Text style={{color:'#F4D99F',fontSize:14,fontWeight:'800'}}>Your Level</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Special ID rules" onPress={()=>setShowRules(true)} hitSlop={{top:10,bottom:10,left:10,right:10}} style={{marginLeft:5,padding:2}}><HtmlCssIcon name="info" size={16} color="#D6C6A4" /></TouchableOpacity></View><Text style={{color:'#FFE0A0',fontSize:27,fontWeight:'900',marginTop:5}}>L{unlockedLevel}</Text></View>
             </View>
             <View style={{height:7,backgroundColor:'#454545',borderRadius:8,marginTop:16,overflow:'hidden'}}><View style={{height:7,width:'0%',backgroundColor:GOLD}}/></View>
             <Text style={{color:'#EBD29B',fontSize:12,fontWeight:'700',textAlign:'center',marginTop:9}}>{rechargeLoading ? 'Checking verified recharge…' : unlockedLevel >= 8 ? 'All Special ID levels unlocked' : `${Math.max(0, LEVEL_THRESHOLDS_USD[unlockedLevel] - calculatedHistoricalRecharge).toFixed(2)} left until L${unlockedLevel + 1}`}</Text>
@@ -156,7 +157,7 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
         <View style={{paddingHorizontal:14,paddingTop:12}}>
           <View style={{flexDirection:'row',alignItems:'center',backgroundColor:'#34312F',borderRadius:7,paddingHorizontal:12,borderWidth:1,borderColor:'#4D4842'}}>
             <TextInput value={query} onChangeText={setQuery} placeholder="Enter your desired Unique ID" placeholderTextColor="#89847E" style={{flex:1,height:43,color:'#FFFFFF',fontSize:13}} />
-            <Text style={{fontSize:21,color:'#B7A987'}}>⌕</Text>
+            <HtmlCssIcon name="search" size={21} color="#B7A987" />
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginTop:12}} contentContainerStyle={{alignItems:'center',paddingVertical:3}}>
             {LEVELS.map(item=>{const locked=Number(item.slice(1))>unlockedLevel;return <TouchableOpacity key={item} onPress={()=>changeTier(item)} style={{paddingHorizontal:10,paddingVertical:8,marginRight:6,borderBottomWidth:tier===item?2:0,borderBottomColor:GOLD,opacity:locked?.45:1}}><Text style={{color:tier===item?'#FFE0A0':'#9D8B64',fontSize:tier===item?16:13,fontWeight:'900'}}>{locked?'🔒 ':'♙ '}{item}</Text></TouchableOpacity>})}
@@ -171,7 +172,7 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
             }))}
           </ScrollView>
           {tab==='Letter' && <TouchableOpacity onPress={()=>Alert.alert('Ordinary Letters','Search for a preferred 5–8 character letter ID. Availability and eligibility will be supplied by the Founder Panel.')} style={{marginTop:5,padding:14,backgroundColor:'#30291D',borderWidth:1,borderColor:'#66512D',borderRadius:7,flexDirection:'row',alignItems:'center'}}>
-            <Text style={{fontSize:27,color:'#F0C65E',marginRight:13}}>🛡</Text><View style={{flex:1}}><Text style={{color:'#FFE0A0',fontWeight:'900',fontSize:15}}>Ordinary Letters</Text><Text style={{color:'#C6A95F',fontSize:11,marginTop:4}}>5–8 character IDs · Search available IDs</Text></View><Text style={{color:GOLD,fontSize:22}}>›</Text>
+            <Text style={{fontSize:27,color:'#F0C65E',marginRight:13}}>🛡</Text><View style={{flex:1}}><Text style={{color:'#FFE0A0',fontWeight:'900',fontSize:15}}>Ordinary Letters</Text><Text style={{color:'#C6A95F',fontSize:11,marginTop:4}}>5–8 character IDs · Search available IDs</Text></View><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
           </TouchableOpacity>}
           {items.length>0 ? <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginTop:8}}>
             {items.filter(item => item && item.id != null).map((item,index)=>{
@@ -191,14 +192,14 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
             <Text style={{color:'#F5D99D',fontWeight:'800'}}>Selected ID: {selected.id}</Text>
             <TouchableOpacity disabled={applicationSubmitting || !applicationChance} onPress={apply} style={{marginTop:10,backgroundColor:applicationChance?'#B88B38':'#62543A',padding:12,borderRadius:7,alignItems:'center',opacity:applicationSubmitting?.65:1}}><Text style={{color:'#17130D',fontWeight:'900'}}>{applicationSubmitting?'Submitting…':'Apply for this ID'}</Text></TouchableOpacity>
           </View>}
-          <TouchableOpacity onPress={()=>setRefreshKey(v=>v+1)} style={{position:'absolute',right:7,bottom:12,width:48,height:48,borderRadius:24,backgroundColor:'#211E18',borderWidth:1,borderColor:'#806A3C',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:26,color:'#D6B45D'}}>⟳</Text></TouchableOpacity>
+          <TouchableOpacity onPress={()=>setRefreshKey(v=>v+1)} style={{position:'absolute',right:7,bottom:12,width:48,height:48,borderRadius:24,backgroundColor:'#211E18',borderWidth:1,borderColor:'#806A3C',alignItems:'center',justifyContent:'center'}}><HtmlCssIcon name="refresh" size={26} color="#D6B45D" /></TouchableOpacity>
         </View>
       </ScrollView>
       <Modal visible={showRules} animationType="slide" presentationStyle="fullScreen" onRequestClose={()=>setShowRules(false)}><View style={{flex:1,backgroundColor:'#171615'}}>
         <View style={{height:54,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center'}}>
-          <TouchableOpacity onPress={()=>setShowRules(false)} style={{position:'absolute',left:15,padding:6}}><Text style={{fontSize:26,color:'#17191D'}}>‹</Text></TouchableOpacity>
+          <TouchableOpacity onPress={()=>setShowRules(false)} style={{position:'absolute',left:15,padding:6}}><HtmlCssIcon name="back" size={26} color="#17191D" /></TouchableOpacity>
           <Text style={{fontSize:18,fontWeight:'900',color:'#17191D'}}>ID Apply</Text>
-          <TouchableOpacity onPress={()=>setShowRules(false)} style={{position:'absolute',right:15,padding:7}}><Text style={{fontSize:22,color:'#252525'}}>⟳</Text></TouchableOpacity>
+          <TouchableOpacity onPress={()=>setShowRules(false)} style={{position:'absolute',right:15,padding:7}}><HtmlCssIcon name="refresh" size={22} color="#252525" /></TouchableOpacity>
         </View>
         <ScrollView contentContainerStyle={{padding:16,paddingBottom:35}}>
           <Text style={{color:'#F1CC80',fontSize:16,fontWeight:'900',marginBottom:8}}>1. What is a Special ID?</Text>
