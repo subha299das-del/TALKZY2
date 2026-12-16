@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 const GOLD = '#F4B927';
 const BLUE = '#29B8F2';
@@ -26,6 +26,7 @@ export default function WalletScreens({
   walletBalance, diamondBalance, setWalletBalance, setDiamondBalance
 }) {
   const [exchangeOpen, setExchangeOpen] = useState(false);
+  const [taskTab, setTaskTab] = useState('weekly');
   const [detailsCategory, setDetailsCategory] = useState('');
   const [historyRows, setHistoryRows] = useState([]);
   const [rechargeRows, setRechargeRows] = useState([]);
@@ -99,6 +100,7 @@ export default function WalletScreens({
       Alert.alert('Invalid amount','Enter a whole number of diamonds.');
       return;
     }
+    if (diamonds < 100 || diamonds % 10 !== 0) { Alert.alert('Invalid amount','Exchange at least 100 diamonds in multiples of 10.'); return; }
     if (diamonds > Number(diamondBalance || 0)) {
       Alert.alert('Insufficient diamonds','Your available balance is ' + format(diamondBalance) + ' diamonds.');
       return;
@@ -130,7 +132,7 @@ export default function WalletScreens({
   );
 
   const tabHeader = (
-    <View style={{height:48,flexDirection:'row',alignItems:'center',paddingHorizontal:12,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#F0F0F0'}}>
+    <View style={{height:48,flexDirection:'row',alignItems:'center',paddingHorizontal:12,backgroundColor:isDiamond?'#DFF2FF':'#FFF0C4',borderBottomWidth:1,borderBottomColor:'#F0F0F0'}}>
       <TouchableOpacity onPress={onBack} style={{width:30}}><Text style={{fontSize:27,color:'#252525'}}>‹</Text></TouchableOpacity>
       <View style={{flex:1,flexDirection:'row',justifyContent:'center',gap:32}}>
         <TouchableOpacity onPress={()=>{setExchangeOpen(false);setScreen('wallet');}}><Text style={{fontSize:15,fontWeight:!isDiamond?'900':'500',color:!isDiamond?'#222':'#888'}}>Coins</Text></TouchableOpacity>
@@ -143,20 +145,20 @@ export default function WalletScreens({
   const balanceLine = (
     <View style={{height:40,flexDirection:'row',alignItems:'center',paddingHorizontal:16,backgroundColor:'#FFF8E6'}}>
       <Text style={{fontSize:11,color:'#7B6A43'}}>My coins</Text>
-      <Text style={{fontSize:17,marginLeft:7}}>🪙</Text>
+      <Text style={{fontSize:20,marginLeft:7}}>🪙</Text>
       <Text style={{fontSize:15,fontWeight:'900',color:'#3A3325',marginLeft:5}}>{format(walletBalance)}</Text>
-      <TouchableOpacity onPress={()=>setScreen('walletHistory')} style={{marginLeft:6}}><Text style={{color:'#A9A08E'}}>ⓘ</Text></TouchableOpacity>
+      <TouchableOpacity onPress={async()=>{try{const b=await api('/api/wallet/balances',{method:'GET'});setWalletBalance?.(Number(b.coin_balance||0));setDiamondBalance?.(Number(b.diamond_balance||0));}catch(e){Alert.alert('Wallet refresh failed',e.message||'Try again.');}}} style={{marginLeft:9}}><Text style={{color:'#7E765F',fontSize:21}}>⟳</Text></TouchableOpacity>
       <View style={{flex:1}} />
       <TouchableOpacity onPress={()=>setScreen('walletHistory')}><Text style={{fontSize:18,color:'#766B55'}}>▤</Text></TouchableOpacity>
     </View>
   );
 
-  const offerCard = (title, subtitle, price, accent) => (
-    <TouchableOpacity activeOpacity={0.85} onPress={()=>Alert.alert('Recharge unavailable','Payment checkout is not configured on the TALKZY backend yet. No payment has been taken.')} style={{flex:1,minHeight:88,marginHorizontal:4,borderRadius:9,overflow:'hidden',backgroundColor:accent,alignItems:'center',justifyContent:'center',padding:7}}>
-      <Text style={{fontSize:22}}>{title.includes('Monthly')?'🎁':'🎀'}</Text>
-      <Text numberOfLines={1} style={{fontSize:10,fontWeight:'900',color:'#FFFFFF',marginTop:3}}>{title}</Text>
-      <Text style={{fontSize:9,color:'#FFFFFF',marginTop:2}}>{subtitle}</Text>
-      <View style={{marginTop:5,backgroundColor:'#FFFFFF',borderRadius:12,paddingHorizontal:13,paddingVertical:3}}><Text style={{fontSize:10,fontWeight:'900',color:'#9A6324'}}>{price}</Text></View>
+  const offerCard = (kind) => (
+    <TouchableOpacity activeOpacity={0.85} onPress={()=>Alert.alert('Recharge unavailable','Payment checkout is not configured on the TALKZY backend yet. No payment has been taken.')} style={{flex:1,height:150,marginHorizontal:4,borderRadius:12,overflow:'hidden',backgroundColor:kind==='first'?'#F54D76':'#F59A42',alignItems:'center',justifyContent:'space-between',paddingTop:8,paddingBottom:8}}>
+      <Text style={{fontSize:34}}>{kind==='first'?'🎁':'🧰'}</Text>
+      <Text style={{fontSize:17,fontStyle:'italic',fontWeight:'900',color:'#FFFFFF',textAlign:'center',lineHeight:19}}>{kind==='first'?'First Buy Offer':'6M Coins'}</Text>
+      <Text style={{fontSize:10,color:'#FFF7E8',fontWeight:'800'}}>{kind==='first'?'+300%':'2000% · Weekly Once'}</Text>
+      <View style={{backgroundColor:'#FFD21D',borderRadius:22,width:'90%',paddingVertical:7,alignItems:'center'}}><Text style={{fontSize:14,fontWeight:'900',color:'#3D3020'}}>{kind==='first'?'$0.29':'$2.99'}</Text></View>
     </TouchableOpacity>
   );
 
@@ -168,19 +170,19 @@ export default function WalletScreens({
   );
 
   const taskPanel = (
-    <View style={{marginHorizontal:10,marginTop:13,backgroundColor:'#FFFFFF',borderRadius:10,padding:11}}>
-      <View style={{height:25,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:'#F2F2F2',paddingBottom:7}}>
-        <Text style={{fontSize:12,fontWeight:'900',color:'#343434'}}>Weekly Tasks</Text>
-        <Text style={{fontSize:10,color:'#B0B0B0'}}>Monthly Tasks ›</Text>
+    <View style={{marginHorizontal:10,marginTop:13,backgroundColor:'#FFFFFF',borderRadius:12,padding:11}}>
+      <View style={{height:39,flexDirection:'row',alignItems:'stretch',borderBottomWidth:1,borderBottomColor:'#F2F2F2'}}>
+        <TouchableOpacity onPress={()=>setTaskTab('weekly')} style={{flex:1,alignItems:'center',justifyContent:'center',borderTopLeftRadius:10,backgroundColor:taskTab==='weekly'?'#FFFFFF':'#DDEEFF'}}><Text style={{fontSize:13,fontWeight:'900',color:taskTab==='weekly'?'#333':'#6C8EB4'}}>Weekly Tasks</Text></TouchableOpacity>
+        <TouchableOpacity onPress={()=>setTaskTab('monthly')} style={{flex:1,alignItems:'center',justifyContent:'center',borderTopRightRadius:10,backgroundColor:taskTab==='monthly'?'#FFFFFF':'#DDEEFF'}}><Text style={{fontSize:13,fontWeight:'700',color:taskTab==='monthly'?'#333':'#6C8EB4'}}>Monthly Tasks</Text></TouchableOpacity>
       </View>
-      <View style={{flexDirection:'row',alignItems:'center',paddingTop:12}}>
-        <View style={{flex:1}}>
-          <Text style={{fontSize:11,color:'#555',fontWeight:'700'}}>Recharge and earn rewards</Text>
-          <Text style={{fontSize:9,color:'#AAAAAA',marginTop:5}}>Complete recharge tasks to unlock rewards.</Text>
-        </View>
-        <View style={{width:48,height:42,borderRadius:8,backgroundColor:'#EAF4FF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:23}}>🎁</Text></View>
-        <Text style={{fontSize:17,color:'#AAAAAA',marginLeft:8}}>›</Text>
+      <View style={{flexDirection:'row',justifyContent:'flex-end',paddingTop:10}}><Text style={{fontSize:12,color:'#888'}}>$0.00/$5.00</Text></View>
+      <View style={{height:8,backgroundColor:'#EEEEEE',borderRadius:5,marginTop:6,marginHorizontal:8}}><View style={{height:8,width:'0%',backgroundColor:'#23C8A5',borderRadius:5}}/></View>
+      <View style={{flexDirection:'row',alignItems:'center',paddingTop:14}}>
+        <View style={{flex:1}}><Text style={{fontSize:13,color:'#555'}}>{taskTab==='weekly'?'$5.00 left to reach:':'Monthly recharge tasks'}</Text></View>
+        <View style={{width:64,height:56,borderRadius:8,backgroundColor:'#EAF4FF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:28}}>🪙</Text><Text style={{fontSize:9,fontWeight:'900',color:'#A87919'}}>1M</Text></View>
+        <TouchableOpacity onPress={()=>Alert.alert('Recharge task','Recharge progress and reward eligibility are calculated from completed recharge payments.')} style={{paddingLeft:9}}><Text style={{fontSize:21,color:'#888'}}>›</Text></TouchableOpacity>
       </View>
+      <Text style={{fontSize:10,color:'#A3A3A3',marginTop:13,lineHeight:15}}>*Based on the recharge amount this {taskTab==='weekly'?'week':'month'}, the highest-tier reward will be distributed every Monday.</Text>
     </View>
   );
 
@@ -232,10 +234,10 @@ export default function WalletScreens({
             <View style={{flexDirection:'row',alignItems:'center',marginTop:12}}>
               <Text style={{fontSize:17}}>🪙</Text><Text style={{fontSize:12,color:'#555',marginLeft:8}}>{format(amount || 0)}</Text>
             </View>
-            <TouchableOpacity disabled={converting || Number(amount)<100 || Number(amount)>Number(diamondBalance||0)} onPress={convert} style={{height:43,borderRadius:24,backgroundColor:converting || Number(amount)<100 || Number(amount)>Number(diamondBalance||0)?'#D8E8E5':'#24C7A5',alignItems:'center',justifyContent:'center',marginTop:18}}>
+            <TouchableOpacity disabled={converting || Number(amount)<100 || Number(amount)%10!==0 || Number(amount)>Number(diamondBalance||0)} onPress={convert} style={{height:43,borderRadius:24,backgroundColor:converting || Number(amount)<100 || Number(amount)%10!==0 || Number(amount)>Number(diamondBalance||0)?'#D8E8E5':'#24C7A5',alignItems:'center',justifyContent:'center',marginTop:18}}>
               {converting?<ActivityIndicator color="#FFFFFF"/>:<Text style={{fontSize:13,fontWeight:'900',color:'#FFFFFF'}}>Exchange</Text>}
             </TouchableOpacity>
-            <Text style={{fontSize:9,color:'#B4B4B4',textAlign:'center',marginTop:11}}>The amount of exchange needs to be 100 times.</Text>
+            <Text style={{fontSize:9,color:'#B4B4B4',textAlign:'center',marginTop:11}}>The amount of exchange needs to be 10 times.</Text>
             <Text style={{fontSize:10,color:'#8B8B8B',textAlign:'center',marginTop:5}}>Exchange rate: 1 Diamond = 1 Gold Coin</Text>
           </View>
         </View>
@@ -249,7 +251,7 @@ export default function WalletScreens({
             <View style={{height:112,margin:10,borderRadius:10,backgroundColor:'#199BE8',padding:16,overflow:'hidden'}}>
               <Text style={{fontSize:11,color:'#E7F8FF'}}>My diamonds</Text>
               <Text style={{fontSize:21,fontWeight:'900',color:'#FFFFFF',marginTop:3}}>{Number(diamondBalance||0).toFixed(2)}</Text>
-              <Text style={{position:'absolute',right:12,top:15,fontSize:55,opacity:0.55}}>💎</Text>
+              <Image source={require('./assets/diamond.png')} resizeMode="contain" style={{position:'absolute',right:-6,top:5,width:150,height:100,opacity:0.45}}/>
             </View>
             <Text style={{fontSize:11,color:'#888',marginHorizontal:16,marginTop:3}}>Receive gift to get diamond</Text>
             <TouchableOpacity onPress={()=>{setAmount('');setRequestId('');setExchangeOpen(true);}} style={{height:42,marginHorizontal:10,marginTop:12,borderRadius:24,borderWidth:1,borderColor:'#25C7A5',alignItems:'center',justifyContent:'center',backgroundColor:'#FFFFFF'}}>
@@ -260,14 +262,14 @@ export default function WalletScreens({
           <ScrollView contentContainerStyle={{paddingBottom:18}}>
             {balanceLine}
             <View style={{flexDirection:'row',marginHorizontal:6,marginTop:9}}>
-              {offerCard('Recharge Offer','Limited offer','$9.99','#F05C78')}
-              {offerCard('Monthly Card','6M Gold Coins','$49.99','#B65B32')}
+              {offerCard('first')}
+              {offerCard('monthly')}
             </View>
             {taskPanel}
             <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginHorizontal:10,marginTop:12}}>
-              {packageCard('300000','$9.99')}
-              {packageCard('1000000','$29.99')}
-              {packageCard('10000000','$99.99')}
+              {packageCard('300000','$0.29')}
+              {packageCard('1000000','$0.99')}
+              {packageCard('10000000','$9.99')}
             </View>
             <View style={{marginHorizontal:10,marginTop:5,padding:12,backgroundColor:'#FFFFFF',borderRadius:8}}>
               <Text style={{fontSize:10,color:'#999',textAlign:'center'}}>Recharge securely to add Gold Coins to your wallet.</Text>
