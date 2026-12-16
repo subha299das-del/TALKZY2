@@ -8,12 +8,14 @@ import HtmlCssIcon from './HtmlCssIcon';
 
 const PINK = '#F45AB5';
 const levels = [
-  { n: 1, name: 'Love CP', title: 'LV.1 Love CP', medal: '💗', rewards: ['CP space','CP medal','CP Certificate'] },
-  { n: 2, name: 'Sweet CP', title: 'LV.2 Sweet CP', medal: '🥈', rewards: ['CP space','CP medal','CP Certificate','CP headwear'] },
-  { n: 3, name: 'Sincere CP', title: 'LV.3 Sincere CP', medal: '🥇', rewards: ['CP space','CP medal','CP Certificate','CP headwear','1v1 chat','Mic effect'] },
-  { n: 4, name: 'Torrid CP', title: 'LV.4 Torrid CP', medal: '🏆', rewards: ['CP space','CP medal','CP Certificate','CP headwear','1v1 chat','Mic effect','Room chat','CP background'] },
-  { n: 5, name: 'Honor CP', title: 'LV.5 Honor CP', medal: '👑', rewards: ['CP space','CP medal','CP Certificate','CP headwear','1v1 chat','Mic effect','Room chat','CP background','Enter room'] },
-  { n: 6, name: 'Peerless CP', title: 'LV.6 Peerless CP', medal: '💎', rewards: ['CP space','CP medal','CP Certificate','CP headwear','1v1 chat','Mic effect','Room chat','CP background','Enter room','Adjacent seat dynamic effect'] }
+  { n: 1, name: 'Love CP', title: 'LV.1 Love CP', medal: '🌹', rewards: ['Gift','CP icon','Badge','Frame','Room Background','Room emoji'] },
+  { n: 2, name: 'Sweet CP', title: 'LV.2 Sweet CP', medal: '💗', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects'] },
+  { n: 3, name: 'Sincere CP', title: 'LV.3 Sincere CP', medal: '💞', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects','Vehicle'] },
+  { n: 4, name: 'Torrid CP', title: 'LV.4 Torrid CP', medal: '💝', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects','Vehicle','CP Background'] },
+  { n: 5, name: 'Honor CP', title: 'LV.5 Honor CP', medal: '👑', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects','Vehicle','CP Background','Room Chat Bubbles'] },
+  { n: 6, name: 'Peerless CP', title: 'LV.6 Peerless CP', medal: '💎', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects','Vehicle','CP Background','Room Chat Bubbles','Room Card Background','Mic Effect'] },
+  { n: 7, name: 'Glory CP', title: 'LV.7 Glory CP', medal: '🏆', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects','Vehicle','CP Background','Room Chat Bubbles','Room Card Background','Mic Effect'] },
+  { n: 8, name: 'Eternal CP', title: 'LV.8 Eternal CP', medal: '✨', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects','Vehicle','CP Background','Room Chat Bubbles','Room Card Background','Mic Effect'] }
 ];
 const levelAnimationHtml = (level) => {
   const data = {
@@ -24,14 +26,14 @@ const levelAnimationHtml = (level) => {
     5: { name:'HONOR CP', roman:'V', gem:'#f34c4f', dark:'#a5142d', trim:'#ffe18a', crown:true, gold:true },
     6: { name:'PEERLESS CP', roman:'VI', gem:'#f02e3f', dark:'#9d0928', trim:'#ffe18a', crown:true, gold:true }
   };
-  const n = Math.max(1, Math.min(6, Number(level) || 1));
+  const n = Math.max(1, Math.min(8, Number(level) || 1));
   const d = data[n];
   const feathers = Array.from({length:7},(_,i) => {
     const y = 10 + i*9;
     return '<path d="M-34 '+(y+45)+' Q-104 '+(y-28)+' -139 '+(y-5)+' Q-111 '+(y+50)+' -38 '+(y+66)+'Z" transform="translate(0 '+(-i*2)+')" />';
   }).join('');
   const crown = d.crown ? '<g class="crown"><path d="M-53 -53 L-44 -91 L-14 -67 L0 -111 L16 -67 L45 -91 L54 -53Z" fill="#ffd65a" stroke="#c27a24" stroke-width="5"/><path d="M-53 -54 Q0 -34 53 -54 L45 -34 Q0 -19 -45 -34Z" fill="#fff0a0" stroke="#c27a24" stroke-width="4"/><path d="M0 -106 l7 10 -7 10 -7 -10Z" fill="#ff52c4"/><circle cx="-39" cy="-78" r="6" fill="#7ce4ff"/><circle cx="39" cy="-78" r="6" fill="#ff6cae"/></g>' : '';
-  const title = ['Love','Sweet','Sincere','Torrid','Honor','Peerless'][n-1];
+  const title = ['Love','Sweet','Sincere','Torrid','Honor','Peerless','Glory','Eternal'][n-1];
   const rewardArt = [
     '<svg viewBox="0 0 64 64"><defs><linearGradient id="rPink" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e94cae"/></linearGradient></defs><path d="M32 56C24 48 7 36 7 21 7 7 25 3 32 18 39 3 57 7 57 21 57 36 40 48 32 56Z" fill="url(#rPink)" stroke="#fff2fb" stroke-width="3"/></svg>',
     '<svg viewBox="0 0 64 64"><defs><linearGradient id="rGold" x2="0" y2="1"><stop stop-color="#fff8c8"/><stop offset="1" stop-color="#e5a72e"/></linearGradient></defs><path d="M32 4 40 17 55 20 45 32 47 48 32 42 17 48 19 32 9 20 24 17Z" fill="url(#rGold)" stroke="#fff5cb" stroke-width="3"/><path d="M22 43 20 60 32 54 44 60 42 43" fill="#e84a9c"/></svg>',
@@ -82,6 +84,7 @@ const animationHtml = `<!doctype html><html><head><meta name="viewport" content=
 
 export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   const [page, setPage] = useState('home');
+  const [activeSection, setActiveSection] = useState('Privileges');
   const [showIntro, setShowIntro] = useState(false);
   const [showPrivileges, setShowPrivileges] = useState(false);
   const [level, setLevel] = useState(1);
@@ -98,7 +101,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const currentLevel = levels[Math.max(0, Math.min(5, level - 1))];
+  const currentLevel = levels[Math.max(0, Math.min(7, level - 1))];
   const displayName = profile?.display_name || 'Me';
 
   useEffect(() => {
