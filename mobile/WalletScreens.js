@@ -259,22 +259,26 @@ export default function WalletScreens({
             </TouchableOpacity>
           </ScrollView>
         ) : (
-          <ScrollView contentContainerStyle={{paddingBottom:18}}>
-            {balanceLine}
-            <View style={{flexDirection:'row',marginHorizontal:6,marginTop:9}}>
-              {offerCard('first')}
-              {offerCard('monthly')}
+          <View style={{flex:1}}>
+            <ScrollView contentContainerStyle={{paddingBottom:18}}>
+              {balanceLine}
+              <View style={{flexDirection:'row',marginHorizontal:6,marginTop:9}}>
+                {offerCard('first')}
+                {offerCard('monthly')}
+              </View>
+              {taskPanel}
+              <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginHorizontal:10,marginTop:12}}>
+                {packageCard('300000','$0.29')}
+                {packageCard('1000000','$0.99')}
+                {packageCard('10000000','$9.99')}
+              </View>
+            </ScrollView>
+            <View style={{height:48,backgroundColor:'#FFFFFF',borderTopWidth:1,borderTopColor:'#EEEEEE',flexDirection:'row',alignItems:'center',justifyContent:'center'}}>
+              <TouchableOpacity onPress={()=>Alert.alert('Recharge status','Recharge status is shown in Details → Recharge details after a payment is completed.')}><Text style={{fontSize:11,color:'#B5B5B5'}}>The recharge hasn't arrived yet?</Text></TouchableOpacity>
+              <View style={{height:23,width:1,backgroundColor:'#E5E5E5',marginHorizontal:10}}/>
+              <TouchableOpacity onPress={()=>Alert.alert('Recharge for friend','Friend recharge checkout is not configured yet. No payment has been taken.')}><Text style={{fontSize:12,color:'#23C9A7',fontWeight:'800'}}>Recharge for friend ›</Text></TouchableOpacity>
             </View>
-            {taskPanel}
-            <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginHorizontal:10,marginTop:12}}>
-              {packageCard('300000','$0.29')}
-              {packageCard('1000000','$0.99')}
-              {packageCard('10000000','$9.99')}
-            </View>
-            <View style={{marginHorizontal:10,marginTop:5,padding:12,backgroundColor:'#FFFFFF',borderRadius:8}}>
-              <Text style={{fontSize:10,color:'#999',textAlign:'center'}}>Recharge securely to add Gold Coins to your wallet.</Text>
-            </View>
-          </ScrollView>
+          </View>
         )}
       </View>
     );
