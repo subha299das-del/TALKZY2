@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import HtmlCssIcon from './HtmlCssIcon';
 import {
   ActivityIndicator,
   ScrollView,
@@ -481,7 +482,7 @@ export default function RoomMusicPanel({ visible, roomId, userId, api, supabase,
     }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
         <TouchableOpacity onPress={() => musicPage === 'player' ? onClose() : setMusicPage(musicPage === 'local' ? 'library' : 'player')} style={{ paddingHorizontal: 7, paddingVertical: 4 }}>
-          <Text style={{ color: colors.muted, fontSize: 19 }}>{musicPage === 'player' ? '✕' : '‹'}</Text>
+          <HtmlCssIcon name={musicPage === 'player' ? 'close' : 'back'} size={22} color={colors.muted} />
         </TouchableOpacity>
         <Text numberOfLines={1} style={{ color: colors.text, fontSize: 14, fontWeight: '900', flex: 1, textAlign: 'center' }}>{musicPage === 'local' ? 'My Local Music' : musicPage === 'library' ? 'My Music' : '🎵 ' + currentTitle}</Text>
         {musicPage === 'player' ? <TouchableOpacity onPress={() => { setMinimized(true); onMinimize?.(); }} style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
