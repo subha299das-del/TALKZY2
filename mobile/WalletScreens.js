@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import HtmlCssIcon from './HtmlCssIcon';
 import { ActivityIndicator, Alert, FlatList, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 const GOLD = '#F4B927';
@@ -124,7 +125,7 @@ export default function WalletScreens({
 
   const header = (title, back = onBack) => (
     <View style={{height:48,flexDirection:'row',alignItems:'center',paddingHorizontal:14,backgroundColor:'#FFFFFF'}}>
-      <TouchableOpacity onPress={back} hitSlop={12} style={{width:34}}><Text style={{fontSize:28,color:'#222'}}>‹</Text></TouchableOpacity>
+      <TouchableOpacity onPress={back} hitSlop={12} style={{width:34}}><HtmlCssIcon name="back" size={25} color="#222222" /></TouchableOpacity>
       <Text style={{flex:1,textAlign:'center',fontSize:16,fontWeight:'800',color:DARK}}>{title}</Text>
       <View style={{width:34}} />
     </View>
@@ -132,12 +133,12 @@ export default function WalletScreens({
 
   const tabHeader = (
     <View style={{height:48,flexDirection:'row',alignItems:'center',paddingHorizontal:12,backgroundColor:isDiamond?'#DFF2FF':'#FFF0C4',borderBottomWidth:1,borderBottomColor:'#F0F0F0'}}>
-      <TouchableOpacity onPress={onBack} style={{width:30}}><Text style={{fontSize:27,color:'#252525'}}>‹</Text></TouchableOpacity>
+      <TouchableOpacity onPress={onBack} style={{width:30}}><HtmlCssIcon name="back" size={24} color="#252525" /></TouchableOpacity>
       <View style={{flex:1,flexDirection:'row',justifyContent:'center',gap:32}}>
         <TouchableOpacity onPress={()=>{setExchangeOpen(false);setScreen('wallet');}}><Text style={{fontSize:15,fontWeight:!isDiamond?'900':'500',color:!isDiamond?'#222':'#888'}}>Coins</Text></TouchableOpacity>
         <TouchableOpacity onPress={()=>{setExchangeOpen(false);setScreen('walletDiamond');}}><Text style={{fontSize:15,fontWeight:isDiamond?'900':'500',color:isDiamond?'#222':'#888'}}>Diamonds</Text></TouchableOpacity>
       </View>
-      <TouchableOpacity onPress={()=>{setDetailsCategory('');setScreen('walletHistory');}} style={{width:30,alignItems:'flex-end'}}><Text style={{fontSize:21,color:'#333'}}>▤</Text></TouchableOpacity>
+      <TouchableOpacity onPress={()=>{setDetailsCategory('');setScreen('walletHistory');}} style={{width:30,alignItems:'flex-end'}}><HtmlCssIcon name="history" size={22} color="#333333" /></TouchableOpacity>
     </View>
   );
 
@@ -146,9 +147,9 @@ export default function WalletScreens({
       <Text style={{fontSize:11,color:'#7B6A43'}}>My coins</Text>
       <Text style={{fontSize:20,marginLeft:7}}>🪙</Text>
       <Text style={{fontSize:15,fontWeight:'900',color:'#3A3325',marginLeft:5}}>{format(walletBalance)}</Text>
-      <TouchableOpacity onPress={async()=>{try{const b=await api('/api/wallet/balances',{method:'GET'});setWalletBalance?.(Number(b.coin_balance||0));setDiamondBalance?.(Number(b.diamond_balance||0));}catch(e){Alert.alert('Wallet refresh failed',e.message||'Try again.');}}} style={{marginLeft:9}}><Text style={{color:'#7E765F',fontSize:21}}>⟳</Text></TouchableOpacity>
+      <TouchableOpacity onPress={async()=>{try{const b=await api('/api/wallet/balances',{method:'GET'});setWalletBalance?.(Number(b.coin_balance||0));setDiamondBalance?.(Number(b.diamond_balance||0));}catch(e){Alert.alert('Wallet refresh failed',e.message||'Try again.');}}} style={{marginLeft:9}}><HtmlCssIcon name="refresh" size={22} color="#7E765F" /></TouchableOpacity>
       <View style={{flex:1}} />
-      <TouchableOpacity onPress={()=>setScreen('walletHistory')}><Text style={{fontSize:18,color:'#766B55'}}>▤</Text></TouchableOpacity>
+      <TouchableOpacity onPress={()=>setScreen('walletHistory')}><HtmlCssIcon name="history" size={20} color="#766B55" /></TouchableOpacity>
     </View>
   );
 
@@ -186,7 +187,7 @@ export default function WalletScreens({
       </View>
       <TouchableOpacity onPress={()=>setScreen('walletRecharge')} style={{height:47,marginTop:13,borderRadius:12,backgroundColor:'#E9B94D',alignItems:'center',justifyContent:'center',flexDirection:'row'}}>
         <Text style={{fontSize:13,fontWeight:'900',color:'#302512'}}>View Recharge History</Text>
-        <Text style={{fontSize:17,fontWeight:'900',color:'#302512',marginLeft:8}}>›</Text>
+        <HtmlCssIcon name="arrowRight" size={18} color="#302512" />
       </TouchableOpacity>
       <Text style={{fontSize:10,color:'#8E97AD',textAlign:'center',marginTop:10}}>Coin Seller transfers are recorded in your lifetime recharge history.</Text>
     </View>
@@ -286,9 +287,9 @@ export default function WalletScreens({
           ['recharge','▤','Recharge details']
         ].map(([key,icon,label])=>(
           <TouchableOpacity key={key} onPress={()=>{setDetailsCategory(key);setHistoryRows([]);}} style={{height:49,flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:'#F2F2F2'}}>
-            <Text style={{width:26,fontSize:15,color:'#555'}}>{icon}</Text>
+            <HtmlCssIcon name={key === "diamond" ? "diamond" : key === "coin" ? "coin" : "history"} size={21} color="#555555" />
             <Text style={{flex:1,fontSize:12,color:'#333'}}>{label}</Text>
-            <Text style={{fontSize:18,color:'#B8B8B8'}}>›</Text>
+            <HtmlCssIcon name="arrowRight" size={18} color="#B8B8B8" />
           </TouchableOpacity>
         ))}
       </View>
