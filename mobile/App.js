@@ -8572,6 +8572,7 @@ function renderDiscover() {
   const formatWin = value => {const amount=Number(value||0);if(amount>=1e9)return(amount/1e9).toFixed(2)+'B';if(amount>=1e6)return(amount/1e6).toFixed(2)+'M';if(amount>=1e3)return(amount/1e3).toFixed(2)+'K';return amount.toLocaleString();};
   const recommended = [['🇮🇳','India'],['🇵🇰','Pakistan'],['🇧🇩','Bangladesh'],['🇱🇰','Sri Lanka'],['🇳🇵','Nepal'],['🇦🇫','Afghanistan'],['🇦🇱','Albania'],['🇦🇺','Australia'],['🇧🇬','Bulgaria']];
   const visibleActivities = communityActivities;
+  // Protected artwork: keep every Greedy game's original DP unchanged.
   const gameArt = key => GREEDY_GAMES.find(game=>game.key===key)?.dp || GREEDY_GAMES[0].dp;
   return (
     <>
