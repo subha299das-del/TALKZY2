@@ -1,0 +1,279 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  View, Text, TouchableOpacity, ScrollView, TextInput, Modal,
+  ActivityIndicator, Alert, Image, StyleSheet
+} from 'react-native';
+import { WebView } from 'react-native-webview';
+
+const PINK = '#F45AB5';
+const levels = [
+  { n: 1, name: 'Love CP', title: 'LV.1 Love CP', medal: '💗', rewards: ['CP space','CP medal','CP Certificate'] },
+  { n: 2, name: 'Sweet CP', title: 'LV.2 Sweet CP', medal: '🥈', rewards: ['CP space','CP medal','CP Certificate','CP headwear'] },
+  { n: 3, name: 'Sincere CP', title: 'LV.3 Sincere CP', medal: '🥇', rewards: ['CP space','CP medal','CP Certificate','CP headwear','1v1 chat','Mic effect'] },
+  { n: 4, name: 'Torrid CP', title: 'LV.4 Torrid CP', medal: '🏆', rewards: ['CP space','CP medal','CP Certificate','CP headwear','1v1 chat','Mic effect','Room chat','CP background'] },
+  { n: 5, name: 'Honor CP', title: 'LV.5 Honor CP', medal: '👑', rewards: ['CP space','CP medal','CP Certificate','CP headwear','1v1 chat','Mic effect','Room chat','CP background','Enter room'] },
+  { n: 6, name: 'Peerless CP', title: 'LV.6 Peerless CP', medal: '💎', rewards: ['CP space','CP medal','CP Certificate','CP headwear','1v1 chat','Mic effect','Room chat','CP background','Enter room','Adjacent seat dynamic effect'] }
+];
+const animationHtml = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+.scene{height:100%;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 52%,#fff7ff 0%,#ffd8f1 45%,#ffb6df 100%)}
+.heart{position:absolute;font-size:34px;animation:float 4s ease-in-out infinite;filter:drop-shadow(0 4px 5px #f58ac5)}
+.h1{left:8%;top:12%;animation-delay:-1s}.h2{right:8%;top:18%;font-size:25px;animation-delay:-2s}.h3{left:18%;bottom:12%;font-size:22px;animation-delay:-3s}.h4{right:18%;bottom:8%;font-size:30px;animation-delay:-.5s}
+.main{font-size:86px;line-height:1;animation:pulse 2.4s ease-in-out infinite;filter:drop-shadow(0 7px 8px #e778b6)}
+.crown{position:absolute;top:5%;font-size:32px;animation:shine 2s ease-in-out infinite}
+.spark{position:absolute;color:#fff;font-size:17px;animation:twinkle 1.8s ease-in-out infinite}
+.s1{left:30%;top:22%}.s2{right:28%;top:28%;animation-delay:.7s}.s3{left:45%;bottom:14%;animation-delay:1.2s}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-13px) rotate(8deg)}}
+@keyframes pulse{0%,100%{transform:scale(.96)}50%{transform:scale(1.06)}}
+@keyframes shine{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.15);opacity:1}}
+@keyframes twinkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.3)}}
+</style></head><body><div class="scene"><span class="crown">👑</span><span class="heart h1">💗</span><span class="heart h2">💕</span><span class="heart h3">💞</span><span class="heart h4">💖</span><span class="main">💝</span><span class="spark s1">✦</span><span class="spark s2">✧</span><span class="spark s3">✦</span></div></body></html>`;
+
+export default function CPSpaceScreen({ onClose, api, profile, userId }) {
+  const [page, setPage] = useState('home');
+  const [showIntro, setShowIntro] = useState(false);
+  const [showPrivileges, setShowPrivileges] = useState(false);
+  const [level, setLevel] = useState(1);
+  const [relationship, setRelationship] = useState(null);
+  const [rings, setRings] = useState([]);
+  const [contacts, setContacts] = useState([]);
+  const [query, setQuery] = useState('');
+  const [selectedContact, setSelectedContact] = useState(null);
+  const [selectedRing, setSelectedRing] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const currentLevel = levels[Math.max(0, Math.min(5, level - 1))];
+  const displayName = profile?.display_name || 'Me';
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      setLoading(true);
+      try {
+        const [rel, ringData] = await Promise.all([
+          api('/api/cp/relationship'),
+          api('/api/cp/rings')
+        ]);
+        if (!live) return;
+        setRelationship(rel?.relationship || rel || null);
+        setLevel(Math.max(1, Number(rel?.relationship?.level || rel?.level || 1)));
+        setRings(Array.isArray(ringData?.rings) ? ringData.rings : []);
+      } catch (e) {
+        // The screen remains usable for browsing even if the CP service is not yet configured.
+      } finally { if (live) setLoading(false); }
+    })();
+    return () => { live = false; };
+  }, [api]);
+
+  const openContacts = async () => {
+    setPage('contacts'); setQuery(''); setSelectedContact(null);
+    setLoading(true);
+    try {
+      const result = await api('/api/cp/contacts');
+      setContacts(Array.isArray(result?.contacts) ? result.contacts : []);
+    } catch (e) {
+      setContacts([]);
+      Alert.alert('Contacts unavailable', e?.message || 'Could not load your contacts.');
+    } finally { setLoading(false); }
+  };
+
+  const filteredContacts = useMemo(() => contacts.filter(c =>
+    String(c.display_name || c.name || '').toLowerCase().includes(query.toLowerCase()) ||
+    String(c.talkzy_id || c.id || '').includes(query)
+  ), [contacts, query]);
+
+  const bindPartner = async () => {
+    if (!selectedContact) return Alert.alert('Select a user', 'Choose a contact first.');
+    if (!selectedRing) return Alert.alert('Select a ring', 'Choose a ring before sending a CP request.');
+    setBusy(true);
+    try {
+      const result = await api('/api/cp/requests', {
+        method: 'POST',
+        body: JSON.stringify({ partner_id: selectedContact.user_id || selectedContact.id, ring_id: selectedRing.id })
+      });
+      Alert.alert('Request sent', result?.message || 'Your CP request has been sent.');
+      setPage('home');
+    } catch (e) { Alert.alert('Unable to send request', e?.message || 'The CP request could not be sent.'); }
+    finally { setBusy(false); }
+  };
+
+  const chooseRing = (ring) => {
+    setSelectedRing(ring);
+    setPage('bind');
+  };
+
+  const header = (title, back = () => setPage('home')) => (
+    <View style={s.header}>
+      <TouchableOpacity onPress={back} style={s.back}><Text style={s.backText}>‹</Text></TouchableOpacity>
+      <Text style={s.headerTitle}>{title}</Text>
+      <TouchableOpacity onPress={() => setShowIntro(true)}><Text style={s.help}>ⓘ</Text></TouchableOpacity>
+    </View>
+  );
+
+  const pinkButton = (label, onPress, disabled = false) => (
+    <TouchableOpacity disabled={disabled} onPress={onPress} style={[s.button, disabled && { opacity: .55 }]}>
+      <Text style={s.buttonText}>{label}</Text>
+    </TouchableOpacity>
+  );
+
+  const renderLevel = () => (
+    <View style={s.levelCard}>
+      <Text style={s.sectionTitle}>CP level</Text>
+      <View style={s.levelHero}>
+        <TouchableOpacity onPress={() => setLevel(v => Math.max(1, v - 1))}><Text style={s.arrow}>‹</Text></TouchableOpacity>
+        <View style={{ alignItems: 'center', flex: 1 }}>
+          <Text style={s.levelMedal}>{currentLevel.medal}</Text>
+          <Text style={s.levelTitle}>{currentLevel.title}</Text>
+        </View>
+        <TouchableOpacity onPress={() => setLevel(v => Math.min(6, v + 1))}><Text style={s.arrow}>›</Text></TouchableOpacity>
+      </View>
+      <TouchableOpacity onPress={() => setShowPrivileges(true)} style={s.privilegeLink}><Text style={s.privilegeText}>〈  CP privileges  〉</Text></TouchableOpacity>
+      <View style={s.rewardGrid}>
+        {currentLevel.rewards.map((item, i) => (
+          <View key={item} style={s.rewardItem}>
+            <View style={s.rewardIcon}><Text style={{ fontSize: 24 }}>{['💗','🏅','📜','👑','💬','🎙️','🏠','🌸','🚪','✨'][i]}</Text></View>
+            <Text numberOfLines={2} style={s.rewardLabel}>{item}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+
+  if (page === 'contacts') return (
+    <View style={s.screen}>{header('Contacts')}
+      <View style={s.search}><Text style={{ color: '#B6A0B0' }}>⌕</Text><TextInput value={query} onChangeText={setQuery} placeholder="Search username/ID" placeholderTextColor="#B9AAB4" style={s.searchInput}/></View>
+      {loading ? <ActivityIndicator color={PINK} style={{ marginTop: 30 }}/> :
+        <ScrollView>{filteredContacts.map((c, i) => (
+          <TouchableOpacity key={c.user_id || c.id || i} onPress={() => { setSelectedContact(c); setPage('bind'); }} style={s.contactRow}>
+            {c.avatar_url ? <Image source={{ uri: c.avatar_url }} style={s.avatar}/> : <View style={s.avatar}><Text>👤</Text></View>}
+            <View style={{ flex: 1 }}><Text style={s.contactName}>{c.display_name || c.name || 'TALKZY User'}</Text><Text style={s.contactId}>ID: {c.talkzy_id || '—'}</Text></View>
+            <Text style={{ color: PINK, fontWeight: '800' }}>Select ›</Text>
+          </TouchableOpacity>
+        ))}{!filteredContacts.length && <Text style={s.empty}>No contacts found.</Text>}</ScrollView>}
+    </View>
+  );
+
+  if (page === 'bind') return (
+    <View style={s.screen}>{header('Bind CP', () => setPage('contacts'))}
+      <View style={s.bindCard}>
+        <Text style={s.bindHeart}>💞</Text>
+        <Text style={s.sectionTitle}>Choose your CP partner</Text>
+        {selectedContact ? <View style={s.contactSelected}>
+          {selectedContact.avatar_url ? <Image source={{ uri: selectedContact.avatar_url }} style={s.avatar}/> : <View style={s.avatar}><Text>👤</Text></View>}
+          <Text style={s.contactName}>{selectedContact.display_name || selectedContact.name || 'TALKZY User'}</Text>
+          <Text style={s.contactId}>ID: {selectedContact.talkzy_id || '—'}</Text>
+        </View> : <Text style={s.empty}>Select a contact to continue.</Text>}
+        <Text style={s.sectionTitle}>Selected ring</Text>
+        <Text style={s.ringPreview}>{selectedRing?.icon || '💍'} {selectedRing?.name || 'No ring selected'}</Text>
+        {pinkButton(busy ? 'SENDING…' : 'Send CP request', bindPartner, busy || !selectedContact || !selectedRing)}
+      </View>
+    </View>
+  );
+
+  if (page === 'rings') return (
+    <View style={s.screen}>{header('Ring Gallery')}
+      <ScrollView contentContainerStyle={s.ringGrid}>
+        {(rings.length ? rings : [
+          { id: 'rose', name: 'Rose Ring', icon: '🌹', price: 0 },
+          { id: 'heart', name: 'Heart Ring', icon: '💗', price: 0 },
+          { id: 'diamond', name: 'Diamond Ring', icon: '💎', price: 0 },
+          { id: 'crown', name: 'Crown Ring', icon: '👑', price: 0 }
+        ]).map(r => (
+          <TouchableOpacity key={r.id} onPress={() => chooseRing(r)} style={[s.ringTile, selectedRing?.id === r.id && s.ringSelected]}>
+            <Text style={s.ringIcon}>{r.icon || '💍'}</Text><Text style={s.rewardLabel}>{r.name}</Text>
+            <Text style={s.ringPrice}>{Number(r.price || 0) ? Number(r.price).toLocaleString('en-IN') + ' coins' : 'Free'}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+
+  return (
+    <View style={s.screen}>
+      {page === 'home' ? <View style={s.header}>
+        <TouchableOpacity onPress={onClose} style={s.back}><Text style={s.backText}>‹</Text></TouchableOpacity>
+        <Text style={s.headerTitle}>CP space</Text>
+        <TouchableOpacity onPress={() => setShowIntro(true)}><Text style={s.help}>•••</Text></TouchableOpacity>
+      </View> : header('CP space')}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 28 }}>
+        <View style={s.hero}>
+          <WebView originWhitelist={['*']} source={{ html: animationHtml }} style={s.animation} scrollEnabled={false} javaScriptEnabled={true} />
+          <View style={s.profilePair}>
+            <View style={s.person}>
+              {profile?.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={s.avatarLarge}/> : <Text style={s.avatarEmoji}>👤</Text>}
+              <Text style={s.personName}>{displayName}</Text>
+            </View>
+            <Text style={s.question}>?</Text>
+            <View style={s.person}>
+              {relationship?.partner?.avatar_url ? <Image source={{ uri: relationship.partner.avatar_url }} style={s.avatarLarge}/> : <Text style={s.avatarEmoji}>?</Text>}
+              <Text style={s.personName}>{relationship?.partner?.display_name || 'Bind CP'}</Text>
+            </View>
+          </View>
+          <View style={s.pills}>
+            <TouchableOpacity onPress={() => setPage('rings')} style={s.pill}><Text style={s.pillText}>💍 Ring Gallery</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setShowPrivileges(true)} style={s.pill}><Text style={s.pillText}>👑 Level privileges</Text></TouchableOpacity>
+          </View>
+        </View>
+        <View style={s.inviteCard}>
+          <Text style={s.inviteTitle}>Invite friends  Bind CP to give rings to each other</Text>
+          <Text style={s.inviteCopy}>Create a special CP relationship and unlock romantic privileges together.</Text>
+          {pinkButton(relationship?.partner ? 'CP relationship active' : 'Bind now', relationship?.partner ? () => setShowIntro(true) : openContacts)}
+        </View>
+        {renderLevel()}
+      </ScrollView>
+      <View style={s.bottomAction}>{pinkButton('Ring Box', () => setPage('rings'))}</View>
+      <Modal visible={showIntro} transparent animationType="fade" onRequestClose={() => setShowIntro(false)}>
+        <View style={s.overlay}><View style={s.modalCard}>
+          <Text style={s.modalTitle}>CP Introduction</Text>
+          <ScrollView style={{ maxHeight: 390 }}>
+            <Text style={s.modalText}>CP relationship rules</Text>
+            <Text style={s.modalText}>• Both users must agree to a CP request.</Text>
+            <Text style={s.modalText}>• A CP relationship unlocks shared CP privileges and level rewards.</Text>
+            <Text style={s.modalText}>• CP level and privileges are shown in the CP Space page.</Text>
+            <Text style={s.modalText}>• A relationship can be ended through the CP relationship controls.</Text>
+            <Text style={s.modalText}>• Ring and CP rewards depend on the configured CP level rules.</Text>
+          </ScrollView>
+          {pinkButton('OK', () => setShowIntro(false))}
+        </View></View>
+      </Modal>
+      <Modal visible={showPrivileges} transparent animationType="fade" onRequestClose={() => setShowPrivileges(false)}>
+        <View style={s.overlay}><View style={s.modalCard}>
+          <Text style={s.modalTitle}>CP privileges</Text>
+          <Text style={s.modalText}>{currentLevel.title}</Text>
+          {currentLevel.rewards.map(x => <Text key={x} style={s.modalText}>♥  {x}</Text>)}
+          {pinkButton('OK', () => setShowPrivileges(false))}
+        </View></View>
+      </Modal>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  screen:{flex:1,backgroundColor:'#FFEAF6'},
+  header:{height:50,backgroundColor:'#FFF5FB',alignItems:'center',justifyContent:'center',flexDirection:'row',borderBottomWidth:1,borderBottomColor:'#F9C7E4'},
+  back:{position:'absolute',left:12,padding:6},backText:{fontSize:28,color:'#4A263B',lineHeight:30},
+  headerTitle:{fontSize:17,fontWeight:'800',color:'#402136'},help:{position:'absolute',right:15,fontSize:20,color:'#A43A79'},
+  hero:{height:260,marginHorizontal:9,marginTop:8,borderRadius:14,overflow:'hidden',borderWidth:1,borderColor:'#F7A8D4'},
+  animation:{position:'absolute',width:'100%',height:'100%',backgroundColor:'transparent'},
+  profilePair:{position:'absolute',top:63,left:18,right:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  person:{alignItems:'center',width:90},avatarLarge:{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFF'},avatarEmoji:{width:52,height:52,borderRadius:26,backgroundColor:'#F7C9E5',textAlign:'center',textAlignVertical:'center',fontSize:29,overflow:'hidden'},
+  personName:{fontSize:11,fontWeight:'800',color:'#8E2D68',marginTop:4},question:{fontSize:26,color:'#C63C8C',fontWeight:'900',marginTop:-20},
+  pills:{position:'absolute',bottom:9,left:8,right:8,flexDirection:'row',justifyContent:'space-around'},
+  pill:{backgroundColor:'#E948A6',borderRadius:18,paddingHorizontal:12,paddingVertical:8,borderWidth:1,borderColor:'#FFF1FA'},pillText:{color:'#FFF',fontSize:11,fontWeight:'900'},
+  inviteCard:{marginHorizontal:9,marginTop:10,backgroundColor:'#F49AD0',borderRadius:10,borderWidth:2,borderColor:'#FFF',padding:13,minHeight:105},
+  inviteTitle:{color:'#FFF',fontWeight:'900',fontSize:12},inviteCopy:{color:'#FFF5FB',fontSize:11,marginTop:6,marginBottom:9},
+  button:{backgroundColor:'#F344A6',borderRadius:22,alignItems:'center',justifyContent:'center',paddingVertical:10,paddingHorizontal:20,borderWidth:2,borderColor:'#FFB9E0',shadowColor:'#D53A91',shadowOpacity:.2,shadowRadius:4,elevation:2},
+  buttonText:{color:'#FFF',fontWeight:'900',fontSize:13},
+  bottomAction:{paddingHorizontal:24,paddingVertical:9,backgroundColor:'#FFD5EC',borderTopWidth:1,borderColor:'#F4ACD3'},
+  levelCard:{margin:10,backgroundColor:'#F58BCB',borderRadius:13,borderWidth:2,borderColor:'#FFF',padding:12},
+  sectionTitle:{fontSize:15,fontWeight:'900',color:'#8C285F',textAlign:'center',marginBottom:8},
+  levelHero:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#F9B6DE',borderRadius:12,padding:8},
+  arrow:{fontSize:34,color:'#FFF',paddingHorizontal:8},levelMedal:{fontSize:62},levelTitle:{fontSize:15,fontWeight:'900',color:'#FFF',backgroundColor:'#EC58B0',paddingHorizontal:16,paddingVertical:6,borderRadius:15},
+  privilegeLink:{alignSelf:'center',marginVertical:10,backgroundColor:'#E95AAE',borderRadius:16,paddingHorizontal:17,paddingVertical:6},privilegeText:{color:'#FFF',fontSize:11,fontWeight:'900'},
+  rewardGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'flex-start'},rewardItem:{width:'25%',alignItems:'center',paddingVertical:8},rewardIcon:{width:48,height:45,backgroundColor:'#FFE0F1',borderRadius:9,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'#F9B6DE'},rewardLabel:{fontSize:9,color:'#71304F',fontWeight:'700',textAlign:'center',marginTop:4,minHeight:22},
+  overlay:{flex:1,backgroundColor:'rgba(68,19,48,.48)',justifyContent:'center',padding:18},modalCard:{backgroundColor:'#FFF0F8',borderRadius:18,padding:17,borderWidth:2,borderColor:'#F08BC5',maxHeight:'82%'},modalTitle:{fontSize:18,fontWeight:'900',color:'#9A2B69',textAlign:'center',marginBottom:12},modalText:{fontSize:12,color:'#75425D',lineHeight:19,marginBottom:7},
+  search:{margin:12,backgroundColor:'#FFF',borderRadius:20,flexDirection:'row',alignItems:'center',paddingHorizontal:14},searchInput:{flex:1,height:40,color:'#47273A',fontSize:13},
+  contactRow:{flexDirection:'row',alignItems:'center',padding:12,borderBottomWidth:1,borderColor:'#F5CFE2',backgroundColor:'#FFF'},avatar:{width:42,height:42,borderRadius:21,backgroundColor:'#F8D9EB',alignItems:'center',justifyContent:'center',marginRight:11},contactName:{fontSize:13,fontWeight:'800',color:'#47273A'},contactId:{fontSize:10,color:'#9A7A8C',marginTop:3},empty:{textAlign:'center',color:'#9C6B85',padding:25,fontSize:12},
+  bindCard:{margin:14,backgroundColor:'#FFF5FB',borderRadius:15,padding:16,borderWidth:1,borderColor:'#F6B8D9',alignItems:'center'},bindHeart:{fontSize:62,marginBottom:10},contactSelected:{alignItems:'center',padding:12},ringPreview:{fontSize:17,color:'#9A2B69',marginVertical:14,fontWeight:'800'},ringGrid:{padding:12,flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'},ringTile:{width:'48%',backgroundColor:'#FFF',borderRadius:13,borderWidth:1,borderColor:'#F4B9D8',padding:15,alignItems:'center',marginBottom:10},ringSelected:{borderWidth:2,borderColor:PINK},ringIcon:{fontSize:46},ringPrice:{fontSize:10,color:'#C65A97',marginTop:5}
+});
