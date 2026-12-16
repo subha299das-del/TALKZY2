@@ -160,10 +160,10 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
             <HtmlCssIcon name="search" size={21} color="#B7A987" />
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginTop:12}} contentContainerStyle={{alignItems:'center',paddingVertical:3}}>
-            {LEVELS.map(item=>{const locked=Number(item.slice(1))>unlockedLevel;return <TouchableOpacity key={item} onPress={()=>changeTier(item)} style={{paddingHorizontal:10,paddingVertical:8,marginRight:6,borderBottomWidth:tier===item?2:0,borderBottomColor:GOLD,opacity:locked?.45:1}}><Text style={{color:tier===item?'#FFE0A0':'#9D8B64',fontSize:tier===item?16:13,fontWeight:'900'}}>{locked?'🔒 ':'♙ '}{item}</Text></TouchableOpacity>})}
+            {LEVELS.map(item=>{const locked=Number(item.slice(1))>unlockedLevel;return <TouchableOpacity key={item} onPress={()=>changeTier(item)} style={{paddingHorizontal:10,paddingVertical:8,marginRight:6,borderBottomWidth:tier===item?2:0,borderBottomColor:GOLD,opacity:locked?.45:1}}><Text style={{color:tier===item?'#FFE0A0':'#9D8B64',fontSize:tier===item?16:13,fontWeight:'900'}}>{locked?'🔒 ':''}{item}</Text></TouchableOpacity>})}
           </ScrollView>
           <View style={{flexDirection:'row',marginTop:5,backgroundColor:'#3B3934',borderRadius:5,overflow:'hidden',borderWidth:1,borderColor:'#66583C'}}>
-            {['Digit','Letter'].map(item=><TouchableOpacity key={item} onPress={()=>changeTab(item)} style={{flex:1,paddingVertical:11,alignItems:'center',backgroundColor:tab===item?'#211E19':'#3B3934',borderBottomWidth:tab===item?2:0,borderBottomColor:GOLD}}><Text style={{fontSize:17,fontWeight:'900',color:tab===item?'#F1CB7C':'#84785D'}}>{item==='Letter'?'♙ ':''}{item}</Text></TouchableOpacity>)}
+            {['Digit','Letter'].map(item=><TouchableOpacity key={item} onPress={()=>changeTab(item)} style={{flex:1,paddingVertical:11,alignItems:'center',backgroundColor:tab===item?'#211E19':'#3B3934',borderBottomWidth:tab===item?2:0,borderBottomColor:GOLD}}><Text style={{fontSize:17,fontWeight:'900',color:tab===item?'#F1CB7C':'#84785D'}}>{item}</Text></TouchableOpacity>)}
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginTop:12}} contentContainerStyle={{paddingBottom:5}}>
             {groups.map(label => header(label, () => {
