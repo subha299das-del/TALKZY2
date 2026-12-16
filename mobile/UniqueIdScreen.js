@@ -5,6 +5,24 @@ const GOLD = '#D8B15C';
 const BG = '#211F1D';
 const PANEL = '#171615';
 const LEVELS = ['L1','L2','L3','L4','L5','L6','L7','L8'];
+const LEVEL_THRESHOLDS_USD = [300, 1000, 3000, 10000, 20000, 40000, 80000, 200000];
+const LEVEL_FORMATS = {
+  L1: '11112222',
+  L2: '111222',
+  L3: '11223',
+  L4: 'AAA1111',
+  L5: '11111',
+  L6: '1111',
+  L7: '111',
+  L8: '1',
+};
+const getUnlockedLevel = amount => {
+  let unlocked = 0;
+  LEVEL_THRESHOLDS_USD.forEach((threshold, index) => {
+    if (amount >= threshold) unlocked = index + 1;
+  });
+  return unlocked;
+};
 const DIGIT_GROUPS = {
   L1: ['7-8 Digits'],
   L2: ['6 Digits'],
@@ -32,6 +50,7 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
   const calculatedHistoricalRecharge = historicalRecharge == null
     ? verifiedPurchasedCoins / 4000000
     : Math.max(0, Number(historicalRecharge) || 0);
+  const unlockedLevel = getUnlockedLevel(calculatedHistoricalRecharge);
   const [tab, setTab] = useState('Digit');
   const [tier, setTier] = useState('L1');
   const [group, setGroup] = useState(DIGIT_GROUPS.L1[0]);
@@ -51,8 +70,8 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
     );
   }, [catalog, tier, tab, group, query, refreshKey]);
   const changeTab = value => {
-    if (value === 'Letter' && Number(level || 0) < 4) {
-      Alert.alert('Letter IDs locked', 'Letter IDs unlock from Level 4.');
+    if (value === 'Letter' && unlockedLevel < 4) {
+      Alert.alert('Letter IDs locked', 'Letter IDs unlock when you reach L4 ($10,000 historical recharge).');
       return;
     }
     setTab(value);
@@ -61,6 +80,11 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
     setGroup(nextGroups[0]);
   };
   const changeTier = value => {
+    const requestedLevel = Number(String(value).replace('L','')) || 1;
+    if (requestedLevel > unlockedLevel) {
+      Alert.alert('Level locked', `Reach the ${value} historical recharge requirement of ${LEVEL_THRESHOLDS_USD[requestedLevel - 1].toLocaleString('en-US')} to open this level.`);
+      return;
+    }
     setTier(value);
     setSelected(null);
     setGroup((tab === 'Digit' ? DIGIT_GROUPS[value] : letterGroups)[0]);
@@ -68,8 +92,8 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
   const apply = () => {
     if (!selected) return;
     const requiredLevel = Number(String(selected.level || tier).replace('L','')) || 1;
-    if (Number(level || 0) < requiredLevel) {
-      Alert.alert('Level requirement', `Reach Level ${requiredLevel} to apply for this Special ID.`);
+    if (requiredLevel > unlockedLevel) {
+      Alert.alert('Level requirement', `Reach L${requiredLevel} by completing ${LEVEL_THRESHOLDS_USD[requiredLevel - 1].toLocaleString('en-US')} in historical recharge to apply for this Special ID.`);
       return;
     }
     if (onApply) onApply(selected);
@@ -94,10 +118,10 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
             <TouchableOpacity onPress={()=>Alert.alert('Recharge level','Your historical eligible recharge determines which ID levels you can access.')} style={{position:'absolute',right:10,top:8}}><Text style={{color:'#D6C6A4',fontSize:17}}>ⓘ</Text></TouchableOpacity>
             <View style={{flexDirection:'row',justifyContent:'space-around'}}>
               <View style={{alignItems:'center',flex:1}}><Text style={{color:'#F4D99F',fontSize:14,fontWeight:'800'}}>Historical recharge</Text><Text style={{color:'#FFE0A0',fontSize:27,fontWeight:'900',marginTop:5}}>{rechargeLoading ? 'Loading…' : '$ ' + calculatedHistoricalRecharge.toFixed(2)}</Text></View>
-              <View style={{alignItems:'center',flex:1}}><Text style={{color:'#F4D99F',fontSize:14,fontWeight:'800'}}>Your Level</Text><Text style={{color:'#FFE0A0',fontSize:27,fontWeight:'900',marginTop:5}}>L{Number(level||0)}</Text></View>
+              <View style={{alignItems:'center',flex:1}}><Text style={{color:'#F4D99F',fontSize:14,fontWeight:'800'}}>Your Level</Text><Text style={{color:'#FFE0A0',fontSize:27,fontWeight:'900',marginTop:5}}>L{unlockedLevel}</Text></View>
             </View>
             <View style={{height:7,backgroundColor:'#454545',borderRadius:8,marginTop:16,overflow:'hidden'}}><View style={{height:7,width:'0%',backgroundColor:GOLD}}/></View>
-            <Text style={{color:'#EBD29B',fontSize:12,fontWeight:'700',textAlign:'center',marginTop:9}}>{rechargeLoading ? 'Checking verified recharge…' : `${Math.max(0, ( [300,1000,3000,10000,20000,40000][Math.min(5,Math.max(0,Number(level||0)))] || 300) - calculatedHistoricalRecharge).toFixed(2)} left until next level`}</Text>
+            <Text style={{color:'#EBD29B',fontSize:12,fontWeight:'700',textAlign:'center',marginTop:9}}>{rechargeLoading ? 'Checking verified recharge…' : unlockedLevel >= 8 ? 'All Special ID levels unlocked' : `${Math.max(0, LEVEL_THRESHOLDS_USD[unlockedLevel] - calculatedHistoricalRecharge).toFixed(2)} left until L${unlockedLevel + 1}`}</Text>
           </View>
           <View style={{marginTop:14,alignItems:'center',paddingVertical:9,borderTopWidth:1,borderBottomWidth:1,borderColor:'#806437',backgroundColor:'#201B15'}}>
             <Text style={{color:'#F2C978',fontSize:20,fontWeight:'500',letterSpacing:.5}}>❧  Apply Center  ❧</Text>
@@ -109,7 +133,7 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
             <Text style={{fontSize:21,color:'#B7A987'}}>⌕</Text>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginTop:12}} contentContainerStyle={{alignItems:'center',paddingVertical:3}}>
-            {LEVELS.map(item=><TouchableOpacity key={item} onPress={()=>changeTier(item)} style={{paddingHorizontal:10,paddingVertical:8,marginRight:6,borderBottomWidth:tier===item?2:0,borderBottomColor:GOLD}}><Text style={{color:tier===item?'#FFE0A0':'#9D8B64',fontSize:tier===item?16:13,fontWeight:'900'}}>♙ {item}</Text></TouchableOpacity>)}
+            {LEVELS.map(item=>{const locked=Number(item.slice(1))>unlockedLevel;return <TouchableOpacity key={item} onPress={()=>changeTier(item)} style={{paddingHorizontal:10,paddingVertical:8,marginRight:6,borderBottomWidth:tier===item?2:0,borderBottomColor:GOLD,opacity:locked?.45:1}}><Text style={{color:tier===item?'#FFE0A0':'#9D8B64',fontSize:tier===item?16:13,fontWeight:'900'}}>{locked?'🔒 ':'♙ '}{item}</Text></TouchableOpacity>})}
           </ScrollView>
           <View style={{flexDirection:'row',marginTop:5,backgroundColor:'#3B3934',borderRadius:5,overflow:'hidden',borderWidth:1,borderColor:'#66583C'}}>
             {['Digit','Letter'].map(item=><TouchableOpacity key={item} onPress={()=>changeTab(item)} style={{flex:1,paddingVertical:11,alignItems:'center',backgroundColor:tab===item?'#211E19':'#3B3934',borderBottomWidth:tab===item?2:0,borderBottomColor:GOLD}}><Text style={{fontSize:17,fontWeight:'900',color:tab===item?'#F1CB7C':'#84785D'}}>{item==='Letter'?'♙ ':''}{item}</Text></TouchableOpacity>)}
@@ -148,16 +172,16 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
           <Text style={{color:'#F1CC80',fontSize:16,fontWeight:'900',marginBottom:8}}>1. What is a Special ID?</Text>
           <Text style={{color:'#FFFFFF',fontSize:13,lineHeight:20}}>A Special ID is a rare identity marker provided by the platform for esteemed users. Owning a Special ID will grant you a special ID display style and an exclusive identity display. Special IDs are divided into levels according to historical recharge.</Text>
           <Text style={{color:'#F1CC80',fontSize:16,fontWeight:'900',marginTop:18,marginBottom:8}}>2. Acquisition Requirements: Special ID Levels and Application Qualification</Text>
-          <Text style={{color:'#FFFFFF',fontSize:13,lineHeight:20,marginBottom:8}}>Special ID Levels are divided into 8 levels (L1–L8). The level is determined by your cumulative recharge. The chart below shows the recharge threshold for each level and the corresponding ID format.</Text>
+          <Text style={{color:'#FFFFFF',fontSize:13,lineHeight:20,marginBottom:8}}>Special ID Levels are divided into 8 levels (L1–L8). The level is determined by cumulative verified historical recharge. Once the required threshold is reached, that level opens automatically. The corresponding ID format is shown below.</Text>
           {[
-            ['L1','$300','111122222'],
-            ['L2','$1,000','111222'],
-            ['L3','$3,000','11223'],
-            ['L4','$10,000','AAA111'],
-            ['L5','$20,000','11111'],
-            ['L6','$40,000','1111'],
-            ['L7','$80,000','111'],
-            ['L8','$200,000','1']
+            ['L1','$300',LEVEL_FORMATS.L1],
+            ['L2','$1,000',LEVEL_FORMATS.L2],
+            ['L3','$3,000',LEVEL_FORMATS.L3],
+            ['L4','$10,000',LEVEL_FORMATS.L4],
+            ['L5','$20,000',LEVEL_FORMATS.L5],
+            ['L6','$40,000',LEVEL_FORMATS.L6],
+            ['L7','$80,000',LEVEL_FORMATS.L7],
+            ['L8','$200,000',LEVEL_FORMATS.L8]
           ].map((r,i)=><View key={r[0]} style={{flexDirection:'row',borderWidth:1,borderColor:'#9B7B42',paddingVertical:9}}>
             {r.map((v,j)=><Text key={j} style={{color:'#FFFFFF',fontSize:12,textAlign:'center',flex:1}}>{v}</Text>)}
           </View>)}
