@@ -706,8 +706,8 @@ app.post('/api/wallet/convert-diamonds', userAuth, async (req, res) => {
   const rawAmount = req.body?.diamonds;
   const amount = Number(rawAmount);
   const requestId = String(req.body?.request_id || '').trim();
-  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 1000000000) {
-    return res.status(400).json({ error: 'Enter a valid whole number of diamonds.' });
+  if (!Number.isSafeInteger(amount) || amount < 100 || amount > 1000000000) {
+    return res.status(400).json({ error: 'Enter at least 100 whole diamonds to exchange.' });
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
     return res.status(400).json({ error: 'A valid conversion request ID is required.' });
