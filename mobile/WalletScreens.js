@@ -26,9 +26,6 @@ export default function WalletScreens({
   walletBalance, diamondBalance, setWalletBalance, setDiamondBalance
 }) {
   const [exchangeOpen, setExchangeOpen] = useState(false);
-  const [taskTab, setTaskTab] = useState('weekly');
-  const [weeklyPaid, setWeeklyPaid] = useState(0);
-  const [monthlyPaid, setMonthlyPaid] = useState(0);
   const [detailsCategory, setDetailsCategory] = useState('');
   const [historyRows, setHistoryRows] = useState([]);
   const [rechargeRows, setRechargeRows] = useState([]);
@@ -56,19 +53,6 @@ export default function WalletScreens({
         setDiamondBalance?.(Number(result.diamond_balance || 0));
       })
       .catch(error => { if (active) setHistoryError(error.message || 'Could not refresh wallet.'); });
-    return () => { active = false; };
-  }, [screen]);
-
-  useEffect(() => {
-    let active = true;
-    if (screen !== 'wallet' && screen !== 'walletGold') return undefined;
-    api('/api/wallet/task-progress', { method:'GET' })
-      .then(result => {
-        if (!active) return;
-        setWeeklyPaid(Number(result.weekly_paid_usd || 0));
-        setMonthlyPaid(Number(result.monthly_paid_usd || 0));
-      })
-      .catch(error => { if (active) console.log('Wallet task progress:', error.message); });
     return () => { active = false; };
   }, [screen]);
 
@@ -168,29 +152,43 @@ export default function WalletScreens({
     </View>
   );
 
-  const offerCard = (kind) => (
-    <TouchableOpacity activeOpacity={0.85} onPress={()=>Alert.alert('Recharge unavailable','Payment checkout is not configured on the TALKZY backend yet. No payment has been taken.')} style={{flex:1,height:150,marginHorizontal:4,borderRadius:12,overflow:'hidden',backgroundColor:kind==='first'?'#F54D76':'#F59A42',alignItems:'center',justifyContent:'space-between',paddingTop:8,paddingBottom:8}}>
-      <Text style={{fontSize:34}}>{kind==='first'?'🎁':'🧰'}</Text>
-      <Text style={{fontSize:17,fontStyle:'italic',fontWeight:'900',color:'#FFFFFF',textAlign:'center',lineHeight:19}}>{kind==='first'?'First Buy Offer':'6M Coins'}</Text>
-      <Text style={{fontSize:10,color:'#FFF7E8',fontWeight:'800'}}>{kind==='first'?'+300%':'2000% · Weekly Once'}</Text>
-      <View style={{backgroundColor:'#FFD21D',borderRadius:22,width:'90%',paddingVertical:7,alignItems:'center'}}><Text style={{fontSize:14,fontWeight:'900',color:'#3D3020'}}>{kind==='first'?'$0.29':'$2.99'}</Text></View>
-    </TouchableOpacity>
-  );
-
-  const packageCard = (coins, price) => (
-    <TouchableOpacity key={coins} onPress={()=>Alert.alert('Recharge unavailable','Payment checkout is not configured on the TALKZY backend yet. No payment has been taken.')} style={{width:'48.5%',height:62,backgroundColor:'#FFFFFF',borderRadius:8,marginBottom:8,alignItems:'center',justifyContent:'center'}}>
-      <Text style={{fontSize:13,fontWeight:'900',color:'#333'}}>🪙 {coins}</Text>
-      <Text style={{fontSize:10,color:'#777',marginTop:4}}>{price}</Text>
-    </TouchableOpacity>
-  );
-
-  const taskPanel = (
-    <View style={{marginHorizontal:10,marginTop:13,backgroundColor:'#FFFFFF',borderRadius:12,padding:11}}>
-      <View style={{height:39,flexDirection:'row',alignItems:'stretch',borderBottomWidth:1,borderBottomColor:'#F2F2F2'}}>
-        <TouchableOpacity onPress={()=>setTaskTab('weekly')} style={{flex:1,alignItems:'center',justifyContent:'center',borderTopLeftRadius:10,backgroundColor:taskTab==='weekly'?'#FFFFFF':'#DDEEFF'}}><Text style={{fontSize:13,fontWeight:'900',color:taskTab==='weekly'?'#333':'#6C8EB4'}}>Weekly Tasks</Text></TouchableOpacity>
-        <TouchableOpacity onPress={()=>setTaskTab('monthly')} style={{flex:1,alignItems:'center',justifyContent:'center',borderTopRightRadius:10,backgroundColor:taskTab==='monthly'?'#FFFFFF':'#DDEEFF'}}><Text style={{fontSize:13,fontWeight:'700',color:taskTab==='monthly'?'#333':'#6C8EB4'}}>Monthly Tasks</Text></TouchableOpacity>
+  const sellerRechargePanel = (
+    <View style={{marginHorizontal:12,marginTop:16}}>
+      <View style={{backgroundColor:'#171D2E',borderRadius:16,padding:18,borderWidth:1,borderColor:'#343B52'}}>
+        <View style={{flexDirection:'row',alignItems:'center'}}>
+          <View style={{width:46,height:46,borderRadius:14,backgroundColor:'#3A2E16',alignItems:'center',justifyContent:'center'}}>
+            <Text style={{fontSize:25}}>🪙</Text>
+          </View>
+          <View style={{flex:1,marginLeft:12}}>
+            <Text style={{fontSize:16,fontWeight:'900',color:'#FFFFFF'}}>Recharge with Coin Sellers</Text>
+            <Text style={{fontSize:10,color:'#B9C2D8',marginTop:4}}>Gold Coins are added by authorised TALKZY Coin Sellers.</Text>
+          </View>
+        </View>
+        <View style={{height:1,backgroundColor:'#30384E',marginVertical:16}}/>
+        {[
+          ['1','Contact an authorised Coin Seller','Get the seller’s payment details and current coin rate.'],
+          ['2','Complete your payment','Pay the seller using the payment method agreed with them.'],
+          ['3','Receive your Gold Coins','The seller transfers coins to your TALKZY ID. Your wallet is credited after the transfer.']
+        ].map(([number,title,description])=>(
+          <View key={number} style={{flexDirection:'row',marginBottom:15}}>
+            <View style={{width:25,height:25,borderRadius:13,backgroundColor:'#8D6B2E',alignItems:'center',justifyContent:'center'}}>
+              <Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{number}</Text>
+            </View>
+            <View style={{flex:1,marginLeft:10}}>
+              <Text style={{fontSize:12,fontWeight:'800',color:'#FFFFFF'}}>{title}</Text>
+              <Text style={{fontSize:10,lineHeight:15,color:'#AAB4CC',marginTop:3}}>{description}</Text>
+            </View>
+          </View>
+        ))}
+        <View style={{backgroundColor:'#242B3D',padding:11,borderRadius:10,marginTop:1}}>
+          <Text style={{fontSize:10,lineHeight:15,color:'#E7D6A8'}}>Important: TALKZY does not accept direct in-app recharge payments. Pay only an authorised Coin Seller and verify the recipient TALKZY ID before payment.</Text>
+        </View>
       </View>
-      <View style={{flexDirection:'row',justifyContent:'flex-end',paddingTop:10}}><Text style={{fontSize:12,color:'#888'}}>{taskTab==='weekly'?'
+      <TouchableOpacity onPress={()=>setScreen('walletRecharge')} style={{height:47,marginTop:13,borderRadius:12,backgroundColor:'#E9B94D',alignItems:'center',justifyContent:'center',flexDirection:'row'}}>
+        <Text style={{fontSize:13,fontWeight:'900',color:'#302512'}}>View Recharge History</Text>
+        <Text style={{fontSize:17,fontWeight:'900',color:'#302512',marginLeft:8}}>›</Text>
+      </TouchableOpacity>
+      <Text style={{fontSize:10,color:'#8E97AD',textAlign:'center',marginTop:10}}>Coin Seller transfers are recorded in your lifetime recharge history.</Text>
     </View>
   );
 
@@ -267,25 +265,11 @@ export default function WalletScreens({
             </TouchableOpacity>
           </ScrollView>
         ) : (
-          <View style={{flex:1}}>
-            <ScrollView contentContainerStyle={{paddingBottom:18}}>
+          <View style={{flex:1,backgroundColor:'#090D18'}}>
+            <ScrollView contentContainerStyle={{paddingBottom:24}}>
               {balanceLine}
-              <View style={{flexDirection:'row',marginHorizontal:6,marginTop:9}}>
-                {offerCard('first')}
-                {offerCard('monthly')}
-              </View>
-              {taskPanel}
-              <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginHorizontal:10,marginTop:12}}>
-                {packageCard('300000','$0.29')}
-                {packageCard('1000000','$0.99')}
-                {packageCard('10000000','$9.99')}
-              </View>
+              {sellerRechargePanel}
             </ScrollView>
-            <View style={{height:48,backgroundColor:'#FFFFFF',borderTopWidth:1,borderTopColor:'#EEEEEE',flexDirection:'row',alignItems:'center',justifyContent:'center'}}>
-              <TouchableOpacity onPress={()=>Alert.alert('Recharge status','Recharge status is shown in Details → Recharge details after a payment is completed.')}><Text style={{fontSize:11,color:'#B5B5B5'}}>The recharge hasn't arrived yet?</Text></TouchableOpacity>
-              <View style={{height:23,width:1,backgroundColor:'#E5E5E5',marginHorizontal:10}}/>
-              <TouchableOpacity onPress={()=>Alert.alert('Recharge for friend','Friend recharge checkout is not configured yet. No payment has been taken.')}><Text style={{fontSize:12,color:'#23C9A7',fontWeight:'800'}}>Recharge for friend ›</Text></TouchableOpacity>
-            </View>
           </View>
         )}
       </View>
