@@ -260,6 +260,17 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   };
 
 
+  const renderInlineRingGallery = () => (
+    <View style={s.inlineRingPanel}>
+      {filteredRings.length ? <View style={s.inlineRingGrid}>
+        {filteredRings.map(ring => <TouchableOpacity key={ring.id} onPress={() => chooseRing(ring)} style={s.inlineRingTile}>
+          <Text style={s.inlineRingIcon}>{ring.icon || '💍'}</Text>
+          <Text style={s.inlineRingName}>{ring.name}</Text>
+          <Text style={s.inlineRingPrice}>{Number(ring.price || 0) ? Number(ring.price).toLocaleString('en-IN') + ' coins' : 'Free'}</Text>
+        </TouchableOpacity>)}
+      </View> : <View style={s.inlineRingEmpty}><Text style={s.inlineRingEmptyIcon}>💍</Text><Text style={s.inlineRingEmptyText}>You don't have any rings yet.</Text></View>}
+    </View>
+  );
   const renderLevel = () => (
     <View style={s.levelCard}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.levelSelector}>
@@ -354,14 +365,14 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
         </View>
         <View style={s.referenceSectionTabs}>
           <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => { setActiveSection('Ring Gallery'); setPage('rings'); }} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
         </View>
         {loading && <ActivityIndicator color={PINK} style={{ marginTop: 10 }}/>}
         {!relationship?.partner && <TouchableOpacity onPress={openContacts} style={s.referenceBindHint}><Text style={s.referenceBindHintText}>＋  Invite a friend to bind CP</Text></TouchableOpacity>}
         {incomingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>CP invitations</Text>{incomingRequests.map(request => <View key={request.id} style={s.requestRow}><Text style={s.requestName}>{request.display_name || 'TALKZY User'} wants to bind CP with you</Text><View style={s.requestActions}><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, true)} style={s.acceptButton}><Text style={s.requestActionText}>Accept</Text></TouchableOpacity><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, false)} style={s.declineButton}><Text style={s.requestActionText}>Decline</Text></TouchableOpacity></View></View>)}</View>}
         {outgoingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>Waiting for response</Text>{outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}</View>}
         {relationship?.partner && <View style={s.referenceUnbind}>{pinkButton(busy ? 'PLEASE WAIT…' : 'Unbind CP', unbindCP, busy)}</View>}
-        {activeSection === 'Privileges' && renderLevel()}
+        {activeSection === 'Privileges' ? renderLevel() : renderInlineRingGallery()}
       </ScrollView>
             <Modal visible={showIntro} transparent animationType="fade" onRequestClose={() => setShowIntro(false)}>
         <View style={s.overlay}><View style={s.modalCard}>
@@ -482,5 +493,14 @@ const s = StyleSheet.create({
   referenceRewardArt:{height:43,width:'100%',alignItems:'center',justifyContent:'center'},
   referenceRewardEmoji:{fontSize:29,textShadowColor:'#9C3A8B',textShadowRadius:4},
   referenceRewardLabel:{fontSize:9,fontWeight:'800',color:'#FFFFFF',textAlign:'center',lineHeight:11},
-  selectedLevelMedalWeb:{width:42,height:42,backgroundColor:'transparent'}
+  selectedLevelMedalWeb:{width:42,height:42,backgroundColor:'transparent'},
+  inlineRingPanel:{marginHorizontal:8,marginTop:3,marginBottom:12,minHeight:265,backgroundColor:'#24212B',borderRadius:8,borderWidth:2,borderColor:'#E7B9D8',justifyContent:'center',padding:10},
+  inlineRingEmpty:{flex:1,minHeight:245,alignItems:'center',justifyContent:'center'},
+  inlineRingEmptyIcon:{fontSize:48,color:'#D9E6EF',opacity:.9,marginBottom:12},
+  inlineRingEmptyText:{fontSize:13,color:'#F45AB5',fontWeight:'800'},
+  inlineRingGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'},
+  inlineRingTile:{width:'48%',marginBottom:9,padding:12,alignItems:'center',borderRadius:9,backgroundColor:'#E975D1',borderWidth:2,borderColor:'#FFFFFF'},
+  inlineRingIcon:{fontSize:38},
+  inlineRingName:{fontSize:11,color:'#FFFFFF',fontWeight:'900',textAlign:'center'},
+  inlineRingPrice:{fontSize:10,color:'#FFF4D4',marginTop:4}
 });
