@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, Modal } from 'react-native';
 
 const GOLD = '#D8B15C';
 const BG = '#211F1D';
@@ -135,7 +135,7 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
       <View style={{height:54,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#ECECEC'}}>
         <TouchableOpacity onPress={onClose} style={{position:'absolute',left:15,padding:6}}><Text style={{fontSize:26,color:'#17191D'}}>‹</Text></TouchableOpacity>
         <Text style={{fontSize:18,fontWeight:'900',color:'#17191D'}}>Apply Center</Text>
-        <TouchableOpacity onPress={()=>setShowRules(true)} style={{position:'absolute',right:54,padding:7}}><Text style={{fontSize:19,color:'#252525'}}>ⓘ</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Special ID rules" onPress={()=>setShowRules(true)} style={{position:'absolute',right:52,minWidth:48,height:36,paddingHorizontal:9,alignItems:'center',justifyContent:'center',borderRadius:7,backgroundColor:'#F1E7D2',borderWidth:1,borderColor:'#B99A62'}}><Text style={{fontSize:13,fontWeight:'900',color:'#252525'}}>Rules</Text></TouchableOpacity>
         <TouchableOpacity onPress={()=>setRefreshKey(v=>v+1)} style={{position:'absolute',right:15,padding:7}}><Text style={{fontSize:22,color:'#252525'}}>⟳</Text></TouchableOpacity>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:30}}>
@@ -189,7 +189,7 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
           <TouchableOpacity onPress={()=>setRefreshKey(v=>v+1)} style={{position:'absolute',right:7,bottom:12,width:48,height:48,borderRadius:24,backgroundColor:'#211E18',borderWidth:1,borderColor:'#806A3C',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:26,color:'#D6B45D'}}>⟳</Text></TouchableOpacity>
         </View>
       </ScrollView>
-      {showRules && <View style={{position:'absolute',left:0,right:0,top:0,bottom:0,backgroundColor:'#171615',zIndex:20}}>
+      <Modal visible={showRules} animationType="slide" presentationStyle="fullScreen" onRequestClose={()=>setShowRules(false)}><View style={{flex:1,backgroundColor:'#171615'}}>
         <View style={{height:54,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center'}}>
           <TouchableOpacity onPress={()=>setShowRules(false)} style={{position:'absolute',left:15,padding:6}}><Text style={{fontSize:26,color:'#17191D'}}>‹</Text></TouchableOpacity>
           <Text style={{fontSize:18,fontWeight:'900',color:'#17191D'}}>ID Apply</Text>
@@ -221,7 +221,7 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
           <Text style={{color:'#F1CC80',fontSize:16,fontWeight:'900',marginTop:18,marginBottom:8}}>5. Notice</Text>
           <Text style={{color:'#FFFFFF',fontSize:13,lineHeight:20}}>Violation Words: Do not apply for IDs containing insulting, politically sensitive, pornographic, or non-compliant content. Such applications will be rejected outright and, in severe cases, may result in account restrictions.{"\n"}Refund Downgrade: If an account requests a refund, resulting in the account no longer meeting the current Special ID level requirements, the system will automatically reclaim the Special ID.{"\n"}Right of Interpretation: The platform reserves the right to the final interpretation of the Special ID rules.</Text>
         </ScrollView>
-      </View>}
+      </View></Modal>
     </View>
   );
 }
