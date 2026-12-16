@@ -7,7 +7,7 @@ const PANEL = '#171615';
 const LEVELS = ['L1','L2','L3','L4','L5','L6','L7','L8'];
 const DIGIT_GROUPS = {
   L1: ['7-8 Digits'],
-  L2: ['6-7 Digits'],
+  L2: ['6 Digits'],
   L3: ['5-6 Digits'],
   L4: ['5 Digits AB','6-8 Digits matching','6-8 Straights'],
   L5: ['4 Digits','5 Digits matching','5 Straights'],
@@ -38,6 +38,7 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [showRules, setShowRules] = useState(false);
   const letterGroups = ['Ordinary Letters'];
   const groups = tab === 'Digit' ? (DIGIT_GROUPS[tier] || DIGIT_GROUPS.L1) : letterGroups;
   const items = useMemo(() => {
@@ -50,6 +51,10 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
     );
   }, [catalog, tier, tab, group, query, refreshKey]);
   const changeTab = value => {
+    if (value === 'Letter' && Number(level || 0) < 4) {
+      Alert.alert('Letter IDs locked', 'Letter IDs unlock from Level 4.');
+      return;
+    }
     setTab(value);
     setSelected(null);
     const nextGroups = value === 'Digit' ? DIGIT_GROUPS[tier] : letterGroups;
@@ -62,6 +67,11 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
   };
   const apply = () => {
     if (!selected) return;
+    const requiredLevel = Number(String(selected.level || tier).replace('L','')) || 1;
+    if (Number(level || 0) < requiredLevel) {
+      Alert.alert('Level requirement', `Reach Level ${requiredLevel} to apply for this Special ID.`);
+      return;
+    }
     if (onApply) onApply(selected);
     else Alert.alert('ID application', 'ID application will be enabled when the Founder Panel publishes the application settings.');
   };
@@ -74,7 +84,8 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
     <View style={{flex:1,backgroundColor:BG,marginHorizontal:-15}}>
       <View style={{height:54,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#ECECEC'}}>
         <TouchableOpacity onPress={onClose} style={{position:'absolute',left:15,padding:6}}><Text style={{fontSize:26,color:'#17191D'}}>‹</Text></TouchableOpacity>
-        <Text style={{fontSize:18,fontWeight:'900',color:'#17191D'}}>Unique ID</Text>
+        <Text style={{fontSize:18,fontWeight:'900',color:'#17191D'}}>Apply Center</Text>
+        <TouchableOpacity onPress={()=>setShowRules(true)} style={{position:'absolute',right:54,padding:7}}><Text style={{fontSize:19,color:'#252525'}}>ⓘ</Text></TouchableOpacity>
         <TouchableOpacity onPress={()=>setRefreshKey(v=>v+1)} style={{position:'absolute',right:15,padding:7}}><Text style={{fontSize:22,color:'#252525'}}>⟳</Text></TouchableOpacity>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:30}}>
@@ -86,7 +97,7 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
               <View style={{alignItems:'center',flex:1}}><Text style={{color:'#F4D99F',fontSize:14,fontWeight:'800'}}>Your Level</Text><Text style={{color:'#FFE0A0',fontSize:27,fontWeight:'900',marginTop:5}}>L{Number(level||0)}</Text></View>
             </View>
             <View style={{height:7,backgroundColor:'#454545',borderRadius:8,marginTop:16,overflow:'hidden'}}><View style={{height:7,width:'0%',backgroundColor:GOLD}}/></View>
-            <Text style={{color:'#EBD29B',fontSize:12,fontWeight:'700',textAlign:'center',marginTop:9}}>Recharge progress and next level will appear here</Text>
+            <Text style={{color:'#EBD29B',fontSize:12,fontWeight:'700',textAlign:'center',marginTop:9}}>{rechargeLoading ? 'Checking verified recharge…' : `${Math.max(0, ( [300,1000,3000,10000,20000,40000][Math.min(5,Math.max(0,Number(level||0)))] || 300) - calculatedHistoricalRecharge).toFixed(2)} left until next level`}</Text>
           </View>
           <View style={{marginTop:14,alignItems:'center',paddingVertical:9,borderTopWidth:1,borderBottomWidth:1,borderColor:'#806437',backgroundColor:'#201B15'}}>
             <Text style={{color:'#F2C978',fontSize:20,fontWeight:'500',letterSpacing:.5}}>❧  Apply Center  ❧</Text>
@@ -107,7 +118,7 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
             {groups.map(header)}
           </ScrollView>
           {tab==='Letter' && <TouchableOpacity onPress={()=>Alert.alert('Ordinary Letters','Search for a preferred 5–8 character letter ID. Availability and eligibility will be supplied by the Founder Panel.')} style={{marginTop:5,padding:14,backgroundColor:'#30291D',borderWidth:1,borderColor:'#66512D',borderRadius:7,flexDirection:'row',alignItems:'center'}}>
-            <Text style={{fontSize:27,color:'#F0C65E',marginRight:13}}>🛡</Text><View style={{flex:1}}><Text style={{color:'#FFE0A0',fontWeight:'900',fontSize:15}}>Ordinary Letters</Text><Text style={{color:'#C6A95F',fontSize:11,marginTop:4}}>5–8 Digits + Letters · Search available IDs</Text></View><Text style={{color:GOLD,fontSize:22}}>›</Text>
+            <Text style={{fontSize:27,color:'#F0C65E',marginRight:13}}>🛡</Text><View style={{flex:1}}><Text style={{color:'#FFE0A0',fontWeight:'900',fontSize:15}}>Ordinary Letters</Text><Text style={{color:'#C6A95F',fontSize:11,marginTop:4}}>5–8 character IDs · Search available IDs</Text></View><Text style={{color:GOLD,fontSize:22}}>›</Text>
           </TouchableOpacity>}
           {items.length>0 ? <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginTop:8}}>
             {items.map((item,index)=><TouchableOpacity key={String(item.id)+index} onPress={()=>setSelected(item)} style={{width:'48.5%',minHeight:65,marginBottom:10,padding:10,alignItems:'center',justifyContent:'center',backgroundColor:selected?.id===item.id?'#3A2B19':'#171615',borderWidth:1,borderColor:selected?.id===item.id?GOLD:'#51442D',borderRadius:6}}>
@@ -127,6 +138,39 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
           <TouchableOpacity onPress={()=>setRefreshKey(v=>v+1)} style={{position:'absolute',right:7,bottom:12,width:48,height:48,borderRadius:24,backgroundColor:'#211E18',borderWidth:1,borderColor:'#806A3C',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:26,color:'#D6B45D'}}>⟳</Text></TouchableOpacity>
         </View>
       </ScrollView>
+      {showRules && <View style={{position:'absolute',left:0,right:0,top:0,bottom:0,backgroundColor:'#171615',zIndex:20}}>
+        <View style={{height:54,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center'}}>
+          <TouchableOpacity onPress={()=>setShowRules(false)} style={{position:'absolute',left:15,padding:6}}><Text style={{fontSize:26,color:'#17191D'}}>‹</Text></TouchableOpacity>
+          <Text style={{fontSize:18,fontWeight:'900',color:'#17191D'}}>ID Apply</Text>
+          <TouchableOpacity onPress={()=>setShowRules(false)} style={{position:'absolute',right:15,padding:7}}><Text style={{fontSize:22,color:'#252525'}}>⟳</Text></TouchableOpacity>
+        </View>
+        <ScrollView contentContainerStyle={{padding:16,paddingBottom:35}}>
+          <Text style={{color:'#F1CC80',fontSize:16,fontWeight:'900',marginBottom:8}}>1. What is a Special ID?</Text>
+          <Text style={{color:'#FFFFFF',fontSize:13,lineHeight:20}}>A Special ID is a rare identity marker provided by the platform for esteemed users. Owning a Special ID will grant you a special ID display style and an exclusive identity display. Special IDs are divided into levels according to historical recharge.</Text>
+          <Text style={{color:'#F1CC80',fontSize:16,fontWeight:'900',marginTop:18,marginBottom:8}}>2. Acquisition Requirements: Special ID Levels and Application Qualification</Text>
+          <Text style={{color:'#FFFFFF',fontSize:13,lineHeight:20,marginBottom:8}}>Special ID Levels are divided into 8 levels (L1–L8). The level is determined by your cumulative recharge. The chart below shows the recharge threshold for each level and the corresponding ID format.</Text>
+          {[
+            ['L1','$300','111122222'],
+            ['L2','$1,000','111222'],
+            ['L3','$3,000','11223'],
+            ['L4','$10,000','AAA111'],
+            ['L5','$20,000','11111'],
+            ['L6','$40,000','1111'],
+            ['L7','$80,000','111'],
+            ['L8','$200,000','1']
+          ].map((r,i)=><View key={r[0]} style={{flexDirection:'row',borderWidth:1,borderColor:'#9B7B42',paddingVertical:9}}>
+            {r.map((v,j)=><Text key={j} style={{color:'#FFFFFF',fontSize:12,textAlign:'center',flex:1}}>{v}</Text>)}
+          </View>)}
+          <Text style={{color:'#F1CC80',fontWeight:'900',fontSize:14,marginTop:14}}>Application Qualification</Text>
+          <Text style={{color:'#FFFFFF',fontSize:13,lineHeight:20}}>When you reach the corresponding USD recharge threshold for upgrading, the system will automatically issue one chance for applying for a Special ID. Application chances are not cumulative. Your account can only have one chance for applying for a Special ID at a time. Even if you upgrade consecutively, you will only receive one chance. If you have already used your chance before upgrading, you will receive a new chance normally.</Text>
+          <Text style={{color:'#F1CC80',fontSize:16,fontWeight:'900',marginTop:18,marginBottom:8}}>3. Special ID Apply & Review</Text>
+          <Text style={{color:'#FFFFFF',fontSize:13,lineHeight:20}}>Special IDs are divided into Digit IDs and Letter IDs.{"\n"}• Digit ID: You can search or apply by yourself from the recommended Special IDs.{"\n"}• Letter ID: Letter IDs unlock from Level 4. For Ordinary Letters (L4–L7), search for your preferred ID on the page and apply. After platform approval, you can use it. During review, the applied ID is locked and cannot be applied for by others. The review result is sent through a system notification. Other types of Letter IDs can be applied for through page search or self-service application from recommended Special IDs.</Text>
+          <Text style={{color:'#F1CC80',fontSize:16,fontWeight:'900',marginTop:18,marginBottom:8}}>4. Special ID Change & Reclaim</Text>
+          <Text style={{color:'#FFFFFF',fontSize:13,lineHeight:20}}>Change Rules: Each user can only use one Special ID at a time. When you apply and use a new Special ID, your old Special ID is released and can be applied for by other users. Your old ID might be taken by another user immediately once released.{"\n"}Reclaim Rules: If an account is deleted or permanently banned due to violations, the system has the right to reclaim the Special ID held by the account holder.</Text>
+          <Text style={{color:'#F1CC80',fontSize:16,fontWeight:'900',marginTop:18,marginBottom:8}}>5. Notice</Text>
+          <Text style={{color:'#FFFFFF',fontSize:13,lineHeight:20}}>Violation Words: Do not apply for IDs containing insulting, politically sensitive, pornographic, or non-compliant content. Such applications will be rejected outright and, in severe cases, may result in account restrictions.{"\n"}Refund Downgrade: If an account requests a refund, resulting in the account no longer meeting the current Special ID level requirements, the system will automatically reclaim the Special ID.{"\n"}Right of Interpretation: The platform reserves the right to the final interpretation of the Special ID rules.</Text>
+        </ScrollView>
+      </View>}
     </View>
   );
 }
