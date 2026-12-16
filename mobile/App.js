@@ -32,6 +32,7 @@ import { appwriteSignUp, appwriteSignIn, appwriteGetCurrentSession, appwriteCrea
 import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
+import HtmlCssIcon from './HtmlCssIcon';
 import PropStoreScreen from './PropStoreScreen';
 import UniqueIdScreen from './UniqueIdScreen';
 import CoinSellerPanel from './CoinSellerPanel';
@@ -958,7 +959,7 @@ const RoomSettingRow = ({ icon, title, hint, onPress }) => (
       <Text style={{ color: C.text, fontWeight: '700', fontSize: 13 }}>{title}</Text>
       {!!hint && <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>{hint}</Text>}
     </View>
-    <Text style={{ color: C.muted, fontSize: 21 }}>›</Text>
+    <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
   </TouchableOpacity>
 );
 
@@ -5994,7 +5995,7 @@ function renderRoomInterior() {
           if (isCurrentAction()) setShowMicControlPopup(false);
         } catch (e) { if (isCurrentAction()) Alert.alert('Control failed', e.message); }
       }} style={{ flexDirection: 'row', alignItems: 'center', padding: 13, borderRadius: 15, backgroundColor: '#142B3B', borderWidth: 1, borderColor: '#43DCC5', marginBottom: 9 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#1A4051', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ color: '#43DCC5', fontSize: 24, fontWeight: '900' }}>♩</Text><View style={{ position: 'absolute', width: 28, height: 2, backgroundColor: '#FF6685', transform: [{ rotate: '45deg' }] }} /></View>
+        <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#1A4051', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><HtmlCssIcon name="mic" size={22} color="#F7D98B" /><View style={{ position: 'absolute', width: 28, height: 2, backgroundColor: '#FF6685', transform: [{ rotate: '45deg' }] }} /></View>
         <View style={{ flex: 1 }}><Text style={{ color: '#F5F6FF', fontWeight: '900', fontSize: 14 }}>{micControls.find(x => x.seat_number === micControlSeat)?.mic_closed ? 'Open mic' : 'Close mic'}</Text><Text style={{ color: '#A6E8F1', fontSize: 11, marginTop: 2 }}>{micControls.find(x => x.seat_number === micControlSeat)?.mic_closed ? 'Allow the seated user to unmute' : 'Force mute this seat, even for owner'}</Text></View>
         <Text style={{ color: '#43DCC5', fontSize: 18 }}>{micControls.find(x => x.seat_number === micControlSeat)?.mic_closed ? '↗' : '🔇'}</Text>
       </TouchableOpacity>
@@ -6508,7 +6509,7 @@ function renderRoomInterior() {
               else if (roomThemePage === 'custom') setRoomThemePage('catalog');
               else setShowRoomThemeMenu(false);
             }} style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: '#172238', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#F7F4EA', fontSize: 24 }}>‹</Text>
+              <HtmlCssIcon name="back" size={22} color="#F7D98B" />
             </TouchableOpacity>
             <Text style={{ color: '#F7F4EA', fontSize: 17, fontWeight: '900', letterSpacing: 0.3 }}>
               {roomThemePage === 'catalog' ? 'Room Themes' : roomThemePage === 'custom' ? 'Custom Room Theme' : 'Review Image'}
@@ -7438,7 +7439,7 @@ function renderRoomInterior() {
                     <>
                       <TouchableOpacity onPress={() => Alert.alert('New Friend', 'Friend requests')} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, marginBottom: 6 }}>
                         <Text style={{ color: '#F2F2F2', fontSize: 16, fontWeight: '700', flex: 1 }}>New Friend</Text>
-                        <Text style={{ color: '#A0A0A0', fontSize: 24 }}>›</Text>
+                        <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
                       </TouchableOpacity>
                       {friendRequests.filter(item => item.status === 'pending').map(item => (
                         <View key={item.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 0.5, borderBottomColor: '#292929' }}>
@@ -7469,7 +7470,7 @@ function renderRoomInterior() {
               <>
                 <View style={{ height: 66, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#EEEEEE' }}>
                   <TouchableOpacity onPress={() => setSelectedRoomChatUser(null)} style={{ paddingRight: 14, paddingVertical: 8 }}>
-                    <Text style={{ color: '#333333', fontSize: 29, lineHeight: 32 }}>‹</Text>
+                    <HtmlCssIcon name="back" size={22} color="#F7D98B" />
                   </TouchableOpacity>
                   {selectedRoomChatUser.avatar_url ? <Image source={{ uri: selectedRoomChatUser.avatar_url }} style={{ width: 42, height: 42, borderRadius: 21, marginRight: 12 }} /> : <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#E9E9E9', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ color: '#777777', fontSize: 19 }}>👤</Text></View>}
                   <Text numberOfLines={1} style={{ color: '#171717', fontSize: 17, fontWeight: '800', flex: 1 }}>{selectedRoomChatUser.display_name || 'TALKZY User'}</Text>
@@ -7551,7 +7552,7 @@ function renderRoomInterior() {
             ) : showRoomSystemNotifications ? (
               <>
                 <View style={{ height: 62, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, borderBottomWidth: 1, borderBottomColor: '#EEEEEE', backgroundColor: '#FFFFFF' }}>
-                  <TouchableOpacity onPress={() => setShowRoomSystemNotifications(false)}><Text style={{ color: '#333333', fontSize: 25, marginRight: 12 }}>‹</Text></TouchableOpacity>
+                  <TouchableOpacity onPress={() => setShowRoomSystemNotifications(false)}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
                   <Text style={{ color: '#222222', fontSize: 17, fontWeight: '900' }}>System Notification</Text>
                 </View>
                 <ScrollView style={{ backgroundColor: '#FFFFFF' }} contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
@@ -7565,7 +7566,7 @@ function renderRoomInterior() {
                           const { error } = await supabase.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', session?.user?.id);
                           if (error) Alert.alert('Notification', error.message);
                         }} style={{ borderTopWidth: 1, borderTopColor: '#E2E2E2', marginTop: 12, paddingTop: 11, flexDirection: 'row', justifyContent: 'space-between' }}>
-                          <Text style={{ color: '#686868', fontSize: 13 }}>View Now</Text><Text style={{ color: '#B8B8B8', fontSize: 20 }}>›</Text>
+                          <Text style={{ color: '#686868', fontSize: 13 }}>View Now</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -7576,7 +7577,7 @@ function renderRoomInterior() {
             ) : (
               <>
                 <View style={{ height: 62, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, borderBottomWidth: 1, borderBottomColor: '#EEEEEE', backgroundColor: '#FFFFFF' }}>
-                  <TouchableOpacity onPress={() => setShowRoomOfficialNotifications(false)}><Text style={{ color: '#333333', fontSize: 25, marginRight: 12 }}>‹</Text></TouchableOpacity>
+                  <TouchableOpacity onPress={() => setShowRoomOfficialNotifications(false)}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
                   <Text style={{ color: '#222222', fontSize: 17, fontWeight: '900' }}>Official Notification</Text>
                 </View>
                 <ScrollView style={{ backgroundColor: '#FFFFFF' }} contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
@@ -7671,7 +7672,7 @@ function renderRoomInterior() {
       <View style={{ flex: 1, backgroundColor: C.bg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: '#10182A' }}>
           <TouchableOpacity onPress={returnFromRoomSettings} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#202A40', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-            <Text style={{ color: C.text, fontSize: 25, marginTop: -2 }}>‹</Text>
+            <HtmlCssIcon name="back" size={22} color="#F7D98B" />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>Room Setting</Text>
@@ -7694,7 +7695,7 @@ function renderRoomInterior() {
             <TouchableOpacity onPress={chooseRoomDp} activeOpacity={0.8} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: 1, borderTopColor: '#26334A' }}>
               {roomSettingDp || selectedRoom.room_dp_url ? <Image source={{ uri: roomSettingDp || selectedRoom.room_dp_url }} style={{ width: 48, height: 48, borderRadius: 14, marginRight: 12 }} /> : <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: '#29344A', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 22 }}>📷</Text></View>}
               <View style={{ flex: 1 }}><Text style={{ color: C.text, fontWeight: '800', fontSize: 13 }}>Room DP</Text><Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>Change your room picture</Text></View>
-              <Text style={{ color: C.muted, fontSize: 20 }}>›</Text>
+              <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
             </TouchableOpacity>
             <View style={{ marginTop: 12 }}>
               <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800', marginBottom: 6 }}>ROOM NAME</Text>
@@ -7709,7 +7710,7 @@ function renderRoomInterior() {
                 <Text style={{ color: C.text, fontSize: 13, fontWeight: '900' }}>Password</Text>
                 <Text style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>{roomSettingsType === 'locked' ? '🔒 Room is locked' : '🔓 Room is public'}</Text>
               </View>
-              <Text style={{ color: C.muted, fontSize: 20 }}>›</Text>
+              <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
             </TouchableOpacity>
           </RoomSettingCard>
           </>}
@@ -7730,70 +7731,70 @@ function renderRoomInterior() {
               <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Ludo</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Ludo"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
               </View>
             </TouchableOpacity>
             <TouchableOpacity key="Carrom" onPress={() => setRoomGamePermissionPopup("Carrom")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
               <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Carrom</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Carrom"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
               </View>
             </TouchableOpacity>
             <TouchableOpacity key="Playcards – Breez" onPress={() => setRoomGamePermissionPopup("Playcards – Breez")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
               <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Playcards-Breez</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Playcards – Breez"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
               </View>
             </TouchableOpacity>
             <TouchableOpacity key="UNO" onPress={() => setRoomGamePermissionPopup("UNO")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
               <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>UNO</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["UNO"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
               </View>
             </TouchableOpacity>
             <TouchableOpacity key="Monster Crush" onPress={() => setRoomGamePermissionPopup("Monster Crush")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
               <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Monster Crush</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Monster Crush"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
               </View>
             </TouchableOpacity>
             <TouchableOpacity key="Truth and Dare" onPress={() => setRoomGamePermissionPopup("Truth and Dare")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
               <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Truth and Dare</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Truth and Dare"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
               </View>
             </TouchableOpacity>
             <TouchableOpacity key="Snakes and Ladders" onPress={() => setRoomGamePermissionPopup("Snakes and Ladders")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
               <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Snakes and Ladders</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Snakes and Ladders"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
               </View>
             </TouchableOpacity>
             <TouchableOpacity key="Jackaroo" onPress={() => setRoomGamePermissionPopup("Jackaroo")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
               <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Jackaroo</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Jackaroo"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
               </View>
             </TouchableOpacity>
             <TouchableOpacity key="Brainstorm" onPress={() => setRoomGamePermissionPopup("Brainstorm")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
               <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Brainstorm</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Brainstorm"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
               </View>
             </TouchableOpacity>
             <TouchableOpacity key="29" onPress={() => setRoomGamePermissionPopup("29")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
               <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>29</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["29"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <Text style={{ color: C.accent, fontSize: 19, fontWeight: '900' }}>›</Text>
+                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
               </View>
             </TouchableOpacity>
           </RoomSettingCard>
@@ -7879,7 +7880,7 @@ function renderRoomInterior() {
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', justifyContent: 'flex-end' }}>
             <View style={{ height: '78%', backgroundColor: C.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 14 }}>
-                <TouchableOpacity onPress={() => setRoomSettingsSubpage(null)} style={{ padding: 8, marginRight: 8 }}><Text style={{ color: C.text, fontSize: 24 }}>‹</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => setRoomSettingsSubpage(null)} style={{ padding: 8, marginRight: 8 }}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
                 <Text style={{ color: C.text, fontSize: 18, fontWeight: '900', flex: 1 }}>{roomSettingsSubpage === 'admins' ? 'Room Administrator List' : roomSettingsSubpage === 'kicklist' ? 'Kick List' : (roomSettingsAdminMode ? 'Room Chat Moderation' : 'Room Members')}</Text>
               </View>
               <ScrollView>
@@ -8042,7 +8043,7 @@ function renderCountryRegion() {
           marginBottom: 18
         }}
       >
-        <Text style={{ color: C.text, fontSize: 25 }}>‹</Text>
+        <HtmlCssIcon name="back" size={22} color="#F7D98B" />
         <Text style={{
           color: C.text,
           fontSize: 19,
@@ -8181,7 +8182,7 @@ function renderCountryRooms() {
           marginBottom: 18
         }}
       >
-        <Text style={{ color: C.text, fontSize: 26 }}>‹</Text>
+        <HtmlCssIcon name="back" size={22} color="#F7D98B" />
 
         <Text style={{
           color: C.text,
@@ -8338,7 +8339,7 @@ function renderHotRooms() {
           marginBottom: 18
         }}
       >
-        <Text style={{ color: C.text, fontSize: 23 }}>‹</Text>
+        <HtmlCssIcon name="back" size={22} color="#F7D98B" />
         <Text style={{ color: C.text, fontSize: 17, fontWeight: '900', marginLeft: 10 }}>
           Hot Rooms
         </Text>
@@ -8382,7 +8383,7 @@ function renderNewRooms() {
           marginBottom: 18
         }}
       >
-        <Text style={{ color: C.text, fontSize: 23 }}>‹</Text>
+        <HtmlCssIcon name="back" size={22} color="#F7D98B" />
         <Text style={{ color: C.text, fontSize: 17, fontWeight: '900', marginLeft: 10 }}>
           New Rooms
         </Text>
@@ -8662,7 +8663,7 @@ function renderEvents() {
         <Text numberOfLines={1} adjustsFontSizeToFit style={{color:active?'#20252B':'#8D969F',fontSize:active?13:11,fontWeight:active?'900':'600'}}>{item}</Text>
         {active&&<View style={{width:21,height:2,borderRadius:2,backgroundColor:'#20B99A',marginTop:4}}/>}
       </TouchableOpacity>;})}
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Search rooms and users" onPress={()=>{setRoomSearchQuery('');setRoomSearchType('Room');setRoomSearchResults([]);setRoomUserSearchResults([]);setShowRoomSearch(true);if(!rooms.length)loadPublicRooms();loadSuggestedRoomUsers();}} style={{width:34,height:36,alignItems:'center',justifyContent:'center',marginLeft:2}}><Text style={{color:'#30363C',fontSize:22,fontWeight:'700'}}>⌕</Text></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Search rooms and users" onPress={()=>{setRoomSearchQuery('');setRoomSearchType('Room');setRoomSearchResults([]);setRoomUserSearchResults([]);setShowRoomSearch(true);if(!rooms.length)loadPublicRooms();loadSuggestedRoomUsers();}} style={{width:34,height:36,alignItems:'center',justifyContent:'center',marginLeft:2}}><HtmlCssIcon name="search" size={22} color="#F7D98B" /></TouchableOpacity>
     </View>;
   }
 
@@ -8905,7 +8906,7 @@ function renderEvents() {
             <View style={{ alignItems: 'center', paddingVertical: 28 }}><ActivityIndicator color="#12B98D" /><Text style={{ color: '#8A909B', fontSize: 11, marginTop: 8 }}>Finding active game rooms…</Text></View>
           ) : gameRoomLobbies.filter(item => selectedFilter === 'All' || item.game_name === selectedFilter).length === 0 ? (
             <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 24 }}>
-              <Text style={{ fontSize: 42, color: '#8FE7D9' }}>♧</Text>
+              <HtmlCssIcon name="members" size={22} color="#F7D98B" />
               <Text style={{ color: '#777E8B', fontSize: 13, marginTop: 9, fontWeight: '700' }}>No active game rooms</Text>
               <Text style={{ color: '#A0A5AE', fontSize: 11, marginTop: 4, textAlign: 'center' }}>When someone opens a public game lobby, it will appear here.</Text>
             </View>
@@ -9245,10 +9246,10 @@ function renderEvents() {
         </TouchableOpacity>)}
       </View>}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 9 }}>
-        <TouchableOpacity onPress={() => Share.share({ message: item.body || 'See this moment on TALKZY' })} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}><Text style={{ color: '#8C9692', fontSize: 17 }}>⟳</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.repost_count || 0)}</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => Share.share({ message: item.body || 'See this moment on TALKZY' })} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}><HtmlCssIcon name="refresh" size={22} color="#F7D98B" /><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.repost_count || 0)}</Text></TouchableOpacity>
         <TouchableOpacity onPress={() => openMomentComments(item)} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}><Text style={{ color: '#8C9692', fontSize: 14 }}>▢</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.comment_count || 0)}</Text></TouchableOpacity>
         <TouchableOpacity onPress={() => toggleMomentLike(item)} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}><Text style={{ color: item.liked_by_me ? '#F15C78' : '#8C9692', fontSize: 15 }}>♡</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.like_count || 0)}</Text></TouchableOpacity>
-        <TouchableOpacity onPress={() => { setMomentOpenPost(item); setMomentGiftName('Rose'); setMomentGiftQuantity('1'); setMomentGiftVisible(true); }} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 42 }}><Text style={{ color: '#8C9692', fontSize: 16 }}>♧</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.gift_count || 0)}</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => { setMomentOpenPost(item); setMomentGiftName('Rose'); setMomentGiftQuantity('1'); setMomentGiftVisible(true); }} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 42 }}><HtmlCssIcon name="members" size={22} color="#F7D98B" /><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.gift_count || 0)}</Text></TouchableOpacity>
       </View>
     </View>;
   }
@@ -9258,7 +9259,7 @@ function renderEvents() {
       const topicFeed = momentRows.filter(row => row.topic === momentSelectedTopic.name);
       return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#EEF1EF' }}>
-          <TouchableOpacity onPress={() => setMomentSelectedTopic(null)}><Text style={{ color: '#39453F', fontSize: 23, marginRight: 13 }}>‹</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => setMomentSelectedTopic(null)}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
           <Text style={{ color: '#26312D', fontSize: 15, fontWeight: '900', flex: 1 }}>{momentSelectedTopic.name}</Text>
           <TouchableOpacity onPress={() => toggleMomentTopic(momentSelectedTopic.name)} style={{ backgroundColor: '#20D9B5', borderRadius: 14, paddingHorizontal: 13, paddingVertical: 6 }}><Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>{momentJoinedTopics.includes(momentSelectedTopic.name) ? 'Joined' : '+ Join'}</Text></TouchableOpacity>
         </View>
@@ -9436,7 +9437,7 @@ function renderEvents() {
         {subPage ? (
           <>
             <TouchableOpacity onPress={goBack} hitSlop={{top:10,bottom:10,left:10,right:10}} style={{ width: 36, height: 42, alignItems: 'flex-start', justifyContent: 'center' }}>
-              <Text style={{ color: '#171D1B', fontSize: 28, lineHeight: 31 }}>‹</Text>
+              <HtmlCssIcon name="back" size={22} color="#F7D98B" />
             </TouchableOpacity>
             <Text numberOfLines={1} style={{ color: '#171D1B', fontSize: 16, fontWeight: '800', flex: 1, textAlign: 'center' }}>{pageTitle}</Text>
             {showFriendRequestsPage ? (
@@ -9459,11 +9460,11 @@ function renderEvents() {
               })}
             </View>
             <TouchableOpacity onPress={clearMessageUnread} activeOpacity={0.8} style={{ height: 25, borderWidth: 1, borderColor: '#D5E5DF', borderRadius: 13, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', marginRight: 12, backgroundColor: 'rgba(255,255,255,0.28)' }}>
-              <Text style={{ color: '#8A9992', fontSize: 10, marginRight: 3 }}>♧</Text>
+              <HtmlCssIcon name="members" size={22} color="#F7D98B" />
               <Text style={{ color: '#87958F', fontSize: 10, fontWeight: '600' }}>Clear</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => { setShowFriendSearchPage(true); setFriendSearchText(''); setFriendSearchResults([]); }} activeOpacity={0.8} style={{ width: 29, height: 42, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#101A16', fontSize: 21, lineHeight: 25 }}>♙</Text>
+              <HtmlCssIcon name="profile" size={22} color="#F7D98B" />
               <Text style={{ position: 'absolute', right: 0, top: 8, color: '#101A16', fontSize: 12, fontWeight: '900' }}>＋</Text>
             </TouchableOpacity>
           </>
@@ -9565,13 +9566,13 @@ function renderEvents() {
       return (
         <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
           <View style={{ height: 42, marginHorizontal: 15, marginTop: 8, marginBottom: 12, borderRadius: 22, backgroundColor: '#F0F3F2', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13 }}>
-            <Text style={{ color: '#B4BDB8', fontSize: 16, marginRight: 8 }}>⌕</Text>
+            <HtmlCssIcon name="search" size={22} color="#F7D98B" />
             <TextInput value={friendSearchText} onChangeText={value => { setFriendSearchText(value); }} onSubmitEditing={() => searchMessageFriends(friendSearchText)} placeholder="Search username/ID" placeholderTextColor="#B8C0BC" returnKeyType="search" style={{ flex: 1, color: '#303A35', fontSize: 12, paddingVertical: 0 }} />
             <TouchableOpacity onPress={() => { setFriendSearchText(''); setFriendSearchResults([]); }}><Text style={{ color: '#7E8983', fontSize: 12 }}>Cancel</Text></TouchableOpacity>
           </View>
           <View style={{ paddingHorizontal: 17, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ color: '#A2AAA6', fontSize: 11, fontWeight: '600' }}>History</Text>
-            <TouchableOpacity onPress={() => setFriendSearchResults([])}><Text style={{ color: '#A2AAA6', fontSize: 15 }}>▤</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setFriendSearchResults([])}><HtmlCssIcon name="history" size={22} color="#F7D98B" /></TouchableOpacity>
           </View>
           <View style={{ flex: 1 }}>
             {friendSearchLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
@@ -9611,7 +9612,7 @@ function renderEvents() {
                   const { error } = await supabase.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', currentUserId);
                   if (error) Alert.alert('Notification', error.message);
                   else setSystemNotifications(current => current.map(row => row.id === item.id ? { ...row, is_read: true } : row));
-                }} style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 0.7, borderTopColor: '#EEF0EF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: '#6F7974', fontSize: 11 }}>View Now</Text><Text style={{ color: '#AAB2AE', fontSize: 17 }}>›</Text></TouchableOpacity> : null}
+                }} style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 0.7, borderTopColor: '#EEF0EF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: '#6F7974', fontSize: 11 }}>View Now</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity> : null}
               </View>
             ))}
             {!rows.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 28, fontSize: 12 }}>No notifications yet.</Text> : null}
@@ -9652,13 +9653,13 @@ function renderEvents() {
     return (
       <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
         <View style={{ height: 40, marginHorizontal: 15, marginTop: 6, marginBottom: 5, borderRadius: 22, backgroundColor: '#F0F3F2', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13 }}>
-          <Text style={{ color: '#B4BDB8', fontSize: 16, marginRight: 8 }}>⌕</Text>
+          <HtmlCssIcon name="search" size={22} color="#F7D98B" />
           <TextInput value={friendSearchText} onChangeText={value => { setFriendSearchText(value); if (value.trim().length >= 2) searchMessageFriends(value); else setFriendSearchResults([]); }} onSubmitEditing={() => searchMessageFriends(friendSearchText)} placeholder="Search username/ID" placeholderTextColor="#B8C0BC" returnKeyType="search" style={{ flex: 1, color: '#303A35', fontSize: 11, paddingVertical: 0 }} />
           {friendSearchText ? <TouchableOpacity onPress={() => { setFriendSearchText(''); setFriendSearchResults([]); }}><Text style={{ color: '#829089', fontSize: 12 }}>×</Text></TouchableOpacity> : null}
         </View>
         <TouchableOpacity onPress={() => { setShowFriendRequestsPage(true); }} activeOpacity={0.8} style={{ height: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, borderBottomWidth: 0.5, borderBottomColor: '#F0F2F1' }}>
           <Text style={{ color: '#303633', fontSize: 12, fontWeight: '800', flex: 1 }}>New Friend</Text>
-          <Text style={{ color: '#B7BFBB', fontSize: 22 }}>›</Text>
+          <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           {friendSearchLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
@@ -9721,13 +9722,13 @@ function renderEvents() {
     const avatar = u.avatar_url || u.avatarUri;
     const displayNameValue = u.display_name || u.name || 'TALKZY User';
     const count = value => Number(value || 0).toLocaleString();
-    const profileRow = (label,value) => <View style={{paddingHorizontal:15,paddingVertical:14,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#F0F1F3',flexDirection:'row',alignItems:'center'}}><Text style={{flex:1,fontSize:14,fontWeight:'700',color:'#292D32'}}>{label}</Text><Text style={{fontSize:12,color:'#9299A1'}}>{value || ''}</Text><Text style={{fontSize:20,color:'#C5CAD0',marginLeft:8}}>›</Text></View>;
+    const profileRow = (label,value) => <View style={{paddingHorizontal:15,paddingVertical:14,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#F0F1F3',flexDirection:'row',alignItems:'center'}}><Text style={{flex:1,fontSize:14,fontWeight:'700',color:'#292D32'}}>{label}</Text><Text style={{fontSize:12,color:'#9299A1'}}>{value || ''}</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></View>;
     return (
       <View style={{flex:1,backgroundColor:'#F3F4F6',marginHorizontal:-15}}>
         <View style={{height:48,backgroundColor:'#20C9A0',flexDirection:'row',alignItems:'center',paddingHorizontal:14}}>
-          <TouchableOpacity onPress={()=>setPublicProfileUser(null)} style={{padding:5}}><Text style={{fontSize:25,color:'#FFFFFF'}}>‹</Text></TouchableOpacity>
+          <TouchableOpacity onPress={()=>setPublicProfileUser(null)} style={{padding:5}}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
           <Text numberOfLines={1} style={{flex:1,textAlign:'center',fontSize:15,fontWeight:'900',color:'#FFFFFF',marginRight:30}}>{displayNameValue}</Text>
-          <TouchableOpacity onPress={()=>Alert.alert('Profile','Profile options')}><Text style={{fontSize:21,color:'#FFFFFF'}}>♙</Text></TouchableOpacity>
+          <TouchableOpacity onPress={()=>Alert.alert('Profile','Profile options')}><HtmlCssIcon name="profile" size={22} color="#F7D98B" /></TouchableOpacity>
         </View>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:24}}>
           <View style={{height:290,backgroundColor:'#172638',overflow:'hidden'}}>
@@ -9782,7 +9783,7 @@ function renderEvents() {
     if (publicProfileUser) return renderPublicProfile();
     const pageHeader = (title, onBack) => (
       <View style={{height:54,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#F0F0F2',marginHorizontal:-15,paddingHorizontal:16}}>
-        <TouchableOpacity onPress={onBack} style={{position:'absolute',left:16,padding:6}}><Text style={{fontSize:25,color:'#17191D'}}>‹</Text></TouchableOpacity>
+        <TouchableOpacity onPress={onBack} style={{position:'absolute',left:16,padding:6}}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
         <Text style={{fontSize:18,fontWeight:'800',color:'#17191D'}}>{title}</Text>
       </View>
     );
@@ -9791,7 +9792,7 @@ function renderEvents() {
         <Text style={{width:29,fontSize:18,color:'#33383D'}}>{icon}</Text>
         <Text style={{flex:1,fontSize:14,color:'#34363A',fontWeight:'500'}}>{label}</Text>
         {!!value && <Text numberOfLines={1} style={{maxWidth:'42%',fontSize:12,color:'#9A9DA2',marginRight:8}}>{value}</Text>}
-        {extra || <Text style={{fontSize:23,color:'#C9CDD1'}}>›</Text>}
+        {extra || <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />}
       </TouchableOpacity>
     );
     const savePersonalData = async () => {
@@ -9879,9 +9880,9 @@ function renderEvents() {
       return (
         <View style={lightPage}>
           <View style={{height:52,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#F1F1F3'}}>
-            <TouchableOpacity onPress={()=>setMePage('home')} style={{position:'absolute',left:12,padding:8}}><Text style={{fontSize:25,color:'#111'}}>‹</Text></TouchableOpacity>
+            <TouchableOpacity onPress={()=>setMePage('home')} style={{position:'absolute',left:12,padding:8}}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
             <Text style={{fontSize:16,fontWeight:'800',color:'#17191D'}}>Level</Text>
-            <TouchableOpacity onPress={()=>setLevelTab(levelTab)} style={{position:'absolute',right:13,padding:8}}><Text style={{fontSize:21,color:'#25282D'}}>⟳</Text></TouchableOpacity>
+            <TouchableOpacity onPress={()=>setLevelTab(levelTab)} style={{position:'absolute',right:13,padding:8}}><HtmlCssIcon name="refresh" size={22} color="#F7D98B" /></TouchableOpacity>
           </View>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:28,backgroundColor:'#FFFFFF'}}>
             <View style={{height:49,marginHorizontal:15,marginTop:8,borderRadius:25,backgroundColor:'#F4EEFF',flexDirection:'row',alignItems:'center',padding:4}}>
@@ -10064,9 +10065,9 @@ function renderEvents() {
           <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'flex-end'}}>
             <View style={{backgroundColor:'#FFFFFF',padding:18,borderTopLeftRadius:18,borderTopRightRadius:18}}>
               <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
-                <TouchableOpacity onPress={()=>setDobCalendarMonth(m=>new Date(m.getFullYear(),m.getMonth()-1,1))}><Text style={{fontSize:24}}>‹</Text></TouchableOpacity>
+                <TouchableOpacity onPress={()=>setDobCalendarMonth(m=>new Date(m.getFullYear(),m.getMonth()-1,1))}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
                 <Text style={{fontWeight:'800',fontSize:16,color:'#222'}}>{dobCalendarMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
-                <TouchableOpacity onPress={()=>setDobCalendarMonth(m=>new Date(m.getFullYear(),m.getMonth()+1,1))}><Text style={{fontSize:24}}>›</Text></TouchableOpacity>
+                <TouchableOpacity onPress={()=>setDobCalendarMonth(m=>new Date(m.getFullYear(),m.getMonth()+1,1))}><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>
               </View>
               <View style={{flexDirection:'row',flexWrap:'wrap'}}>
                 {Array.from({length:new Date(dobCalendarMonth.getFullYear(),dobCalendarMonth.getMonth(),1).getDay()},(_,i)=><View key={'blank'+i} style={{width:'14.28%',height:42}}/>)}
@@ -10112,7 +10113,7 @@ function renderEvents() {
                 <Text style={{fontSize:11,color:'#737A80',marginTop:4}}>ID:{profile?.talkzy_id || '—'}</Text>
                 <Text style={{fontSize:12,marginTop:5}}>🏅  {profile?.medal_count || 0} medals</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={()=>setMePage('settings')}><Text style={{fontSize:23,color:'#20252A'}}>♙</Text></TouchableOpacity>
+              <TouchableOpacity onPress={()=>setMePage('settings')}><HtmlCssIcon name="profile" size={22} color="#F7D98B" /></TouchableOpacity>
             </View>
             <TouchableOpacity onPress={()=>setMePage('personal')} style={{marginTop:12,marginLeft:65}}><Text numberOfLines={1} style={{fontSize:11,color:'#A0A4A8'}}>✎ {profile?.bio || personalSignature || 'Add your personal signature'}</Text></TouchableOpacity>
           </View>
@@ -10120,12 +10121,12 @@ function renderEvents() {
             {[[String(profile?.visitor_count || 0),'Visitor'],[String(profile?.fans_count || 0),'Fans'],[String(profile?.follow_count || 0),'Follow']].map(([n,l])=><TouchableOpacity key={l} onPress={()=>Alert.alert(l,'Your '+l.toLowerCase()+' list')} style={{alignItems:'center',flex:1}}><Text style={{fontSize:22,fontWeight:'800',color:'#202226'}}>{n}</Text><Text style={{fontSize:12,color:'#A0A3A8',marginTop:5}}>{l}</Text></TouchableOpacity>)}
           </View>
           <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,padding:16,marginBottom:12}}>
-            <TouchableOpacity onPress={openWallet} style={{flexDirection:'row',alignItems:'center',marginBottom:14}}><Text style={{fontSize:15,color:'#202226',flex:1}}>Wallet</Text><Text style={{fontSize:11,color:'#FFFFFF',backgroundColor:'#FF9B34',overflow:'hidden',borderRadius:12,paddingHorizontal:9,paddingVertical:4}}>🎁 First Buy Offer</Text><Text style={{fontSize:22,color:'#C7CBD0',marginLeft:12}}>›</Text></TouchableOpacity>
+            <TouchableOpacity onPress={openWallet} style={{flexDirection:'row',alignItems:'center',marginBottom:14}}><Text style={{fontSize:15,color:'#202226',flex:1}}>Wallet</Text><Text style={{fontSize:11,color:'#FFFFFF',backgroundColor:'#FF9B34',overflow:'hidden',borderRadius:12,paddingHorizontal:9,paddingVertical:4}}>🎁 First Buy Offer</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>
             <View style={{flexDirection:'row',gap:10}}>
               {['VIP','SVIP'].map((v,i)=><TouchableOpacity key={v} onPress={()=>openMeDestination(v)} style={{flex:1,height:67,borderRadius:10,backgroundColor:i===0?'#FFF0BD':'#F9D7C5',flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:14}}><Text style={{fontSize:16,fontWeight:'900',color:'#79501D'}}>{v}</Text><Text style={{fontSize:30}}>{i===0?'👑':'🏆'}</Text></TouchableOpacity>)}
             </View>
           </View>
-          <TouchableOpacity onPress={()=>setMePage('coinSeller')} style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:12,padding:15,marginBottom:12,flexDirection:'row',alignItems:'center'}}><Text style={{fontSize:14,color:'#202226',fontWeight:'700',flex:1}}>Coin Seller Panel</Text><Text style={{fontSize:20,color:'#C7CBD0'}}>›</Text></TouchableOpacity>
+          <TouchableOpacity onPress={()=>setMePage('coinSeller')} style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:12,padding:15,marginBottom:12,flexDirection:'row',alignItems:'center'}}><Text style={{fontSize:14,color:'#202226',fontWeight:'700',flex:1}}>Coin Seller Panel</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>
           <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,paddingHorizontal:8,paddingVertical:14,marginBottom:12}}>
             <View style={{flexDirection:'row',flexWrap:'wrap'}}>
               {[
@@ -10241,7 +10242,7 @@ function renderEvents() {
           <Text style={{ color: dateOfBirth ? C.text : C.muted, fontSize: 14 }}>
             {dateOfBirth ? new Date(dateOfBirth + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : 'Select your date of birth'}
           </Text>
-          <Text style={{ color: C.accent, fontSize: 19 }}>▦</Text>
+          <HtmlCssIcon name="grid" size={22} color="#F7D98B" />
         </Pressable>
         <Modal visible={showDobCalendar} transparent animationType="slide" onRequestClose={() => setShowDobCalendar(false)}>
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.68)', justifyContent: 'flex-end' }}>
@@ -10251,13 +10252,13 @@ function renderEvents() {
                 <Pressable onPress={() => setShowDobCalendar(false)}><Text style={{ color: C.accent, fontWeight: '900' }}>CLOSE</Text></Pressable>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                <Pressable onPress={() => setDobCalendarMonth(m => new Date(m.getFullYear(), m.getMonth() - 1, 1))} style={{ padding: 10 }}><Text style={{ color: C.accent, fontSize: 23, fontWeight: '900' }}>‹</Text></Pressable>
+                <Pressable onPress={() => setDobCalendarMonth(m => new Date(m.getFullYear(), m.getMonth() - 1, 1))} style={{ padding: 10 }}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></Pressable>
                 <Text style={{ color: C.text, fontSize: 16, fontWeight: '900' }}>{dobCalendarMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</Text>
                 <Pressable
                   disabled={dobCalendarMonth.getFullYear() === new Date().getFullYear() && dobCalendarMonth.getMonth() === new Date().getMonth()}
                   onPress={() => setDobCalendarMonth(m => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
                   style={{ padding: 10, opacity: dobCalendarMonth.getFullYear() === new Date().getFullYear() && dobCalendarMonth.getMonth() === new Date().getMonth() ? 0.25 : 1 }}
-                ><Text style={{ color: C.accent, fontSize: 23, fontWeight: '900' }}>›</Text></Pressable>
+                ><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></Pressable>
               </View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginBottom: 8 }}>
                 {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(day => <Text key={day} style={{ width: '13%', textAlign: 'center', color: C.muted, fontSize: 11, fontWeight: '800' }}>{day}</Text>)}
@@ -12266,7 +12267,7 @@ function renderEventFront() {
     <View style={{ flex: 1, padding: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
         <TouchableOpacity onPress={() => setScreen(eventFrontReturnScreen)} style={{ paddingRight: 14, paddingVertical: 5 }}>
-          <Text style={{ color: C.text, fontSize: 28 }}>‹</Text>
+          <HtmlCssIcon name="back" size={22} color="#F7D98B" />
         </TouchableOpacity>
         <Text numberOfLines={1} style={{ color: C.text, fontSize: 18, fontWeight: '900', flex: 1 }}>Event Preview</Text>
       </View>
@@ -13822,7 +13823,7 @@ if (screen === 'profile' || profileIncomplete) {
   <SafeAreaView style={{flex:1,backgroundColor:'#F7F8FA'}}>
     <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:12,paddingVertical:9,backgroundColor:'#FFFFFF'}}>
       <View style={{flex:1,flexDirection:'row',alignItems:'center',backgroundColor:'#F1F3F5',borderRadius:20,paddingHorizontal:12,height:38}}>
-        <Text style={{color:'#A4ADB4',fontSize:18,marginRight:6}}>⌕</Text>
+        <HtmlCssIcon name="search" size={22} color="#F7D98B" />
         <TextInput value={roomSearchQuery} onChangeText={setRoomSearchQuery} onSubmitEditing={()=>runRoomSearch()} returnKeyType="search" placeholder="Search for rooms or users" placeholderTextColor="#B0B7BD" autoCapitalize="none" style={{flex:1,color:'#20252B',fontSize:12,paddingVertical:0}}/>
         {!!roomSearchQuery&&<TouchableOpacity onPress={()=>{setRoomSearchQuery('');setRoomSearchResults([]);setRoomUserSearchResults([]);}}><Text style={{color:'#7E8992',fontSize:17}}>×</Text></TouchableOpacity>}
       </View>
@@ -13839,7 +13840,7 @@ if (screen === 'profile' || profileIncomplete) {
       {!roomSearchQuery.trim()?<>
         <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12}}>
           <Text style={{color:'#8A9299',fontSize:14}}>History</Text>
-          <TouchableOpacity accessibilityLabel="Clear search history" onPress={()=>{setRoomSearchHistory([]);if(session?.user?.id)AsyncStorage.removeItem(`talkzy-room-search-history:${session.user.id}`).catch(()=>{});}}><Text style={{color:'#89929A',fontSize:18}}>▤</Text></TouchableOpacity>
+          <TouchableOpacity accessibilityLabel="Clear search history" onPress={()=>{setRoomSearchHistory([]);if(session?.user?.id)AsyncStorage.removeItem(`talkzy-room-search-history:${session.user.id}`).catch(()=>{});}}><HtmlCssIcon name="history" size={22} color="#F7D98B" /></TouchableOpacity>
         </View>
         <View style={{flexDirection:'row',flexWrap:'wrap',marginBottom:20}}>
           {roomSearchHistory.map((item,index)=><TouchableOpacity key={item+index} onPress={()=>selectRoomSearchHistory(item)} style={{backgroundColor:'#E8E9EC',borderRadius:20,paddingHorizontal:15,paddingVertical:9,marginRight:7,marginBottom:9}}><Text style={{color:'#737B83',fontSize:12}}>{item}</Text></TouchableOpacity>)}
@@ -14180,7 +14181,7 @@ if (screen === 'profile' || profileIncomplete) {
                   Room Members ({roomDetailMembers.filter(member => !member.is_visitor).length})
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, borderRadius: 11, paddingHorizontal: 12, marginBottom: 12 }}>
-                  <Text style={{ color: C.muted, fontSize: 15, marginRight: 8 }}>⌕</Text>
+                  <HtmlCssIcon name="search" size={22} color="#F7D98B" />
                   <TextInput
                     value={memberSearch}
                     onChangeText={setMemberSearch}
@@ -14272,7 +14273,7 @@ if (screen === 'profile' || profileIncomplete) {
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', justifyContent: 'flex-end' }}>
           <View style={{ height: '92%', backgroundColor: C.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: C.line }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', padding: 15, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <TouchableOpacity onPress={() => setRoomActivityDetailsVisible(false)} style={{ paddingRight: 14 }}><Text style={{ color: C.text, fontSize: 24 }}>‹</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => setRoomActivityDetailsVisible(false)} style={{ paddingRight: 14 }}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
               <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>Activity details</Text>
             </View>
             {roomActivityDetailsLoading ? <ActivityIndicator color={C.accent} style={{ marginTop: 30 }} /> : (
