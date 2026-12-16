@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import HtmlCssIcon from './HtmlCssIcon';
 import { Modal, SafeAreaView, ScrollView, View, Text, TouchableOpacity, Pressable, StatusBar, Alert, useWindowDimensions, Animated, Easing, Image, ImageBackground, Platform } from 'react-native';
 
 const C = { bg: '#003F20', panel: '#00652D', panel2: '#07823C', gold: '#F4C94E', gold2: '#FFF3B8', pink: '#FF2B83', white: '#FFF8EC', green: '#27C978' };
@@ -291,7 +292,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
                 </View>
               </> : <>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <TouchableOpacity onPress={() => setShortcutPage('menu')}><Text style={{ color: '#FFE49B', fontSize: 12, fontWeight: '900' }}>‹ BACK</Text></TouchableOpacity>
+                  <TouchableOpacity onPress={() => setShortcutPage('menu')}><HtmlCssIcon name="back" size={23} color="#FFE49B" /></TouchableOpacity>
                   <Text style={{ color: '#FFE49B', fontSize: 13, fontWeight: '900' }}>{shortcutPage === 'history' ? 'SPIN HISTORY' : shortcutPage === 'rules' ? 'GAME RULES' : 'HIGHEST WINNER TODAY'}</Text>
                   <TouchableOpacity onPress={() => setShortcutOpen(false)}><Text style={{ color: '#FFE49B', fontSize: 20, fontWeight: '900' }}>×</Text></TouchableOpacity>
                 </View>
@@ -394,7 +395,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <TouchableOpacity onPress={() => setTurboEnabled(value => !value)} disabled={spinning} style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: turboEnabled ? 2 : 1, borderTopColor: '#FFF3B5', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: turboEnabled ? '#C17A22' : '#68404E', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.58, shadowRadius: 8, elevation: 7, opacity: spinning ? 0.6 : 1 }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 10 : 12, fontWeight: '900' }}>⚡ TURBO {turboEnabled ? 'ON' : 'OFF'}</Text></TouchableOpacity>
           <TouchableOpacity onPress={spinRoyal77} disabled={spinning} style={{ flex: 1.25, height: compact ? 52 : 58, borderRadius: 17, borderWidth: 3, borderTopColor: '#E8FFC8', borderLeftColor: '#A7D987', borderRightColor: '#176D4A', borderBottomColor: '#0B4A34', backgroundColor: '#1CA96E', alignItems: 'center', justifyContent: 'center', shadowColor: '#75F2B3', shadowOpacity: 0.72, shadowRadius: 12, elevation: 10, opacity: spinning ? 0.65 : 1 }}><Text style={{ color: 'white', fontSize: compact ? 18 : 23, fontWeight: '900' }}>{spinning ? 'SPINNING…' : 'SPIN ↻'}</Text></TouchableOpacity>
-          <View style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: 1, borderTopColor: '#FFF3B5', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#805344', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.55, shadowRadius: 7, elevation: 6 }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 10 : 12, fontWeight: '900' }}>⟳ AUTO</Text></View>
+          <View style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: 1, borderTopColor: '#FFF3B5', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#805344', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.55, shadowRadius: 7, elevation: 6 }}><HtmlCssIcon name="refresh" size={20} color="#FFE7A8" /></View>
         </View>
         </ScrollView>
       {biggestWinAmount !== null && <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.58)', zIndex: 50 }}>
