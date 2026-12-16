@@ -603,11 +603,8 @@ app.post('/api/unique-id/applications', userAuth, async (req, res) => {
   let client;
   try {
     await ensureUniqueIdCatalog();
-    await ensureUniqueIdCatalog();
     client = await pool.connect();
     await client.query('BEGIN');
-    const availableId = await client.query("SELECT id FROM public.talkzy_unique_id_catalog WHERE lower(id)=lower($1) AND id_type=$2 AND level=$3 AND active=true FOR UPDATE", [specialId,type,requestedLevel]);
-    if (!availableId.rowCount) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'This ID is not currently available in the published catalogue.' }); }
     const availableId = await client.query("SELECT id FROM public.talkzy_unique_id_catalog WHERE lower(id)=lower($1) AND id_type=$2 AND level=$3 AND active=true FOR UPDATE", [specialId,type,requestedLevel]);
     if (!availableId.rowCount) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'This ID is not currently available in the published catalogue.' }); }
     const recharge = await client.query(
