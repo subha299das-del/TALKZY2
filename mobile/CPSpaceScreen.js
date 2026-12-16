@@ -54,7 +54,7 @@ const levelAnimationHtml = (level) => {
   '</style></head><body><div class="stage ' + theme + '"><div class="topline"></div><div class="wings"><div class="wing left"></div><div class="wing right"></div><span class="laurel l">❧❧</span><span class="laurel r">❧❧</span><div class="medal"><div class="gem">' + d.gem + '</div><div class="roman">' + d.roman + '</div></div></div><div class="ribbon">' + d.sub + ' CP</div><span class="spark s1">✦</span><span class="spark s2">✧</span><span class="spark s3">✦</span><span class="spark s4">✧</span><span class="petal p1">♡</span><span class="petal p2">✿</span><span class="petal p3">♡</span><div class="levelTitle">LV.' + level + ' ' + d.name + '</div></div></body></html>';
 };
 
-const animationHtml = \`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
+const animationHtml = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
 .scene{height:100%;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#fffaff 0%,#ffe9f8 34%,#ffc9e9 66%,#f18dca 100%)}
 .scene:before{content:"";position:absolute;inset:7% 4% 5%;border:2px solid #fff9;border-radius:48% 48% 18% 18%;box-shadow:0 0 24px #fff,inset 0 0 30px #fff8}
@@ -68,7 +68,7 @@ const animationHtml = \`<!doctype html><html><head><meta name="viewport" content
 .petal{position:absolute;color:#fff9;font-size:19px;animation:float 5s ease-in-out infinite}.p1{left:8%;top:12%}.p2{right:9%;top:15%;animation-delay:1.3s}.p3{left:25%;bottom:12%;animation-delay:2s}.p4{right:25%;bottom:20%;animation-delay:.7s}
 .platform{position:absolute;left:15%;right:15%;bottom:7%;height:13%;border-radius:50%;border:3px solid #fff;background:linear-gradient(180deg,#fff9,#f6a6d8aa);box-shadow:0 0 20px #fff,inset 0 0 15px #fff}
 @keyframes heartBeat{0%,100%{margin-top:0;filter:drop-shadow(0 0 9px #f18bc4)}50%{margin-top:-5px;filter:drop-shadow(0 0 18px #fff)}}@keyframes crownGlow{0%,100%{filter:drop-shadow(0 0 3px #fff)}50%{filter:drop-shadow(0 0 12px #ffdc75);transform:translateY(-3px)}}@keyframes twinkle{0%,100%{opacity:.35;transform:scale(.75)}50%{opacity:1;transform:scale(1.25)}}@keyframes float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-13px) rotate(8deg)}}
-</style></head><body><div class="scene"><div class="arch"></div><div class="crown">♛</div><div class="heart"></div><div class="heartshine"></div><span class="ornament o1">✧</span><span class="ornament o2">✦</span><span class="ornament o3">✧</span><span class="ornament o4">✦</span><span class="petal p1">♡</span><span class="petal p2">✿</span><span class="petal p3">♡</span><span class="petal p4">✿</span><div class="platform"></div></div></body></html>\`;
+</style></head><body><div class="scene"><div class="arch"></div><div class="crown">♛</div><div class="heart"></div><div class="heartshine"></div><span class="ornament o1">✧</span><span class="ornament o2">✦</span><span class="ornament o3">✧</span><span class="ornament o4">✦</span><span class="petal p1">♡</span><span class="petal p2">✿</span><span class="petal p3">♡</span><span class="petal p4">✿</span><div class="platform"></div></div></body></html>`;
 
 export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   const [page, setPage] = useState('home');
