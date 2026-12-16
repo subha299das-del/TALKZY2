@@ -2203,12 +2203,12 @@ async function loadLuckyBagHistory() {
   const isCurrentUserRequest = () => activeAuthUserIdRef.current === uid;
   setLuckyBagHistoryLoading(true);
   try {
-    const [{data:ledger,error:ledgerError},{data:sent,error:sentError},{data:claims,error:claimsError}] = await Promise.all([
-      supabase.from('talkzy_coin_ledger').select('id,amount,balance_after,event_type,reference_id,note,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(100),
+    const [ledgerResult,{data:sent,error:sentError},{data:claims,error:claimsError}] = await Promise.all([
+      api('/api/wallet/history?type=coins&limit=100', { method: 'GET' }),
       supabase.from('talkzy_lucky_bags').select('id,sender_id,room_id,scope,total_coins,remaining_coins,remaining_bags,status,created_at,expires_at').eq('sender_id',uid).order('created_at',{ascending:false}).limit(50),
       supabase.from('talkzy_lucky_bag_claims').select('id,bag_id,claimer_id,reward_coins,claimed_at').eq('claimer_id',uid).order('claimed_at',{ascending:false}).limit(50)
     ]);
-    if(ledgerError) throw ledgerError;
+    const ledger = Array.isArray(ledgerResult.records) ? ledgerResult.records : [];
     if(sentError) throw sentError;
     if(claimsError) throw claimsError;
     if (!isCurrentUserRequest()) return;
@@ -2375,62 +2375,24 @@ useEffect(() => {
   const walletUserId = session?.user?.id;
   let active = true;
   setWalletBalance(0);
-
-  if (!walletUserId || typeof walletUserId !== 'string' || walletUserId === 'undefined') {
-    setWalletBalance(0);
-    return () => { active = false; };
-  }
-
-  async function refreshWallet() {
-    if (!active || activeAuthUserIdRef.current !== walletUserId) return;
-    const { data, error } = await supabase.from('talkzy_wallets')
-      .select('balance').eq('user_id', walletUserId).maybeSingle();
-    if (!active || activeAuthUserIdRef.current !== walletUserId) return;
-    if (error) { console.log('Wallet balance load:', error.message); return; }
-    setWalletBalance(Number(data?.balance || 0));
-  }
-
-  refreshWallet();
-  const walletChannel = supabase.channel('talkzy-wallet-' + walletUserId)
-    .on('postgres_changes', {
-      event: '*', schema: 'public', table: 'talkzy_wallets',
-      filter: 'user_id=eq.' + walletUserId
-    }, refreshWallet)
-    .subscribe();
-
-  return () => {
-    active = false;
-    supabase.removeChannel(walletChannel);
-  };
-}, [session?.user?.id]);
-
-useEffect(() => {
-  const walletUserId = session?.user?.id;
-  let active = true;
   setDiamondBalance(0);
-  if (!walletUserId || typeof walletUserId !== 'string') {
-    setDiamondBalance(0);
+  if (!walletUserId || typeof walletUserId !== 'string' || walletUserId === 'undefined') {
     return () => { active = false; };
   }
-  async function refreshDiamondWallet() {
+  async function refreshWalletBalances() {
     if (!active || activeAuthUserIdRef.current !== walletUserId) return;
-    const { data, error } = await supabase.from('talkzy_diamond_wallets')
-      .select('balance').eq('user_id', walletUserId).maybeSingle();
-    if (!active || activeAuthUserIdRef.current !== walletUserId) return;
-    if (error) { console.log('Diamond wallet balance load:', error.message); return; }
-    setDiamondBalance(Number(data?.balance || 0));
+    try {
+      const balances = await api('/api/wallet/balances', { method: 'GET' });
+      if (!active || activeAuthUserIdRef.current !== walletUserId) return;
+      setWalletBalance(Number(balances.coin_balance || 0));
+      setDiamondBalance(Number(balances.diamond_balance || 0));
+    } catch (error) {
+      if (active) console.log('Wallet balance refresh:', error.message);
+    }
   }
-  refreshDiamondWallet();
-  const diamondWalletChannel = supabase.channel('talkzy-diamond-wallet-' + walletUserId)
-    .on('postgres_changes', {
-      event: '*', schema: 'public', table: 'talkzy_diamond_wallets',
-      filter: 'user_id=eq.' + walletUserId
-    }, refreshDiamondWallet)
-    .subscribe();
-  return () => {
-    active = false;
-    supabase.removeChannel(diamondWalletChannel);
-  };
+  refreshWalletBalances();
+  const interval = setInterval(refreshWalletBalances, 15000);
+  return () => { active = false; clearInterval(interval); };
 }, [session?.user?.id]);
 
 useEffect(() => {
@@ -2511,8 +2473,11 @@ async function sendLuckyBag() {
   } catch (error) {
     if (isCurrentUserRequest()) {
       Alert.alert('Could not send Lucky Bag', error?.message || 'Please try again.');
-      const { data } = await supabase.from('talkzy_wallets').select('balance').eq('user_id', requestUserId).maybeSingle();
-      if (isCurrentUserRequest() && data) setWalletBalance(Number(data.balance || 0));
+      const balances = await api('/api/wallet/balances', { method: 'GET' });
+      if (isCurrentUserRequest()) {
+        setWalletBalance(Number(balances.coin_balance || 0));
+        setDiamondBalance(Number(balances.diamond_balance || 0));
+      }
     }
   } finally {
     if (isCurrentUserRequest()) setLuckyBagSending(false);
@@ -4144,8 +4109,9 @@ async function refreshCurrentAppContent() {
       setMessageCenterRefreshKey(value => value + 1);
       await Promise.resolve();
     } else if (activeTab === 'Games') {
-      const { data } = await supabase.from('talkzy_wallets').select('balance').eq('user_id', session?.user?.id).maybeSingle();
-      setWalletBalance(Number(data?.balance || 0));
+      const balances = await api('/api/wallet/balances', { method: 'GET' });
+      setWalletBalance(Number(balances.coin_balance || 0));
+      setDiamondBalance(Number(balances.diamond_balance || 0));
     } else if (activeTab === 'Profile') {
       await refreshProfile();
     }
