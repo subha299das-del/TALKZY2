@@ -175,7 +175,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   const renderLevel = () => (
     <View style={s.levelCard}>
       <Text style={s.sectionTitle}>CP level</Text>
-      <View style={s.levelAnimationFrame}><WebView originWhitelist={['*']} source={{ html: levelAnimationHtml(currentLevel.n) }} style={s.levelAnimation} scrollEnabled={false} javaScriptEnabled /></View>
+      <View style={s.levelAnimationFrame}><WebView originWhitelist={['*']} source={{ html: levelAnimationHtml(currentLevel.n) }} style={s.levelAnimation} scrollEnabled={false} javaScriptEnabled /><TouchableOpacity onPress={() => setLevel(v => Math.max(1, v - 1))} style={s.levelPrev}><Text style={s.levelArrow}>‹</Text></TouchableOpacity><TouchableOpacity onPress={() => setLevel(v => Math.min(6, v + 1))} style={s.levelNext}><Text style={s.levelArrow}>›</Text></TouchableOpacity></View>
       <View style={s.levelHero}>
         <TouchableOpacity onPress={() => setLevel(v => Math.max(1, v - 1))}><Text style={s.arrow}>‹</Text></TouchableOpacity>
         <View style={{ alignItems: 'center', flex: 1 }}>
@@ -357,7 +357,7 @@ const s = StyleSheet.create({
   bottomAction:{paddingHorizontal:24,paddingVertical:9,backgroundColor:'#FFD5EC',borderTopWidth:1,borderColor:'#F4ACD3'},
   levelCard:{margin:10,backgroundColor:'#F58BCB',borderRadius:13,borderWidth:2,borderColor:'#FFF',padding:12},
   sectionTitle:{fontSize:15,fontWeight:'900',color:'#8C285F',textAlign:'center',marginBottom:8},
-  levelAnimationFrame:{height:142,marginBottom:9,borderRadius:12,overflow:'hidden',borderWidth:1,borderColor:'#FFF'},levelAnimation:{flex:1,backgroundColor:'transparent'},
+  levelAnimationFrame:{height:360,marginBottom:9,borderRadius:12,overflow:'hidden',borderWidth:1,borderColor:'#FFF'},levelAnimation:{flex:1,backgroundColor:'transparent'},levelPrev:{position:'absolute',left:8,top:145,width:46,height:46,borderRadius:23,backgroundColor:'#e94cae',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},levelNext:{position:'absolute',right:8,top:145,width:46,height:46,borderRadius:23,backgroundColor:'#e94cae',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},levelArrow:{fontSize:36,color:'#fff',lineHeight:40},
   levelHero:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#F9B6DE',borderRadius:12,padding:8},
   arrow:{fontSize:34,color:'#FFF',paddingHorizontal:8},levelMedal:{fontSize:62},levelTitle:{fontSize:15,fontWeight:'900',color:'#FFF',backgroundColor:'#EC58B0',paddingHorizontal:16,paddingVertical:6,borderRadius:15},
   privilegeLink:{alignSelf:'center',marginVertical:10,backgroundColor:'#E95AAE',borderRadius:16,paddingHorizontal:17,paddingVertical:6},privilegeText:{color:'#FFF',fontSize:11,fontWeight:'900'},
