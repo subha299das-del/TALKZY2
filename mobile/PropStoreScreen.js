@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import HtmlCssIcon from './HtmlCssIcon';
 import { ActivityIndicator, Alert, Image, SafeAreaView, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Stop, Path, Circle, Ellipse, Rect } from 'react-native-svg';
 
@@ -124,7 +125,7 @@ export default function PropStoreScreen({ onClose, userId, api, profile }) {
       <View style={{ backgroundColor: '#24D5A0', paddingTop: 8, paddingBottom: 20, overflow: 'hidden', minHeight: 205 }}>
         <Svg pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} viewBox="0 0 420 220" preserveAspectRatio="none"><Defs><LinearGradient id="propStoreHeader" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#48D99B"/><Stop offset="1" stopColor="#10CBAA"/></LinearGradient></Defs><Rect x="0" y="0" width="420" height="220" fill="url(#propStoreHeader)" /></Svg>
         <View style={{ height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 }}>
-          <TouchableOpacity onPress={onClose} style={{ width: 62 }}><Text style={{ color: '#FFFFFF', fontSize: 29 }}>‹</Text></TouchableOpacity>
+          <TouchableOpacity onPress={onClose} style={{ width: 62 }}><HtmlCssIcon name="back" size={29} color="#FFFFFF" /></TouchableOpacity>
           <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}>Props store</Text>
           <TouchableOpacity onPress={() => { setBackpack(true); setSelected(null); }} style={{ width: 82, alignItems: 'flex-end' }}>
             <Text style={{ color: '#FFFFFF', fontSize: 15 }}>Backpack</Text>
@@ -144,7 +145,7 @@ export default function PropStoreScreen({ onClose, userId, api, profile }) {
         </View>
       </View>
     </> : <View style={{ height: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, backgroundColor: '#FFFFFF' }}>
-      <TouchableOpacity onPress={() => { setBackpack(false); setSelected(null); }} style={{ width: 42 }}><Text style={{ color: '#111111', fontSize: 28 }}>‹</Text></TouchableOpacity>
+      <TouchableOpacity onPress={() => { setBackpack(false); setSelected(null); }} style={{ width: 42 }}><HtmlCssIcon name="back" size={28} color="#111111" /></TouchableOpacity>
       <Text style={{ flex: 1, textAlign: 'center', color: '#17191B', fontSize: 18, fontWeight: '800', marginRight: 42 }}>My props</Text>
     </View>}
 
