@@ -36,6 +36,8 @@ const DIGIT_GROUPS = {
 
 export default function UniqueIdScreen({ onClose, catalog = [], api, historicalRecharge, level = 0, onApply }) {
   const [verifiedPurchasedCoins, setVerifiedPurchasedCoins] = useState(0);
+  const [liveCatalog, setLiveCatalog] = useState([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
   const [rechargeLoading, setRechargeLoading] = useState(true);
   const [applicationChance, setApplicationChance] = useState(false);
   const [applicationSubmitting, setApplicationSubmitting] = useState(false);
@@ -65,15 +67,26 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
   const [showRules, setShowRules] = useState(false);
   const letterGroups = ['Ordinary Letters'];
   const groups = tab === 'Digit' ? (DIGIT_GROUPS[tier] || DIGIT_GROUPS.L1) : letterGroups;
+  useEffect(() => {
+    let active = true;
+    if (!api) { setLiveCatalog(Array.isArray(catalog) ? catalog : []); return () => { active = false; }; }
+    setCatalogLoading(true);
+    const params = new URLSearchParams({ type: tab, level: String(Number(tier.slice(1))), category: group, search: query.trim() });
+    api('/api/unique-id/catalog?' + params.toString())
+      .then(result => { if (active) setLiveCatalog(Array.isArray(result?.items) ? result.items : []); })
+      .catch(error => { if (active) { setLiveCatalog([]); Alert.alert('Catalogue unavailable', error?.message || 'Could not load the Special ID catalogue.'); } })
+      .finally(() => { if (active) setCatalogLoading(false); });
+    return () => { active = false; };
+  }, [api, catalog, tab, tier, group, query, refreshKey]);
   const items = useMemo(() => {
-    const source = Array.isArray(catalog) ? catalog : [];
+    const source = Array.isArray(liveCatalog) ? liveCatalog : [];
     return source.filter(item =>
-      String(item.level || 'L1') === tier &&
+      String(item.level_label || ('L' + item.level)) === tier &&
       String(item.type || 'Digit') === tab &&
       String(item.category || groups[0]) === group &&
       (!query.trim() || String(item.id || '').toLowerCase().includes(query.trim().toLowerCase()))
     );
-  }, [catalog, tier, tab, group, query, refreshKey]);
+  }, [liveCatalog, tier, tab, group, query, refreshKey]);
   const changeTab = value => {
     if (value === 'Letter' && unlockedLevel < 4) {
       Alert.alert('Letter IDs locked', 'Letter IDs unlock when you reach L4 ($10,000 historical recharge).');
@@ -172,7 +185,7 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
           {tab==='Letter' && <TouchableOpacity onPress={()=>Alert.alert('Ordinary Letters','Search for a preferred 5–8 character letter ID. Availability and eligibility will be supplied by the Founder Panel.')} style={{marginTop:5,padding:14,backgroundColor:'#30291D',borderWidth:1,borderColor:'#66512D',borderRadius:7,flexDirection:'row',alignItems:'center'}}>
             <Text style={{fontSize:27,color:'#F0C65E',marginRight:13}}>🛡</Text><View style={{flex:1}}><Text style={{color:'#FFE0A0',fontWeight:'900',fontSize:15}}>Ordinary Letters</Text><Text style={{color:'#C6A95F',fontSize:11,marginTop:4}}>5–8 character IDs · Search available IDs</Text></View><Text style={{color:GOLD,fontSize:22}}>›</Text>
           </TouchableOpacity>}
-          {items.length>0 ? <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginTop:8}}>
+          {catalogLoading ? <View style={{minHeight:130,justifyContent:'center',alignItems:'center'}}><Text style={{color:'#D8C08D',fontSize:12}}>Loading catalogue…</Text></View> : items.length>0 ? <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginTop:8}}>
             {items.filter(item => item && item.id != null).map((item,index)=>{
               const isSelected = String(selected?.id ?? '') === String(item.id);
               return <TouchableOpacity key={String(item.id)+String(item.level || tier)+index} onPress={()=>setSelected(item)} style={{width:'48.5%',minHeight:65,marginBottom:10,padding:10,alignItems:'center',justifyContent:'center',backgroundColor:isSelected?'#3A2B19':'#171615',borderWidth:1,borderColor:isSelected?GOLD:'#51442D',borderRadius:6}}>
@@ -182,10 +195,10 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
             })}
           </View> : <View style={{minHeight:150,justifyContent:'center',alignItems:'center',padding:20,marginTop:5}}>
             <Text style={{fontSize:30,color:'#8A754A'}}>♛</Text>
-            <Text style={{color:'#D8C08D',fontSize:13,fontWeight:'800',marginTop:8}}>No IDs published yet</Text>
-            <Text style={{color:'#898176',fontSize:11,textAlign:'center',lineHeight:17,marginTop:5}}>Available IDs, categories and prices will appear here when configured in the Founder Panel.</Text>
+            <Text style={{color:'#D8C08D',fontSize:13,fontWeight:'800',marginTop:8}}>No matching IDs available</Text>
+            <Text style={{color:'#898176',fontSize:11,textAlign:'center',lineHeight:17,marginTop:5}}>Try another category or search. The catalogue displays only IDs published by the Founder.</Text>
           </View>}
-          {tab==='Digit' && <Text style={{color:'#82796A',fontSize:10,lineHeight:16,marginTop:6}}>Choose a level and ID format to browse available numbers. Inventory is managed centrally and refreshes without an app update.</Text>}
+          {tab==='Digit' && <Text style={{color:'#82796A',fontSize:10,lineHeight:16,marginTop:6}}>Choose a level and category to browse the live shared number catalogue.</Text>}
           {!!selected && <View style={{marginTop:12,padding:12,backgroundColor:'#302719',borderRadius:8,borderWidth:1,borderColor:GOLD}}>
             <Text style={{color:'#F5D99D',fontWeight:'800'}}>Selected ID: {selected.id}</Text>
             <TouchableOpacity disabled={applicationSubmitting || !applicationChance} onPress={apply} style={{marginTop:10,backgroundColor:applicationChance?'#B88B38':'#62543A',padding:12,borderRadius:7,alignItems:'center',opacity:applicationSubmitting?.65:1}}><Text style={{color:'#17130D',fontWeight:'900'}}>{applicationSubmitting?'Submitting…':'Apply for this ID'}</Text></TouchableOpacity>
