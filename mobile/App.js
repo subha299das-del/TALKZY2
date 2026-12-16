@@ -3157,8 +3157,7 @@ async function loadUserProfile(currentSession) {
         !profileData.gender ||
         !profileData.date_of_birth ||
         !profileData.country ||
-        !profileData.language ||
-        !profileData.bio
+        !profileData.language
       ) {
         setProfile(data ? profileData : null);
         setScreen('profile');
@@ -3625,10 +3624,10 @@ setActivityPosterTemplate(null);
       return;
     }
     
-if (!gender || !country.trim() || !language.trim() || !bio.trim()) {
+if (!gender || !country.trim() || !language.trim()) {
   Alert.alert(
     'Incomplete profile',
-    'Please complete your gender, country, language and bio.'
+    'Please complete your gender, country and language.'
   );
   return;
 }
@@ -13507,8 +13506,7 @@ const profileIncomplete =
   !profile.gender ||
   !profile.date_of_birth ||
   !profile.country ||
-  !profile.language ||
-  !profile.bio;
+  !profile.language;
 
 if (screen === 'profile' || profileIncomplete) {
   return (
