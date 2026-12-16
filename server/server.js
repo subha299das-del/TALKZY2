@@ -5245,6 +5245,89 @@ app.put('/api/owner/crash-rocket/settings', ownerAuth, async (req, res) => {
 });
 
 
+
+/* CP Space persistence and invitation API. */
+let cpSpaceSchemaReady = null;
+async function ensureCPSpaceSchema() {
+  if (!cpSpaceSchemaReady) cpSpaceSchemaReady = pool.query(
+    "CREATE TABLE IF NOT EXISTS public.talkzy_cp_rings (id text PRIMARY KEY,name text NOT NULL,icon text NOT NULL DEFAULT '💍',price bigint NOT NULL DEFAULT 0 CHECK(price>=0),active boolean NOT NULL DEFAULT true,sort_order integer NOT NULL DEFAULT 0,updated_at timestamptz NOT NULL DEFAULT now());" +
+    "INSERT INTO public.talkzy_cp_rings(id,name,icon,price,sort_order) VALUES ('rose','Rose Ring','🌹',0,1),('heart','Heart Ring','💗',0,2),('diamond','Diamond Ring','💎',0,3),('crown','Crown Ring','👑',0,4) ON CONFLICT(id) DO NOTHING;" +
+    "CREATE TABLE IF NOT EXISTS public.talkzy_cp_requests (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),sender_id uuid NOT NULL,recipient_id uuid NOT NULL,ring_id text NOT NULL,status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted','declined','cancelled','expired')),created_at timestamptz NOT NULL DEFAULT now(),responded_at timestamptz,expires_at timestamptz NOT NULL DEFAULT now()+interval '24 hours',CHECK(sender_id<>recipient_id));" +
+    "CREATE INDEX IF NOT EXISTS talkzy_cp_requests_recipient_idx ON public.talkzy_cp_requests(recipient_id,status,created_at DESC);" +
+    "CREATE UNIQUE INDEX IF NOT EXISTS talkzy_cp_one_pending_pair_idx ON public.talkzy_cp_requests(sender_id,recipient_id) WHERE status='pending';" +
+    "CREATE TABLE IF NOT EXISTS public.talkzy_cp_relationships (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_a uuid NOT NULL,user_b uuid NOT NULL,ring_id text NOT NULL,cp_value bigint NOT NULL DEFAULT 0 CHECK(cp_value>=0),level integer NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 6),bound_at timestamptz NOT NULL DEFAULT now(),UNIQUE(user_a),UNIQUE(user_b),CHECK(user_a<user_b));"
+  ).catch(error=>{cpSpaceSchemaReady=null;throw error;});
+  return cpSpaceSchemaReady;
+}
+function cpPair(a,b){return String(a)<String(b)?[a,b]:[b,a];}
+
+app.get('/api/cp/rings',userAuth,async(req,res)=>{
+  try{await ensureCPSpaceSchema();const r=await pool.query('SELECT id,name,icon,price FROM public.talkzy_cp_rings WHERE active=true ORDER BY sort_order,name');res.set('Cache-Control','no-store').json({rings:r.rows.map(x=>({...x,price:Number(x.price)}))});}
+  catch(e){console.error('CP rings:',e.message);res.status(503).json({error:'CP Ring Gallery is temporarily unavailable.'});}
+});
+app.get('/api/cp/contacts',userAuth,async(req,res)=>{
+  const q=String(req.query.q||'').trim().slice(0,60);
+  try{await ensureCPSpaceSchema();const r=await pool.query(
+    "SELECT p.id AS user_id,p.talkzy_id,p.display_name,p.avatar_url FROM public.talkzy_profiles p WHERE p.id<>$1 AND ($2='' OR p.display_name ILIKE '%'||$2||'%' OR p.talkzy_id::text LIKE '%'||$2||'%') AND NOT EXISTS(SELECT 1 FROM public.talkzy_cp_relationships x WHERE x.user_a=p.id OR x.user_b=p.id) ORDER BY p.display_name NULLS LAST LIMIT 100",
+    [req.talkzyUser.id,q]);res.set('Cache-Control','no-store').json({contacts:r.rows});}
+  catch(e){console.error('CP contacts:',e.message);res.status(503).json({error:'Could not load TALKZY users.'});}
+});
+app.get('/api/cp/relationship',userAuth,async(req,res)=>{
+  try{await ensureCPSpaceSchema();
+    const r=await pool.query("SELECT x.id,x.ring_id,x.cp_value,x.level,x.bound_at,p.id AS partner_id,p.display_name,p.avatar_url,p.talkzy_id FROM public.talkzy_cp_relationships x JOIN public.talkzy_profiles p ON p.id=CASE WHEN x.user_a=$1 THEN x.user_b ELSE x.user_a END WHERE x.user_a=$1 OR x.user_b=$1 LIMIT 1",[req.talkzyUser.id]);
+    const incoming=await pool.query("SELECT q.id,q.sender_id,q.ring_id,q.created_at,p.display_name,p.avatar_url,p.talkzy_id FROM public.talkzy_cp_requests q JOIN public.talkzy_profiles p ON p.id=q.sender_id WHERE q.recipient_id=$1 AND q.status='pending' AND q.expires_at>now() ORDER BY q.created_at DESC LIMIT 20",[req.talkzyUser.id]);
+    const outgoing=await pool.query("SELECT q.id,q.recipient_id,q.ring_id,q.created_at,p.display_name,p.avatar_url,p.talkzy_id FROM public.talkzy_cp_requests q JOIN public.talkzy_profiles p ON p.id=q.recipient_id WHERE q.sender_id=$1 AND q.status='pending' AND q.expires_at>now() ORDER BY q.created_at DESC LIMIT 20",[req.talkzyUser.id]);
+    const x=r.rows[0];res.set('Cache-Control','no-store').json({relationship:x?{id:x.id,ring_id:x.ring_id,cp_value:Number(x.cp_value),level:Number(x.level),bound_at:x.bound_at,partner:{user_id:x.partner_id,display_name:x.display_name,avatar_url:x.avatar_url,talkzy_id:x.talkzy_id}}:null,incoming_requests:incoming.rows,outgoing_requests:outgoing.rows});
+  }catch(e){console.error('CP relationship:',e.message);res.status(503).json({error:'Could not load CP Space information.'});}
+});
+app.post('/api/cp/requests',userAuth,async(req,res)=>{
+  const partner=String(req.body?.partner_id||''),ring=String(req.body?.ring_id||'');
+  if(!/^[0-9a-f-]{36}$/i.test(partner)||!/^[A-Za-z0-9._:-]{1,80}$/.test(ring)||partner===req.talkzyUser.id)return res.status(400).json({error:'Select a valid TALKZY user and CP ring.'});
+  const client=await pool.connect();
+  try{await ensureCPSpaceSchema();await client.query('BEGIN');
+    const [exists,ringRow]=await Promise.all([
+      client.query('SELECT id FROM public.talkzy_profiles WHERE id=ANY($1::uuid[])',[ [req.talkzyUser.id,partner] ]),
+      client.query('SELECT id FROM public.talkzy_cp_rings WHERE id=$1 AND active=true',[ring])
+    ]);
+    if(exists.rowCount!==2||!ringRow.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Selected user or ring is unavailable.'});}
+    const occupied=await client.query('SELECT id FROM public.talkzy_cp_relationships WHERE user_a=ANY($1::uuid[]) OR user_b=ANY($1::uuid[]) LIMIT 1',[ [req.talkzyUser.id,partner] ]);
+    if(occupied.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'You or this user already has a CP relationship.'});}
+    const prior=await client.query("SELECT id FROM public.talkzy_cp_requests WHERE status='pending' AND expires_at>now() AND ((sender_id=$1 AND recipient_id=$2) OR (sender_id=$2 AND recipient_id=$1)) LIMIT 1",[req.talkzyUser.id,partner]);
+    if(prior.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'A CP invitation between these users is already pending.'});}
+    const created=await client.query('INSERT INTO public.talkzy_cp_requests(sender_id,recipient_id,ring_id) VALUES($1,$2,$3) RETURNING id,expires_at',[req.talkzyUser.id,partner,ring]);
+    await client.query('COMMIT');res.status(201).set('Cache-Control','no-store').json({sent:true,request:created.rows[0],message:'CP request sent. The other user must accept within 24 hours.'});
+  }catch(e){try{await client.query('ROLLBACK')}catch{}console.error('CP request:',e.message);res.status(503).json({error:'Could not send the CP invitation.'});}finally{client.release();}
+});
+app.post('/api/cp/requests/:requestId/respond',userAuth,async(req,res)=>{
+  const id=String(req.params.requestId||''),accept=req.body?.accept===true;
+  if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:'Invalid CP request.'});
+  const client=await pool.connect();
+  try{await ensureCPSpaceSchema();await client.query('BEGIN');
+    const got=await client.query("SELECT * FROM public.talkzy_cp_requests WHERE id=$1 AND recipient_id=$2 AND status='pending' AND expires_at>now() FOR UPDATE",[id,req.talkzyUser.id]);
+    if(!got.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'This CP invitation has expired or is unavailable.'});}
+    const q=got.rows[0];
+    if(accept){
+      const pair=cpPair(q.sender_id,q.recipient_id);
+      const occupied=await client.query('SELECT id FROM public.talkzy_cp_relationships WHERE user_a=ANY($1::uuid[]) OR user_b=ANY($1::uuid[]) LIMIT 1',[pair]);
+      if(occupied.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'One of these users already has a CP relationship.'});}
+      const rel=await client.query('INSERT INTO public.talkzy_cp_relationships(user_a,user_b,ring_id) VALUES($1,$2,$3) RETURNING id,ring_id,cp_value,level,bound_at',[pair[0],pair[1],q.ring_id]);
+      await client.query("UPDATE public.talkzy_cp_requests SET status='accepted',responded_at=now() WHERE id=$1",[id]);
+      await client.query("UPDATE public.talkzy_cp_requests SET status='cancelled',responded_at=now() WHERE status='pending' AND (sender_id=ANY($1::uuid[]) OR recipient_id=ANY($1::uuid[])) AND id<>$2",[pair,id]);
+      await client.query('COMMIT');return res.set('Cache-Control','no-store').json({accepted:true,relationship:rel.rows[0]});
+    }
+    await client.query("UPDATE public.talkzy_cp_requests SET status='declined',responded_at=now() WHERE id=$1",[id]);
+    await client.query('COMMIT');res.set('Cache-Control','no-store').json({declined:true});
+  }catch(e){try{await client.query('ROLLBACK')}catch{}console.error('CP respond:',e.message);res.status(503).json({error:'Could not process this CP invitation.'});}finally{client.release();}
+});
+app.post('/api/cp/requests/:requestId/cancel',userAuth,async(req,res)=>{
+  try{await ensureCPSpaceSchema();const r=await pool.query("UPDATE public.talkzy_cp_requests SET status='cancelled',responded_at=now() WHERE id=$1 AND sender_id=$2 AND status='pending' RETURNING id",[req.params.requestId,req.talkzyUser.id]);if(!r.rowCount)return res.status(404).json({error:'Pending CP invitation not found.'});res.json({cancelled:true});}
+  catch(e){console.error('CP cancel:',e.message);res.status(503).json({error:'Could not cancel the CP invitation.'});}
+});
+app.post('/api/cp/unbind',userAuth,async(req,res)=>{
+  try{await ensureCPSpaceSchema();const r=await pool.query('DELETE FROM public.talkzy_cp_relationships WHERE user_a=$1 OR user_b=$1 RETURNING id',[req.talkzyUser.id]);if(!r.rowCount)return res.status(404).json({error:'No active CP relationship was found.'});res.set('Cache-Control','no-store').json({unbound:true});}
+  catch(e){console.error('CP unbind:',e.message);res.status(503).json({error:'Could not end the CP relationship.'});}
+});
+
 /* Dynamic Prop Store. Catalogue is Founder-managed and fetched live by every client. */
 let propStoreSchemaReady = null;
 async function ensurePropStoreSchema() {
