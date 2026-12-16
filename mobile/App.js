@@ -9789,7 +9789,7 @@ function renderEvents() {
     );
     const row = (icon,label,value,onPress,extra) => (
       <TouchableOpacity onPress={onPress || (()=>Alert.alert(label,'This page will be connected in the next Me-section pass.'))} activeOpacity={0.75} style={{minHeight:52,flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:'#F2F2F4',backgroundColor:'#FFFFFF'}}>
-        <Text style={{width:29,fontSize:18,color:'#33383D'}}>{icon}</Text>
+        <HtmlCssIcon name={({'Account':'profile','Broadcast display':'speaker','Mic medal display':'medal','Privacy':'info','BlackList':'members','Other agreements':'history','Family':'members','Gift received':'gift','Invite friends':'members','Ticket Center':'message','Achievement':'medal','Influence':'medal','Game Level':'games','Level':'activity','Mystery':'gift','Props store':'props','Special ID':'medal','Title':'medal','CP space':'members','VIP':'medal','SVIP':'medal'}[label] || (icon === '▤' ? 'history' : icon === '♙' ? 'profile' : 'members'))} size={23} color="#8B78C8" />
         <Text style={{flex:1,fontSize:14,color:'#34363A',fontWeight:'500'}}>{label}</Text>
         {!!value && <Text numberOfLines={1} style={{maxWidth:'42%',fontSize:12,color:'#9A9DA2',marginRight:8}}>{value}</Text>}
         {extra || <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />}
