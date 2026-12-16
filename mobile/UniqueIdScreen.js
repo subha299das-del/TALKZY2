@@ -5,6 +5,7 @@ const GOLD = '#D8B15C';
 const BG = '#211F1D';
 const PANEL = '#171615';
 const LEVELS = ['L1','L2','L3','L4','L5','L6','L7','L8'];
+const EMPTY_CATALOG = [];
 const LEVEL_THRESHOLDS_USD = [300, 1000, 3000, 10000, 20000, 40000, 80000, 200000];
 const LEVEL_FORMATS = {
   L1: '11112222',
@@ -34,7 +35,7 @@ const DIGIT_GROUPS = {
   L8: ['2 Digits','2 Digits matching','2 Straights'],
 };
 
-export default function UniqueIdScreen({ onClose, catalog = [], api, historicalRecharge, level = 0, onApply }) {
+export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, historicalRecharge, level = 0, onApply }) {
   const [verifiedPurchasedCoins, setVerifiedPurchasedCoins] = useState(0);
   const [liveCatalog, setLiveCatalog] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
@@ -77,7 +78,7 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
       .catch(error => { if (active) { setLiveCatalog([]); Alert.alert('Catalogue unavailable', error?.message || 'Could not load the Special ID catalogue.'); } })
       .finally(() => { if (active) setCatalogLoading(false); });
     return () => { active = false; };
-  }, [api, catalog, tab, tier, group, query, refreshKey]);
+  }, [api, tab, tier, group, query, refreshKey]);
   const items = useMemo(() => {
     const source = Array.isArray(liveCatalog) ? liveCatalog : [];
     return source.filter(item =>
