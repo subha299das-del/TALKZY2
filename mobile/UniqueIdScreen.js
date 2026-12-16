@@ -164,16 +164,22 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
             {['Digit','Letter'].map(item=><TouchableOpacity key={item} onPress={()=>changeTab(item)} style={{flex:1,paddingVertical:11,alignItems:'center',backgroundColor:tab===item?'#211E19':'#3B3934',borderBottomWidth:tab===item?2:0,borderBottomColor:GOLD}}><Text style={{fontSize:17,fontWeight:'900',color:tab===item?'#F1CB7C':'#84785D'}}>{item==='Letter'?'♙ ':''}{item}</Text></TouchableOpacity>)}
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginTop:12}} contentContainerStyle={{paddingBottom:5}}>
-            {groups.map(header)}
+            {groups.map(label => header(label, () => {
+              setGroup(label);
+              setSelected(null);
+            }))}
           </ScrollView>
           {tab==='Letter' && <TouchableOpacity onPress={()=>Alert.alert('Ordinary Letters','Search for a preferred 5–8 character letter ID. Availability and eligibility will be supplied by the Founder Panel.')} style={{marginTop:5,padding:14,backgroundColor:'#30291D',borderWidth:1,borderColor:'#66512D',borderRadius:7,flexDirection:'row',alignItems:'center'}}>
             <Text style={{fontSize:27,color:'#F0C65E',marginRight:13}}>🛡</Text><View style={{flex:1}}><Text style={{color:'#FFE0A0',fontWeight:'900',fontSize:15}}>Ordinary Letters</Text><Text style={{color:'#C6A95F',fontSize:11,marginTop:4}}>5–8 character IDs · Search available IDs</Text></View><Text style={{color:GOLD,fontSize:22}}>›</Text>
           </TouchableOpacity>}
           {items.length>0 ? <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginTop:8}}>
-            {items.map((item,index)=><TouchableOpacity key={String(item.id)+index} onPress={()=>setSelected(item)} style={{width:'48.5%',minHeight:65,marginBottom:10,padding:10,alignItems:'center',justifyContent:'center',backgroundColor:selected?.id===item.id?'#3A2B19':'#171615',borderWidth:1,borderColor:selected?.id===item.id?GOLD:'#51442D',borderRadius:6}}>
-              <Text style={{color:'#F0C35E',fontSize:16,fontWeight:'900'}}>♛ <Text style={{color:'#F2C35D'}}>{item.id}</Text></Text>
-              {!!item.price && <Text style={{color:'#BCA16B',fontSize:10,marginTop:4}}>{item.price}</Text>}
-            </TouchableOpacity>)}
+            {items.filter(item => item && item.id != null).map((item,index)=>{
+              const isSelected = String(selected?.id ?? '') === String(item.id);
+              return <TouchableOpacity key={String(item.id)+String(item.level || tier)+index} onPress={()=>setSelected(item)} style={{width:'48.5%',minHeight:65,marginBottom:10,padding:10,alignItems:'center',justifyContent:'center',backgroundColor:isSelected?'#3A2B19':'#171615',borderWidth:1,borderColor:isSelected?GOLD:'#51442D',borderRadius:6}}>
+                <Text style={{color:'#F0C35E',fontSize:16,fontWeight:'900'}}>♛ <Text style={{color:'#F2C35D'}}>{String(item.id)}</Text></Text>
+                {!!item.price && <Text style={{color:'#BCA16B',fontSize:10,marginTop:4}}>{String(item.price)}</Text>}
+              </TouchableOpacity>;
+            })}
           </View> : <View style={{minHeight:150,justifyContent:'center',alignItems:'center',padding:20,marginTop:5}}>
             <Text style={{fontSize:30,color:'#8A754A'}}>♛</Text>
             <Text style={{color:'#D8C08D',fontSize:13,fontWeight:'800',marginTop:8}}>No IDs published yet</Text>
