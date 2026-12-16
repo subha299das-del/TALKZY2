@@ -119,7 +119,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
         setRelationship(rel?.relationship || null);
         setIncomingRequests(Array.isArray(rel?.incoming_requests) ? rel.incoming_requests : []);
         setOutgoingRequests(Array.isArray(rel?.outgoing_requests) ? rel.outgoing_requests : []);
-        setLevel(Math.max(1, Number(rel?.relationship?.level || rel?.level || 1)));
+        setLevel(Math.max(1, Math.min(8, Number(rel?.relationship?.level || rel?.level || 1))));
       }
       if (ringResult.status === 'fulfilled') {
         const ringData = ringResult.value;
@@ -202,7 +202,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
       setRelationship(refreshed?.relationship || null);
       setIncomingRequests(refreshed?.incoming_requests || []);
       setOutgoingRequests(refreshed?.outgoing_requests || []);
-      setLevel(Math.max(1, Number(refreshed?.relationship?.level || 1)));
+      setLevel(Math.max(1, Math.min(8, Number(refreshed?.relationship?.level || 1))));
       Alert.alert(accept ? 'CP bound' : 'Request declined', accept ? 'Your CP relationship is now active.' : 'The invitation was declined.');
     } catch (e) { Alert.alert('Unable to respond', e?.message || 'Please try again.'); }
     finally { setBusy(false); }
@@ -399,7 +399,7 @@ const s = StyleSheet.create({
   buttonText:{color:'#FFF',fontWeight:'900',fontSize:13},
   bottomAction:{paddingHorizontal:24,paddingVertical:9,backgroundColor:'#FFD5EC',borderTopWidth:1,borderColor:'#F4ACD3'},
   ringBoxButton:{marginHorizontal:24,marginTop:16,marginBottom:8,height:54,borderRadius:28,borderWidth:3,borderColor:'#FFE7A6',backgroundColor:'#F34BAF',alignItems:'center',justifyContent:'center',shadowColor:'#C62E88',shadowOpacity:.28,shadowRadius:7,elevation:4},ringBoxText:{color:'#FFF4B7',fontSize:19,fontWeight:'900',textShadowColor:'#A92D78',textShadowRadius:4},ringBoxArrow:{position:'absolute',right:22,color:'#FFF',fontSize:28,fontWeight:'900'},
-  levelCard:{margin:10,backgroundColor:'#F58BCB',borderRadius:13,borderWidth:2,borderColor:'#FFF',padding:12},
+  levelCard:{marginHorizontal:8,marginTop:3,marginBottom:12,backgroundColor:'#25212B',borderRadius:8,borderWidth:2,borderColor:'#E7B9D8',padding:7},
   sectionTitle:{fontSize:15,fontWeight:'900',color:'#8C285F',textAlign:'center',marginBottom:8},
   levelAnimationFrame:{height:690,marginBottom:9,borderRadius:12,overflow:'hidden',borderWidth:1,borderColor:'#FFF'},privilegeOverlay:{position:'absolute',left:'18%',right:'18%',bottom:151,height:54,backgroundColor:'transparent'},levelAnimation:{flex:1,backgroundColor:'transparent'},levelPrev:{position:'absolute',left:8,top:210,width:46,height:46,borderRadius:23,backgroundColor:'#e94cae',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},levelNext:{position:'absolute',right:8,top:210,width:46,height:46,borderRadius:23,backgroundColor:'#e94cae',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},levelArrow:{fontSize:36,color:'#fff',lineHeight:40},
   levelHero:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#F9B6DE',borderRadius:12,padding:8},
