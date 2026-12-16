@@ -90,6 +90,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   const [incomingRequests, setIncomingRequests] = useState([]);
   const [outgoingRequests, setOutgoingRequests] = useState([]);
   const [rings, setRings] = useState([]);
+  const [ringsError, setRingsError] = useState('');
   const [contacts, setContacts] = useState([]);
   const [query, setQuery] = useState('');
   const [selectedContact, setSelectedContact] = useState(null);
@@ -105,20 +106,27 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
     let live = true;
     (async () => {
       setLoading(true);
-      try {
-        const [rel, ringData] = await Promise.all([
-          api('/api/cp/relationship'),
-          api('/api/cp/rings')
-        ]);
-        if (!live) return;
+      const [relResult, ringResult] = await Promise.allSettled([
+        api('/api/cp/relationship'),
+        api('/api/cp/rings')
+      ]);
+      if (!live) return;
+      if (relResult.status === 'fulfilled') {
+        const rel = relResult.value;
         setRelationship(rel?.relationship || null);
         setIncomingRequests(Array.isArray(rel?.incoming_requests) ? rel.incoming_requests : []);
         setOutgoingRequests(Array.isArray(rel?.outgoing_requests) ? rel.outgoing_requests : []);
         setLevel(Math.max(1, Number(rel?.relationship?.level || rel?.level || 1)));
+      }
+      if (ringResult.status === 'fulfilled') {
+        const ringData = ringResult.value;
         setRings(Array.isArray(ringData?.rings) ? ringData.rings : []);
-      } catch (e) {
-        // The screen remains usable for browsing even if the CP service is not yet configured.
-      } finally { if (live) setLoading(false); }
+        setRingsError('');
+      } else {
+        setRings([]);
+        setRingsError(ringResult.reason?.message || 'CP Ring Gallery is temporarily unavailable.');
+      }
+      setLoading(false);
     })();
     return () => { live = false; };
   }, [api]);
@@ -253,20 +261,13 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
         {['Card','CP Ring'].map(tab => <TouchableOpacity key={tab} onPress={() => setRingCategory(tab)} style={[s.storeTab, ringCategory===tab && s.storeTabActive]}><Text style={[s.storeTabText,ringCategory===tab&&s.storeTabTextActive]}>{tab}</Text></TouchableOpacity>)}
       </View>
       <ScrollView contentContainerStyle={s.ringGrid}>
-        {(rings.length ? rings : [
-          { id: 'rose', name: 'Angel Cat Ring', icon: '🌸', price: 80000 },
-          { id: 'heart', name: 'Ocean Ring', icon: '💍', price: 30000 },
-          { id: 'diamond', name: 'Lucky Ring', icon: '💎', price: 30000 },
-          { id: 'crown', name: 'Sweet Dream', icon: '💗', price: 80000 },
-          { id: 'power', name: 'Power Ring', icon: '💖', price: 30000 },
-          { id: 'wing', name: 'Angel Wings Ring', icon: '🪽', price: 50000 }
-        ]).map(r => (
+        {rings.length ? rings.map(r => (
           <TouchableOpacity key={r.id} onPress={() => chooseRing(r)} style={[s.ringTile, selectedRing?.id === r.id && s.ringSelected]}>
             <Text style={s.ringIcon}>{r.icon || '💍'}</Text><Text style={s.rewardLabel}>{r.name}</Text>
             <Text style={s.ringPrice}>{Number(r.price || 0) ? Number(r.price).toLocaleString('en-IN') + ' coins' : 'Free'}</Text>
             <Text style={s.ringDetails}>Details  ›</Text>
           </TouchableOpacity>
-        ))}
+        )) : <Text style={s.empty}>{ringsError || 'No CP rings are currently available.'}</Text>}
       </ScrollView>
     </View>
   );
