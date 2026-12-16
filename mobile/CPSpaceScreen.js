@@ -218,9 +218,10 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
             </View>
           </View>
           <View style={s.pills}>
-            <TouchableOpacity onPress={openContacts} style={s.pill}><Text style={s.pillText}>💍 Ring Gallery</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setPage('rings')} style={s.pill}><Text style={s.pillText}>💍 Ring Gallery</Text></TouchableOpacity>
             <TouchableOpacity onPress={() => setShowPrivileges(true)} style={s.pill}><Text style={s.pillText}>👑 Level privileges</Text></TouchableOpacity>
           </View>
+          {!relationship?.partner && <View style={s.bindStage}>{pinkButton('Bind now', openContacts)}<Text style={s.stageHint}>Please bind CP first</Text></View>}
         </View>
         <View style={s.inviteCard}>
           <Text style={s.inviteTitle}>Invite friends  Bind CP to give rings to each other</Text>
