@@ -357,7 +357,7 @@ const s = StyleSheet.create({
   header:{height:50,backgroundColor:'#FFF5FB',alignItems:'center',justifyContent:'center',flexDirection:'row',borderBottomWidth:1,borderBottomColor:'#F9C7E4'},
   back:{position:'absolute',left:12,padding:6},backText:{fontSize:28,color:'#4A263B',lineHeight:30},
   headerTitle:{fontSize:17,fontWeight:'800',color:'#402136'},help:{position:'absolute',right:15,fontSize:20,color:'#A43A79'},
-  hero:{height:560,marginHorizontal:0,marginTop:0,borderRadius:0,overflow:'hidden',borderWidth:0,borderColor:'#F7A8D4'},
+  hero:{height:420,marginHorizontal:0,marginTop:0,borderRadius:0,overflow:'hidden',borderWidth:0,borderColor:'#F7A8D4'},
   animation:{position:'absolute',width:'100%',height:'100%',backgroundColor:'transparent'},
   profilePair:{position:'absolute',top:80,left:18,right:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   person:{alignItems:'center',width:90},avatarLarge:{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFF'},avatarEmoji:{width:52,height:52,borderRadius:26,backgroundColor:'#F7C9E5',textAlign:'center',textAlignVertical:'center',fontSize:29,overflow:'hidden'},
