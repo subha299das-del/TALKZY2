@@ -14,6 +14,20 @@ const levels = [
   { n: 5, name: 'Honor CP', title: 'LV.5 Honor CP', medal: '👑', rewards: ['CP space','CP medal','CP Certificate','CP headwear','1v1 chat','Mic effect','Room chat','CP background','Enter room'] },
   { n: 6, name: 'Peerless CP', title: 'LV.6 Peerless CP', medal: '💎', rewards: ['CP space','CP medal','CP Certificate','CP headwear','1v1 chat','Mic effect','Room chat','CP background','Enter room','Adjacent seat dynamic effect'] }
 ];
+const levelAnimationHtml = (level) => {
+  const scenes = {
+    1: { theme:'one', symbol:'💗', side:['💕','💞','💖','♥'], title:'LOVE CP' },
+    2: { theme:'two', symbol:'🦋', side:['🌸','🌷','🌺','✨'], title:'SWEET CP' },
+    3: { theme:'three', symbol:'🌟', side:['✦','✨','⭐','✧'], title:'SINCERE CP' },
+    4: { theme:'four', symbol:'🔥', side:['❤️‍🔥','💓','🔥','✦'], title:'TORRID CP' },
+    5: { theme:'five', symbol:'👑', side:['💎','✨','♛','💫'], title:'HONOR CP' },
+    6: { theme:'six', symbol:'💠', side:['💎','✧','❖','✨'], title:'PEERLESS CP' }
+  };
+  const item = scenes[level] || scenes[1];
+  const css = '<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}.stage{height:100%;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 50%,var(--hi),var(--mid) 58%,var(--low))}.stage:before,.stage:after{content:"";position:absolute;width:190px;height:110px;border:2px solid var(--line);border-radius:50%;animation:orbit 7s linear infinite;box-shadow:0 0 20px var(--glow)}.stage:after{width:145px;height:78px;animation-duration:5s;animation-direction:reverse}.halo{position:absolute;width:95px;height:95px;border-radius:50%;background:var(--glow);filter:blur(22px);animation:halo 2.6s ease-in-out infinite}.symbol{position:relative;z-index:2;font-size:67px;filter:drop-shadow(0 5px 9px var(--shadow));animation:hero 2.3s ease-in-out infinite}.label{position:absolute;z-index:3;bottom:8px;letter-spacing:4px;font:900 10px Arial;color:var(--text)}.particle{position:absolute;z-index:1;font-size:22px;animation:drift 4s ease-in-out infinite;filter:drop-shadow(0 2px 5px var(--shadow))}.p0{left:10%;top:18%}.p1{right:12%;top:14%;animation-delay:-1s}.p2{left:16%;bottom:18%;animation-delay:-2s}.p3{right:16%;bottom:20%;animation-delay:-3s}.one{--hi:#fff8fc;--mid:#ffd2e9;--low:#ed78b8;--line:#fff;--glow:#ffadd8;--shadow:#df4f9b;--text:#a52e6c}.two{--hi:#fffdf5;--mid:#fce8b9;--low:#eaa9c7;--line:#fff6d9;--glow:#ffe7a6;--shadow:#c78b65;--text:#9c5c67}.three{--hi:#fffde8;--mid:#ffe58a;--low:#dba54b;--line:#fff6c6;--glow:#ffe36d;--shadow:#bd842a;--text:#81521b}.four{--hi:#fff0f5;--mid:#ff9fbe;--low:#d94b83;--line:#ffe2ef;--glow:#ff7eae;--shadow:#a92d65;--text:#fff}.five{--hi:#fffbe5;--mid:#f4d16d;--low:#c48a3e;--line:#fff1b2;--glow:#ffe58b;--shadow:#94601f;--text:#754313}.six{--hi:#f3ffff;--mid:#a9e8ef;--low:#8577d6;--line:#e6ffff;--glow:#b9f5ff;--shadow:#6657ba}.two .symbol{animation:butterfly 3s ease-in-out infinite}.three .symbol{animation:star 3s ease-in-out infinite}.four .symbol{animation:flame 1.8s ease-in-out infinite}.five .symbol{animation:royal 3s ease-in-out infinite}.six .symbol{animation:prism 4s ease-in-out infinite}@keyframes hero{0%,100%{transform:scale(.92) translateY(2px)}50%{transform:scale(1.12) translateY(-8px)}}@keyframes butterfly{0%,100%{transform:translateY(3px) rotate(-8deg) scale(.95)}50%{transform:translateY(-10px) rotate(8deg) scale(1.1)}}@keyframes star{0%,100%{transform:rotate(-12deg) scale(.9)}50%{transform:rotate(12deg) scale(1.18)}}@keyframes flame{0%,100%{transform:scale(.95) skewX(-3deg)}50%{transform:scale(1.12) skewX(3deg) translateY(-5px)}}@keyframes royal{0%,100%{transform:translateY(2px) rotate(-5deg)}50%{transform:translateY(-8px) rotate(5deg) scale(1.12)}}@keyframes prism{0%,100%{transform:rotateY(0) scale(.95)}50%{transform:rotateY(22deg) scale(1.12)}}@keyframes orbit{to{transform:rotate(342deg)}}@keyframes halo{50%{transform:scale(1.45);opacity:.65}}@keyframes drift{0%,100%{transform:translateY(0) rotate(-12deg);opacity:.65}50%{transform:translateY(-17px) rotate(12deg);opacity:1}}</style>';
+  return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">'+css+'</head><body><div class="stage '+item.theme+'"><div class="halo"></div><span class="particle p0">'+item.side[0]+'</span><span class="particle p1">'+item.side[1]+'</span><span class="particle p2">'+item.side[2]+'</span><span class="particle p3">'+item.side[3]+'</span><div class="symbol">'+item.symbol+'</div><div class="label">'+item.title+'</div></div></body></html>';
+};
+
 const animationHtml = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
 .scene{height:100%;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 44%,#fffaff 0%,#ffe7f7 35%,#ffc5e6 68%,#f69bd0 100%);overflow:hidden}.scene:before{content:'';position:absolute;inset:8% 5% 7%;border:2px solid rgba(255,255,255,.55);border-radius:48% 48% 18% 18%;box-shadow:0 0 28px rgba(255,255,255,.75),inset 0 0 24px rgba(255,255,255,.45)}.scene:after{content:'';position:absolute;left:8%;right:8%;bottom:0;height:22%;border-radius:50% 50% 0 0;background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(244,91,178,.28));border-top:2px solid rgba(255,255,255,.9);box-shadow:0 -5px 20px rgba(255,255,255,.6)}
@@ -161,6 +175,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   const renderLevel = () => (
     <View style={s.levelCard}>
       <Text style={s.sectionTitle}>CP level</Text>
+      <View style={s.levelAnimationFrame}><WebView originWhitelist={['*']} source={{ html: levelAnimationHtml(currentLevel.n) }} style={s.levelAnimation} scrollEnabled={false} javaScriptEnabled /></View>
       <View style={s.levelHero}>
         <TouchableOpacity onPress={() => setLevel(v => Math.max(1, v - 1))}><Text style={s.arrow}>‹</Text></TouchableOpacity>
         <View style={{ alignItems: 'center', flex: 1 }}>
@@ -342,6 +357,7 @@ const s = StyleSheet.create({
   bottomAction:{paddingHorizontal:24,paddingVertical:9,backgroundColor:'#FFD5EC',borderTopWidth:1,borderColor:'#F4ACD3'},
   levelCard:{margin:10,backgroundColor:'#F58BCB',borderRadius:13,borderWidth:2,borderColor:'#FFF',padding:12},
   sectionTitle:{fontSize:15,fontWeight:'900',color:'#8C285F',textAlign:'center',marginBottom:8},
+  levelAnimationFrame:{height:142,marginBottom:9,borderRadius:12,overflow:'hidden',borderWidth:1,borderColor:'#FFF'},levelAnimation:{flex:1,backgroundColor:'transparent'},
   levelHero:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#F9B6DE',borderRadius:12,padding:8},
   arrow:{fontSize:34,color:'#FFF',paddingHorizontal:8},levelMedal:{fontSize:62},levelTitle:{fontSize:15,fontWeight:'900',color:'#FFF',backgroundColor:'#EC58B0',paddingHorizontal:16,paddingVertical:6,borderRadius:15},
   privilegeLink:{alignSelf:'center',marginVertical:10,backgroundColor:'#E95AAE',borderRadius:16,paddingHorizontal:17,paddingVertical:6},privilegeText:{color:'#FFF',fontSize:11,fontWeight:'900'},
