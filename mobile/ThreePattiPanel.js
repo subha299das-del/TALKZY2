@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import HtmlCssIcon from './HtmlCssIcon';
 import {
   ActivityIndicator, Animated, Dimensions, Image, Modal, Pressable, SafeAreaView,
   ScrollView, StatusBar, StyleSheet, Text, View
@@ -268,9 +269,9 @@ export default function ThreePattiPanel({ visible, onClose, onOpenWallet, balanc
         <StatusBar barStyle="light-content" backgroundColor="#160c27" />
         <View style={[styles.sheet, { height: modalHeight }]}>
           <View style={styles.header}>
-            <Pressable onPress={loadHistory} style={styles.headerButton}><Text style={styles.headerButtonText}>▤</Text></Pressable>
+            <Pressable onPress={loadHistory} style={styles.headerButton}><HtmlCssIcon name="history" size={22} color="#F7D98B" /></Pressable>
             <Text style={styles.logo}>3 PATTI</Text>
-            <Pressable onPress={() => setShowRules(true)} style={styles.headerButton}><Text style={styles.headerButtonText}>ⓘ</Text></Pressable>
+            <Pressable onPress={() => setShowRules(true)} style={styles.headerButton}><HtmlCssIcon name="info" size={22} color="#F7D98B" /></Pressable>
             <Pressable onPress={onClose} style={styles.headerButton}><Text style={styles.headerButtonText}>×</Text></Pressable>
           </View>
 
@@ -347,7 +348,7 @@ export default function ThreePattiPanel({ visible, onClose, onOpenWallet, balanc
             <View style={styles.rulesScreen}>
               <View style={styles.rulesHeader}>
                 <Pressable onPress={() => setShowRules(false)} style={styles.rulesBack}>
-                  <Text style={styles.rulesBackText}>‹</Text>
+                  <HtmlCssIcon name="back" size={22} color="#F7D98B" />
                 </Pressable>
                 <Text style={styles.rulesHeaderTitle}>Rules</Text>
                 <View style={styles.rulesBackSpacer} />
