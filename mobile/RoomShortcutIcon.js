@@ -1,52 +1,41 @@
-import React from 'react';
-import { View, Text } from 'react-native';
+import React, { useMemo } from 'react';
+import { View } from 'react-native';
+import { WebView } from 'react-native-webview';
 
-const ART = {
-  music: { mark: '♫', accent: '#E8C56F', glow: '#76521D' },
-  youtube: { mark: '▶', accent: '#F0CE79', glow: '#8A3028' },
-  effects: { mark: '✧', accent: '#F0D28B', glow: '#8B672D' },
-  propStore: { mark: '▱', accent: '#E9C66F', glow: '#77521F' },
-  dice: { mark: '⚄', accent: '#F1D58D', glow: '#8A672B' },
-  luckyNo: { mark: '777', accent: '#F5D987', glow: '#946B27' },
-  luckyBag: { mark: '♧', accent: '#F0CE79', glow: '#8A6427' },
-  activity: { mark: '✦', accent: '#F5D98C', glow: '#A27B35' },
-  theme: { mark: '◉', accent: '#F2D38A', glow: '#805A29' },
-  clearChat: { mark: '', accent: '#F0CE79', glow: '#8A6427' },
+const ICONS = {
+  music: ['♫', '#E8C56F', 'MUSIC'], youtube: ['▶', '#F0CE79', 'VIDEO'],
+  effects: ['✧', '#F0D28B', 'EFFECTS'], propStore: ['◇', '#E9C66F', 'PROPS'],
+  dice: ['⚄', '#F1D58D', 'DICE'], luckyNo: ['777', '#F5D987', 'LUCKY'],
+  luckyBag: ['♧', '#F0CE79', 'GIFT'], activity: ['✦', '#F5D98C', 'ACTIVITY'],
+  theme: ['◉', '#F2D38A', 'THEME'], clearChat: ['▱', '#F0CE79', 'CLEAR'],
+  chat: ['▤', '#8EDCFF', 'CHAT'], mic: ['♩', '#8EDCFF', 'MIC'],
+  gift: ['✧', '#FFD27A', 'GIFT'], speaker: ['◖', '#8EDCFF', 'SOUND'],
+  bell: ['♧', '#FFD27A', 'ALERT'], grid: ['▦', '#C7B2FF', 'MORE'],
+  back: ['‹', '#FFFFFF', 'BACK'], close: ['×', '#FFFFFF', 'CLOSE'],
+  info: ['i', '#FFFFFF', 'INFO'], search: ['⌕', '#FFFFFF', 'SEARCH'],
+  refresh: ['⟳', '#FFFFFF', 'REFRESH'], wallet: ['◈', '#FFD27A', 'WALLET'],
+  home: ['⌂', '#BDA7FF', 'HOME'], room: ['♙', '#8EDCFF', 'ROOM'],
+  message: ['▤', '#8EDCFF', 'MESSAGE'], profile: ['◉', '#C7B2FF', 'PROFILE'],
+  game: ['✦', '#FFD27A', 'GAMES']
 };
 
+function buildHtml(type, size) {
+  const [glyph, color, label] = ICONS[type] || ICONS.activity;
+  const n = Math.max(24, Math.min(96, Number(size) || 54));
+  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
+  *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+  .root{width:100%;height:100%;display:grid;place-items:center}
+  .tile{width:92%;height:92%;position:relative;display:grid;place-items:center;border-radius:25%;border:1.5px solid ${color};background:radial-gradient(circle at 35% 22%,#453a27 0%,#21180f 43%,#100d09 100%);box-shadow:0 0 10px ${color}66,inset 0 0 8px #ffffff1c}
+  .tile:before{content:"";position:absolute;inset:7%;border:1px solid ${color}66;border-radius:22%;box-shadow:inset 0 0 7px ${color}33}
+  .glyph{position:relative;color:${color};font:900 ${n*.53}px/1 Arial,sans-serif;text-shadow:0 0 9px ${color}99,0 2px 2px #000;animation:float 2.8s ease-in-out infinite}
+  .shine{position:absolute;width:16%;height:16%;border-radius:50%;top:13%;right:15%;background:#fff9;filter:blur(2px);animation:blink 2s ease-in-out infinite}
+  .label{position:absolute;bottom:7%;font:900 ${Math.max(5,n*.095)}px Arial;letter-spacing:1px;color:#fff0c5;text-shadow:0 1px 3px #000}
+  @keyframes float{0%,100%{transform:translateY(1px) scale(.96)}50%{transform:translateY(-2px) scale(1.04)}}
+  @keyframes blink{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.2)}}
+  </style></head><body><div class="root"><div class="tile"><span class="shine"></span><div class="glyph">${glyph}</div><div class="label">${label}</div></div></div></body></html>`;
+}
+
 export default function RoomShortcutIcon({ type, size = 54 }) {
-  const art = ART[type] || ART.activity;
-  const isNumber = type === 'luckyNo';
-  const isMusic = type === 'music';
-  const isYoutube = type === 'youtube';
-  if (type === 'clearChat') {
-    return (
-      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ position: 'absolute', width: size * .91, height: size * .91, borderRadius: size * .25, backgroundColor: '#21180D', borderWidth: 1.2, borderColor: art.accent, shadowColor: art.glow, shadowOpacity: .75, shadowRadius: 7, elevation: 5 }} />
-        <View style={{ width: size * .57, height: size * .43, borderRadius: size * .13, borderWidth: 2.2, borderColor: '#F5D98C', backgroundColor: '#3A2A16', alignItems: 'center', justifyContent: 'center', marginLeft: -size * .04, marginTop: size * .04 }}>
-          <View style={{ width: size * .28, height: 2, backgroundColor: '#E8C56F', marginTop: -size * .08, borderRadius: 2 }} />
-          <View style={{ position: 'absolute', bottom: -size * .065, left: size * .10, width: size * .14, height: size * .14, backgroundColor: '#3A2A16', borderLeftWidth: 2, borderBottomWidth: 2, borderColor: '#F5D98C', transform: [{ rotate: '-25deg' }] }} />
-        </View>
-        <View style={{ position: 'absolute', width: size * .075, height: size * .48, borderRadius: size * .04, backgroundColor: '#F3D58A', borderWidth: 1, borderColor: '#FFF0BC', transform: [{ rotate: '42deg' }], top: size * .10, right: size * .25 }} />
-        <View style={{ position: 'absolute', width: size * .22, height: size * .13, borderRadius: size * .035, backgroundColor: '#C58B3A', borderWidth: 1, borderColor: '#FFE4A0', transform: [{ rotate: '42deg' }], top: size * .49, right: size * .12 }} />
-        <View style={{ position: 'absolute', width: size * .07, height: size * .07, borderRadius: size, backgroundColor: '#FFF0B4', top: size * .16, left: size * .19 }} />
-      </View>
-    );
-  }
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ position: 'absolute', width: size * .91, height: size * .91, borderRadius: size * .25, backgroundColor: '#21180D', borderWidth: 1.2, borderColor: art.accent, shadowColor: art.glow, shadowOpacity: .75, shadowRadius: 7, elevation: 5 }} />
-      <View style={{ position: 'absolute', width: size * .76, height: size * .76, borderRadius: size * .21, borderWidth: 1, borderColor: '#72572E', backgroundColor: '#100D09' }} />
-      <Text style={{ color: art.accent, fontSize: isNumber ? size * .31 : size * .58, lineHeight: size * .69, fontWeight: '900', textAlign: 'center', textShadowColor: art.glow, textShadowRadius: 7 }}>
-        {isMusic ? '♫' : isYoutube ? '▶' : art.mark}
-      </Text>
-      {isNumber && <Text style={{ position: 'absolute', bottom: size * .12, color: '#FFF0BC', fontSize: size * .12, fontWeight: '900', letterSpacing: 1 }}>LUCKY</Text>}
-      {type === 'effects' && <Text style={{ position: 'absolute', top: size * .08, right: size * .13, color: '#FFF1C4', fontSize: size * .2 }}>✦</Text>}
-      {type === 'activity' && <View style={{ position: 'absolute', width: size * .13, height: size * .13, borderRadius: size, backgroundColor: '#FFF0B4', top: size * .15, right: size * .18 }} />}
-      {type === 'theme' && <Text style={{ position: 'absolute', bottom: size * .04, right: size * .12, color: '#E9A7A1', fontSize: size * .18 }}>●</Text>}
-      {type === 'propStore' && <Text style={{ position: 'absolute', bottom: size * .02, color: '#F5E2AE', fontSize: size * .15, fontWeight: '900' }}>✦</Text>}
-      {type === 'luckyBag' && <Text style={{ position: 'absolute', top: size * .08, color: '#FFF0B4', fontSize: size * .17 }}>✦</Text>}
-      {type === 'dice' && <Text style={{ position: 'absolute', bottom: size * .03, right: size * .12, color: '#FFF0B4', fontSize: size * .17 }}>•</Text>}
-    </View>
-  );
+  const html = useMemo(() => buildHtml(type, size), [type, size]);
+  return <View style={{ width:size, height:size, overflow:'hidden' }}><WebView originWhitelist={['*']} source={{ html }} style={{ flex:1, backgroundColor:'transparent' }} scrollEnabled={false} javaScriptEnabled={false} showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} /></View>;
 }
