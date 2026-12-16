@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, View, Text, TouchableOpacity, ScrollView, StatusBar, Dimensions, Image } from 'react-native';
 import Svg, { Defs, LinearGradient, Stop, Path, Polygon, Circle, Rect, G, Text as SvgText } from 'react-native-svg';
+import HtmlCssIcon from './HtmlCssIcon';
 
 const LEVELS = [
   { level: 0, name: 'Room Level 0', color: '#777777', glow: '#D0D0D0', mark: '0' },
@@ -95,7 +96,7 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
           </View>
 
           <View style={{ height: 62, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, backgroundColor: 'rgba(20,27,43,0.96)', borderBottomWidth: 1, borderBottomColor: '#30285A' }}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close Room Level" onPress={onClose} style={{ width: 42, height: 42, justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 31 }}>‹</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close Room Level" onPress={onClose} style={{ width: 42, height: 42, justifyContent: 'center' }}><HtmlCssIcon name="back" size={27} color="#FFFFFF" /></TouchableOpacity>
             <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '900', letterSpacing: 0.6 }}>ROOM LEVEL</Text>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Room level description" onPress={() => setShowRules(true)} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 22, borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 15, width: 27, height: 27, textAlign: 'center', fontWeight: '800' }}>?</Text></TouchableOpacity>
           </View>
@@ -150,11 +151,11 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
                 <Text style={{ color: '#D8CEFF', fontSize: 18, fontWeight: '800' }}>Level Benefits</Text>
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around' }}>
-                {BENEFITS.map(([icon, label, unlockLevel]) => {
+                {BENEFITS.map(([icon, label, unlockLevel], benefitIndex) => {
                   const unlocked = selectedLevel >= unlockLevel;
                   return <View key={icon} style={{ width: '31%', minHeight: 102, alignItems: 'center', paddingTop: 10, opacity: unlocked ? 1 : 0.42 }}>
                     <View style={{ width: 62, height: 62, borderRadius: 15, borderWidth: 1, borderColor: unlocked ? '#8B73FF' : '#41445A', backgroundColor: unlocked ? '#272044' : '#1C2232', alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ fontSize: 30 }}>{icon}</Text>
+                      <HtmlCssIcon name={['medal','members','theme','props','message','medal'][benefitIndex]} size={34} />
                     </View>
                     {label ? <Text style={{ color: '#E6E3F5', fontSize: 13, textAlign: 'center', marginTop: 9 }}>{label}</Text> : null}
                   </View>;
@@ -167,7 +168,7 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
       <Modal visible={showRules} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setShowRules(false)}>
         <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
           <View style={{ height: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: '#E8E8E8' }}>
-            <TouchableOpacity onPress={() => setShowRules(false)} style={{ width: 42, height: 42, justifyContent: 'center' }}><Text style={{ color: '#111111', fontSize: 30 }}>‹</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setShowRules(false)} style={{ width: 42, height: 42, justifyContent: 'center' }}><HtmlCssIcon name="back" size={26} color="#111111" /></TouchableOpacity>
             <Text numberOfLines={1} style={{ color: '#111111', fontSize: 17, fontWeight: '800' }}>Room level description</Text>
             <View style={{ width: 42 }} />
           </View>
