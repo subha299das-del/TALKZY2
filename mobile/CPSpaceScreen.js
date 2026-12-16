@@ -226,9 +226,34 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
     </TouchableOpacity>
   );
 
+  const rewardIconFor = (label) => ({
+    'Gift':'🌹','CP icon':'💗','Badge':'🏅','Frame':'💍','Room Background':'🏞️',
+    'Room emoji':'🥰','Seat Effects':'✨','Vehicle':'🚘','CP Background':'💞',
+    'Room Chat Bubbles':'💬','Room Card Background':'🖼️','Mic Effect':'🎤'
+  }[label] || '✦');
+
   const renderLevel = () => (
     <View style={s.levelCard}>
-      <View style={s.levelAnimationFrame}><WebView key={`cp-level-${currentLevel.n}`} originWhitelist={['*']} source={{ html: levelAnimationHtml(currentLevel.n) }} style={s.levelAnimation} scrollEnabled={false} javaScriptEnabled /><TouchableOpacity onPress={() => setLevel(v => Math.max(1, v - 1))} style={s.levelPrev}><HtmlCssIcon name="back" size={23} color="#FFFFFF" /></TouchableOpacity><TouchableOpacity onPress={() => setLevel(v => Math.min(6, v + 1))} style={s.levelNext}><HtmlCssIcon name="arrowRight" size={23} color="#FFFFFF" /></TouchableOpacity><TouchableOpacity onPress={() => setShowPrivileges(true)} style={s.privilegeOverlay} /></View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.levelSelector}>
+        {levels.map(item => (
+          <TouchableOpacity key={item.n} onPress={() => setLevel(item.n)} style={[s.levelTab, level === item.n && s.levelTabActive]}>
+            <Text style={[s.levelTabMedal, level === item.n && s.levelTabMedalActive]}>{item.medal}</Text>
+            <Text style={[s.levelTabLabel, level === item.n && s.levelTabLabelActive]}>Lv.{item.n}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+      <View style={s.selectedLevelTitle}>
+        <Text style={s.selectedLevelMedal}>{currentLevel.medal}</Text>
+        <Text style={s.selectedLevelName}>LV.{currentLevel.n}  {currentLevel.name}</Text>
+      </View>
+      <View style={s.referenceRewardGrid}>
+        {currentLevel.rewards.map((item, index) => (
+          <TouchableOpacity key={item + index} onPress={() => setShowPrivileges(true)} style={s.referenceRewardCard}>
+            <View style={s.referenceRewardArt}><Text style={s.referenceRewardEmoji}>{rewardIconFor(item)}</Text></View>
+            <Text style={s.referenceRewardLabel}>{item}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
     </View>
   );
 
