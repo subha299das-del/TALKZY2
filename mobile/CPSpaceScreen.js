@@ -346,8 +346,8 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   return (
     <View style={s.screen}>
       <View style={s.cpTopbar}>
-        <TouchableOpacity onPress={onClose} style={s.cpSpaceBack}><HtmlCssIcon name="back" size={25} color="#FFFFFF" /></TouchableOpacity>
-        <Text style={s.cpSpaceTitle}>CP Space</Text>
+        <TouchableOpacity style={s.cpTopTabActive}><Text style={s.cpTopTabActiveText}>CP</Text></TouchableOpacity>
+        <TouchableOpacity style={s.cpTopTab} onPress={openContacts}><Text style={s.cpTopTabText}>Friend</Text></TouchableOpacity>
         <TouchableOpacity style={s.rulesButton} onPress={() => setShowIntro(true)}><Text style={s.rulesButtonText}>Rules</Text></TouchableOpacity>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 22 }}>
