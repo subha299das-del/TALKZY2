@@ -135,16 +135,14 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
       <View style={{height:54,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#ECECEC'}}>
         <TouchableOpacity onPress={onClose} style={{position:'absolute',left:15,padding:6}}><Text style={{fontSize:26,color:'#17191D'}}>‹</Text></TouchableOpacity>
         <Text style={{fontSize:18,fontWeight:'900',color:'#17191D'}}>Apply Center</Text>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Special ID rules" onPress={()=>setShowRules(true)} style={{position:'absolute',right:52,minWidth:48,height:36,paddingHorizontal:9,alignItems:'center',justifyContent:'center',borderRadius:7,backgroundColor:'#F1E7D2',borderWidth:1,borderColor:'#B99A62'}}><Text style={{fontSize:13,fontWeight:'900',color:'#252525'}}>Rules</Text></TouchableOpacity>
         <TouchableOpacity onPress={()=>setRefreshKey(v=>v+1)} style={{position:'absolute',right:15,padding:7}}><Text style={{fontSize:22,color:'#252525'}}>⟳</Text></TouchableOpacity>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:30}}>
         <View style={{padding:16,paddingBottom:13,backgroundColor:'#3A2C18'}}>
           <View style={{backgroundColor:'#171615',borderRadius:10,borderWidth:1,borderColor:'#7D6336',padding:16,shadowColor:'#000',shadowOpacity:.5,shadowRadius:8,elevation:7}}>
-            <TouchableOpacity onPress={()=>Alert.alert('Recharge level','Your historical eligible recharge determines which ID levels you can access.')} style={{position:'absolute',right:10,top:8}}><Text style={{color:'#D6C6A4',fontSize:17}}>ⓘ</Text></TouchableOpacity>
             <View style={{flexDirection:'row',justifyContent:'space-around'}}>
               <View style={{alignItems:'center',flex:1}}><Text style={{color:'#F4D99F',fontSize:14,fontWeight:'800'}}>Historical recharge</Text><Text style={{color:'#FFE0A0',fontSize:27,fontWeight:'900',marginTop:5}}>{rechargeLoading ? 'Loading…' : '$ ' + calculatedHistoricalRecharge.toFixed(2)}</Text></View>
-              <View style={{alignItems:'center',flex:1}}><Text style={{color:'#F4D99F',fontSize:14,fontWeight:'800'}}>Your Level</Text><Text style={{color:'#FFE0A0',fontSize:27,fontWeight:'900',marginTop:5}}>L{unlockedLevel}</Text></View>
+              <View style={{alignItems:'center',flex:1}}><View style={{flexDirection:'row',alignItems:'center'}}><Text style={{color:'#F4D99F',fontSize:14,fontWeight:'800'}}>Your Level</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Special ID rules" onPress={()=>setShowRules(true)} hitSlop={{top:10,bottom:10,left:10,right:10}} style={{marginLeft:5,padding:2}}><Text style={{color:'#D6C6A4',fontSize:16,fontWeight:'900'}}>ⓘ</Text></TouchableOpacity></View><Text style={{color:'#FFE0A0',fontSize:27,fontWeight:'900',marginTop:5}}>L{unlockedLevel}</Text></View>
             </View>
             <View style={{height:7,backgroundColor:'#454545',borderRadius:8,marginTop:16,overflow:'hidden'}}><View style={{height:7,width:'0%',backgroundColor:GOLD}}/></View>
             <Text style={{color:'#EBD29B',fontSize:12,fontWeight:'700',textAlign:'center',marginTop:9}}>{rechargeLoading ? 'Checking verified recharge…' : unlockedLevel >= 8 ? 'All Special ID levels unlocked' : `${Math.max(0, LEVEL_THRESHOLDS_USD[unlockedLevel] - calculatedHistoricalRecharge).toFixed(2)} left until L${unlockedLevel + 1}`}</Text>
