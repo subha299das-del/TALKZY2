@@ -37,8 +37,6 @@ const DIGIT_GROUPS = {
 
 export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, historicalRecharge, level = 0, onApply }) {
   const [verifiedPurchasedCoins, setVerifiedPurchasedCoins] = useState(0);
-  const [liveCatalog, setLiveCatalog] = useState([]);
-  const [catalogLoading, setCatalogLoading] = useState(false);
   const [rechargeLoading, setRechargeLoading] = useState(true);
   const [applicationChance, setApplicationChance] = useState(false);
   const [applicationSubmitting, setApplicationSubmitting] = useState(false);
@@ -68,26 +66,15 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
   const [showRules, setShowRules] = useState(false);
   const letterGroups = ['Ordinary Letters'];
   const groups = tab === 'Digit' ? (DIGIT_GROUPS[tier] || DIGIT_GROUPS.L1) : letterGroups;
-  useEffect(() => {
-    let active = true;
-    if (!api) { setLiveCatalog(Array.isArray(catalog) ? catalog : []); return () => { active = false; }; }
-    setCatalogLoading(true);
-    const params = new URLSearchParams({ type: tab, level: String(Number(tier.slice(1))), category: group, search: query.trim() });
-    api('/api/unique-id/catalog?' + params.toString())
-      .then(result => { if (active) setLiveCatalog(Array.isArray(result?.items) ? result.items : []); })
-      .catch(error => { if (active) { setLiveCatalog([]); Alert.alert('Catalogue unavailable', error?.message || 'Could not load the Special ID catalogue.'); } })
-      .finally(() => { if (active) setCatalogLoading(false); });
-    return () => { active = false; };
-  }, [api, tab, tier, group, query, refreshKey]);
   const items = useMemo(() => {
-    const source = Array.isArray(liveCatalog) ? liveCatalog : [];
+    const source = Array.isArray(catalog) ? catalog : [];
     return source.filter(item =>
-      String(item.level_label || ('L' + item.level)) === tier &&
+      String(item.level || 'L1') === tier &&
       String(item.type || 'Digit') === tab &&
       String(item.category || groups[0]) === group &&
       (!query.trim() || String(item.id || '').toLowerCase().includes(query.trim().toLowerCase()))
     );
-  }, [liveCatalog, tier, tab, group, query, refreshKey]);
+  }, [catalog, tier, tab, group, query, refreshKey]);
   const changeTab = value => {
     if (value === 'Letter' && unlockedLevel < 4) {
       Alert.alert('Letter IDs locked', 'Letter IDs unlock when you reach L4 ($10,000 historical recharge).');
@@ -186,7 +173,7 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
           {tab==='Letter' && <TouchableOpacity onPress={()=>Alert.alert('Ordinary Letters','Search for a preferred 5–8 character letter ID. Availability and eligibility will be supplied by the Founder Panel.')} style={{marginTop:5,padding:14,backgroundColor:'#30291D',borderWidth:1,borderColor:'#66512D',borderRadius:7,flexDirection:'row',alignItems:'center'}}>
             <Text style={{fontSize:27,color:'#F0C65E',marginRight:13}}>🛡</Text><View style={{flex:1}}><Text style={{color:'#FFE0A0',fontWeight:'900',fontSize:15}}>Ordinary Letters</Text><Text style={{color:'#C6A95F',fontSize:11,marginTop:4}}>5–8 character IDs · Search available IDs</Text></View><Text style={{color:GOLD,fontSize:22}}>›</Text>
           </TouchableOpacity>}
-          {catalogLoading ? <View style={{minHeight:130,justifyContent:'center',alignItems:'center'}}><Text style={{color:'#D8C08D',fontSize:12}}>Loading catalogue…</Text></View> : items.length>0 ? <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginTop:8}}>
+          {items.length>0 ? <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginTop:8}}>
             {items.filter(item => item && item.id != null).map((item,index)=>{
               const isSelected = String(selected?.id ?? '') === String(item.id);
               return <TouchableOpacity key={String(item.id)+String(item.level || tier)+index} onPress={()=>setSelected(item)} style={{width:'48.5%',minHeight:65,marginBottom:10,padding:10,alignItems:'center',justifyContent:'center',backgroundColor:isSelected?'#3A2B19':'#171615',borderWidth:1,borderColor:isSelected?GOLD:'#51442D',borderRadius:6}}>
