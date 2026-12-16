@@ -45,7 +45,7 @@ export default function WalletScreens({
 
   useEffect(() => {
     let active = true;
-    if (!['wallet','walletDiamond','walletHistory','walletRecharge'].includes(screen)) return undefined;
+    if (!['wallet','walletGold','walletDiamond','walletHistory','walletRecharge'].includes(screen)) return undefined;
     api('/api/wallet/balances', { method:'GET' })
       .then(result => {
         if (!active) return;
@@ -211,7 +211,7 @@ export default function WalletScreens({
     </View>
   );
 
-  if (screen === 'wallet' || isDiamond) {
+  if (screen === 'wallet' || screen === 'walletGold' || isDiamond) {
     if (isDiamond && exchangeOpen) {
       return (
         <View style={{flex:1,backgroundColor:'#FFFFFF'}}>
