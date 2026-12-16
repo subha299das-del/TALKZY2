@@ -525,22 +525,121 @@ app.post('/api/coin-seller/transfers', userAuth, async (req, res) => {
 });
 
 app.get('/api/unique-id/historical-recharge', userAuth, async (req, res) => {
+  let client;
   try {
-    const result = await pool.query(
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const recharge = await client.query(
       `SELECT COALESCE(SUM(coins), 0)::bigint AS eligible_coins
          FROM public.talkzy_recharge_history
         WHERE user_id = $1 AND lower(status) = 'completed' AND payment_provider = 'coin_seller'`,
       [req.talkzyUser.id]
     );
-    const eligibleCoins = Number(result.rows[0]?.eligible_coins || 0);
+    const eligibleCoins = Number(recharge.rows[0]?.eligible_coins || 0);
+    const historicalUsd = eligibleCoins / 4000000;
+    const thresholds = [300,1000,3000,10000,20000,40000,80000,200000];
+    let unlockedLevel = 0;
+    thresholds.forEach((threshold, index) => { if (historicalUsd >= threshold) unlockedLevel = index + 1; });
+    await client.query(
+      `INSERT INTO public.talkzy_unique_id_state(user_id,last_level_seen,application_chance)
+       VALUES($1,0,false) ON CONFLICT(user_id) DO NOTHING`,
+      [req.talkzyUser.id]
+    );
+    const stateResult = await client.query(
+      'SELECT last_level_seen,application_chance FROM public.talkzy_unique_id_state WHERE user_id=$1 FOR UPDATE',
+      [req.talkzyUser.id]
+    );
+    const state = stateResult.rows[0];
+    let chance = !!state.application_chance;
+    const lastLevelSeen = Number(state.last_level_seen || 0);
+    if (unlockedLevel > lastLevelSeen) {
+      // Several level-ups while a chance is unused still leave exactly one chance.
+      if (!chance) chance = true;
+      await client.query(
+        'UPDATE public.talkzy_unique_id_state SET last_level_seen=$2,application_chance=$3,updated_at=now() WHERE user_id=$1',
+        [req.talkzyUser.id, unlockedLevel, chance]
+      );
+    }
+    await client.query('COMMIT');
     res.set('Cache-Control', 'no-store').json({
       eligible_coins: eligibleCoins,
-      historical_recharge_usd: Math.floor(eligibleCoins / 4000000 * 100) / 100,
-      coins_per_usd: 4000000
+      historical_recharge_usd: Math.floor(historicalUsd * 100) / 100,
+      coins_per_usd: 4000000,
+      unlocked_level: unlockedLevel,
+      application_chance: chance,
+      next_level_usd: unlockedLevel >= 8 ? null : thresholds[unlockedLevel]
     });
   } catch (error) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
     console.error('Unique ID historical recharge read failed:', error.message);
     res.status(503).json({ error: 'Verified Coin Seller recharge history is temporarily unavailable.' });
+  } finally {
+    client?.release();
+  }
+});
+
+app.post('/api/unique-id/applications', userAuth, async (req, res) => {
+  const specialId = String(req.body?.special_id || '').trim();
+  const type = String(req.body?.type || 'Digit').trim();
+  const requestedLevel = Number(req.body?.level);
+  if (!/^[A-Za-z0-9]{1,12}$/.test(specialId) || !['Digit','Letter'].includes(type) ||
+      !Number.isInteger(requestedLevel) || requestedLevel < 1 || requestedLevel > 8 ||
+      (type === 'Digit' && !/^\\d+$/.test(specialId)) ||
+      (type === 'Letter' && requestedLevel < 4)) {
+    return res.status(400).json({ error: 'Choose a valid Special ID, type and level.' });
+  }
+  let client;
+  try {
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const recharge = await client.query(
+      `SELECT COALESCE(SUM(coins),0)::bigint AS eligible_coins FROM public.talkzy_recharge_history
+        WHERE user_id=$1 AND lower(status)='completed' AND payment_provider='coin_seller'`,
+      [req.talkzyUser.id]
+    );
+    const usd = Number(recharge.rows[0]?.eligible_coins || 0) / 4000000;
+    const thresholds = [300,1000,3000,10000,20000,40000,80000,200000];
+    let unlockedLevel = 0;
+    thresholds.forEach((threshold,index)=>{if(usd>=threshold)unlockedLevel=index+1;});
+    if (requestedLevel > unlockedLevel) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Your historical recharge has not unlocked this ID level.' });
+    }
+    await client.query(
+      'INSERT INTO public.talkzy_unique_id_state(user_id,last_level_seen,application_chance) VALUES($1,0,false) ON CONFLICT(user_id) DO NOTHING',
+      [req.talkzyUser.id]
+    );
+    const state = await client.query(
+      'SELECT application_chance FROM public.talkzy_unique_id_state WHERE user_id=$1 FOR UPDATE',
+      [req.talkzyUser.id]
+    );
+    if (!state.rows[0]?.application_chance) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'You do not have an unused Special ID application chance. Refresh your recharge status.' });
+    }
+    const pending = await client.query(
+      `INSERT INTO public.talkzy_unique_id_applications(user_id,special_id,id_type,level,status)
+       VALUES($1,$2,$3,$4,'pending_review') RETURNING id,created_at`,
+      [req.talkzyUser.id,specialId,type,requestedLevel]
+    );
+    await client.query(
+      'UPDATE public.talkzy_unique_id_state SET application_chance=false,updated_at=now() WHERE user_id=$1',
+      [req.talkzyUser.id]
+    );
+    await client.query('COMMIT');
+    res.status(201).set('Cache-Control','no-store').json({
+      success:true, application_id:pending.rows[0].id, special_id:specialId,
+      status:'pending_review', created_at:pending.rows[0].created_at, application_chance:false
+    });
+  } catch (error) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    if (error.code === '23505') {
+      return res.status(409).json({ error: 'This Special ID is already reserved or in use. Choose another ID.' });
+    }
+    console.error('Special ID application failed:', error.message);
+    res.status(503).json({ error: 'Your Special ID application could not be submitted. No application chance was consumed.' });
+  } finally {
+    client?.release();
   }
 });
 
