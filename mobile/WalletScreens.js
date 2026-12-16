@@ -229,7 +229,7 @@ export default function WalletScreens({
             <View style={{height:48,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:'#E5E5E5',marginTop:5}}>
               <Text style={{fontSize:18}}>💎</Text>
               <TextInput value={amount} onChangeText={v=>setAmount(v.replace(/[^0-9]/g,''))} keyboardType="number-pad" placeholder="Please enter the quantity" placeholderTextColor="#B8B8B8" style={{flex:1,paddingHorizontal:9,color:'#333',fontSize:12}} editable={!converting}/>
-              <TouchableOpacity onPress={()=>setAmount(String(Math.floor(Number(diamondBalance||0))))}><Text style={{color:'#20C9A4',fontSize:11,fontWeight:'900'}}>Max</Text></TouchableOpacity>
+              <TouchableOpacity onPress={()=>setAmount(String(Math.floor(Number(diamondBalance||0)/10)*10))}><Text style={{color:'#20C9A4',fontSize:11,fontWeight:'900'}}>Max</Text></TouchableOpacity>
             </View>
             <View style={{flexDirection:'row',alignItems:'center',marginTop:12}}>
               <Text style={{fontSize:17}}>🪙</Text><Text style={{fontSize:12,color:'#555',marginLeft:8}}>{format(amount || 0)}</Text>
