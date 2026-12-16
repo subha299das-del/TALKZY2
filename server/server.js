@@ -5285,10 +5285,11 @@ app.post('/api/cp/requests',userAuth,async(req,res)=>{
   if(!/^[0-9a-f-]{36}$/i.test(partner)||!/^[A-Za-z0-9._:-]{1,80}$/.test(ring)||partner===req.talkzyUser.id)return res.status(400).json({error:'Select a valid TALKZY user and CP ring.'});
   const client=await pool.connect();
   try{await ensureCPSpaceSchema();await client.query('BEGIN');
-    const [exists,ringRow]=await Promise.all([
-      client.query('SELECT id FROM public.talkzy_profiles WHERE id=ANY($1::uuid[])',[ [req.talkzyUser.id,partner] ]),
-      client.query('SELECT id FROM public.talkzy_cp_rings WHERE id=$1 AND active=true',[ring])
-    ]);
+    const lockIds=[req.talkzyUser.id,partner].sort();
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[lockIds[0]]);
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[lockIds[1]]);
+    const exists=await client.query('SELECT id FROM public.talkzy_profiles WHERE id=ANY($1::uuid[])',[ [req.talkzyUser.id,partner] ]);
+    const ringRow=await client.query('SELECT id FROM public.talkzy_cp_rings WHERE id=$1 AND active=true',[ring]);
     if(exists.rowCount!==2||!ringRow.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Selected user or ring is unavailable.'});}
     const occupied=await client.query('SELECT id FROM public.talkzy_cp_relationships WHERE user_a=ANY($1::uuid[]) OR user_b=ANY($1::uuid[]) LIMIT 1',[ [req.talkzyUser.id,partner] ]);
     if(occupied.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'You or this user already has a CP relationship.'});}
@@ -5306,6 +5307,9 @@ app.post('/api/cp/requests/:requestId/respond',userAuth,async(req,res)=>{
     const got=await client.query("SELECT * FROM public.talkzy_cp_requests WHERE id=$1 AND recipient_id=$2 AND status='pending' AND expires_at>now() FOR UPDATE",[id,req.talkzyUser.id]);
     if(!got.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'This CP invitation has expired or is unavailable.'});}
     const q=got.rows[0];
+    const lockIds=[q.sender_id,q.recipient_id].sort();
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[lockIds[0]]);
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[lockIds[1]]);
     if(accept){
       const pair=cpPair(q.sender_id,q.recipient_id);
       const occupied=await client.query('SELECT id FROM public.talkzy_cp_relationships WHERE user_a=ANY($1::uuid[]) OR user_b=ANY($1::uuid[]) LIMIT 1',[pair]);
