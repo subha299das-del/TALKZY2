@@ -35,6 +35,8 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   const [showPrivileges, setShowPrivileges] = useState(false);
   const [level, setLevel] = useState(1);
   const [relationship, setRelationship] = useState(null);
+  const [incomingRequests, setIncomingRequests] = useState([]);
+  const [outgoingRequests, setOutgoingRequests] = useState([]);
   const [rings, setRings] = useState([]);
   const [contacts, setContacts] = useState([]);
   const [query, setQuery] = useState('');
@@ -57,7 +59,9 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
           api('/api/cp/rings')
         ]);
         if (!live) return;
-        setRelationship(rel?.relationship || rel || null);
+        setRelationship(rel?.relationship || null);
+        setIncomingRequests(Array.isArray(rel?.incoming_requests) ? rel.incoming_requests : []);
+        setOutgoingRequests(Array.isArray(rel?.outgoing_requests) ? rel.outgoing_requests : []);
         setLevel(Math.max(1, Number(rel?.relationship?.level || rel?.level || 1)));
         setRings(Array.isArray(ringData?.rings) ? ringData.rings : []);
       } catch (e) {
@@ -95,7 +99,29 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
       });
       Alert.alert('Request sent', result?.message || 'Your CP request has been sent.');
       setPage('home');
+      setSelectedContact(null);
+      setSelectedRing(null);
+      const refreshed = await api('/api/cp/relationship');
+      setIncomingRequests(refreshed?.incoming_requests || []);
+      setOutgoingRequests(refreshed?.outgoing_requests || []);
     } catch (e) { Alert.alert('Unable to send request', e?.message || 'The CP request could not be sent.'); }
+    finally { setBusy(false); }
+  };
+
+
+  const respondToRequest = async (requestId, accept) => {
+    setBusy(true);
+    try {
+      await api('/api/cp/requests/' + requestId + '/respond', {
+        method: 'POST', body: JSON.stringify({ accept })
+      });
+      const refreshed = await api('/api/cp/relationship');
+      setRelationship(refreshed?.relationship || null);
+      setIncomingRequests(refreshed?.incoming_requests || []);
+      setOutgoingRequests(refreshed?.outgoing_requests || []);
+      setLevel(Math.max(1, Number(refreshed?.relationship?.level || 1)));
+      Alert.alert(accept ? 'CP bound' : 'Request declined', accept ? 'Your CP relationship is now active.' : 'The invitation was declined.');
+    } catch (e) { Alert.alert('Unable to respond', e?.message || 'Please try again.'); }
     finally { setBusy(false); }
   };
 
@@ -166,7 +192,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
           <Text style={s.contactId}>ID: {selectedContact.talkzy_id || '—'}</Text>
         </View> : <Text style={s.empty}>Select a contact to continue.</Text>}
         <Text style={s.sectionTitle}>Selected ring</Text>
-        <Text style={s.ringPreview}>{selectedRing?.icon || '💍'} {selectedRing?.name || 'No ring selected'}</Text>
+        <TouchableOpacity onPress={() => setPage('rings')} style={s.ringPreviewButton}><Text style={s.ringPreview}>{selectedRing?.icon || '💍'} {selectedRing?.name || 'Choose a ring'}  ›</Text></TouchableOpacity>
         {pinkButton(busy ? 'SENDING…' : 'Send CP request', bindPartner, busy || !selectedContact || !selectedRing)}
       </View>
     </View>
@@ -223,6 +249,20 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
           </View>
           {!relationship?.partner && <View style={s.bindStage}>{pinkButton('Bind now', openContacts)}<Text style={s.stageHint}>Please bind CP first</Text></View>}
         </View>
+        {incomingRequests.length > 0 && <View style={s.inviteCard}>
+          <Text style={s.inviteTitle}>CP invitations</Text>
+          {incomingRequests.map(request => <View key={request.id} style={s.requestRow}>
+            <Text style={s.requestName}>{request.display_name || 'TALKZY User'} wants to bind CP with you</Text>
+            <View style={s.requestActions}>
+              <TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, true)} style={s.acceptButton}><Text style={s.requestActionText}>Accept</Text></TouchableOpacity>
+              <TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, false)} style={s.declineButton}><Text style={s.requestActionText}>Decline</Text></TouchableOpacity>
+            </View>
+          </View>)}
+        </View>}
+        {outgoingRequests.length > 0 && <View style={s.inviteCard}>
+          <Text style={s.inviteTitle}>Waiting for response</Text>
+          {outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}
+        </View>}
         <View style={s.inviteCard}>
           <Text style={s.inviteTitle}>Invite friends  Bind CP to give rings to each other</Text>
           <Text style={s.inviteCopy}>Create a special CP relationship and unlock romantic privileges together.</Text>
@@ -294,5 +334,5 @@ const s = StyleSheet.create({
   overlay:{flex:1,backgroundColor:'rgba(68,19,48,.48)',justifyContent:'center',padding:18},modalCard:{backgroundColor:'#FFF0F8',borderRadius:18,padding:17,borderWidth:2,borderColor:'#F08BC5',maxHeight:'82%'},modalTitle:{fontSize:18,fontWeight:'900',color:'#9A2B69',textAlign:'center',marginBottom:12},modalText:{fontSize:12,color:'#75425D',lineHeight:19,marginBottom:7},
   search:{margin:12,backgroundColor:'#FFF',borderRadius:20,flexDirection:'row',alignItems:'center',paddingHorizontal:14},searchInput:{flex:1,height:40,color:'#47273A',fontSize:13},
   contactRow:{flexDirection:'row',alignItems:'center',padding:12,borderBottomWidth:1,borderColor:'#F5CFE2',backgroundColor:'#FFF'},avatar:{width:42,height:42,borderRadius:21,backgroundColor:'#F8D9EB',alignItems:'center',justifyContent:'center',marginRight:11},contactName:{fontSize:13,fontWeight:'800',color:'#47273A'},contactId:{fontSize:10,color:'#9A7A8C',marginTop:3},empty:{textAlign:'center',color:'#9C6B85',padding:25,fontSize:12},
-  bindCard:{margin:14,backgroundColor:'#FFF5FB',borderRadius:15,padding:16,borderWidth:1,borderColor:'#F6B8D9',alignItems:'center'},bindHeart:{fontSize:62,marginBottom:10},contactSelected:{alignItems:'center',padding:12},ringPreview:{fontSize:17,color:'#9A2B69',marginVertical:14,fontWeight:'800'},ringGrid:{padding:12,flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'},ringTile:{width:'48%',backgroundColor:'#FFF',borderRadius:13,borderWidth:1,borderColor:'#F4B9D8',padding:15,alignItems:'center',marginBottom:10},ringSelected:{borderWidth:2,borderColor:PINK},ringIcon:{fontSize:46},ringPrice:{fontSize:10,color:'#C65A97',marginTop:5}
+  ringPreviewButton:{paddingVertical:8,paddingHorizontal:14,backgroundColor:'#FFE0F1',borderRadius:18,marginVertical:8},\n  requestRow:{paddingVertical:8,borderTopWidth:1,borderColor:'#F8C6E1'},requestName:{fontSize:12,color:'#7A3158',fontWeight:'800'},requestActions:{flexDirection:'row',gap:8,marginTop:8},acceptButton:{backgroundColor:'#E948A6',paddingVertical:7,paddingHorizontal:16,borderRadius:16},declineButton:{backgroundColor:'#C18AA7',paddingVertical:7,paddingHorizontal:16,borderRadius:16},requestActionText:{color:'#FFF',fontWeight:'900',fontSize:11},\n  bindCard:{margin:14,backgroundColor:'#FFF5FB',borderRadius:15,padding:16,borderWidth:1,borderColor:'#F6B8D9',alignItems:'center'},bindHeart:{fontSize:62,marginBottom:10},contactSelected:{alignItems:'center',padding:12},ringPreview:{fontSize:17,color:'#9A2B69',marginVertical:14,fontWeight:'800'},ringGrid:{padding:12,flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'},ringTile:{width:'48%',backgroundColor:'#FFF',borderRadius:13,borderWidth:1,borderColor:'#F4B9D8',padding:15,alignItems:'center',marginBottom:10},ringSelected:{borderWidth:2,borderColor:PINK},ringIcon:{fontSize:46},ringPrice:{fontSize:10,color:'#C65A97',marginTop:5}
 });
