@@ -54,7 +54,7 @@ export default function WalletScreens({
       })
       .catch(error => { if (active) setHistoryError(error.message || 'Could not refresh wallet.'); });
     return () => { active = false; };
-  }, [screen, api]);
+  }, [screen]);
 
   useEffect(() => {
     let active = true;
@@ -70,7 +70,7 @@ export default function WalletScreens({
     }
     loadLedger();
     return () => { active = false; };
-  }, [isHistory, detailsCategory, activeHistoryType, api]);
+  }, [isHistory, detailsCategory, activeHistoryType]);
 
   async function loadRecharge(reset = false) {
     if (loadingMore) return;
