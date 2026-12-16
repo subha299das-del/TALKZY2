@@ -262,11 +262,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
 
   return (
     <View style={s.screen}>
-      {page === 'home' ? <View style={s.header}>
-        <TouchableOpacity onPress={onClose} style={s.back}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
-        <Text style={s.headerTitle}>CP space</Text>
-        <TouchableOpacity onPress={() => setShowIntro(true)}><Text style={s.help}>•••</Text></TouchableOpacity>
-      </View> : header('CP space')}
+      {page !== 'home' && header('CP space')}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 28 }}>
         <View style={s.hero}>
           <WebView originWhitelist={['*']} source={{ html: animationHtml }} style={s.animation} scrollEnabled={false} javaScriptEnabled={true} />
@@ -285,9 +281,10 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
             <TouchableOpacity onPress={() => setPage('rings')} style={s.pill}><Text style={s.pillText}>💍 Ring Gallery</Text></TouchableOpacity>
             <TouchableOpacity onPress={() => setShowPrivileges(true)} style={s.pill}><Text style={s.pillText}>👑 Level privileges</Text></TouchableOpacity>
           </View>
+          <View style={s.cpValueBadge}><Text style={s.cpValueText}>💗 0</Text></View>
           
         </View>
-        {!relationship?.partner && <View style={s.invitePrompt}><Text style={s.invitePromptText}>Invite friends <Text onPress={openContacts} style={s.invitePromptLink}>Bind CP</Text> to give rings to each other</Text></View>}
+        {!relationship?.partner && <View style={s.invitePrompt}><TouchableOpacity onPress={() => setShowIntro(true)} style={s.inviteHelp}><Text style={s.inviteHelpText}>?</Text></TouchableOpacity><Text style={s.invitePromptText}>Invite friends <Text onPress={openContacts} style={s.invitePromptLink}>Bind CP</Text> to give rings to each other</Text></View>}
         {incomingRequests.length > 0 && <View style={s.inviteCard}>
           <Text style={s.inviteTitle}>CP invitations</Text>
           {incomingRequests.map(request => <View key={request.id} style={s.requestRow}>
@@ -356,9 +353,9 @@ const s = StyleSheet.create({
   profilePair:{position:'absolute',top:80,left:18,right:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   person:{alignItems:'center',width:90},avatarLarge:{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFF'},avatarEmoji:{width:52,height:52,borderRadius:26,backgroundColor:'#F7C9E5',textAlign:'center',textAlignVertical:'center',fontSize:29,overflow:'hidden'},
   personName:{fontSize:11,fontWeight:'800',color:'#8E2D68',marginTop:4},question:{fontSize:26,color:'#C63C8C',fontWeight:'900',marginTop:-20},
-  pills:{position:'absolute',top:300,left:8,right:8,flexDirection:'row',justifyContent:'space-around'},
+  pills:{position:'absolute',top:300,left:8,right:8,flexDirection:'row',justifyContent:'space-around'},cpValueBadge:{position:'absolute',right:12,top:15,minWidth:74,height:38,borderRadius:22,backgroundColor:'#F05BAF',borderWidth:2,borderColor:'#FFE8F5',alignItems:'center',justifyContent:'center'},cpValueText:{color:'#FFF',fontSize:16,fontWeight:'900'},
   bindStage:{position:'absolute',top:375,left:0,right:0,alignItems:'center'},stageHint:{fontSize:10,color:'#B74787',fontWeight:'800',marginTop:3},
-  invitePrompt:{marginHorizontal:12,marginTop:8,minHeight:250,borderRadius:14,borderWidth:4,borderColor:'#FFF',backgroundColor:'#F28BE2',padding:24,justifyContent:'center'},invitePromptText:{fontSize:17,color:'#FFF',lineHeight:26,fontWeight:'600'},invitePromptLink:{color:'#A72578',fontWeight:'900'},
+  invitePrompt:{marginHorizontal:12,marginTop:8,minHeight:250,borderRadius:14,borderWidth:4,borderColor:'#FFF',backgroundColor:'#F28BE2',padding:24,justifyContent:'center'},inviteHelp:{position:'absolute',right:-5,top:-14,width:34,height:34,borderRadius:17,backgroundColor:'#D94AB4',borderWidth:3,borderColor:'#FFF',alignItems:'center',justifyContent:'center',zIndex:3},inviteHelpText:{color:'#FFF',fontWeight:'900',fontSize:20},invitePromptText:{fontSize:17,color:'#FFF',lineHeight:26,fontWeight:'600'},invitePromptLink:{color:'#A72578',fontWeight:'900'},
   pill:{backgroundColor:'#E948A6',borderRadius:18,paddingHorizontal:12,paddingVertical:8,borderWidth:1,borderColor:'#FFF1FA'},pillText:{color:'#FFF',fontSize:11,fontWeight:'900'},
   inviteCard:{marginHorizontal:9,marginTop:10,backgroundColor:'#F49AD0',borderRadius:10,borderWidth:2,borderColor:'#FFF',padding:13,minHeight:105},
   inviteTitle:{color:'#FFF',fontWeight:'900',fontSize:12},inviteCopy:{color:'#FFF5FB',fontSize:11,marginTop:6,marginBottom:9},
