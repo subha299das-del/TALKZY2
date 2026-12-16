@@ -4122,12 +4122,10 @@ async function refreshCurrentAppContent() {
   try {
     if (screen !== 'main') {
       if (screen === 'profile' || screen === 'editProfile') await refreshProfile();
-      else if (screen === 'walletGold') {
-        const { data } = await supabase.from('talkzy_wallets').select('balance').eq('user_id', session?.user?.id).maybeSingle();
-        setWalletBalance(Number(data?.balance || 0));
-      } else if (screen === 'walletDiamond') {
-        const { data } = await supabase.from('talkzy_diamond_wallets').select('balance').eq('user_id', session?.user?.id).maybeSingle();
-        setDiamondBalance(Number(data?.balance || 0));
+      else if (['wallet','walletGold','walletDiamond','walletHistory','walletRecharge'].includes(screen)) {
+        const balances = await api('/api/wallet/balances', { method: 'GET' });
+        setWalletBalance(Number(balances.coin_balance || 0));
+        setDiamondBalance(Number(balances.diamond_balance || 0));
       } else if (screen === 'eventDetail' || screen === 'eventFront') await loadOfficialEvents();
       return;
     }
@@ -9725,11 +9723,11 @@ function renderEvents() {
   // =========================================
 
   function renderWallet() {
-    return <WalletScreens api={api} screen={screen} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} supabase={supabase} userId={session?.user?.id} walletBalance={walletBalance} diamondBalance={diamondBalance} setWalletBalance={setWalletBalance} setDiamondBalance={setDiamondBalance} />;
+    return <WalletScreens api={api} screen={screen} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} walletBalance={walletBalance} diamondBalance={diamondBalance} setWalletBalance={setWalletBalance} setDiamondBalance={setDiamondBalance} />;
   }
 
   function renderWalletBalance(type) {
-    return <WalletScreens api={api} screen={type === 'gold' ? 'walletGold' : 'walletDiamond'} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} supabase={supabase} userId={session?.user?.id} walletBalance={walletBalance} diamondBalance={diamondBalance} setWalletBalance={setWalletBalance} setDiamondBalance={setDiamondBalance} />;
+    return <WalletScreens api={api} screen={type === 'gold' ? 'walletGold' : 'walletDiamond'} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} walletBalance={walletBalance} diamondBalance={diamondBalance} setWalletBalance={setWalletBalance} setDiamondBalance={setDiamondBalance} />;
   }
 
   async function openPublicProfile(user) {
@@ -13369,7 +13367,7 @@ function renderMainContent() {
     if (screen === 'wallet') return renderWallet();
     if (screen === 'walletGold') return renderWalletBalance('gold');
     if (screen === 'walletDiamond') return renderWalletBalance('diamond');
-    if (screen === 'walletHistory' || screen === 'walletRecharge') return <WalletScreens api={api} screen={screen} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} supabase={supabase} userId={session?.user?.id} walletBalance={walletBalance} diamondBalance={diamondBalance} setWalletBalance={setWalletBalance} setDiamondBalance={setDiamondBalance} />;
+    if (screen === 'walletHistory' || screen === 'walletRecharge') return <WalletScreens api={api} screen={screen} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} walletBalance={walletBalance} diamondBalance={diamondBalance} setWalletBalance={setWalletBalance} setDiamondBalance={setDiamondBalance} />;
     if (screen === 'eventManagementList') {
     return renderEventManagementList();
     }
