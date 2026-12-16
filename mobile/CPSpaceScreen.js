@@ -54,20 +54,21 @@ const levelAnimationHtml = (level) => {
   '</style></head><body><div class="stage ' + theme + '"><div class="topline"></div><div class="wings"><div class="wing left"></div><div class="wing right"></div><span class="laurel l">❧❧</span><span class="laurel r">❧❧</span><div class="medal"><div class="gem">' + d.gem + '</div><div class="roman">' + d.roman + '</div></div></div><div class="ribbon">' + d.sub + ' CP</div><span class="spark s1">✦</span><span class="spark s2">✧</span><span class="spark s3">✦</span><span class="spark s4">✧</span><span class="petal p1">♡</span><span class="petal p2">✿</span><span class="petal p3">♡</span><div class="levelTitle">LV.' + level + ' ' + d.name + '</div></div></body></html>';
 };
 
-const animationHtml = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
+const animationHtml = \`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
-.scene{height:100%;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 44%,#fffaff 0%,#ffe7f7 35%,#ffc5e6 68%,#f69bd0 100%);overflow:hidden}.scene:before{content:'';position:absolute;inset:8% 5% 7%;border:2px solid rgba(255,255,255,.55);border-radius:48% 48% 18% 18%;box-shadow:0 0 28px rgba(255,255,255,.75),inset 0 0 24px rgba(255,255,255,.45)}.scene:after{content:'';position:absolute;left:8%;right:8%;bottom:0;height:22%;border-radius:50% 50% 0 0;background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(244,91,178,.28));border-top:2px solid rgba(255,255,255,.9);box-shadow:0 -5px 20px rgba(255,255,255,.6)}
-.heart{position:absolute;font-size:34px;animation:float 4s ease-in-out infinite;filter:drop-shadow(0 4px 5px #f58ac5)}
-.h1{left:8%;top:12%;animation-delay:-1s}.h2{right:8%;top:18%;font-size:25px;animation-delay:-2s}.h3{left:18%;bottom:12%;font-size:22px;animation-delay:-3s}.h4{right:18%;bottom:8%;font-size:30px;animation-delay:-.5s}
-.main{position:relative;z-index:2;font-size:88px;line-height:1;animation:pulse 2.4s ease-in-out infinite;filter:drop-shadow(0 7px 8px #e778b6)}
-.crown{position:absolute;top:5%;font-size:32px;animation:shine 2s ease-in-out infinite}
-.spark{position:absolute;color:#fff;font-size:17px;animation:twinkle 1.8s ease-in-out infinite}
-.s1{left:30%;top:22%}.s2{right:28%;top:28%;animation-delay:.7s}.s3{left:45%;bottom:14%;animation-delay:1.2s}
-@keyframes float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-13px) rotate(8deg)}}
-@keyframes pulse{0%,100%{transform:scale(.96)}50%{transform:scale(1.06)}}
-@keyframes shine{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.15);opacity:1}}
-@keyframes twinkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.3)}}
-</style></head><body><div class="scene"><span class="crown">👑</span><span class="heart h1">💗</span><span class="heart h2">💕</span><span class="heart h3">💞</span><span class="heart h4">💖</span><span class="main">💝</span><span class="spark s1">✦</span><span class="spark s2">✧</span><span class="spark s3">✦</span></div></body></html>`;
+.scene{height:100%;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#fffaff 0%,#ffe9f8 34%,#ffc9e9 66%,#f18dca 100%)}
+.scene:before{content:"";position:absolute;inset:7% 4% 5%;border:2px solid #fff9;border-radius:48% 48% 18% 18%;box-shadow:0 0 24px #fff,inset 0 0 30px #fff8}
+.scene:after{content:"";position:absolute;left:5%;right:5%;bottom:-5%;height:25%;border-radius:50% 50% 0 0;background:linear-gradient(180deg,#fff9,#f36ab866);border-top:3px solid #fff;box-shadow:0 -6px 22px #fff}
+.arch{position:absolute;top:5%;left:15%;right:15%;height:18%;border-top:5px double #fff;border-radius:50%;filter:drop-shadow(0 2px 4px #e88ac4)}
+.crown{position:absolute;top:4%;left:0;right:0;text-align:center;font-size:38px;color:#f5c45a;text-shadow:0 2px 3px #9d6522;animation:crownGlow 2.5s ease-in-out infinite}
+.heart{position:absolute;left:50%;top:43%;width:49%;height:43%;transform:translate(-50%,-50%) rotate(-45deg);border-radius:12px;background:linear-gradient(145deg,#fff0fa 0%,#ffb4dd 30%,#f45aa9 65%,#d62c8b 100%);box-shadow:inset 7px 7px 15px #fff9,inset -8px -9px 18px #b52b7955,0 10px 18px #c54b9a66;animation:heartBeat 2.5s ease-in-out infinite}
+.heart:before,.heart:after{content:"";position:absolute;width:100%;height:100%;border-radius:50%;background:inherit}.heart:before{top:-50%;left:0}.heart:after{left:50%;top:0}
+.heartshine{position:absolute;z-index:2;left:39%;top:26%;width:10%;height:5%;border-radius:50%;background:#fff9;filter:blur(5px);transform:rotate(-40deg)}
+.ornament{position:absolute;z-index:3;color:#fff;font-size:24px;text-shadow:0 0 8px #fff;animation:twinkle 1.8s infinite}.o1{left:13%;top:22%}.o2{right:13%;top:28%;animation-delay:.6s}.o3{left:17%;bottom:18%;animation-delay:1s}.o4{right:18%;bottom:14%;animation-delay:.3s}
+.petal{position:absolute;color:#fff9;font-size:19px;animation:float 5s ease-in-out infinite}.p1{left:8%;top:12%}.p2{right:9%;top:15%;animation-delay:1.3s}.p3{left:25%;bottom:12%;animation-delay:2s}.p4{right:25%;bottom:20%;animation-delay:.7s}
+.platform{position:absolute;left:15%;right:15%;bottom:7%;height:13%;border-radius:50%;border:3px solid #fff;background:linear-gradient(180deg,#fff9,#f6a6d8aa);box-shadow:0 0 20px #fff,inset 0 0 15px #fff}
+@keyframes heartBeat{0%,100%{margin-top:0;filter:drop-shadow(0 0 9px #f18bc4)}50%{margin-top:-5px;filter:drop-shadow(0 0 18px #fff)}}@keyframes crownGlow{0%,100%{filter:drop-shadow(0 0 3px #fff)}50%{filter:drop-shadow(0 0 12px #ffdc75);transform:translateY(-3px)}}@keyframes twinkle{0%,100%{opacity:.35;transform:scale(.75)}50%{opacity:1;transform:scale(1.25)}}@keyframes float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-13px) rotate(8deg)}}
+</style></head><body><div class="scene"><div class="arch"></div><div class="crown">♛</div><div class="heart"></div><div class="heartshine"></div><span class="ornament o1">✧</span><span class="ornament o2">✦</span><span class="ornament o3">✧</span><span class="ornament o4">✦</span><span class="petal p1">♡</span><span class="petal p2">✿</span><span class="petal p3">♡</span><span class="petal p4">✿</span><div class="platform"></div></div></body></html>\`;
 
 export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   const [page, setPage] = useState('home');
