@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import HtmlCssIcon from './HtmlCssIcon';
 import { ActivityIndicator, Alert, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 const BG = '#090D18';
@@ -73,7 +74,7 @@ export default function CoinSellerPanel({ api, onClose }) {
 
   return <View style={{flex:1,backgroundColor:BG,marginHorizontal:-15}}>
     <View style={{paddingHorizontal:17,paddingTop:12,paddingBottom:15,flexDirection:'row',alignItems:'center'}}>
-      <TouchableOpacity onPress={onClose} style={{paddingRight:14}}><Text style={{color:'#FFFFFF',fontSize:28}}>‹</Text></TouchableOpacity>
+      <TouchableOpacity onPress={onClose} style={{paddingRight:14}}><HtmlCssIcon name="back" size={28} color="#FFFFFF" /></TouchableOpacity>
       <Text style={{color:'#FFFFFF',fontSize:20,fontWeight:'900'}}>Coin Selling Panel</Text>
     </View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:16,paddingBottom:35}}>
