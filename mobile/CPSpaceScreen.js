@@ -16,10 +16,10 @@ const levels = [
 ];
 const animationHtml = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
-.scene{height:100%;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 52%,#fff7ff 0%,#ffd8f1 45%,#ffb6df 100%)}
+.scene{height:100%;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 44%,#fffaff 0%,#ffe7f7 35%,#ffc5e6 68%,#f69bd0 100%);overflow:hidden}.scene:before{content:'';position:absolute;inset:8% 5% 7%;border:2px solid rgba(255,255,255,.55);border-radius:48% 48% 18% 18%;box-shadow:0 0 28px rgba(255,255,255,.75),inset 0 0 24px rgba(255,255,255,.45)}.scene:after{content:'';position:absolute;left:8%;right:8%;bottom:0;height:22%;border-radius:50% 50% 0 0;background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(244,91,178,.28));border-top:2px solid rgba(255,255,255,.9);box-shadow:0 -5px 20px rgba(255,255,255,.6)}
 .heart{position:absolute;font-size:34px;animation:float 4s ease-in-out infinite;filter:drop-shadow(0 4px 5px #f58ac5)}
 .h1{left:8%;top:12%;animation-delay:-1s}.h2{right:8%;top:18%;font-size:25px;animation-delay:-2s}.h3{left:18%;bottom:12%;font-size:22px;animation-delay:-3s}.h4{right:18%;bottom:8%;font-size:30px;animation-delay:-.5s}
-.main{font-size:86px;line-height:1;animation:pulse 2.4s ease-in-out infinite;filter:drop-shadow(0 7px 8px #e778b6)}
+.main{position:relative;z-index:2;font-size:88px;line-height:1;animation:pulse 2.4s ease-in-out infinite;filter:drop-shadow(0 7px 8px #e778b6)}
 .crown{position:absolute;top:5%;font-size:32px;animation:shine 2s ease-in-out infinite}
 .spark{position:absolute;color:#fff;font-size:17px;animation:twinkle 1.8s ease-in-out infinite}
 .s1{left:30%;top:22%}.s2{right:28%;top:28%;animation-delay:.7s}.s3{left:45%;bottom:14%;animation-delay:1.2s}
@@ -40,6 +40,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   const [query, setQuery] = useState('');
   const [selectedContact, setSelectedContact] = useState(null);
   const [selectedRing, setSelectedRing] = useState(null);
+  const [ringCategory, setRingCategory] = useState('CP Ring');
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -173,16 +174,22 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
 
   if (page === 'rings') return (
     <View style={s.screen}>{header('Ring Gallery')}
+      <View style={s.storeTabs}>
+        {['Card','CP Ring'].map(tab => <TouchableOpacity key={tab} onPress={() => setRingCategory(tab)} style={[s.storeTab, ringCategory===tab && s.storeTabActive]}><Text style={[s.storeTabText,ringCategory===tab&&s.storeTabTextActive]}>{tab}</Text></TouchableOpacity>)}
+      </View>
       <ScrollView contentContainerStyle={s.ringGrid}>
         {(rings.length ? rings : [
-          { id: 'rose', name: 'Rose Ring', icon: '🌹', price: 0 },
-          { id: 'heart', name: 'Heart Ring', icon: '💗', price: 0 },
-          { id: 'diamond', name: 'Diamond Ring', icon: '💎', price: 0 },
-          { id: 'crown', name: 'Crown Ring', icon: '👑', price: 0 }
+          { id: 'rose', name: 'Angel Cat Ring', icon: '🌸', price: 80000 },
+          { id: 'heart', name: 'Ocean Ring', icon: '💍', price: 30000 },
+          { id: 'diamond', name: 'Lucky Ring', icon: '💎', price: 30000 },
+          { id: 'crown', name: 'Sweet Dream', icon: '💗', price: 80000 },
+          { id: 'power', name: 'Power Ring', icon: '💖', price: 30000 },
+          { id: 'wing', name: 'Angel Wings Ring', icon: '🪽', price: 50000 }
         ]).map(r => (
           <TouchableOpacity key={r.id} onPress={() => chooseRing(r)} style={[s.ringTile, selectedRing?.id === r.id && s.ringSelected]}>
             <Text style={s.ringIcon}>{r.icon || '💍'}</Text><Text style={s.rewardLabel}>{r.name}</Text>
             <Text style={s.ringPrice}>{Number(r.price || 0) ? Number(r.price).toLocaleString('en-IN') + ' coins' : 'Free'}</Text>
+            <Text style={s.ringDetails}>Details  ›</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -222,7 +229,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
         </View>
         {renderLevel()}
       </ScrollView>
-      <View style={s.bottomAction}>{pinkButton('Ring Box', () => setPage('rings'))}</View>
+
       <Modal visible={showIntro} transparent animationType="fade" onRequestClose={() => setShowIntro(false)}>
         <View style={s.overlay}><View style={s.modalCard}>
           <Text style={s.modalTitle}>CP Introduction</Text>
@@ -264,12 +271,12 @@ const s = StyleSheet.create({
   header:{height:50,backgroundColor:'#FFF5FB',alignItems:'center',justifyContent:'center',flexDirection:'row',borderBottomWidth:1,borderBottomColor:'#F9C7E4'},
   back:{position:'absolute',left:12,padding:6},backText:{fontSize:28,color:'#4A263B',lineHeight:30},
   headerTitle:{fontSize:17,fontWeight:'800',color:'#402136'},help:{position:'absolute',right:15,fontSize:20,color:'#A43A79'},
-  hero:{height:260,marginHorizontal:9,marginTop:8,borderRadius:14,overflow:'hidden',borderWidth:1,borderColor:'#F7A8D4'},
+  hero:{height:360,marginHorizontal:9,marginTop:5,borderRadius:14,overflow:'hidden',borderWidth:1,borderColor:'#F7A8D4'},
   animation:{position:'absolute',width:'100%',height:'100%',backgroundColor:'transparent'},
   profilePair:{position:'absolute',top:63,left:18,right:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   person:{alignItems:'center',width:90},avatarLarge:{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFF'},avatarEmoji:{width:52,height:52,borderRadius:26,backgroundColor:'#F7C9E5',textAlign:'center',textAlignVertical:'center',fontSize:29,overflow:'hidden'},
   personName:{fontSize:11,fontWeight:'800',color:'#8E2D68',marginTop:4},question:{fontSize:26,color:'#C63C8C',fontWeight:'900',marginTop:-20},
-  pills:{position:'absolute',bottom:9,left:8,right:8,flexDirection:'row',justifyContent:'space-around'},
+  pills:{position:'absolute',bottom:63,left:8,right:8,flexDirection:'row',justifyContent:'space-around'},\n  bindStage:{position:'absolute',bottom:8,left:0,right:0,alignItems:'center'},stageHint:{fontSize:10,color:'#B74787',fontWeight:'800',marginTop:3},
   pill:{backgroundColor:'#E948A6',borderRadius:18,paddingHorizontal:12,paddingVertical:8,borderWidth:1,borderColor:'#FFF1FA'},pillText:{color:'#FFF',fontSize:11,fontWeight:'900'},
   inviteCard:{marginHorizontal:9,marginTop:10,backgroundColor:'#F49AD0',borderRadius:10,borderWidth:2,borderColor:'#FFF',padding:13,minHeight:105},
   inviteTitle:{color:'#FFF',fontWeight:'900',fontSize:12},inviteCopy:{color:'#FFF5FB',fontSize:11,marginTop:6,marginBottom:9},
