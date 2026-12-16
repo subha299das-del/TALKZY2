@@ -55,6 +55,7 @@ import Billionaire9Panel from './Billionaire9Panel';
 import RocketRushPanel from './RocketRushPanel';
 import ThreePattiPanel from './ThreePattiPanel';
 import WalletScreens from './WalletScreens';
+import CPSpaceScreen from './CPSpaceScreen';
 
 WebBrowser.maybeCompleteAuthSession();
 const MIC_ON_ICON = require('./assets/mic_on.png');
@@ -9834,11 +9835,13 @@ function renderEvents() {
       if (label === 'Props store' || label === 'Prop Store' || label === 'My Props') { setMePage('propStore'); return; }
       if (label === 'Special ID' || label === 'Unique ID') { setMePage('uniqueId'); return; }
       if (label === 'Level') { setMePage('level'); return; }
+      if (label === 'CP space') { setMePage('cpSpace'); return; }
       setMeDetail(label);
       setMePage('detail');
     };
     const lightPage = {flex:1,backgroundColor:'#FFFFFF',marginHorizontal:-15};
     if (mePage === 'propStore') return <PropStoreScreen onClose={() => setMePage('home')} userId={session?.user?.id} api={api} profile={profile} />;
+    if (mePage === 'cpSpace') return <CPSpaceScreen onClose={() => setMePage('home')} userId={session?.user?.id} api={api} profile={profile} />;
     if (mePage === 'uniqueId') return <UniqueIdScreen onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'coinSeller') return <CoinSellerPanel onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'level') {
