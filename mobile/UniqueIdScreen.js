@@ -37,11 +37,16 @@ const DIGIT_GROUPS = {
 export default function UniqueIdScreen({ onClose, catalog = [], api, historicalRecharge, level = 0, onApply }) {
   const [verifiedPurchasedCoins, setVerifiedPurchasedCoins] = useState(0);
   const [rechargeLoading, setRechargeLoading] = useState(true);
+  const [applicationChance, setApplicationChance] = useState(false);
+  const [applicationSubmitting, setApplicationSubmitting] = useState(false);
   useEffect(() => {
     let active = true;
     if (!api) { setRechargeLoading(false); return () => { active = false; }; }
     api('/api/unique-id/historical-recharge').then(result => {
-      if (active) setVerifiedPurchasedCoins(Math.max(0, Number(result?.eligible_coins) || 0));
+      if (active) {
+        setVerifiedPurchasedCoins(Math.max(0, Number(result?.eligible_coins) || 0));
+        setApplicationChance(!!result?.application_chance);
+      }
     }).catch(() => {
       if (active) Alert.alert('Recharge history unavailable', 'Your verified Coin Seller recharge total could not be loaded. Please try again.');
     }).finally(() => { if (active) setRechargeLoading(false); });
@@ -89,15 +94,36 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
     setSelected(null);
     setGroup((tab === 'Digit' ? DIGIT_GROUPS[value] : letterGroups)[0]);
   };
-  const apply = () => {
-    if (!selected) return;
+  const apply = async () => {
+    if (!selected || applicationSubmitting) return;
     const requiredLevel = Number(String(selected.level || tier).replace('L','')) || 1;
     if (requiredLevel > unlockedLevel) {
-      Alert.alert('Level requirement', `Reach L${requiredLevel} by completing ${LEVEL_THRESHOLDS_USD[requiredLevel - 1].toLocaleString('en-US')} in historical recharge to apply for this Special ID.`);
+      Alert.alert('Level requirement', `Reach L${requiredLevel} by completing $${LEVEL_THRESHOLDS_USD[requiredLevel - 1].toLocaleString('en-US')} in historical recharge to apply for this Special ID.`);
       return;
     }
-    if (onApply) onApply(selected);
-    else Alert.alert('ID application', 'ID application will be enabled when the Founder Panel publishes the application settings.');
+    if (!applicationChance) {
+      Alert.alert('No application chance', 'You need an unused Special ID application chance. Reach the next level after using your current chance.');
+      return;
+    }
+    if (!api) {
+      Alert.alert('Unable to apply', 'The secure Special ID application service is not connected.');
+      return;
+    }
+    setApplicationSubmitting(true);
+    try {
+      const result = await api('/api/unique-id/applications', {
+        method: 'POST',
+        body: JSON.stringify({ special_id: String(selected.id), type: tab, level: requiredLevel })
+      });
+      setApplicationChance(false);
+      if (onApply) onApply({ ...selected, application: result });
+      Alert.alert('Application submitted', 'Your Special ID application has been submitted for review. Your application chance has been used.');
+      setSelected(null);
+    } catch (error) {
+      Alert.alert('Application failed', error?.message || 'Your application was not submitted. Your application chance has not been consumed.');
+    } finally {
+      setApplicationSubmitting(false);
+    }
   };
   const header = (label, onPress) => (
     <TouchableOpacity onPress={onPress} style={{paddingHorizontal:10,paddingVertical:7,borderRadius:7,backgroundColor:group===label?'#5B4A2C':'#302D29',marginRight:7,borderWidth:1,borderColor:group===label?GOLD:'#454039'}}>
@@ -125,6 +151,7 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
           </View>
           <View style={{marginTop:14,alignItems:'center',paddingVertical:9,borderTopWidth:1,borderBottomWidth:1,borderColor:'#806437',backgroundColor:'#201B15'}}>
             <Text style={{color:'#F2C978',fontSize:20,fontWeight:'500',letterSpacing:.5}}>❧  Apply Center  ❧</Text>
+            <Text style={{color:applicationChance?'#9BE0A4':'#C6A95F',fontSize:11,fontWeight:'800',marginTop:5}}>{applicationChance?'1 application chance available':'No unused application chance'}</Text>
           </View>
         </View>
         <View style={{paddingHorizontal:14,paddingTop:12}}>
@@ -157,7 +184,7 @@ export default function UniqueIdScreen({ onClose, catalog = [], api, historicalR
           {tab==='Digit' && <Text style={{color:'#82796A',fontSize:10,lineHeight:16,marginTop:6}}>Choose a level and ID format to browse available numbers. Inventory is managed centrally and refreshes without an app update.</Text>}
           {!!selected && <View style={{marginTop:12,padding:12,backgroundColor:'#302719',borderRadius:8,borderWidth:1,borderColor:GOLD}}>
             <Text style={{color:'#F5D99D',fontWeight:'800'}}>Selected ID: {selected.id}</Text>
-            <TouchableOpacity onPress={apply} style={{marginTop:10,backgroundColor:'#B88B38',padding:12,borderRadius:7,alignItems:'center'}}><Text style={{color:'#17130D',fontWeight:'900'}}>Apply for this ID</Text></TouchableOpacity>
+            <TouchableOpacity disabled={applicationSubmitting || !applicationChance} onPress={apply} style={{marginTop:10,backgroundColor:applicationChance?'#B88B38':'#62543A',padding:12,borderRadius:7,alignItems:'center',opacity:applicationSubmitting?.65:1}}><Text style={{color:'#17130D',fontWeight:'900'}}>{applicationSubmitting?'Submitting…':'Apply for this ID'}</Text></TouchableOpacity>
           </View>}
           <TouchableOpacity onPress={()=>setRefreshKey(v=>v+1)} style={{position:'absolute',right:7,bottom:12,width:48,height:48,borderRadius:24,backgroundColor:'#211E18',borderWidth:1,borderColor:'#806A3C',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:26,color:'#D6B45D'}}>⟳</Text></TouchableOpacity>
         </View>
