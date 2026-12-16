@@ -304,11 +304,10 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
           {outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}
         </View>}
         {relationship?.partner && <View style={s.inviteCard}>{pinkButton(busy ? 'PLEASE WAIT…' : 'Unbind CP', unbindCP, busy)}</View>}
-        <View style={s.inviteCard}>
-          <Text style={s.inviteTitle}>Invite friends  Bind CP to give rings to each other</Text>
-          <Text style={s.inviteCopy}>Create a special CP relationship and unlock romantic privileges together.</Text>
-          {pinkButton(relationship?.partner ? 'CP relationship active' : 'Bind now', relationship?.partner ? () => setShowIntro(true) : openContacts)}
-        </View>
+        <TouchableOpacity onPress={() => setPage('rings')} style={s.ringBoxButton}>
+          <Text style={s.ringBoxText}>Ring Box</Text>
+          <Text style={s.ringBoxArrow}>›</Text>
+        </TouchableOpacity>
         {renderLevel()}
       </ScrollView>
 
@@ -366,6 +365,7 @@ const s = StyleSheet.create({
   button:{backgroundColor:'#F344A6',borderRadius:22,alignItems:'center',justifyContent:'center',paddingVertical:10,paddingHorizontal:20,borderWidth:2,borderColor:'#FFB9E0',shadowColor:'#D53A91',shadowOpacity:.2,shadowRadius:4,elevation:2},
   buttonText:{color:'#FFF',fontWeight:'900',fontSize:13},
   bottomAction:{paddingHorizontal:24,paddingVertical:9,backgroundColor:'#FFD5EC',borderTopWidth:1,borderColor:'#F4ACD3'},
+  ringBoxButton:{marginHorizontal:24,marginTop:16,marginBottom:8,height:54,borderRadius:28,borderWidth:3,borderColor:'#FFE7A6',backgroundColor:'#F34BAF',alignItems:'center',justifyContent:'center',shadowColor:'#C62E88',shadowOpacity:.28,shadowRadius:7,elevation:4},ringBoxText:{color:'#FFF4B7',fontSize:19,fontWeight:'900',textShadowColor:'#A92D78',textShadowRadius:4},ringBoxArrow:{position:'absolute',right:22,color:'#FFF',fontSize:28,fontWeight:'900'},
   levelCard:{margin:10,backgroundColor:'#F58BCB',borderRadius:13,borderWidth:2,borderColor:'#FFF',padding:12},
   sectionTitle:{fontSize:15,fontWeight:'900',color:'#8C285F',textAlign:'center',marginBottom:8},
   levelAnimationFrame:{height:520,marginBottom:9,borderRadius:12,overflow:'hidden',borderWidth:1,borderColor:'#FFF'},levelAnimation:{flex:1,backgroundColor:'transparent'},levelPrev:{position:'absolute',left:8,top:145,width:46,height:46,borderRadius:23,backgroundColor:'#e94cae',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},levelNext:{position:'absolute',right:8,top:145,width:46,height:46,borderRadius:23,backgroundColor:'#e94cae',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},levelArrow:{fontSize:36,color:'#fff',lineHeight:40},
