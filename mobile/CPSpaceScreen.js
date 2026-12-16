@@ -24,7 +24,9 @@ const levelAnimationHtml = (level) => {
     3: { name:'SINCERE CP', roman:'III', gem:'#ff9c38', dark:'#b95016', trim:'#ffe28b', crown:true, gold:true },
     4: { name:'TORRID CP', roman:'IV', gem:'#a45aff', dark:'#5520ad', trim:'#ffe08a', crown:true, gold:true },
     5: { name:'HONOR CP', roman:'V', gem:'#f34c4f', dark:'#a5142d', trim:'#ffe18a', crown:true, gold:true },
-    6: { name:'PEERLESS CP', roman:'VI', gem:'#f02e3f', dark:'#9d0928', trim:'#ffe18a', crown:true, gold:true }
+    6: { name:'PEERLESS CP', roman:'VI', gem:'#f02e3f', dark:'#9d0928', trim:'#ffe18a', crown:true, gold:true },
+    7: { name:'GLORY CP', roman:'VII', gem:'#f4c64e', dark:'#a86a18', trim:'#fff0a0', crown:true, gold:true },
+    8: { name:'ETERNAL CP', roman:'VIII', gem:'#8bdcff', dark:'#3156ad', trim:'#fff7c2', crown:true, gold:true }
   };
   const n = Math.max(1, Math.min(8, Number(level) || 1));
   const d = data[n];
@@ -83,16 +85,8 @@ const animationHtml = `<!doctype html><html><head><meta name="viewport" content=
 </style></head><body><div class="scene"><div class="sky"></div><div class="arch"></div><div class="column c1"></div><div class="column c2"></div><div class="glow"></div><div class="crown">♛</div><div class="wings"><svg viewBox="0 0 500 260"><defs><linearGradient id="feather" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#e9e6ff"/><stop offset="1" stop-color="#b9a9f3"/></linearGradient></defs><g fill="url(#feather)" stroke="#fff" stroke-width="2"><path d="M246 132 Q120 -15 5 40 Q65 155 238 174Z"/><path d="M240 150 Q98 55 14 118 Q95 207 244 190Z"/><path d="M234 174 Q107 128 38 190 Q135 239 244 207Z"/><path d="M254 132 Q380 -15 495 40 Q435 155 262 174Z"/><path d="M260 150 Q402 55 486 118 Q405 207 256 190Z"/><path d="M266 174 Q393 128 462 190 Q365 239 256 207Z"/></g></svg></div><div class="bigheart"><svg viewBox="0 0 220 200"><defs><linearGradient id="heart" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4fb"/><stop offset=".28" stop-color="#ffb9e5"/><stop offset=".65" stop-color="#f46ac4"/><stop offset="1" stop-color="#d82e9c"/></linearGradient></defs><path d="M110 183 C88 159 8 102 8 54 C8 4 74 -8 110 43 C146 -8 212 4 212 54 C212 102 132 159 110 183Z" fill="url(#heart)" stroke="#ffdafa" stroke-width="6"/><path d="M39 48 Q48 15 78 24" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".8"/></svg></div><span class="petal p1">♡</span><span class="petal p2">♡</span><span class="petal p3">✧</span><span class="petal p4">✧</span><div class="base"></div></div></body></html>`;
 
 const miniLevelMedalHtml = (level) => {
-  const palette = [
-    ['#dce8f3','#7189a8','#ffffff'],['#ffb5e9','#b82d91','#fff0a8'],
-    ['#ffe09b','#d2762a','#fff5c7'],['#d6b1ff','#7336b6','#fff0b9'],
-    ['#ffb2b2','#b51f3c','#fff0a0'],['#a8e8ff','#176aaf','#fff7bf'],
-    ['#ffe1a6','#b57a22','#fff7d1'],['#d6c8ff','#7445bd','#ffffff']
-  ];
-  const index = Math.max(0, Math.min(7, Number(level) - 1));
-  const colors = palette[index];
-  const roman = ['I','II','III','IV','V','VI','VII','VIII'][index];
-  return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}.medal{width:100%;height:100%;display:grid;place-items:center;animation:float 2.6s ease-in-out infinite}.medal svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 3px #0005)}.shine{animation:shine 2.8s linear infinite;transform-origin:center}.ribbon{animation:glow 2.2s ease-in-out infinite}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}@keyframes shine{0%,100%{opacity:.35}50%{opacity:1}}@keyframes glow{0%,100%{filter:drop-shadow(0 0 1px #fff)}50%{filter:drop-shadow(0 0 5px #fff)}}</style></head><body><div class="medal"><svg viewBox="0 0 100 100"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="'+colors[2]+'"/><stop offset=".45" stop-color="'+colors[0]+'"/><stop offset="1" stop-color="'+colors[1]+'"/></linearGradient></defs><path d="M35 57 16 88 43 81 50 97 55 65ZM65 57 84 88 57 81 50 97 45 65" fill="'+colors[1]+'" stroke="'+colors[2]+'" stroke-width="2"/><circle cx="50" cy="43" r="34" fill="url(#g)" stroke="'+colors[2]+'" stroke-width="4"/><circle cx="50" cy="43" r="27" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3"/><path class="shine" d="M27 34Q34 14 50 18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M50 20 56 34 72 35 60 46 63 62 50 54 37 62 40 46 28 35 44 34Z" fill="#fff4b2" stroke="#b77b32" stroke-width="1.5"/><text x="50" y="49" text-anchor="middle" font-size="14" font-weight="900" fill="'+colors[1]+'">'+roman+'</text><path class="ribbon" d="M25 65Q50 74 75 65L69 76Q50 84 31 76Z" fill="'+colors[2]+'" stroke="'+colors[1]+'" stroke-width="1.5"/></svg></div></body></html>';
+  const n = Math.max(1, Math.min(8, Number(level) || 1));
+  return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}.medal{width:100%;height:100%;display:grid;place-items:center;animation:float 3s ease-in-out infinite}.medal svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px #0007)}.shine{animation:shine 2.8s ease-in-out infinite}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}@keyframes shine{0%,100%{opacity:.45}50%{opacity:1}}</style></head><body><div class="medal"><svg viewBox="0 0 100 100"><defs><linearGradient id="silver" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#cbd0d5"/><stop offset=".7" stop-color="#777d86"/><stop offset="1" stop-color="#f4f4f4"/></linearGradient></defs><g fill="url(#silver)" stroke="#f5f5f5" stroke-width="1.5"><path d="M35 52Q9 24 7 43Q13 66 36 69L28 86Q48 82 50 67Z"/><path d="M65 52Q91 24 93 43Q87 66 64 69L72 86Q52 82 50 67Z"/><path d="M35 53Q14 13 24 10Q43 24 45 48ZM65 53Q86 13 76 10Q57 24 55 48Z"/></g><path d="M50 9 56 19 68 17 66 30 78 37 67 45 69 58 50 64 31 58 33 45 22 37 34 30 32 17 44 19Z" fill="url(#silver)" stroke="#fff" stroke-width="2"/><circle cx="50" cy="39" r="20" fill="#8c929a" stroke="#f6f6f6" stroke-width="2"/><circle cx="50" cy="39" r="16" fill="none" stroke="#e9edf0" stroke-width="1.5"/><text x="50" y="44" text-anchor="middle" font-size="'+ (n===1?'10':n===2?'9':n===3?'8':n===4?'7':n===5?'6':n===6?'5':n===7?'4':'3') + '" font-weight="900" fill="#fff" stroke="#51565c" stroke-width=".6">Lv.'+n+'</text><path d="M32 61Q50 70 68 61L62 76Q50 82 38 76Z" fill="url(#silver)" stroke="#fff" stroke-width="1.5"/><path class="shine" d="M36 25Q41 16 49 18" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div></body></html>';
 };
 const announcementHtml = '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Arial,sans-serif}.track{height:100%;display:flex;align-items:center;white-space:nowrap;animation:slide 11s linear infinite;color:#fff6bd;font-size:12px;font-weight:900;text-shadow:0 1px 2px #9b342a}@keyframes slide{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}</style></head><body><div class="track">💗 CP Space · Send rings and gifts to increase CP value · 💗 CP Space · Send rings and gifts to increase CP value · 💗</div></body></html>';
 export default function CPSpaceScreen({ onClose, api, profile, userId }) {
@@ -256,7 +250,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
     };
     const rewards = levels[Math.max(0, Math.min(7, Number(selected) - 1))].rewards;
     const tiles = rewards.map((name, index) => '<div class="tile" style="animation-delay:'+(index*70)+'ms"><div class="art">'+(icons[name] || icons['Badge'])+'</div><small>'+name+'</small></div>').join('');
-    return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Arial,sans-serif}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:2px}.tile{height:72px;border-radius:7px;border:2px solid #fff;background:linear-gradient(145deg,#f78bd8,#df61c3);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;box-shadow:0 2px 4px #09061055;animation:appear .35s ease both}.art{height:45px;width:100%;display:grid;place-items:center;animation:bob 2.8s ease-in-out infinite}.art svg{width:40px;height:40px;overflow:visible;filter:drop-shadow(0 3px 2px #8c337866)}small{font-size:10px;line-height:11px;font-weight:800;text-align:center;padding:0 2px;text-shadow:0 1px 2px #9e4389}svg defs{display:none}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}@keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}#pink{stop-color:#fff;stop-opacity:1}#gold{stop-color:#fff2a9;stop-opacity:1}</style></head><body><div class="grid">'+tiles+'</div></body></html>';
+    return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Arial,sans-serif}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:2px}.tile{height:138px;border-radius:7px;border:2px solid #fff;background:linear-gradient(145deg,#f78bd8,#df61c3);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;box-shadow:0 2px 4px #09061055;animation:appear .35s ease both}.art{height:92px;width:100%;display:grid;place-items:center;animation:bob 2.8s ease-in-out infinite}.art svg{width:78px;height:78px;overflow:visible;filter:drop-shadow(0 3px 2px #8c337866)}small{font-size:14px;line-height:17px;font-weight:600;text-align:center;padding:0 2px;text-shadow:0 1px 2px #9e4389}svg defs{display:none}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}@keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}#pink{stop-color:#fff;stop-opacity:1}#gold{stop-color:#fff2a9;stop-opacity:1}</style></head><body><div class="grid">'+tiles+'</div></body></html>';
   };
 
 
@@ -276,16 +270,13 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.levelSelector}>
         {levels.map(item => (
           <TouchableOpacity key={item.n} onPress={() => setLevel(item.n)} style={[s.levelTab, level === item.n && s.levelTabActive]}>
-            <Text style={[s.levelTabMedal, level === item.n && s.levelTabMedalActive]}>{item.medal}</Text>
+            <WebView originWhitelist={['*']} source={{ html: miniLevelMedalHtml(item.n) }} style={s.levelTabMedalWeb} scrollEnabled={false} javaScriptEnabled />
             <Text style={[s.levelTabLabel, level === item.n && s.levelTabLabelActive]}>Lv.{item.n}</Text>
+            {level === item.n && <View style={s.levelTabUnderline} />}
           </TouchableOpacity>
         ))}
       </ScrollView>
-      <View style={s.selectedLevelTitle}>
-        <WebView originWhitelist={['*']} source={{ html: miniLevelMedalHtml(level) }} style={s.selectedLevelMedalWeb} scrollEnabled={false} javaScriptEnabled />
-        <Text style={s.selectedLevelName}>LV.{currentLevel.n}  {currentLevel.name}</Text>
-      </View>
-<WebView originWhitelist={['*']} source={{ html: rewardGridHtml(level) }} style={{ width: '100%', height: Math.ceil(currentLevel.rewards.length / 3) * 77 + 8, backgroundColor: 'transparent' }} scrollEnabled={false} javaScriptEnabled />
+      <WebView originWhitelist={['*']} source={{ html: rewardGridHtml(level) }} style={{ width: '100%', height: Math.ceil(currentLevel.rewards.length / 3) * 145 + 8, backgroundColor: 'transparent' }} scrollEnabled={false} javaScriptEnabled />
     </View>
   );
 
@@ -412,7 +403,7 @@ const s = StyleSheet.create({
   header:{height:50,backgroundColor:'#FFF5FB',alignItems:'center',justifyContent:'center',flexDirection:'row',borderBottomWidth:1,borderBottomColor:'#F9C7E4'},
   back:{position:'absolute',left:12,padding:6},backText:{fontSize:28,color:'#4A263B',lineHeight:30},
   headerTitle:{fontSize:17,fontWeight:'800',color:'#402136'},help:{position:'absolute',right:15,fontSize:20,color:'#A43A79'},
-  hero:{height:205,marginHorizontal:0,marginTop:0,borderRadius:0,overflow:'hidden',borderWidth:0,borderColor:'#F7A8D4'},
+  hero:{height:238,marginHorizontal:0,marginTop:0,borderRadius:0,overflow:'hidden',borderWidth:0,borderColor:'#F7A8D4'},
   animation:{position:'absolute',width:'100%',height:'100%',backgroundColor:'transparent'},
   profilePair:{position:'absolute',top:80,left:18,right:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   person:{alignItems:'center',width:90},avatarLarge:{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFF'},avatarEmoji:{width:52,height:52,borderRadius:26,backgroundColor:'#F7C9E5',textAlign:'center',textAlignVertical:'center',fontSize:29,overflow:'hidden'},
@@ -475,16 +466,13 @@ const s = StyleSheet.create({
   referenceBindHint:{marginHorizontal:14,marginBottom:7,alignItems:'center',paddingVertical:8,borderRadius:15,backgroundColor:'#F5A6D7'},
   referenceBindHintText:{fontSize:11,fontWeight:'900',color:'#FFFFFF'},
   referenceUnbind:{alignItems:'center',paddingVertical:7},
-  levelSelector:{paddingHorizontal:6,alignItems:'center',gap:5},
-  levelTab:{width:45,height:59,alignItems:'center',justifyContent:'center',borderRadius:8,backgroundColor:'#282331',borderWidth:1,borderColor:'#5D4C62'},
-  levelTabActive:{backgroundColor:'#302039',borderColor:'#FF5BB9',borderWidth:2},
-  levelTabMedal:{fontSize:22,color:'#AAA',opacity:.75},
-  levelTabMedalActive:{opacity:1},
-  levelTabLabel:{fontSize:10,color:'#B8A8B8',fontWeight:'800',marginTop:2},
-  levelTabLabelActive:{color:'#FF4BB3'},
-  selectedLevelTitle:{marginTop:8,marginBottom:7,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7},
-  selectedLevelMedal:{fontSize:22},
-  selectedLevelName:{fontSize:12,fontWeight:'900',color:'#FFF2FB'},
+  levelSelector:{paddingHorizontal:5,alignItems:'center',gap:2,minHeight:94},
+  levelTab:{width:58,height:88,alignItems:'center',justifyContent:'center',borderRadius:7,backgroundColor:'transparent',borderWidth:1,borderColor:'transparent',paddingTop:2},
+  levelTabActive:{backgroundColor:'#302039',borderColor:'#5D4C62',borderWidth:1},
+  levelTabMedalWeb:{width:49,height:54,backgroundColor:'transparent'},
+  levelTabLabel:{fontSize:19,color:'#9B929F',fontWeight:'700',marginTop:0},
+  levelTabLabelActive:{color:'#FF16B1',fontWeight:'900'},
+  levelTabUnderline:{width:10,height:4,borderRadius:3,backgroundColor:'#FF16B1',marginTop:3},
   referenceRewardGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:5},
   referenceRewardCard:{width:'32%',height:72,alignItems:'center',justifyContent:'center',backgroundColor:'#E975D1',borderRadius:6,borderWidth:2,borderColor:'#FFFFFF',paddingVertical:3},
   referenceRewardArt:{height:43,width:'100%',alignItems:'center',justifyContent:'center'},
