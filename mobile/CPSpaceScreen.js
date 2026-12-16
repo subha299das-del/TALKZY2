@@ -239,11 +239,26 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
     </TouchableOpacity>
   );
 
-  const rewardIconFor = (label) => ({
-    'Gift':'🌹','CP icon':'💗','Badge':'🏅','Frame':'💍','Room Background':'🏞️',
-    'Room emoji':'🥰','Seat Effects':'✨','Vehicle':'🚘','CP Background':'💞',
-    'Room Chat Bubbles':'💬','Room Card Background':'🖼️','Mic Effect':'🎤'
-  }[label] || '✦');
+  const rewardGridHtml = (selected) => {
+    const icons = {
+      'Gift':'<svg viewBox="0 0 64 64"><path d="M32 56C17 42 8 32 12 20 16 8 29 10 32 23 35 10 48 8 52 20 56 32 47 42 32 56Z" fill="#ff4b9e" stroke="#fff0f8" stroke-width="3"/><path d="M32 23Q21 17 23 9M32 23Q43 17 41 9" fill="none" stroke="#fff" stroke-width="3"/><path d="M12 30H52" stroke="#ffd76b" stroke-width="4"/></svg>',
+      'CP icon':'<svg viewBox="0 0 64 64"><path d="M32 56C24 48 7 36 7 21 7 7 25 3 32 18 39 3 57 7 57 21 57 36 40 48 32 56Z" fill="url(#pink)" stroke="#fff" stroke-width="3"/></svg>',
+      'Badge':'<svg viewBox="0 0 64 64"><circle cx="32" cy="27" r="19" fill="url(#gold)" stroke="#fff2b2" stroke-width="3"/><path d="M22 43 17 61 32 53 47 61 42 43" fill="#e74b9d" stroke="#fff" stroke-width="2"/><path d="m32 12 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2Z" fill="#fff4b7"/></svg>',
+      'Frame':'<svg viewBox="0 0 64 64"><circle cx="32" cy="30" r="22" fill="none" stroke="#ffdc8b" stroke-width="8"/><circle cx="32" cy="30" r="15" fill="none" stroke="#fff" stroke-width="3"/><path d="M32 4 37 13 27 13Z" fill="#f04ba9"/></svg>',
+      'Room Background':'<svg viewBox="0 0 64 64"><rect x="7" y="8" width="50" height="48" rx="7" fill="#a9dcff" stroke="#fff" stroke-width="3"/><circle cx="43" cy="20" r="7" fill="#ffe68d"/><path d="M10 46 25 28 35 39 43 31 55 47V53H10Z" fill="#76c99d" stroke="#fff" stroke-width="2"/></svg>',
+      'Room emoji':'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="25" fill="#ffdc62" stroke="#fff" stroke-width="3"/><circle cx="23" cy="27" r="3" fill="#9a4c54"/><circle cx="41" cy="27" r="3" fill="#9a4c54"/><path d="M20 38Q32 52 44 38" fill="none" stroke="#9a4c54" stroke-width="4" stroke-linecap="round"/><path d="M9 14 14 9M55 14 50 9" stroke="#fff" stroke-width="3"/></svg>',
+      'Seat Effects':'<svg viewBox="0 0 64 64"><path d="m32 4 7 17 18 1-14 12 5 19-16-10-16 10 5-19L7 22l18-1Z" fill="url(#gold)" stroke="#fff" stroke-width="3"/><path d="M8 8 12 16M56 8 52 16" stroke="#fff" stroke-width="3"/></svg>',
+      'Vehicle':'<svg viewBox="0 0 64 64"><path d="M10 38 15 23Q17 18 23 18H42Q47 18 50 24L55 38V49H9V38Z" fill="#8fdcff" stroke="#fff" stroke-width="3"/><path d="M19 24H43L47 35H15Z" fill="#dff8ff"/><circle cx="19" cy="48" r="6" fill="#5b4777" stroke="#fff" stroke-width="2"/><circle cx="46" cy="48" r="6" fill="#5b4777" stroke="#fff" stroke-width="2"/></svg>',
+      'CP Background':'<svg viewBox="0 0 64 64"><path d="M32 56C24 48 7 36 7 21 7 7 25 3 32 18 39 3 57 7 57 21 57 36 40 48 32 56Z" fill="url(#pink)" stroke="#fff" stroke-width="3"/><path d="M32 13V48" stroke="#fff" stroke-width="2" opacity=".7"/></svg>',
+      'Room Chat Bubbles':'<svg viewBox="0 0 64 64"><path d="M7 12H47Q54 12 54 19V39Q54 46 47 46H25L13 56V46H7Z" fill="#fff0fb" stroke="#d84ca6" stroke-width="3"/><path d="M17 24H43M17 33H37" stroke="#d84ca6" stroke-width="3" stroke-linecap="round"/></svg>',
+      'Room Card Background':'<svg viewBox="0 0 64 64"><rect x="7" y="9" width="50" height="46" rx="6" fill="#c5a9ff" stroke="#fff" stroke-width="3"/><rect x="13" y="15" width="38" height="27" rx="3" fill="#ffb9e6"/><path d="M13 38 25 27 34 34 41 26 51 38" fill="#fff2a8"/><path d="M19 49H45" stroke="#fff" stroke-width="3"/></svg>',
+      'Mic Effect':'<svg viewBox="0 0 64 64"><rect x="24" y="7" width="16" height="34" rx="8" fill="#f4a1d9" stroke="#fff" stroke-width="3"/><path d="M15 31Q15 49 32 49Q49 49 49 31M32 49V59M23 59H41" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M9 12 14 17M55 12 50 17" stroke="#ffe28c" stroke-width="3"/></svg>'
+    };
+    const rewards = levels[Math.max(0, Math.min(7, Number(selected) - 1))].rewards;
+    const tiles = rewards.map((name, index) => '<div class="tile" style="animation-delay:'+(index*70)+'ms"><div class="art">'+(icons[name] || icons['Badge'])+'</div><small>'+name+'</small></div>').join('');
+    return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Arial,sans-serif}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:2px}.tile{height:72px;border-radius:7px;border:2px solid #fff;background:linear-gradient(145deg,#f78bd8,#df61c3);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;box-shadow:0 2px 4px #09061055;animation:appear .35s ease both}.art{height:45px;width:100%;display:grid;place-items:center;animation:bob 2.8s ease-in-out infinite}.art svg{width:40px;height:40px;overflow:visible;filter:drop-shadow(0 3px 2px #8c337866)}small{font-size:10px;line-height:11px;font-weight:800;text-align:center;padding:0 2px;text-shadow:0 1px 2px #9e4389}svg defs{display:none}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}@keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}#pink{stop-color:#fff;stop-opacity:1}#gold{stop-color:#fff2a9;stop-opacity:1}</style></head><body><div class="grid">'+tiles+'</div></body></html>';
+  };
+
 
   const renderLevel = () => (
     <View style={s.levelCard}>
@@ -259,14 +274,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
         <WebView originWhitelist={['*']} source={{ html: miniLevelMedalHtml(level) }} style={s.selectedLevelMedalWeb} scrollEnabled={false} javaScriptEnabled />
         <Text style={s.selectedLevelName}>LV.{currentLevel.n}  {currentLevel.name}</Text>
       </View>
-      <View style={s.referenceRewardGrid}>
-        {currentLevel.rewards.map((item, index) => (
-          <TouchableOpacity key={item + index} onPress={() => setShowPrivileges(true)} style={s.referenceRewardCard}>
-            <View style={s.referenceRewardArt}><Text style={s.referenceRewardEmoji}>{rewardIconFor(item)}</Text></View>
-            <Text style={s.referenceRewardLabel}>{item}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+<WebView originWhitelist={['*']} source={{ html: rewardGridHtml(level) }} style={{ width: '100%', height: Math.ceil(currentLevel.rewards.length / 3) * 77 + 8, backgroundColor: 'transparent' }} scrollEnabled={false} javaScriptEnabled />
     </View>
   );
 
