@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import HtmlCssIcon from './HtmlCssIcon';
 import {
   View, Text, ScrollView, TouchableOpacity, ActivityIndicator,
   Alert, RefreshControl, Animated
@@ -166,7 +167,7 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
   return <View style={{ flex: 1, backgroundColor: '#F5F7FC' }}>
     <View style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: '#E7EAF2', backgroundColor: '#FFFFFF' }}>
       <TouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to room settings" style={{ width: 44, height: 48, justifyContent: 'center' }}>
-        <Text style={{ color: '#202536', fontSize: 30 }}>‹</Text>
+        <HtmlCssIcon name="back" size={30} color="#202536" />
       </TouchableOpacity>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
         <Animated.Text style={{ fontSize: 22, marginRight: 8, transform: [{ rotate: giftMotion.interpolate({ inputRange: [-1, 1], outputRange: ['-9deg', '9deg'] }) }] }}>🎁</Animated.Text>
