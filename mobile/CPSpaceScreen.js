@@ -364,7 +364,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
         <TouchableOpacity style={s.rulesButton} onPress={() => setShowIntro(true)}><Text style={s.rulesButtonText}>Rules</Text></TouchableOpacity>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 22 }}>
-        <ImageBackground source={{ uri: "https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20front%20background.png" }} resizeMode="cover" style={s.cpBackground}>
+        <ImageBackground source={{ uri: "https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20background.png" }} resizeMode="cover" style={s.cpBackground}>
         <View style={s.cpPartnerRow}>
           <View style={s.cpPartnerItem}>
             <View style={s.cpAvatarCircle}>
