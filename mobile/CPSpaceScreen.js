@@ -350,6 +350,20 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
         <TouchableOpacity style={s.rulesButton} onPress={() => setShowIntro(true)}><Text style={s.rulesButtonText}>Rules</Text></TouchableOpacity>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 22 }}>
+        <View style={s.cpPartnerRow}>
+          <View style={s.cpPartnerItem}>
+            <View style={s.cpAvatarCircle}>
+              {(profile?.avatar_url || profile?.photo_url || profile?.avatar) ?
+                <Image source={{ uri: profile.avatar_url || profile.photo_url || profile.avatar }} style={s.cpAvatarImage}/> :
+                <Text style={s.cpAvatarFallback}>👤</Text>}
+            </View>
+            <Text numberOfLines={1} style={s.cpPartnerName}>{displayName}</Text>
+          </View>
+          <TouchableOpacity activeOpacity={0.82} onPress={openContacts} style={s.cpInviteItem}>
+            <View style={s.cpInviteCircle}><Text style={s.cpInvitePlus}>＋</Text></View>
+            <Text style={s.cpInviteName}>Invite CP</Text>
+          </TouchableOpacity>
+        </View>
         <View style={s.referenceSectionTabs}>
           <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
@@ -459,6 +473,16 @@ const s = StyleSheet.create({
   referenceInviteAction:{fontSize:10,color:'#FFFFFF',fontWeight:'900',backgroundColor:'#EC4AB0',paddingHorizontal:10,paddingVertical:4,borderRadius:12,overflow:'hidden'},
   cpValueRibbon:{position:'absolute',right:12,bottom:8,paddingHorizontal:10,paddingVertical:4,borderRadius:14,backgroundColor:'#EF4BAF',borderWidth:1,borderColor:'#FFFFFF'},
   cpValueRibbonText:{fontSize:10,fontWeight:'900',color:'#FFFFFF'},
+  cpPartnerRow:{height:124,marginHorizontal:26,marginTop:12,marginBottom:2,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  cpPartnerItem:{width:92,alignItems:'center',justifyContent:'center'},
+  cpAvatarCircle:{width:76,height:76,borderRadius:38,backgroundColor:'#FFFFFF',borderWidth:3,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',overflow:'hidden',elevation:4,shadowColor:'#9B4E86',shadowOpacity:.22,shadowRadius:5},
+  cpAvatarImage:{width:'100%',height:'100%',borderRadius:38},
+  cpAvatarFallback:{fontSize:36,color:'#D95AA8'},
+  cpPartnerName:{maxWidth:110,marginTop:5,fontSize:12,fontWeight:'900',color:'#FFFFFF',textShadowColor:'#9B4E9C',textShadowRadius:4},
+  cpInviteItem:{width:92,alignItems:'center',justifyContent:'center'},
+  cpInviteCircle:{width:76,height:76,borderRadius:38,backgroundColor:'#F34DB8',borderWidth:3,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',elevation:5,shadowColor:'#A92D78',shadowOpacity:.3,shadowRadius:6},
+  cpInvitePlus:{fontSize:43,color:'#FFFFFF',fontWeight:'300',lineHeight:49},
+  cpInviteName:{marginTop:5,fontSize:12,fontWeight:'900',color:'#FFFFFF',textShadowColor:'#9B4E9C',textShadowRadius:4},
   referenceSectionTabs:{marginHorizontal:9,marginTop:8,marginBottom:7,height:40,borderRadius:22,backgroundColor:'#F7B5DF',flexDirection:'row',padding:3,borderWidth:1,borderColor:'#FFFFFF'},
   referenceSectionTab:{flex:1,borderRadius:19,alignItems:'center',justifyContent:'center'},
   referenceSectionTabActive:{backgroundColor:'#F34AA8',borderWidth:1,borderColor:'#FFDAEF'},
