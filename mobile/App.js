@@ -293,7 +293,7 @@ function createTalkzyDataClient(apiRequest) {
       const channel = {
         name,
         on(type, config, callback) { handlers.push({ type, config: config || {}, callback }); return channel; },
-        async subscribe(statusCallback) {
+        subscribe(statusCallback) {
           if (active) return channel;
           active = true; channels.add(channel);
           const poll = async () => {
@@ -326,9 +326,8 @@ function createTalkzyDataClient(apiRequest) {
               } catch (error) { console.warn('TALKZY live update poll failed:', error.message); }
             }
           };
-          await poll();
           timer = setInterval(poll, 3000);
-          statusCallback?.('SUBSCRIBED');
+          poll().then(() => statusCallback?.('SUBSCRIBED'));
           return channel;
         },
         async send(message) {
