@@ -1217,7 +1217,7 @@ const [bio, setBio] = useState('');
   const [publicProfileTab, setPublicProfileTab] = useState('Profile');
 
   useEffect(() => {
-    const userId = publicProfileUser?.id;
+    const userId = publicProfileUser?.id || profile?.id || session?.user?.id;
     let active = true;
     setPublicCpProfileRelationship(null);
     if (!userId) return () => { active = false; };
@@ -1229,7 +1229,7 @@ const [bio, setBio] = useState('');
         if (active) setPublicCpProfileRelationship(null);
       });
     return () => { active = false; };
-  }, [publicProfileUser?.id]);
+  }, [publicProfileUser?.id, profile?.id, session?.user?.id, api]);
   const [meDetail, setMeDetail] = useState('');
   const [personalSignature, setPersonalSignature] = useState(profile?.bio || '');
   const [profileSaving, setProfileSaving] = useState(false);
