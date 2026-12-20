@@ -350,12 +350,13 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   );
 
   return (
-    <ImageBackground source={{ uri: "https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20front%20background.png" }} resizeMode="cover" style={s.screen}>
+    <View style={s.screen}>
       <View style={s.cpTopbar}>
         <TouchableOpacity style={s.cpTopTabActive}><Text style={s.cpTopTabActiveText}>CP</Text></TouchableOpacity>
         <TouchableOpacity style={s.rulesButton} onPress={() => setShowIntro(true)}><Text style={s.rulesButtonText}>Rules</Text></TouchableOpacity>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 22 }}>
+        <ImageBackground source={{ uri: "https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20front%20background.png" }} resizeMode="cover" style={s.cpBackground}>
         <View style={s.cpPartnerRow}>
           <View style={s.cpPartnerItem}>
             <View style={s.cpAvatarCircle}>
@@ -387,6 +388,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
             {'  •  '}Level {Math.max(1, Math.min(6, Number(relationship.level || level || 1)))}
           </Text>
         </View>}
+        </ImageBackground>
         <View style={s.referenceSectionTabs}>
           <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
@@ -429,7 +431,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
           {pinkButton('OK', () => setShowPrivileges(false))}
         </View></View>
       </Modal>
-    </ImageBackground>
+    </View>
   );
 }
 
@@ -496,7 +498,8 @@ const s = StyleSheet.create({
   referenceInviteAction:{fontSize:10,color:'#FFFFFF',fontWeight:'900',backgroundColor:'#EC4AB0',paddingHorizontal:10,paddingVertical:4,borderRadius:12,overflow:'hidden'},
   cpValueRibbon:{position:'absolute',right:12,bottom:8,paddingHorizontal:10,paddingVertical:4,borderRadius:14,backgroundColor:'#EF4BAF',borderWidth:1,borderColor:'#FFFFFF'},
   cpValueRibbonText:{fontSize:10,fontWeight:'900',color:'#FFFFFF'},
-  cpPartnerRow:{height:124,marginHorizontal:26,marginTop:12,marginBottom:2,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  cpBackground:{width:'100%',height:190,justifyContent:'center',overflow:'hidden'},
+  cpPartnerRow:{height:124,marginHorizontal:26,marginTop:10,marginBottom:0,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   cpPartnerItem:{width:92,alignItems:'center',justifyContent:'center'},
   cpAvatarCircle:{width:76,height:76,borderRadius:38,backgroundColor:'#FFFFFF',borderWidth:3,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',overflow:'hidden',elevation:4,shadowColor:'#9B4E86',shadowOpacity:.22,shadowRadius:5},
   cpAvatarImage:{width:'100%',height:'100%',borderRadius:38},
