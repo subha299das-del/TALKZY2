@@ -14993,7 +14993,7 @@ if (screen === 'profile' || profileIncomplete) {
       setRoomActivitySaving(true);
       let posterUrl = roomActivityPoster;
       if (posterUrl && !posterUrl.startsWith('http')) {
-        posterUrl = await appwriteUploadMedia(posterUrl, `room-${selectedRoom.id}-activity-${Date.now()}.jpg`, 'image/jpeg', 10 * 1024 * 1024);
+        posterUrl = await appwriteUploadMedia(posterUrl, `room-${roomActivityRoomId}-activity-${Date.now()}.jpg`, 'image/jpeg', 10 * 1024 * 1024);
       }
       const payload = { title: roomActivityTitle.trim(), description: roomActivityDescription, posterUrl,
         startsAt: roomActivityStartsAt.trim() ? new Date(roomActivityStartsAt).toISOString() : null,
