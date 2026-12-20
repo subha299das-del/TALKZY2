@@ -92,9 +92,13 @@ class Query {
           if(!m)throw new Error('Unsupported OR expression');
           if(m[2]==='is'&&m[3]==='null')return id(m[1])+' IS NULL';
           if(m[2]==='in') {
-            const values=m[3].replace(/^\(|\)$/g,'').split(',').filter(Boolean);
+            const values=m[3].replace(/^\\(|\\)$/g,'').split(',').filter(Boolean);
             if(!values.length)return 'FALSE';
-            params.push(values); return id(m[1])+' = ANY(
+            params.push(values); return id(m[1])+' = ANY($'+params.length+')';
+          }
+          params.push(m[3]);
+          return id(m[1])+' '+({eq:'=',neq:'<>',gt:'>',gte:'>=',lt:'<',lte:'<='}[m[2]])+' $'+params.length;
+        });
         clauses.push('('+terms.join(' OR ')+')'); continue;
       }
       const c=id(f.column), op=f.operator;
