@@ -22,8 +22,6 @@ const levels = [
   { n: 4, name: 'Torrid CP', title: 'LV.4 Torrid CP', medal: '💝', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects','Vehicle','CP Background'] },
   { n: 5, name: 'Honor CP', title: 'LV.5 Honor CP', medal: '👑', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects','Vehicle','CP Background','Room Chat Bubbles'] },
   { n: 6, name: 'Peerless CP', title: 'LV.6 Peerless CP', medal: '💎', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects','Vehicle','CP Background','Room Chat Bubbles','Room Card Background','Mic Effect'] },
-  { n: 7, name: 'Glory CP', title: 'LV.7 Glory CP', medal: '🏆', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects','Vehicle','CP Background','Room Chat Bubbles','Room Card Background','Mic Effect'] },
-  { n: 8, name: 'Eternal CP', title: 'LV.8 Eternal CP', medal: '✨', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects','Vehicle','CP Background','Room Chat Bubbles','Room Card Background','Mic Effect'] }
 ];
 const levelAnimationHtml = (level) => {
   const data = {
@@ -33,17 +31,15 @@ const levelAnimationHtml = (level) => {
     4: { name:'TORRID CP', roman:'IV', gem:'#a45aff', dark:'#5520ad', trim:'#ffe08a', crown:true, gold:true },
     5: { name:'HONOR CP', roman:'V', gem:'#f34c4f', dark:'#a5142d', trim:'#ffe18a', crown:true, gold:true },
     6: { name:'PEERLESS CP', roman:'VI', gem:'#f02e3f', dark:'#9d0928', trim:'#ffe18a', crown:true, gold:true },
-    7: { name:'GLORY CP', roman:'VII', gem:'#f4c64e', dark:'#a86a18', trim:'#fff0a0', crown:true, gold:true },
-    8: { name:'ETERNAL CP', roman:'VIII', gem:'#8bdcff', dark:'#3156ad', trim:'#fff7c2', crown:true, gold:true }
   };
-  const n = Math.max(1, Math.min(8, Number(level) || 1));
+  const n = Math.max(1, Math.min(6, Number(level) || 1));
   const d = data[n];
   const feathers = Array.from({length:7},(_,i) => {
     const y = 10 + i*9;
     return '<path d="M-34 '+(y+45)+' Q-104 '+(y-28)+' -139 '+(y-5)+' Q-111 '+(y+50)+' -38 '+(y+66)+'Z" transform="translate(0 '+(-i*2)+')" />';
   }).join('');
   const crown = d.crown ? '<g class="crown"><path d="M-53 -53 L-44 -91 L-14 -67 L0 -111 L16 -67 L45 -91 L54 -53Z" fill="#ffd65a" stroke="#c27a24" stroke-width="5"/><path d="M-53 -54 Q0 -34 53 -54 L45 -34 Q0 -19 -45 -34Z" fill="#fff0a0" stroke="#c27a24" stroke-width="4"/><path d="M0 -106 l7 10 -7 10 -7 -10Z" fill="#ff52c4"/><circle cx="-39" cy="-78" r="6" fill="#7ce4ff"/><circle cx="39" cy="-78" r="6" fill="#ff6cae"/></g>' : '';
-  const title = ['Love','Sweet','Sincere','Torrid','Honor','Peerless','Glory','Eternal'][n-1];
+  const title = ['Love','Sweet','Sincere','Torrid','Honor','Peerless'][n-1];
   const rewardArt = [
     '<svg viewBox="0 0 64 64"><defs><linearGradient id="rPink" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e94cae"/></linearGradient></defs><path d="M32 56C24 48 7 36 7 21 7 7 25 3 32 18 39 3 57 7 57 21 57 36 40 48 32 56Z" fill="url(#rPink)" stroke="#fff2fb" stroke-width="3"/></svg>',
     '<svg viewBox="0 0 64 64"><defs><linearGradient id="rGold" x2="0" y2="1"><stop stop-color="#fff8c8"/><stop offset="1" stop-color="#e5a72e"/></linearGradient></defs><path d="M32 4 40 17 55 20 45 32 47 48 32 42 17 48 19 32 9 20 24 17Z" fill="url(#rGold)" stroke="#fff5cb" stroke-width="3"/><path d="M22 43 20 60 32 54 44 60 42 43" fill="#e84a9c"/></svg>',
@@ -116,7 +112,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const currentLevel = levels[Math.max(0, Math.min(7, level - 1))];
+  const currentLevel = levels[Math.max(0, Math.min(5, level - 1))];
   const displayName = profile?.display_name || 'Me';
 
   useEffect(() => {
@@ -133,7 +129,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
         setRelationship(rel?.relationship || null);
         setIncomingRequests(Array.isArray(rel?.incoming_requests) ? rel.incoming_requests : []);
         setOutgoingRequests(Array.isArray(rel?.outgoing_requests) ? rel.outgoing_requests : []);
-        setLevel(Math.max(1, Math.min(8, Number(rel?.relationship?.level || rel?.level || 1))));
+        setLevel(Math.max(1, Math.min(6, Number(rel?.relationship?.level || rel?.level || 1))));
       }
       if (ringResult.status === 'fulfilled') {
         const ringData = ringResult.value;
@@ -216,7 +212,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
       setRelationship(refreshed?.relationship || null);
       setIncomingRequests(refreshed?.incoming_requests || []);
       setOutgoingRequests(refreshed?.outgoing_requests || []);
-      setLevel(Math.max(1, Math.min(8, Number(refreshed?.relationship?.level || 1))));
+      setLevel(Math.max(1, Math.min(6, Number(refreshed?.relationship?.level || 1))));
       Alert.alert(accept ? 'CP bound' : 'Request declined', accept ? 'Your CP relationship is now active.' : 'The invitation was declined.');
     } catch (e) { Alert.alert('Unable to respond', e?.message || 'Please try again.'); }
     finally { setBusy(false); }
@@ -260,9 +256,9 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
       ['#ffe6f4','#c94391','#fff1b8'],['#f7d8ff','#9b43c4','#ffe28a'],
       ['#ffe4c4','#bb6b35','#fff0a4'],['#e8d5ff','#7540b6','#ffe7a0'],
       ['#ffd8df','#ad294d','#ffe9a1'],['#d5f4ff','#2769a9','#fff0a1'],
-      ['#fff0c4','#a87825','#fff8d2'],['#e1e0ff','#5448ad','#fff5c7']
+      
     ];
-    const tier = tierColors[Math.max(0, Math.min(7, Number(selected) - 1))];
+    const tier = tierColors[Math.max(0, Math.min(5, Number(selected) - 1))];
     const ornateHeart = '<svg viewBox="0 0 120 110"><defs><linearGradient id="tierHeart" x2="0" y2="1"><stop stop-color="'+tier[0]+'"/><stop offset="1" stop-color="'+tier[1]+'"/></linearGradient></defs><path d="M18 51Q-2 24 14 16Q27 8 39 28Q52 2 68 14Q83 1 97 17Q115 37 94 59L60 92Z" fill="none" stroke="'+tier[2]+'" stroke-width="7"/><path d="M60 88C45 73 19 55 19 37Q19 15 42 21Q54 24 60 39Q72 12 93 23Q111 42 60 88Z" fill="url(#tierHeart)" stroke="'+tier[2]+'" stroke-width="4"/><path d="M31 24 25 8 44 17 60 3 76 17 95 8 89 25" fill="'+tier[2]+'" stroke="'+tier[1]+'" stroke-width="3"/><path d="M15 68Q4 80 22 86M105 68Q116 80 98 86" fill="none" stroke="'+tier[1]+'" stroke-width="6" stroke-linecap="round"/><path d="M32 83Q60 105 88 83" fill="none" stroke="'+tier[2]+'" stroke-width="5"/><text x="60" y="61" text-anchor="middle" font-size="23" font-family="Georgia" font-weight="bold" fill="'+tier[2]+'" stroke="'+tier[1]+'" stroke-width=".8">Lv.'+selected+'</text></svg>';
     const ornateBadge = '<svg viewBox="0 0 120 110"><defs><linearGradient id="badgeGold" x2="0" y2="1"><stop stop-color="#fff8c8"/><stop offset=".5" stop-color="'+tier[2]+'"/><stop offset="1" stop-color="'+tier[1]+'"/></linearGradient></defs><path d="M60 5 73 21 96 17 92 39 111 53 94 68 97 91 73 86 60 105 47 86 23 91 26 68 9 53 28 39 24 17 47 21Z" fill="url(#badgeGold)" stroke="'+tier[2]+'" stroke-width="4"/><path d="M60 17C47 4 29 18 34 36Q38 53 60 68Q82 53 86 36Q91 18 73 17Q64 17 60 30Q56 17 60 17Z" fill="'+tier[1]+'" stroke="#fff" stroke-width="3"/><text x="60" y="53" text-anchor="middle" font-size="20" font-weight="900" fill="#fff4bd">Lv.'+selected+'</text><path d="M37 74 27 105 49 94 60 108 71 94 93 105 83 74" fill="'+tier[1]+'" stroke="'+tier[2]+'" stroke-width="3"/></svg>';
     const ornateFrame = '<svg viewBox="0 0 120 110"><defs><radialGradient id="frameGlow"><stop stop-color="'+tier[0]+'"/><stop offset="1" stop-color="'+tier[1]+'"/></radialGradient></defs><ellipse cx="60" cy="51" rx="40" ry="34" fill="none" stroke="'+tier[2]+'" stroke-width="8"/><ellipse cx="60" cy="51" rx="32" ry="27" fill="none" stroke="'+tier[1]+'" stroke-width="4"/><path d="M60 4 68 19 84 12 81 29 101 31 87 45 101 61 82 65 85 83 67 77 60 96 53 77 35 83 38 65 19 61 33 45 19 31 39 29 36 12 52 19Z" fill="none" stroke="'+tier[2]+'" stroke-width="4"/><path d="M60 9Q66 25 60 34Q54 25 60 9" fill="'+tier[2]+'"/><circle cx="60" cy="51" r="6" fill="url(#frameGlow)"/></svg>';
