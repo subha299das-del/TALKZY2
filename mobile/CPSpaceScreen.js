@@ -114,6 +114,8 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
 
   const currentLevel = levels[Math.max(0, Math.min(5, level - 1))];
   const displayName = profile?.display_name || 'Me';
+  const isFounderPreview = String(profile?.talkzy_id || '') === '1357935';
+  const availableLevel = Math.max(0, Math.min(6, Number(relationship?.level || 0)));
 
   useEffect(() => {
     let live = true;
@@ -294,13 +296,14 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   );
   const renderLevel = () => (
     <View style={s.levelCard}>
+      {isFounderPreview && !relationship?.partner && <Text style={{ color: '#9A287C', fontWeight: '800', textAlign: 'center', marginBottom: 6 }}>FOUNDER PREVIEW · All 6 CP levels available for inspection only</Text>}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.levelSelector}>
         {levels.map(item => (
-          <TouchableOpacity key={item.n} onPress={() => setLevel(item.n)} style={[s.levelTab, level === item.n && s.levelTabActive]}>
+          <TouchableOpacity key={item.n} disabled={!isFounderPreview && item.n > availableLevel} onPress={() => { if (isFounderPreview || item.n <= availableLevel) setLevel(item.n); }} style={[s.levelTab, level === item.n && s.levelTabActive, !isFounderPreview && item.n > availableLevel && { opacity: 0.35 }]}>
             {item.n <= cpLevelBadges.length
               ? <Image source={cpLevelBadges[item.n - 1]} style={s.levelTabMedalWeb} resizeMode="contain" />
               : <WebView originWhitelist={['*']} source={{ html: miniLevelMedalHtml(item.n) }} style={s.levelTabMedalWeb} scrollEnabled={false} javaScriptEnabled />}
-            <Text style={[s.levelTabLabel, level === item.n && s.levelTabLabelActive]}>Lv.{item.n}</Text>
+            <Text style={[s.levelTabLabel, level === item.n && s.levelTabLabelActive]}>{!isFounderPreview && item.n > availableLevel ? '🔒' : ''}Lv.{item.n}</Text>
             {level === item.n && <View style={s.levelTabUnderline} />}
           </TouchableOpacity>
         ))}
