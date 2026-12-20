@@ -135,7 +135,7 @@ const SUPABASE_KEY =
 
 const API_BASE_URL = (
   process.env.EXPO_PUBLIC_API_BASE_URL ||
-  'https://talkzy2.onrender.com'
+  'https://talkzy-api.talkzy.workers.dev'
 ).replace(/\/+$/, '');
 
 const BUCKET = 'talkzy-profiles'; // Existing Supabase bucket remains in use for non-profile media.
