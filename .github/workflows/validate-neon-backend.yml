@@ -1,4 +1,4 @@
-name: Validate TALKZY Neon migration backend - migration verification
+name: Validate TALKZY Neon migration backend - migration verification 2
 
 on:
   push:
