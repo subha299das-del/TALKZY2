@@ -27,7 +27,7 @@ Dimensions,
 } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { appwriteSignUp, appwriteSignIn, appwriteGetCurrentSession, appwriteCreateJwt, appwriteSignInWithGoogle, appwriteSignOut, appwriteAccount, appwriteStorage, APPWRITE_PROFILE_BUCKET_ID, APPWRITE_PROFILE_FOLDER_ID, appwriteUniqueId, appwriteProfileFileUrl, appwriteProfileFilePermissions } from './appwrite';
+import { appwriteSignUp, appwriteSignIn, appwriteGetCurrentSession, appwriteCreateJwt, appwriteSignInWithGoogle, appwriteSignOut, appwriteAccount, appwriteStorage, APPWRITE_PROFILE_BUCKET_ID, APPWRITE_PROFILE_FOLDER_ID, appwriteUniqueId, appwriteProfileFileUrl, appwriteProfileFilePermissions, appwriteUploadMedia, appwriteDeleteMedia } from './appwrite';
 import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
@@ -3482,13 +3482,7 @@ async function loadUserProfile(currentSession) {
     if (!activityPoster || activityPoster.startsWith('https://')) return activityPoster;
     const userId = session?.user?.id;
     if (!userId) throw new Error('Please sign in again.');
-    const response = await fetch(activityPoster);
-    const body = await response.arrayBuffer();
-    const path = userId + '/' + Date.now() + '.jpg';
-    const { error } = await supabase.storage.from('talkzy-community-activities').upload(path, body, { contentType: 'image/jpeg', upsert: false });
-    if (error) throw error;
-    const { data } = supabase.storage.from('talkzy-community-activities').getPublicUrl(path);
-    return data.publicUrl;
+    return await appwriteUploadMedia(activityPoster, 'community-activity-' + Date.now() + '.jpg', 'image/jpeg', 10 * 1024 * 1024);
   }
 
   async function publishCommunityActivity() {
@@ -4481,11 +4475,7 @@ async function toggleFollowRoom(room) {
       const response = await fetch(asset.uri);
       const bytes = await response.blob();
       if (bytes.size > 10 * 1024 * 1024) return Alert.alert('Image too large', 'Choose a room photo smaller than 10 MB.');
-      uploadedPath = `${session.user.id}/rooms/${roomId}/messages/${Date.now()}.${extension}`;
-      const { error: uploadError } = await supabase.storage.from('talkzy-room-chat').upload(uploadedPath, bytes, {
-        contentType: mimeType, upsert: false
-      });
-      if (uploadError) throw uploadError;
+      uploadedPath = await appwriteUploadMedia(asset.uri, `room-${roomId}-chat-${Date.now()}.${extension}`, mimeType, 10 * 1024 * 1024);
       const result = await api(`/api/rooms/${roomId}/messages`, {
         method: 'POST', body: JSON.stringify({ type: 'image', imagePath: uploadedPath })
       });
@@ -4498,7 +4488,7 @@ async function toggleFollowRoom(room) {
       }
     } catch (error) {
       if (uploadedPath) {
-        try { await supabase.storage.from('talkzy-room-chat').remove([uploadedPath]); } catch {}
+        try { await appwriteDeleteMedia(uploadedPath); } catch {}
       }
       Alert.alert('Picture not sent', error.message || 'Could not share this picture.');
     }
@@ -9159,13 +9149,7 @@ function renderEvents() {
       const urls = [];
       for (let index = 0; index < momentMedia.length; index++) {
         const uri = momentMedia[index];
-        const response = await fetch(uri);
-        const blob = await response.blob();
-        if (blob.size > 5 * 1024 * 1024) throw new Error('Each Moment photo must be smaller than 5 MB.');
-        const path = `${userId}/moments/${Date.now()}-${index}.jpg`;
-        const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
-        if (uploadError) throw uploadError;
-        urls.push(supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
+        urls.push(await appwriteUploadMedia(uri, `moment-${Date.now()}-${index}.jpg`, 'image/jpeg', 5 * 1024 * 1024));
       }
       const { error } = await supabase.from('talkzy_moments').insert({
         author_id: userId,
@@ -14875,9 +14859,7 @@ if (screen === 'profile' || profileIncomplete) {
         const response = await fetch(roomDpUrl);
         const bytes = await response.arrayBuffer();
         const path = `${session.user.id}/rooms/${selectedRoom.id}/${Date.now()}.jpg`;
-        const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
-        if (error) throw error;
-        roomDpUrl = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        roomDpUrl = await appwriteUploadMedia(roomDpUri, `room-${selectedRoom.id}-dp-${Date.now()}.jpg`, 'image/jpeg', 10 * 1024 * 1024);
       }
       const result = await api(`/api/rooms/${selectedRoom.id}/settings`, {
         method: 'PATCH',
@@ -14931,9 +14913,7 @@ if (screen === 'profile' || profileIncomplete) {
         const response = await fetch(posterUrl);
         const bytes = await response.arrayBuffer();
         const path = `${session.user.id}/rooms/${roomActivityRoomId}/activities/${Date.now()}.jpg`;
-        const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
-        if (error) throw error;
-        posterUrl = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        posterUrl = await appwriteUploadMedia(roomActivityPosterUri, `room-${selectedRoom.id}-activity-${Date.now()}.jpg`, 'image/jpeg', 10 * 1024 * 1024);
       }
       const payload = { title: roomActivityTitle.trim(), description: roomActivityDescription, posterUrl,
         startsAt: roomActivityStartsAt.trim() ? new Date(roomActivityStartsAt).toISOString() : null,
