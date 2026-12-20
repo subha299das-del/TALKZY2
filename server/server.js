@@ -5503,6 +5503,39 @@ app.get('/api/cp/contacts',userAuth,async(req,res)=>{
 });
 app.get('/api/cp/relationship',userAuth,async(req,res)=>{
   try{await ensureCPSpaceSchema();
+    // Provision the server-managed CP bot only for the verified Founder TALKZY ID.
+    // The bot is a profile/relationship identity, not a human login account.
+    const founder=await pool.query('SELECT id FROM public.talkzy_profiles WHERE talkzy_id=$1 LIMIT 1',['1357935']);
+    if(founder.rowCount && String(founder.rows[0].id)===String(req.talkzyUser.id)){
+      const botByTalkzyId=await pool.query('SELECT id FROM public.talkzy_profiles WHERE talkzy_id=$1 LIMIT 1',['5727817']);
+      let botId=botByTalkzyId.rows[0]?.id;
+      if(!botId){
+        botId='00000000-0000-4000-8000-000000572781';
+        await pool.query(
+          `INSERT INTO public.talkzy_profiles
+             (id,talkzy_id,display_name,gender,country,language,bio,avatar_url,background_url)
+           VALUES($1,$2,$3,$4,$5,$6,$7,NULL,NULL)
+           ON CONFLICT(id) DO NOTHING`,
+          [botId,'5727817','TALKZY Bot','Other','India','English','Official TALKZY CP bot']
+        );
+        const botCheck=await pool.query('SELECT id FROM public.talkzy_profiles WHERE talkzy_id=$1 LIMIT 1',['5727817']);
+        if(botCheck.rowCount) botId=botCheck.rows[0].id;
+      }
+      if(botId){
+        const occupied=await pool.query(
+          'SELECT id FROM public.talkzy_cp_relationships WHERE user_a=$1 OR user_b=$1 LIMIT 1',
+          [req.talkzyUser.id]
+        );
+        if(!occupied.rowCount){
+          const [userA,userB]=cpPair(req.talkzyUser.id,botId);
+          await pool.query(
+            `INSERT INTO public.talkzy_cp_relationships(user_a,user_b,ring_id,cp_value,level)
+             VALUES($1,$2,'rose',0,1) ON CONFLICT DO NOTHING`,
+            [userA,userB]
+          );
+        }
+      }
+    }
     const r=await pool.query("SELECT x.id,x.ring_id,x.cp_value,x.level,x.bound_at,p.id AS partner_id,p.display_name,p.avatar_url,p.talkzy_id FROM public.talkzy_cp_relationships x JOIN public.talkzy_profiles p ON p.id=CASE WHEN x.user_a=$1 THEN x.user_b ELSE x.user_a END WHERE x.user_a=$1 OR x.user_b=$1 LIMIT 1",[req.talkzyUser.id]);
     const incoming=await pool.query("SELECT q.id,q.sender_id,q.ring_id,q.created_at,p.display_name,p.avatar_url,p.talkzy_id FROM public.talkzy_cp_requests q JOIN public.talkzy_profiles p ON p.id=q.sender_id WHERE q.recipient_id=$1 AND q.status='pending' AND q.expires_at>now() ORDER BY q.created_at DESC LIMIT 20",[req.talkzyUser.id]);
     const outgoing=await pool.query("SELECT q.id,q.recipient_id,q.ring_id,q.created_at,p.display_name,p.avatar_url,p.talkzy_id FROM public.talkzy_cp_requests q JOIN public.talkzy_profiles p ON p.id=q.recipient_id WHERE q.sender_id=$1 AND q.status='pending' AND q.expires_at>now() ORDER BY q.created_at DESC LIMIT 20",[req.talkzyUser.id]);
