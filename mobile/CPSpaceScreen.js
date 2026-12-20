@@ -16,12 +16,12 @@ const cpLevelBadges = [
   require('./assets/cp level 6 badge.png')
 ];
 const levels = [
-  { n: 1, name: 'Love CP', title: 'LV.1 Love CP', medal: '🌹', rewards: ['Gift','CP icon','Badge','Frame','Room Background','Room emoji'] },
-  { n: 2, name: 'Sweet CP', title: 'LV.2 Sweet CP', medal: '💗', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects'] },
-  { n: 3, name: 'Sincere CP', title: 'LV.3 Sincere CP', medal: '💞', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects','Vehicle'] },
-  { n: 4, name: 'Torrid CP', title: 'LV.4 Torrid CP', medal: '💝', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects','Vehicle','CP Background'] },
-  { n: 5, name: 'Honor CP', title: 'LV.5 Honor CP', medal: '👑', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects','Vehicle','CP Background','Room Chat Bubbles'] },
-  { n: 6, name: 'Peerless CP', title: 'LV.6 Peerless CP', medal: '💎', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects','Vehicle','CP Background','Room Chat Bubbles','Room Card Background','Mic Effect'] },
+  { n: 1, name: 'Love CP', title: 'LV.1 Love CP', medal: '🌹', rewards: ['CP Ring', 'CP Space', 'CP Certificate'] },
+  { n: 2, name: 'Sweet CP', title: 'LV.2 Sweet CP', medal: '💗', rewards: ['CP Ring', 'CP Space', 'CP Certificate', 'Room Theme'] },
+  { n: 3, name: 'Sincere CP', title: 'LV.3 Sincere CP', medal: '💞', rewards: ['CP Ring', 'CP Space', 'CP Certificate', 'Room Theme', 'Mic Effect'] },
+  { n: 4, name: 'Torrid CP', title: 'LV.4 Torrid CP', medal: '💝', rewards: ['CP Ring', 'CP Space', 'CP Certificate', 'Room Theme', 'Mic Effect', '1-vs-1 Chat Bar'] },
+  { n: 5, name: 'Honor CP', title: 'LV.5 Honor CP', medal: '👑', rewards: ['CP Ring', 'CP Space', 'CP Certificate', 'Room Theme', 'Mic Effect', '1-vs-1 Chat Bar', 'Local Chat Bar'] },
+  { n: 6, name: 'Peerless CP', title: 'LV.6 Peerless CP', medal: '💎', rewards: ['CP Ring', 'CP Space', 'CP Certificate', 'Room Theme', 'Mic Effect', '1-vs-1 Chat Bar', 'Local Chat Bar', 'Exclusive Ring'] },
 ];
 const levelAnimationHtml = (level) => {
   const data = {
