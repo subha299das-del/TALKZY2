@@ -1011,6 +1011,10 @@ const MOBILE_DATA_POLICIES = {
   talkzy_world_rocket_launches: { read: 'public' },
   talkzy_greedy_win_announcements: { read: 'public' },
   talkzy_room_game_lobbies: { read: 'public' },
+  talkzy_room_gift_transactions: { read: 'room' },
+  talkzy_room_messages: { read: 'room' },
+  talkzy_room_treasure_progress: { read: 'room' },
+  talkzy_gift_banner_events: { read: 'owner', owner: 'user_id' },
   talkzy_rooms: { read: 'public' },
   talkzy_official_announcements: { read: 'published' },
   talkzy_moments: { read: 'public', insertOwner: 'author_id', insertFields: ['author_id','author_name','author_avatar','body','media_urls','topic'] },
@@ -1083,7 +1087,7 @@ app.post('/api/data/query', userAuth, async (req, res) => {
       }
     } else {
       const rows = Array.isArray(body.values) ? body.values : [body.values || {}];
-      const ownerField = action === 'insert' || action === 'upsert' ? policy.insertOwner || policy.upsertOwner : policy.updateOwner;
+      const ownerField = action === 'insert' || action === 'upsert' ? policy.insertOwner || policy.upsertOwner : policy.updateOwner || policy.owner;
       const allowedFields = action === 'insert' ? policy.insertFields : policy.writeFields;
       if (!ownerField || !allowedFields) return res.status(403).json({ error: 'This table is read-only.' });
       if (rows.some(row => !row || typeof row !== 'object' || Object.keys(row).some(key => !allowedFields.includes(key)))) {
