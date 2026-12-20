@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   View, Text, TouchableOpacity, ScrollView, TextInput, Modal,
-  ActivityIndicator, Alert, Image, StyleSheet
+  ActivityIndicator, Alert, Image, ImageBackground, StyleSheet
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import HtmlCssIcon from './HtmlCssIcon';
@@ -344,28 +344,12 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   );
 
   return (
-    <View style={s.screen}>
+    <ImageBackground source={{ uri: "https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20front%20background.png" }} resizeMode="cover" style={s.screen}>
       <View style={s.cpTopbar}>
         <TouchableOpacity style={s.cpTopTabActive}><Text style={s.cpTopTabActiveText}>CP</Text></TouchableOpacity>
         <TouchableOpacity style={s.rulesButton} onPress={() => setShowIntro(true)}><Text style={s.rulesButtonText}>Rules</Text></TouchableOpacity>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 22 }}>
-        <View style={s.hero}>
-          <WebView originWhitelist={['*']} source={{ html: animationHtml }} style={s.animation} scrollEnabled={false} javaScriptEnabled />
-          <View style={s.announcementRibbon}><WebView originWhitelist={['*']} source={{ html: announcementHtml }} style={{ width: '100%', height: 27, backgroundColor: 'transparent' }} scrollEnabled={false} javaScriptEnabled /></View>
-          <View style={s.referenceProfileRow}>
-            <View style={s.referencePerson}>
-              {profile?.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={s.referenceAvatar}/> : <Text style={s.referenceAvatarFallback}>👤</Text>}
-              <Text numberOfLines={1} style={s.referencePersonName}>{displayName}</Text>
-            </View>
-            <TouchableOpacity onPress={openContacts} style={s.referenceInviteCircle}><Text style={s.referencePlus}>＋</Text></TouchableOpacity>
-            {relationship?.partner && <View style={s.referencePerson}>
-              {relationship.partner.avatar_url ? <Image source={{ uri: relationship.partner.avatar_url }} style={s.referenceAvatar}/> : <Text style={s.referenceAvatarFallback}>👤</Text>}
-              <Text numberOfLines={1} style={s.referencePersonName}>{relationship.partner.display_name || 'CP Partner'}</Text>
-            </View>}
-          </View>
-          <View style={s.referenceInviteCaption}><Text style={s.referenceInviteText}>{relationship?.partner ? 'CP Partner' : 'Invite'}</Text><Text style={s.referenceInviteAction} onPress={openContacts}>Invite</Text></View>
-        </View>
         <View style={s.referenceSectionTabs}>
           <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
@@ -408,7 +392,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
           {pinkButton('OK', () => setShowPrivileges(false))}
         </View></View>
       </Modal>
-    </View>
+    </ImageBackground>
   );
 }
 
