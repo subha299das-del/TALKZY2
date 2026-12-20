@@ -28,6 +28,15 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Validate Neon and Appwrite backend
+        working-directory: server
+        timeout-minutes: 10
+        run: |
+          npm install --no-audit --no-fund
+          node --check server.js
+          node --check neon-data-client.js
+          npm test
+
       - name: Install dependencies
         working-directory: mobile
         timeout-minutes: 10
