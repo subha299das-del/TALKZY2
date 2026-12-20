@@ -358,13 +358,13 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
   );
 
   return (
-    <View style={s.screen}>
+    <ImageBackground source={{ uri: "https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20background.png" }} resizeMode="cover" style={s.screen}>
       <View style={s.cpTopbar}>
         <TouchableOpacity style={s.cpTopTabActive}><Text style={s.cpTopTabActiveText}>CP</Text></TouchableOpacity>
         <TouchableOpacity style={s.rulesButton} onPress={() => setShowIntro(true)}><Text style={s.rulesButtonText}>Rules</Text></TouchableOpacity>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 22 }}>
-        <ImageBackground source={{ uri: "https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20background.png" }} resizeMode="cover" style={s.cpBackground}>
+        <View style={s.cpBackground}>
         <View style={s.cpPartnerRow}>
           <View style={s.cpPartnerItem}>
             <View style={s.cpAvatarCircle}>
@@ -396,7 +396,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
             {'  •  '}Level {Math.max(1, Math.min(6, Number(relationship.level || level || 1)))}
           </Text>
         </View>}
-        </ImageBackground>
+        </View>
         <View style={s.referenceSectionTabs}>
           <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
@@ -439,7 +439,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
           {pinkButton('OK', () => setShowPrivileges(false))}
         </View></View>
       </Modal>
-    </View>
+    </ImageBackground>
   );
 }
 
@@ -463,7 +463,7 @@ const s = StyleSheet.create({
   buttonText:{color:'#FFF',fontWeight:'900',fontSize:13},
   bottomAction:{paddingHorizontal:24,paddingVertical:9,backgroundColor:'#FFD5EC',borderTopWidth:1,borderColor:'#F4ACD3'},
   ringBoxButton:{marginHorizontal:24,marginTop:16,marginBottom:8,height:54,borderRadius:28,borderWidth:3,borderColor:'#FFE7A6',backgroundColor:'#F34BAF',alignItems:'center',justifyContent:'center',shadowColor:'#C62E88',shadowOpacity:.28,shadowRadius:7,elevation:4},ringBoxText:{color:'#FFF4B7',fontSize:19,fontWeight:'900',textShadowColor:'#A92D78',textShadowRadius:4},ringBoxArrow:{position:'absolute',right:22,color:'#FFF',fontSize:28,fontWeight:'900'},
-  levelCard:{marginHorizontal:8,marginTop:35,marginBottom:12,backgroundColor:'#FFD5ED',borderRadius:8,borderWidth:2,borderColor:'#F18BD7',padding:7},
+  levelCard:{marginHorizontal:8,marginTop:35,marginBottom:12,backgroundColor:'transparent',borderRadius:8,borderWidth:2,borderColor:'#F18BD7',padding:7},
   sectionTitle:{fontSize:15,fontWeight:'900',color:'#8C285F',textAlign:'center',marginBottom:8},
   levelAnimationFrame:{height:690,marginBottom:9,borderRadius:12,overflow:'hidden',borderWidth:1,borderColor:'#FFF'},privilegeOverlay:{position:'absolute',left:'18%',right:'18%',bottom:151,height:54,backgroundColor:'transparent'},levelAnimation:{flex:1,backgroundColor:'transparent'},levelPrev:{position:'absolute',left:8,top:210,width:46,height:46,borderRadius:23,backgroundColor:'#e94cae',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},levelNext:{position:'absolute',right:8,top:210,width:46,height:46,borderRadius:23,backgroundColor:'#e94cae',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},levelArrow:{fontSize:36,color:'#fff',lineHeight:40},
   levelHero:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#F9B6DE',borderRadius:12,padding:8},
@@ -539,7 +539,7 @@ const s = StyleSheet.create({
   referenceRewardEmoji:{fontSize:29,textShadowColor:'#9C3A8B',textShadowRadius:4},
   referenceRewardLabel:{fontSize:9,fontWeight:'800',color:'#FFFFFF',textAlign:'center',lineHeight:11},
   selectedLevelMedalWeb:{width:42,height:42,backgroundColor:'transparent'},
-  inlineRingPanel:{marginHorizontal:8,marginTop:35,marginBottom:12,minHeight:265,backgroundColor:'#24212B',borderRadius:8,borderWidth:2,borderColor:'#E7B9D8',justifyContent:'center',padding:10},
+  inlineRingPanel:{marginHorizontal:8,marginTop:35,marginBottom:12,minHeight:265,backgroundColor:'transparent',borderRadius:8,borderWidth:2,borderColor:'#E7B9D8',justifyContent:'center',padding:10},
   inlineRingEmpty:{flex:1,minHeight:245,alignItems:'center',justifyContent:'center'},
   inlineRingEmptyIcon:{fontSize:48,color:'#D9E6EF',opacity:.9,marginBottom:12},
   inlineRingEmptyText:{fontSize:13,color:'#F45AB5',fontWeight:'800'},
