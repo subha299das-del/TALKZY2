@@ -1020,7 +1020,7 @@ const MOBILE_DATA_POLICIES = {
   talkzy_moments: { read: 'public', insertOwner: 'author_id', insertFields: ['author_id','author_name','author_avatar','body','media_urls','topic'] },
   talkzy_moment_comments: { read: 'public', insertOwner: 'user_id', insertFields: ['moment_id','user_id','user_name','body'] },
   talkzy_lucky_bags: { read: 'active-or-owner', owner: 'sender_id' },
-  talkzy_lucky_bag_claims: { read: 'owner', owner: 'claimer_id' },
+  talkzy_lucky_bag_claims: { read: 'owner-or-bag-sender', owner: 'claimer_id' },
   talkzy_room_settings: { read: 'room' },
   talkzy_user_effect_preferences: { read: 'owner', owner: 'user_id', upsertOwner: 'user_id', writeFields: ['user_id','gift_banner_enabled','updated_at'] },
   talkzy_user_notifications: { read: 'owner', owner: 'user_id', updateOwner: 'user_id', writeFields: ['is_read'] },
@@ -1075,6 +1075,12 @@ app.post('/api/data/query', userAuth, async (req, res) => {
 
     if (action === 'select') {
       if (policy.read === 'owner') query.eq(policy.owner, userId);
+      else if (policy.read === 'owner-or-bag-sender') {
+        const sentBags = await pool.query('SELECT id FROM public.talkzy_lucky_bags WHERE sender_id=$1 LIMIT 500', [userId]);
+        const sentIds = sentBags.rows.map(row => String(row.id));
+        if (sentIds.length) query.or('claimer_id.eq.'+userId+',bag_id.in.('+sentIds.join(',')+')');
+        else query.eq('claimer_id', userId);
+      }
       else if (policy.read === 'sender-or-recipient') query.or('sender_id.eq.'+userId+',recipient_id.eq.'+userId);
       else if (policy.read === 'either-user') query.or('user_low.eq.'+userId+',user_high.eq.'+userId);
       else if (policy.read === 'active-or-owner') query.or('status.eq.active,sender_id.eq.'+userId);
