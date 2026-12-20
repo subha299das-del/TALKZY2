@@ -1104,6 +1104,94 @@ app.post('/api/data/query', userAuth, async (req, res) => {
   }
 });
 
+
+app.post('/api/rpc/talkzy_lucky_bag_claim', userAuth, async (req, res) => {
+  try {
+    const bagId = String(req.body?.p_bag_id || '').trim();
+    if (!bagId || bagId.length > 80) return res.status(400).json({ error: 'Invalid Lucky Bag.' });
+    const { data, error } = await supabase.rpc('talkzy_lucky_bag_claim', { p_bag_id: bagId });
+    if (error) throw error;
+    return res.json(data);
+  } catch (error) {
+    return res.status(400).json({ error: error.message || 'Could not claim Lucky Bag.' });
+  }
+});
+
+app.post('/api/rpc/talkzy_moment_send_gift', userAuth, async (req, res) => {
+  try {
+    const momentId = String(req.body?.p_moment_id || '').trim();
+    const giftName = String(req.body?.p_gift_name || '').trim().slice(0, 80);
+    const quantity = Number(req.body?.p_quantity);
+    if (!momentId || !giftName || !Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+      return res.status(400).json({ error: 'Invalid Moment gift details.' });
+    }
+    const { data, error } = await supabase.rpc('talkzy_moment_send_gift', {
+      p_moment_id: momentId, p_gift_name: giftName, p_quantity: quantity
+    });
+    if (error) throw error;
+    return res.json(data);
+  } catch (error) {
+    return res.status(400).json({ error: error.message || 'Could not send Moment gift.' });
+  }
+});
+
+let talkzyBroadcastTableReady = null;
+async function ensureTalkzyBroadcastTable() {
+  if (!talkzyBroadcastTableReady) {
+    talkzyBroadcastTableReady = pool.query(`
+      CREATE TABLE IF NOT EXISTS public.talkzy_api_broadcast_events (
+        id BIGSERIAL PRIMARY KEY,
+        channel TEXT NOT NULL,
+        event TEXT NOT NULL,
+        payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+        sender_id UUID NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
+      );
+      CREATE INDEX IF NOT EXISTS talkzy_api_broadcast_channel_id_idx
+        ON public.talkzy_api_broadcast_events(channel, id);
+    `).catch(error => { talkzyBroadcastTableReady = null; throw error; });
+  }
+  return talkzyBroadcastTableReady;
+}
+
+app.post('/api/realtime/broadcast', userAuth, async (req, res) => {
+  try {
+    const channel = String(req.body?.channel || '').slice(0, 120);
+    const event = String(req.body?.event || '').slice(0, 80);
+    const payload = req.body?.payload && typeof req.body.payload === 'object' ? req.body.payload : {};
+    if (!channel || !event || Buffer.byteLength(JSON.stringify(payload)) > 12000) {
+      return res.status(400).json({ error: 'Invalid realtime event.' });
+    }
+    await ensureTalkzyBroadcastTable();
+    const result = await pool.query(
+      'INSERT INTO public.talkzy_api_broadcast_events(channel,event,payload,sender_id) VALUES($1,$2,$3::jsonb,$4) RETURNING id',
+      [channel, event, JSON.stringify(payload), req.talkzyUser.id]
+    );
+    res.json({ id: result.rows[0].id });
+  } catch (error) {
+    console.error('TALKZY realtime broadcast failed:', error.message);
+    res.status(503).json({ error: 'Realtime event could not be sent.' });
+  }
+});
+
+app.get('/api/realtime/broadcast', userAuth, async (req, res) => {
+  try {
+    const channel = String(req.query.channel || '').slice(0, 120);
+    const after = Math.max(0, Number(req.query.after) || 0);
+    if (!channel) return res.status(400).json({ error: 'Realtime channel is required.' });
+    await ensureTalkzyBroadcastTable();
+    const result = await pool.query(
+      'SELECT id,event,payload FROM public.talkzy_api_broadcast_events WHERE channel=$1 AND id>$2 ORDER BY id ASC LIMIT 100',
+      [channel, after]
+    );
+    const events = result.rows.map(row => ({ id: Number(row.id), event: row.event, payload: row.payload }));
+    res.json({ events, cursor: events.length ? events[events.length - 1].id : after });
+  } catch (error) {
+    console.error('TALKZY realtime poll failed:', error.message);
+    res.status(503).json({ error: 'Realtime updates are temporarily unavailable.' });
+  }
+});
+
 async function getRoom(roomId) {
   const { data, error } = await supabase
     .from('talkzy_rooms')
