@@ -7,6 +7,14 @@ import { WebView } from 'react-native-webview';
 import HtmlCssIcon from './HtmlCssIcon';
 
 const PINK = '#F45AB5';
+const cpLevelBadges = [
+  require('./assets/cp level 1 badge.png'),
+  require('./assets/cp level 2 badge.png'),
+  require('./assets/cp level 3 badge.png'),
+  require('./assets/cp level 4 badge.png'),
+  require('./assets/cp level 5 badge.png'),
+  require('./assets/cp level 6 badge.png')
+];
 const levels = [
   { n: 1, name: 'Love CP', title: 'LV.1 Love CP', medal: '🌹', rewards: ['Gift','CP icon','Badge','Frame','Room Background','Room emoji'] },
   { n: 2, name: 'Sweet CP', title: 'LV.2 Sweet CP', medal: '💗', rewards: ['CP icon','Badge','Frame','Room Background','Seat Effects'] },
@@ -285,7 +293,9 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.levelSelector}>
         {levels.map(item => (
           <TouchableOpacity key={item.n} onPress={() => setLevel(item.n)} style={[s.levelTab, level === item.n && s.levelTabActive]}>
-            <WebView originWhitelist={['*']} source={{ html: miniLevelMedalHtml(item.n) }} style={s.levelTabMedalWeb} scrollEnabled={false} javaScriptEnabled />
+            {item.n <= cpLevelBadges.length
+              ? <Image source={cpLevelBadges[item.n - 1]} style={s.levelTabMedalWeb} resizeMode="contain" />
+              : <WebView originWhitelist={['*']} source={{ html: miniLevelMedalHtml(item.n) }} style={s.levelTabMedalWeb} scrollEnabled={false} javaScriptEnabled />}
             <Text style={[s.levelTabLabel, level === item.n && s.levelTabLabelActive]}>Lv.{item.n}</Text>
             {level === item.n && <View style={s.levelTabUnderline} />}
           </TouchableOpacity>
