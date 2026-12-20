@@ -1179,7 +1179,7 @@ async function canAccessRealtimeChannel(channel, userId, payload = null, operati
   if (privateMatch) {
     const hostId = privateMatch[3];
     const recipientId = privateMatch[4];
-    if (operation === 'read') return userId === recipientId;
+    if (operation === 'read') return userId === recipientId || userId === hostId;
     return userId === hostId && payload?.userId === hostId && payload?.recipientId === recipientId;
   }
   return operation === 'read' || payload?.userId === userId;
