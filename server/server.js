@@ -1303,7 +1303,7 @@ async function removeUserRoomMusic(roomId, userId) {
   if (readError) throw readError;
   const paths = (Array.isArray(previous?.queue) ? previous.queue : [])
     .map(item => item?.object_path)
-    .filter(path => typeof path === 'string' && path.startsWith(`${userId}/${roomId}/`) && !path.includes('..'));
+    .filter(path => typeof path === 'string' && (path.startsWith(`${userId}/${roomId}/`) || /^https:\/\/sgp\.cloud\.appwrite\.io\/v1\/storage\/buckets\/talkzy_backup_media\/files\/[A-Za-z0-9_-]+\/view\?project=talkzy-backup(?:&.*)?$/i.test(path)) && !path.includes('..'));
   const { error: deleteError } = await db.from('talkzy_room_music_state')
     .delete().eq('room_id', roomId).eq('user_id', userId);
   if (deleteError) throw deleteError;
