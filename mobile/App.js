@@ -289,7 +289,7 @@ function createTalkzyDataClient(apiRequest) {
       } catch (error) { return { data: null, error: { message: error.message } }; }
     },
     channel: name => {
-      const handlers = []; let timer = null; let active = false; let lastRows = new Map(); let broadcastCursor = 0;
+      const handlers = []; let timer = null; let active = false; let lastRows = new Map(); let broadcastCursor = null;
       const channel = {
         name,
         on(type, config, callback) { handlers.push({ type, config: config || {}, callback }); return channel; },
@@ -317,7 +317,7 @@ function createTalkzyDataClient(apiRequest) {
                   }
                   lastRows = next;
                 } else if (handler.type === 'broadcast') {
-                  const response = await apiRequest('/api/realtime/broadcast?channel=' + encodeURIComponent(name) + '&after=' + broadcastCursor);
+                  const response = await apiRequest('/api/realtime/broadcast?channel=' + encodeURIComponent(name) + '&after=' + (broadcastCursor === null ? 'latest' : broadcastCursor));
                   broadcastCursor = Number(response.cursor || broadcastCursor);
                   for (const item of response.events || []) if (item.event === handler.config.event) handler.callback?.({ payload: item.payload });
                 }
