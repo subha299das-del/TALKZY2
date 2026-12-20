@@ -2780,8 +2780,9 @@ app.post('/api/rooms/:roomId/messages', userAuth, roomMessageLimiter, async (req
     const messageText = type === 'text' ? String(req.body?.text || '').trim() : '';
     const imagePath = type === 'image' ? String(req.body?.imagePath || '').trim() : null;
     if (type === 'text' && (!messageText || messageText.length > 1000)) return res.status(400).json({ error: 'Text must be 1–1000 characters.' });
-    if (type === 'image' && (!imagePath || !imagePath.startsWith(`${userId}/rooms/${room.id}/messages/`) || imagePath.includes('..') || imagePath.length > 500)) {
-      return res.status(400).json({ error: 'A valid private room image path is required.' });
+    const appwriteMediaUrl = /^https:\/\/sgp\.cloud\.appwrite\.io\/v1\/storage\/buckets\/talkzy_backup_media\/files\/[A-Za-z0-9_-]+\/view\?project=talkzy-backup(?:&.*)?$/i.test(imagePath || '');
+    if (type === 'image' && (!imagePath || (!imagePath.startsWith(`${userId}/rooms/${room.id}/messages/`) && !appwriteMediaUrl) || imagePath.includes('..') || imagePath.length > 1200)) {
+      return res.status(400).json({ error: 'A valid TALKZY media URL is required.' });
     }
     const { data, error } = await supabase.rpc('talkzy_send_room_message_atomic', {
       p_room_id: room.id, p_user_id: userId, p_message_type: type,
