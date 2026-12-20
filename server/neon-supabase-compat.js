@@ -169,8 +169,22 @@ async function mapAppwriteIdentity(user) {
       authId=crypto.randomUUID();
       await client.query('INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES($1,$2,$3::jsonb)',[authId,user.email||null,JSON.stringify({name:user.name||''})]);
     }
+    const founderEmail=String(process.env.TALKZY_FOUNDER_EMAIL||'subha299das@gmail.com').trim().toLowerCase();
+    const founderTalkzyId=String(process.env.TALKZY_FOUNDER_ID||'1357935').trim();
+    const isFounder=String(user.email||'').trim().toLowerCase()===founderEmail;
     const profile=await client.query('SELECT talkzy_id FROM public.talkzy_profiles WHERE id=$1',[authId]);
-    if(!profile.rows.length) {
+    if(isFounder) {
+      const occupied=await client.query('SELECT id FROM public.talkzy_profiles WHERE talkzy_id=$1 AND id<>$2 LIMIT 1',[founderTalkzyId,authId]);
+      if(occupied.rows.length)throw new Error('Founder TALKZY ID is already assigned to another account; refusing to change either account.');
+      if(profile.rows.length) {
+        await client.query('UPDATE public.talkzy_profiles SET talkzy_id=$2 WHERE id=$1 AND talkzy_id<>$2',[authId,founderTalkzyId]);
+      } else {
+        await client.query(
+          'INSERT INTO public.talkzy_profiles(id,talkzy_id,display_name) VALUES($1,$2,$3)',
+          [authId,founderTalkzyId,String(user.name||'TALKZY Founder').slice(0,80)]
+        );
+      }
+    } else if(!profile.rows.length) {
       let created=false;
       for(let i=0;i<20&&!created;i++) {
         const talkzyId=String(1000000+crypto.randomInt(0,9000000));
