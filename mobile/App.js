@@ -253,7 +253,7 @@ class TalkzyDataQuery {
   eq(c,v) { return this._filter('=',c,v); } neq(c,v) { return this._filter('<>',c,v); }
   gt(c,v) { return this._filter('>',c,v); } gte(c,v) { return this._filter('>=',c,v); }
   lt(c,v) { return this._filter('<',c,v); } lte(c,v) { return this._filter('<=',c,v); }
-  is(c,v) { return this._filter('IS',c,v); } in(c,v) { return this._filter('IN',c,v); }
+  is(c,v) { return this._filter('IS',c,v); } in(c,v) { return this._filter('IN',c,v); } ilike(c,v) { return this._filter('ILIKE',c,v); }
   not(c,o,v) { return this._filter('NOT '+o,c,v); } filter(c,o,v) { return this._filter(o,c,v); }
   match(values) { Object.entries(values || {}).forEach(([k,v]) => this.eq(k,v)); return this; }
   or(raw) { this.spec.filters.push({ raw: String(raw) }); return this; }
