@@ -13,7 +13,7 @@ import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import * as MediaLibrary from 'expo-media-library';
 import { File as ExpoFile } from 'expo-file-system';
 
-export default function RoomMusicPanel({ visible, roomId, userId, api, supabase, colors, onClose, onMinimize }) {
+export default function RoomMusicPanel({ visible, roomId, userId, api, uploadMedia, colors, onClose, onMinimize }) {
   const [minimized, setMinimized] = useState(false);
   const [queue, setQueue] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -211,17 +211,20 @@ export default function RoomMusicPanel({ visible, roomId, userId, api, supabase,
         const bytes = await file.bytes();
         if (!bytes?.length) throw new Error('Could not read ' + name + ' from your phone. Please choose another file.');
         if (bytes.byteLength > 20 * 1024 * 1024) throw new Error(name + ' is larger than the 20 MB limit.');
-        const safeName = String(name).replace(/[^A-Za-z0-9._-]/g, '_').slice(-90); const path = userId + '/' + requestRoomId + '/' + Date.now() + '-' + i + '-' + safeName;
-        let result; let lastUploadError;
+        const safeName = String(name).replace(/[^A-Za-z0-9._-]/g, '_').slice(-90);
+        let mediaUrl; let lastUploadError;
         for (let attempt = 0; attempt < 3; attempt += 1) {
-          result = await supabase.storage.from('talkzy-room-music').upload(path, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), { contentType: asset.mimeType || 'audio/mpeg', upsert: true });
-          if (!result.error) break;
-          lastUploadError = result.error;
-          if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 900 * (attempt + 1)));
+          try {
+            mediaUrl = await uploadMedia(uri, `room-${requestRoomId}-${Date.now()}-${i}-${safeName}`, asset.mimeType || 'audio/mpeg', 20 * 1024 * 1024);
+            break;
+          } catch (uploadError) {
+            lastUploadError = uploadError;
+            if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 900 * (attempt + 1)));
+          }
         }
-        if (result?.error) throw new Error('Upload failed after 3 attempts: ' + (lastUploadError.message || 'Network connection failed.'));
-        uploadedPaths.push(path);
-        additions.push({ object_path: path, title: String(name).replace(/\.[^.]+$/, '').slice(0, 120) });
+        if (!mediaUrl) throw new Error('Upload failed after 3 attempts: ' + (lastUploadError?.message || 'Network connection failed.'));
+        uploadedPaths.push(mediaUrl);
+        additions.push({ object_path: mediaUrl, title: String(name).replace(/\.[^.]+$/, '').slice(0, 120) });
       }
       const nextQueue = [...existing, ...additions]; const first = existing.length === 0;
       let state; let lastSaveError;
