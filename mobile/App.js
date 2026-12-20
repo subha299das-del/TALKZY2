@@ -289,7 +289,7 @@ function createTalkzyDataClient(apiRequest) {
       } catch (error) { return { data: null, error: { message: error.message } }; }
     },
     channel: name => {
-      const handlers = []; let timer = null; let active = false; let lastRows = new Map(); let broadcastCursor = null;
+      const handlers = []; let timer = null; let active = false; let lastRows = new Map(); let snapshotInitialized = false; const broadcastCursors = new Map();
       const channel = {
         name,
         on(type, config, callback) { handlers.push({ type, config: config || {}, callback }); return channel; },
@@ -307,7 +307,7 @@ function createTalkzyDataClient(apiRequest) {
                   const result = await apiRequest('/api/data/query', { method: 'POST', body: JSON.stringify({ table: cfg.table, action: 'select', projection: '*', filters, limit: 250 }) });
                   const rows = Array.isArray(result.data) ? result.data : result.data ? [result.data] : [];
                   const next = new Map(rows.map(row => [String(row.id || row.launch_id || row.lobby_id || JSON.stringify(row)), row]));
-                  if (lastRows.size) {
+                  if (snapshotInitialized) {
                     for (const [id,row] of next) {
                       const old = lastRows.get(id);
                       if (!old) { if (cfg.event === '*' || cfg.event === 'INSERT') handler.callback?.({ eventType: 'INSERT', new: row, old: {} }); }
@@ -316,9 +316,11 @@ function createTalkzyDataClient(apiRequest) {
                     for (const [id,row] of lastRows) if (!next.has(id) && (cfg.event === '*' || cfg.event === 'DELETE')) handler.callback?.({ eventType: 'DELETE', new: {}, old: row });
                   }
                   lastRows = next;
+                  snapshotInitialized = true;
                 } else if (handler.type === 'broadcast') {
-                  const response = await apiRequest('/api/realtime/broadcast?channel=' + encodeURIComponent(name) + '&after=' + (broadcastCursor === null ? 'latest' : broadcastCursor));
-                  broadcastCursor = Number(response.cursor || broadcastCursor);
+                  const cursor = broadcastCursors.has(handler) ? broadcastCursors.get(handler) : null;
+                  const response = await apiRequest('/api/realtime/broadcast?channel=' + encodeURIComponent(name) + '&after=' + (cursor === null ? 'latest' : cursor));
+                  broadcastCursors.set(handler, Number(response.cursor || cursor || 0));
                   for (const item of response.events || []) if (item.event === handler.config.event) handler.callback?.({ payload: item.payload });
                 }
               } catch (error) { console.warn('TALKZY live update poll failed:', error.message); }
