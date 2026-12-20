@@ -1,4 +1,4 @@
-name: TALKZY Android APK
+name: TALKZY Android APK - migration verification
 
 on:
   workflow_dispatch:
