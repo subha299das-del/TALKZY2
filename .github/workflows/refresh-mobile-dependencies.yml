@@ -39,7 +39,7 @@ jobs:
       - name: Apply non-breaking mobile dependency security fixes
         working-directory: mobile
         run: |
-          npm audit fix --no-fund
+          npm audit fix --no-fund || echo "::warning::Some advisories remain; continue to compatibility checks."
           npm ls cross-spawn tar glob minimatch --all
 
       - name: Require no high-severity production vulnerabilities
