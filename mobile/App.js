@@ -27,8 +27,7 @@ Dimensions,
 } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createClient } from '@supabase/supabase-js';
-import { appwriteSignUp, appwriteSignIn, appwriteGetCurrentSession, appwriteCreateJwt, appwriteSignInWithGoogle, appwriteSignOut, appwriteAccount, appwriteStorage, APPWRITE_PROFILE_BUCKET_ID, APPWRITE_PROFILE_FOLDER_ID, appwriteUniqueId, appwriteProfileFileUrl, appwriteProfileFilePermissions } from './appwrite';
+import { appwriteSignUp, appwriteSignIn, appwriteGetCurrentSession, appwriteCreateJwt, appwriteSignInWithGoogle, appwriteSignOut, appwriteAccount, appwriteStorage, APPWRITE_PROFILE_BUCKET_ID, APPWRITE_PROFILE_FOLDER_ID, appwriteUniqueId, appwriteProfileFileUrl, appwriteProfileFilePermissions, appwriteUploadMedia, appwriteDeleteMedia } from './appwrite';
 import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
@@ -127,18 +126,12 @@ const GREEDY_GAMES = [
 ];
 
 const MIC_OFF_ICON = require('./assets/mic_off.png');
-const SUPABASE_URL =
-  process.env.EXPO_PUBLIC_SUPABASE_URL || '';
-
-const SUPABASE_KEY =
-  process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
-
 const API_BASE_URL = (
   process.env.EXPO_PUBLIC_API_BASE_URL ||
   'https://talkzy-api.talkzy.workers.dev'
 ).replace(/\/+$/, '');
 
-const BUCKET = 'talkzy-profiles'; // Existing Supabase bucket remains in use for non-profile media.
+const BUCKET = 'talkzy-profiles'; // Legacy media bucket name; storage migration is pending.
 
 const YOUTUBE_PLAYER_HTML = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html,body,#player{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style></head><body><div id="player"></div><script src="https://www.youtube.com/iframe_api"></script><script>let player;function onYouTubeIframeAPIReady(){player=new YT.Player('player',{height:'100%',width:'100%',videoId:'',playerVars:{playsinline:1,controls:0,rel:0,modestbranding:1,fs:0,disablekb:1},events:{onReady:function(){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('ready')},onStateChange:function(e){if(e.data===0&&window.ReactNativeWebView)window.ReactNativeWebView.postMessage('ended')}}})}setInterval(function(){if(player&&player.getCurrentTime&&player.getPlayerState&&player.getPlayerState()===1&&window.ReactNativeWebView)window.ReactNativeWebView.postMessage('time:'+player.getCurrentTime())},2000);function talkzyLoad(id,seconds,playing){if(!player||!player.loadVideoById)return;if(id){player.loadVideoById({videoId:id,startSeconds:Math.max(0,seconds||0)});if(!playing)player.pauseVideo()}}function talkzySync(seconds,playing){if(!player||!player.getCurrentTime)return;let current=player.getCurrentTime();if(Math.abs(current-(seconds||0))>3)player.seekTo(seconds||0,true);if(playing)player.playVideo();else player.pauseVideo()}function talkzyPlay(){if(player)player.playVideo()}function talkzyPause(){if(player)player.pauseVideo()}function talkzySetVolume(v){if(player&&player.setVolume)player.setVolume(Math.max(0,Math.min(100,Number(v)||0)))}</script></body></html>`;
 
@@ -163,24 +156,13 @@ const ROOM_C = {
 };
 
 
-const supabase = createClient(
-  SUPABASE_URL || 'https://placeholder.supabase.co',
-  SUPABASE_KEY || 'placeholder-key',
-  {
-    auth: {
-      storage: AsyncStorage,
-      autoRefreshToken: true,
-      persistSession: true,
-      detectSessionInUrl: false
-    }
-  }
-);
+// Legacy data operations are intentionally disconnected pending API recoding.
 
 
 const SECURITY_DEVICE_STORAGE_KEY = 'talkzy-security-device-id-v1';
 
 // This random install-scoped ID is only a correlation signal, never proof of identity.
-// Server-side authorization always remains tied to the verified Supabase account.
+// Server-side authorization must use the verified Appwrite identity.
 async function getTalkzySecurityDeviceId() {
   try {
     let value = await AsyncStorage.getItem(SECURITY_DEVICE_STORAGE_KEY);
@@ -256,6 +238,111 @@ async function api(path, options = {}) {
 }
 
 
+
+
+class TalkzyDataQuery {
+  constructor(client, table) {
+    this.client = client; this.spec = { table, action: 'select', projection: '*', filters: [], orders: [], limit: null, offset: null };
+  }
+  select(columns = '*', options = {}) { this.spec.projection = columns || '*'; this.spec.selectOptions = options; return this; }
+  insert(values) { this.spec.action = 'insert'; this.spec.values = values; return this; }
+  upsert(values, options = {}) { this.spec.action = 'upsert'; this.spec.values = values; this.spec.upsertOptions = options; return this; }
+  update(values) { this.spec.action = 'update'; this.spec.values = values; return this; }
+  delete() { this.spec.action = 'delete'; return this; }
+  _filter(operator, column, value) { this.spec.filters.push({ column, operator, value }); return this; }
+  eq(c,v) { return this._filter('=',c,v); } neq(c,v) { return this._filter('<>',c,v); }
+  gt(c,v) { return this._filter('>',c,v); } gte(c,v) { return this._filter('>=',c,v); }
+  lt(c,v) { return this._filter('<',c,v); } lte(c,v) { return this._filter('<=',c,v); }
+  is(c,v) { return this._filter('IS',c,v); } in(c,v) { return this._filter('IN',c,v); } ilike(c,v) { return this._filter('ILIKE',c,v); }
+  not(c,o,v) { return this._filter('NOT '+o,c,v); } filter(c,o,v) { return this._filter(o,c,v); }
+  match(values) { Object.entries(values || {}).forEach(([k,v]) => this.eq(k,v)); return this; }
+  or(raw) { this.spec.filters.push({ raw: String(raw) }); return this; }
+  order(column, options = {}) { this.spec.orders.push({ column, ascending: options.ascending !== false, nullsFirst: options.nullsFirst }); return this; }
+  limit(value) { this.spec.limit = Number(value); return this; }
+  range(from,to) { this.spec.offset = Number(from); this.spec.limit = Number(to)-Number(from)+1; return this; }
+  single() { this.spec.singleMode = 'single'; return this; }
+  maybeSingle() { this.spec.singleMode = 'maybe'; return this; }
+  async run() {
+    try { return await this.client('/api/data/query', { method: 'POST', body: JSON.stringify(this.spec) }); }
+    catch (error) { return { data: null, error: { message: error.message || 'TALKZY data request failed.' }, count: null }; }
+  }
+  then(resolve,reject) { return this.run().then(resolve,reject); }
+  catch(reject) { return this.run().catch(reject); }
+  finally(fn) { return this.run().finally(fn); }
+}
+
+function createTalkzyDataClient(apiRequest) {
+  const channels = new Set();
+  return {
+    from: table => new TalkzyDataQuery(apiRequest, table),
+    rpc: async (name, args = {}) => {
+      try {
+        if (name === 'talkzy_lucky_bag_claim') {
+          const result = await apiRequest('/api/rpc/talkzy_lucky_bag_claim', { method: 'POST', body: JSON.stringify(args) });
+          return { data: result, error: null };
+        }
+        if (name === 'talkzy_moment_send_gift') {
+          const result = await apiRequest('/api/rpc/talkzy_moment_send_gift', { method: 'POST', body: JSON.stringify(args) });
+          return { data: result, error: null };
+        }
+        return { data: null, error: { message: 'This TALKZY action is not available yet.' } };
+      } catch (error) { return { data: null, error: { message: error.message } }; }
+    },
+    channel: name => {
+      const handlers = []; let timer = null; let active = false; let lastRows = new Map(); let snapshotInitialized = false; const broadcastCursors = new Map();
+      const channel = {
+        name,
+        on(type, config, callback) { handlers.push({ type, config: config || {}, callback }); return channel; },
+        subscribe(statusCallback) {
+          if (active) return channel;
+          active = true; channels.add(channel);
+          const poll = async () => {
+            if (!active) return;
+            for (const handler of handlers) {
+              try {
+                if (handler.type === 'postgres_changes') {
+                  const cfg = handler.config;
+                  const parsed = /^([A-Za-z_][A-Za-z0-9_]*)=eq\.(.+)$/.exec(String(cfg.filter || ''));
+                  const filters = parsed ? [{ column: parsed[1], operator: '=', value: parsed[2] }] : [];
+                  const result = await apiRequest('/api/data/query', { method: 'POST', body: JSON.stringify({ table: cfg.table, action: 'select', projection: '*', filters, limit: 250 }) });
+                  const rows = Array.isArray(result.data) ? result.data : result.data ? [result.data] : [];
+                  const next = new Map(rows.map(row => [String(row.id || row.launch_id || row.lobby_id || JSON.stringify(row)), row]));
+                  if (snapshotInitialized) {
+                    for (const [id,row] of next) {
+                      const old = lastRows.get(id);
+                      if (!old) { if (cfg.event === '*' || cfg.event === 'INSERT') handler.callback?.({ eventType: 'INSERT', new: row, old: {} }); }
+                      else if (JSON.stringify(old) !== JSON.stringify(row) && (cfg.event === '*' || cfg.event === 'UPDATE')) handler.callback?.({ eventType: 'UPDATE', new: row, old }); 
+                    }
+                    for (const [id,row] of lastRows) if (!next.has(id) && (cfg.event === '*' || cfg.event === 'DELETE')) handler.callback?.({ eventType: 'DELETE', new: {}, old: row });
+                  }
+                  lastRows = next;
+                  snapshotInitialized = true;
+                } else if (handler.type === 'broadcast') {
+                  const cursor = broadcastCursors.has(handler) ? broadcastCursors.get(handler) : null;
+                  const response = await apiRequest('/api/realtime/broadcast?channel=' + encodeURIComponent(name) + '&after=' + (cursor === null ? 'latest' : cursor));
+                  broadcastCursors.set(handler, Number(response.cursor || cursor || 0));
+                  for (const item of response.events || []) if (item.event === handler.config.event) handler.callback?.({ payload: item.payload });
+                }
+              } catch (error) { console.warn('TALKZY live update poll failed:', error.message); }
+            }
+          };
+          timer = setInterval(poll, 3000);
+          poll().then(() => statusCallback?.('SUBSCRIBED'));
+          return channel;
+        },
+        async send(message) {
+          try { return await apiRequest('/api/realtime/broadcast', { method: 'POST', body: JSON.stringify({ channel: name, event: message?.event, payload: message?.payload }) }); }
+          catch (error) { console.warn('TALKZY broadcast failed:', error.message); return { error }; }
+        },
+        unsubscribe() { active = false; if (timer) clearInterval(timer); timer = null; channels.delete(channel); return Promise.resolve('ok'); }
+      };
+      return channel;
+    },
+    removeChannel: channel => channel?.unsubscribe?.() || Promise.resolve('ok')
+  };
+}
+
+const talkzyData = createTalkzyDataClient(api);
 
 function seatDisplayName(value, compact = false) {
   const name = String(value || 'User').trim() || 'User';
@@ -1357,11 +1444,11 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
     api('/api/rooms/' + selectedRoom.id + '/level').then(levelState => {
       if (active && levelState) setSelectedRoom(previous => previous?.id === selectedRoom.id ? { ...previous, ...levelState } : previous);
     }).catch(error => console.log('Room level expiry:', error.message));
-    const channel = supabase.channel('room-level-header-' + selectedRoom.id)
+    const channel = talkzyData.channel('room-level-header-' + selectedRoom.id)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'talkzy_rooms', filter: 'id=eq.' + selectedRoom.id }, payload => {
         if (active && payload.new) setSelectedRoom(previous => previous?.id === payload.new.id ? { ...previous, ...payload.new } : previous);
       }).subscribe();
-    return () => { active = false; supabase.removeChannel(channel); };
+    return () => { active = false; talkzyData.removeChannel(channel); };
   }, [selectedRoom?.id, screen]);
 
   useEffect(() => {
@@ -1403,13 +1490,13 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
     };
     refreshRoomTrophy();
     const refreshTimer = setInterval(refreshRoomTrophy, 15000);
-    const channel = supabase.channel('room-trophy-header-' + roomId)
+    const channel = talkzyData.channel('room-trophy-header-' + roomId)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talkzy_room_gift_transactions', filter: 'room_id=eq.' + roomId }, refreshRoomTrophy)
       .subscribe();
     return () => {
       active = false;
       clearInterval(refreshTimer);
-      supabase.removeChannel(channel);
+      talkzyData.removeChannel(channel);
     };
   }, [selectedRoom?.id, screen]);
 
@@ -1648,14 +1735,14 @@ async function loadRoomPresence(roomId, showLoader = false) {
 useEffect(() => {
   if (!session?.user?.id) return;
   const notificationUserId = session.user.id;
-  const channel = supabase.channel('talkzy-world-lucky-bag-notifications')
+  const channel = talkzyData.channel('talkzy-world-lucky-bag-notifications')
     .on('broadcast', { event: 'world_lucky_bag' }, ({ payload }) => {
       const bagId = String(payload?.id || '');
       if (!bagId || worldLuckyBagSeenRef.current.has(bagId)) return;
       worldLuckyBagSeenRef.current.add(bagId);
       (async () => {
         try {
-          const { data: bag, error } = await supabase.from('talkzy_lucky_bags')
+          const { data: bag, error } = await talkzyData.from('talkzy_lucky_bags')
             .select('id,sender_id,room_id,scope,status,expires_at,total_coins')
             .eq('id', bagId).maybeSingle();
           if (error || !bag || bag.scope !== 'world' || bag.status !== 'active' ||
@@ -1666,7 +1753,7 @@ useEffect(() => {
             worldLuckyBagSeenRef.current.delete(bagId);
             return;
           }
-          const { data: sender } = await supabase.from('talkzy_profiles')
+          const { data: sender } = await talkzyData.from('talkzy_profiles')
             .select('display_name,avatar_url').eq('id', bag.sender_id).maybeSingle();
           if (activeAuthUserIdRef.current !== notificationUserId) {
             worldLuckyBagSeenRef.current.delete(bagId);
@@ -1696,7 +1783,7 @@ useEffect(() => {
       })();
     })
     .subscribe();
-  return () => { supabase.removeChannel(channel); };
+  return () => { talkzyData.removeChannel(channel); };
 }, [session?.user?.id, rooms, joinedRooms, followedRooms, myRooms]);
 
 // Promote World Lucky Bag notices that arrived while a Greedy banner was active.
@@ -1751,10 +1838,10 @@ useEffect(() => {
     };
     setRocketLaunchQueue(queue => queue.length < 20 ? [...queue, notification] : queue);
   };
-  const channel = supabase.channel('talkzy-world-rocket-launches')
+  const channel = talkzyData.channel('talkzy-world-rocket-launches')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talkzy_world_rocket_launches' }, payload => enqueueLaunch(payload?.new))
     .subscribe();
-  supabase.from('talkzy_world_rocket_launches')
+  talkzyData.from('talkzy_world_rocket_launches')
     .select('launch_id,room_id,level,sender_name,sender_avatar_url,room_talkzy_id,room_name,room_type,room_status,room_dp_url,owner_id,country_name,description,created_at')
     .gte('created_at', new Date(Date.now() - 4000).toISOString())
     .order('created_at', { ascending: true })
@@ -1768,7 +1855,7 @@ useEffect(() => {
     });
   return () => {
     active = false;
-    supabase.removeChannel(channel);
+    talkzyData.removeChannel(channel);
   };
 }, [session?.user?.id]);
 
@@ -1809,12 +1896,12 @@ useEffect(() => {
     };
     setGreedyWinQueue(queue => queue.length < 30 ? [...queue, notification] : queue);
   };
-  const channel = supabase.channel('talkzy-global-greedy-big-wins')
+  const channel = talkzyData.channel('talkzy-global-greedy-big-wins')
     .on('postgres_changes', {
       event: 'INSERT', schema: 'public', table: 'talkzy_greedy_win_announcements'
     }, payload => enqueueWin(payload?.new))
     .subscribe();
-  supabase.from('talkzy_greedy_win_announcements')
+  talkzyData.from('talkzy_greedy_win_announcements')
     .select('id,winner_name,winner_avatar_url,game_key,game_name,game_symbol,win_amount,created_at')
     .gte('created_at', new Date(Date.now() - 5000).toISOString())
     .order('created_at', { ascending: true })
@@ -1828,7 +1915,7 @@ useEffect(() => {
     });
   return () => {
     active = false;
-    supabase.removeChannel(channel);
+    talkzyData.removeChannel(channel);
   };
 }, [session?.user?.id]);
 
@@ -1991,7 +2078,7 @@ useEffect(() => {
 
   const roomId = selectedRoom.id;
 
-  const channel = supabase
+  const channel = talkzyData
     .channel(`room-mic-sync-${roomId}`)
     .on(
       'postgres_changes',
@@ -2026,7 +2113,7 @@ useEffect(() => {
     .subscribe();
 
   return () => {
-    supabase.removeChannel(channel);
+    talkzyData.removeChannel(channel);
   };
 }, [selectedRoom?.id]);
 
@@ -2036,7 +2123,7 @@ useEffect(() => {
   const roomId = selectedRoom.id;
   let active = true;
   const loadApproval = async () => {
-    const { data, error } = await supabase.from('talkzy_room_settings')
+    const { data, error } = await talkzyData.from('talkzy_room_settings')
       .select('tourists_on_mic, tourists_send_text, tourists_send_pic')
       .eq('room_id', roomId).maybeSingle();
     if (!active || error || !data) return;
@@ -2045,10 +2132,10 @@ useEffect(() => {
     setTouristsSendPic(data.tourists_send_pic);
   };
   loadApproval();
-  const channel = supabase.channel(`room-approval-sync-${roomId}`)
+  const channel = talkzyData.channel(`room-approval-sync-${roomId}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_room_settings', filter: `room_id=eq.${roomId}` }, loadApproval)
     .subscribe();
-  return () => { active = false; supabase.removeChannel(channel); };
+  return () => { active = false; talkzyData.removeChannel(channel); };
 }, [selectedRoom?.id]);
 
 // ROOM-WIDE MIC REACTIONS: ephemeral broadcast, visible to everyone in this room.
@@ -2070,7 +2157,7 @@ useEffect(() => {
     setRoomReactions([]);
     return;
   }
-  const channel = supabase.channel(`room-mic-reactions-${selectedRoom.id}`);
+  const channel = talkzyData.channel(`room-mic-reactions-${selectedRoom.id}`);
   channel.on('broadcast', { event: 'mic_reaction' }, ({ payload }) => {
     if (payload?.roomId === selectedRoom.id) displayRoomReaction(payload);
   }).subscribe(status => {
@@ -2082,7 +2169,7 @@ useEffect(() => {
   return () => {
     if (roomReactionChannelRef.current === channel) roomReactionChannelRef.current = null;
     setRoomReactions([]);
-    supabase.removeChannel(channel);
+    talkzyData.removeChannel(channel);
   };
 }, [selectedRoom?.id]);
 
@@ -2119,7 +2206,7 @@ async function sendRoomReaction(reaction) {
 useEffect(() => {
   if (!selectedRoom?.id) return;
   const roomId = selectedRoom.id;
-  const channel = supabase.channel(`room-chat-sync-${roomId}`)
+  const channel = talkzyData.channel(`room-chat-sync-${roomId}`)
     .on('postgres_changes', {
       event: 'INSERT', schema: 'public', table: 'talkzy_room_messages', filter: `room_id=eq.${roomId}`
     }, () => loadRoomMessages(roomId))
@@ -2130,7 +2217,7 @@ useEffect(() => {
       if (deletedId) setRoomChatMessages(prev => prev.filter(item => item.id !== deletedId));
     })
     .subscribe();
-  return () => { supabase.removeChannel(channel); };
+  return () => { talkzyData.removeChannel(channel); };
 }, [selectedRoom?.id]);
 
 // Keep live room presence current for members, owners, admins and tourists.
@@ -2224,7 +2311,7 @@ useEffect(() => {
     setGiftBannerPreferenceLoaded(true);
     return undefined;
   }
-  supabase.from('talkzy_user_effect_preferences')
+  talkzyData.from('talkzy_user_effect_preferences')
     .select('gift_banner_enabled')
     .eq('user_id', userId)
     .maybeSingle()
@@ -2244,7 +2331,7 @@ const handleGiftBannerToggle = async () => {
   if (!session?.user?.id || !giftBannerPreferenceLoaded) return;
   const nextValue = !giftBannerEnabled;
   setGiftBannerEnabled(nextValue);
-  const { error } = await supabase.from('talkzy_user_effect_preferences').upsert({
+  const { error } = await talkzyData.from('talkzy_user_effect_preferences').upsert({
     user_id: session.user.id,
     gift_banner_enabled: nextValue,
     updated_at: new Date().toISOString()
@@ -2281,8 +2368,8 @@ async function loadLuckyBagHistory() {
   try {
     const [ledgerResult,{data:sent,error:sentError},{data:claims,error:claimsError}] = await Promise.all([
       api('/api/wallet/history?type=coins&limit=100', { method: 'GET' }),
-      supabase.from('talkzy_lucky_bags').select('id,sender_id,room_id,scope,total_coins,remaining_coins,remaining_bags,status,created_at,expires_at').eq('sender_id',uid).order('created_at',{ascending:false}).limit(50),
-      supabase.from('talkzy_lucky_bag_claims').select('id,bag_id,claimer_id,reward_coins,claimed_at').eq('claimer_id',uid).order('claimed_at',{ascending:false}).limit(50)
+      talkzyData.from('talkzy_lucky_bags').select('id,sender_id,room_id,scope,total_coins,remaining_coins,remaining_bags,status,created_at,expires_at').eq('sender_id',uid).order('created_at',{ascending:false}).limit(50),
+      talkzyData.from('talkzy_lucky_bag_claims').select('id,bag_id,claimer_id,reward_coins,claimed_at').eq('claimer_id',uid).order('claimed_at',{ascending:false}).limit(50)
     ]);
     const ledger = Array.isArray(ledgerResult.records) ? ledgerResult.records : [];
     if(sentError) throw sentError;
@@ -2291,7 +2378,7 @@ async function loadLuckyBagHistory() {
     const sentBagIds=(sent||[]).map(x=>x.id);
     let sentClaims=[];
     if(sentBagIds.length) {
-      const {data,error}=await supabase.from('talkzy_lucky_bag_claims').select('bag_id,claimer_id,reward_coins,claimed_at').in('bag_id',sentBagIds).order('claimed_at',{ascending:false});
+      const {data,error}=await talkzyData.from('talkzy_lucky_bag_claims').select('bag_id,claimer_id,reward_coins,claimed_at').in('bag_id',sentBagIds).order('claimed_at',{ascending:false});
       if(error) throw error;
       sentClaims=data||[];
       if (!isCurrentUserRequest()) return;
@@ -2299,7 +2386,7 @@ async function loadLuckyBagHistory() {
     const bagIds=[...new Set([...(sent||[]).map(x=>x.id),...(claims||[]).map(x=>x.bag_id)])];
     let bagDetails=[];
     if(bagIds.length) {
-      const {data,error}=await supabase.from('talkzy_lucky_bags').select('id,sender_id,room_id,scope,total_coins,status,created_at').in('id',bagIds);
+      const {data,error}=await talkzyData.from('talkzy_lucky_bags').select('id,sender_id,room_id,scope,total_coins,status,created_at').in('id',bagIds);
       if(error) throw error;
       bagDetails=data||[];
       if (!isCurrentUserRequest()) return;
@@ -2307,7 +2394,7 @@ async function loadLuckyBagHistory() {
     const profileIds=[...new Set([...bagDetails.map(x=>x.sender_id),...sentClaims.map(x=>x.claimer_id)])];
     let names={};
     if(profileIds.length) {
-      const {data,error}=await supabase.from('talkzy_profiles').select('id,display_name').in('id',profileIds);
+      const {data,error}=await talkzyData.from('talkzy_profiles').select('id,display_name').in('id',profileIds);
       if(error) throw error;
       names=Object.fromEntries((data||[]).map(p=>[p.id,p.display_name||'TALKZY User']));
       if (!isCurrentUserRequest()) return;
@@ -2336,7 +2423,7 @@ async function refreshActiveLuckyBags() {
   const isCurrentRequest = () => selectedRoomIdRef.current === roomId && activeUserIdRef.current === userId;
   try {
     const nowIso = new Date().toISOString();
-    const { data: bags, error } = await supabase.from('talkzy_lucky_bags')
+    const { data: bags, error } = await talkzyData.from('talkzy_lucky_bags')
       .select('id,sender_id,room_id,scope,total_coins,remaining_coins,remaining_bags,expires_at,created_at')
       .eq('status','active').gt('expires_at',nowIso)
       .or('room_id.eq.' + roomId + ',scope.eq.world')
@@ -2348,8 +2435,8 @@ async function refreshActiveLuckyBags() {
     const senderIds = [...new Set(list.map(b => b.sender_id))];
     const bagIds = list.map(b => b.id);
     const [{ data: profiles }, { data: claims }] = await Promise.all([
-      supabase.from('talkzy_profiles').select('id,display_name').in('id',senderIds),
-      supabase.from('talkzy_lucky_bag_claims').select('bag_id').eq('claimer_id',userId).in('bag_id',bagIds)
+      talkzyData.from('talkzy_profiles').select('id,display_name').in('id',senderIds),
+      talkzyData.from('talkzy_lucky_bag_claims').select('bag_id').eq('claimer_id',userId).in('bag_id',bagIds)
     ]);
     if (!isCurrentRequest()) return;
     const nameMap = new Map((profiles || []).map(p => [p.id,p.display_name]));
@@ -2376,7 +2463,7 @@ async function claimLuckyBag(bag) {
   const isCurrentUserRequest = () => activeAuthUserIdRef.current === requestUserId;
   setClaimingLuckyBagId(bag.id);
   try {
-    const {data,error}=await supabase.rpc('talkzy_lucky_bag_claim',{p_bag_id:bag.id});
+    const {data,error}=await talkzyData.rpc('talkzy_lucky_bag_claim',{p_bag_id:bag.id});
     if(error) throw error;
     if (!isCurrentUserRequest()) return;
     if(data?.expired) {
@@ -2410,7 +2497,7 @@ useEffect(() => {
   const roomId = screen === 'roomInterior' ? selectedRoom?.id : null;
   if (!roomId) { setRoomGiftActivities([]); return undefined; }
   let active = true;
-  const channel = supabase.channel(`room-gift-feed-${roomId}`)
+  const channel = talkzyData.channel(`room-gift-feed-${roomId}`)
     .on('broadcast', { event: 'room_gift' }, ({ payload }) => {
       if (!active || !payload || payload.room_id !== roomId || !payload.id) return;
       setRoomGiftActivities(items => items.some(item => item.id === payload.id)
@@ -2418,19 +2505,19 @@ useEffect(() => {
     })
     .subscribe();
   roomGiftChannelRef.current = channel;
-  return () => { active = false; if (roomGiftChannelRef.current === channel) roomGiftChannelRef.current = null; supabase.removeChannel(channel); };
+  return () => { active = false; if (roomGiftChannelRef.current === channel) roomGiftChannelRef.current = null; talkzyData.removeChannel(channel); };
 }, [screen, selectedRoom?.id]);
 
 useEffect(() => {
   const bannerUserId = session?.user?.id;
   if (!bannerUserId) { setGiftBannerCurrent(null); setGiftBannerQueue([]); return undefined; }
-  const channel = supabase.channel('talkzy-gift-banner-feed-' + bannerUserId)
+  const channel = talkzyData.channel('talkzy-gift-banner-feed-' + bannerUserId)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talkzy_gift_banner_events' }, payload => {
       const event = payload?.new;
       if (!event?.id) return;
       setGiftBannerQueue(previous => previous.some(item => item.id === event.id) ? previous : [...previous, event]);
     }).subscribe();
-  return () => { supabase.removeChannel(channel); };
+  return () => { talkzyData.removeChannel(channel); };
 }, [session?.user?.id]);
 
 useEffect(() => {
@@ -2474,11 +2561,11 @@ useEffect(() => {
 useEffect(() => {
   if (screen !== 'roomInterior' || !selectedRoom?.id || !session?.user?.id) { setActiveLuckyBags([]); return; }
   refreshActiveLuckyBags();
-  const channel=supabase.channel('lucky-bag-room-feed-' + selectedRoom.id)
+  const channel=talkzyData.channel('lucky-bag-room-feed-' + selectedRoom.id)
     .on('postgres_changes',{event:'*',schema:'public',table:'talkzy_lucky_bags'},refreshActiveLuckyBags)
     .subscribe();
   const interval=setInterval(refreshActiveLuckyBags,5000);
-  return () => { clearInterval(interval); supabase.removeChannel(channel); };
+  return () => { clearInterval(interval); talkzyData.removeChannel(channel); };
 }, [screen,selectedRoom?.id,session?.user?.id]);
 
 async function sendLuckyBag() {
@@ -2526,12 +2613,12 @@ async function sendLuckyBag() {
     setWalletBalance(Number(data?.balance ?? walletBalance - total));
     setShowLuckyBagPopup(false);
     luckyBagAutoOpenedRef.current.add(String(data?.bag_id || ''));
-    const { data: createdBag, error: createdBagError } = await supabase.from('talkzy_lucky_bags').select('id,sender_id,room_id,scope,total_coins,remaining_coins,remaining_bags,expires_at,created_at').eq('id',data?.bag_id).maybeSingle();
+    const { data: createdBag, error: createdBagError } = await talkzyData.from('talkzy_lucky_bags').select('id,sender_id,room_id,scope,total_coins,remaining_coins,remaining_bags,expires_at,created_at').eq('id',data?.bag_id).maybeSingle();
     if (createdBagError) throw createdBagError;
     if (createdBag) { setSelectedLuckyBag({...createdBag,senderName:profile?.display_name || 'TALKZY User',alreadyClaimed:false}); setShowLuckyBagOpenPopup(true); }
     await refreshActiveLuckyBags();
     if (requestScope === 'world') {
-      const tickerChannel = supabase.channel('talkzy-world-lucky-bag-notifications');
+      const tickerChannel = talkzyData.channel('talkzy-world-lucky-bag-notifications');
       tickerChannel.subscribe(status => {
         if (status === 'SUBSCRIBED') {
           tickerChannel.send({ type: 'broadcast', event: 'world_lucky_bag', payload: {
@@ -2541,7 +2628,7 @@ async function sendLuckyBag() {
             roomNumber: requestRoom.room_talkzy_id || requestRoom.room_name || 'Room',
             roomId: requestRoom.id,
             room: requestRoom
-          }}).finally(() => supabase.removeChannel(tickerChannel));
+          }}).finally(() => talkzyData.removeChannel(tickerChannel));
         }
       });
     }
@@ -2670,7 +2757,7 @@ useEffect(() => {
   const istNow = new Date(Date.now() + 330 * 60 * 1000);
   const nextIstMidnightUtc = Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate() + 1) - 330 * 60 * 1000;
   const resetTimer = setTimeout(loadTreasure, Math.max(1000, nextIstMidnightUtc - Date.now() + 500));
-  const channel = supabase.channel('room-treasure-' + roomId)
+  const channel = talkzyData.channel('room-treasure-' + roomId)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_room_treasure_progress', filter: 'room_id=eq.' + roomId }, loadTreasure)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talkzy_room_treasure_launches', filter: 'room_id=eq.' + roomId }, payload => {
       const launch = payload?.new;
@@ -2682,7 +2769,7 @@ useEffect(() => {
       loadTreasure();
     })
     .subscribe();
-  return () => { active = false; clearTimeout(resetTimer); supabase.removeChannel(channel); };
+  return () => { active = false; clearTimeout(resetTimer); talkzyData.removeChannel(channel); };
 }, [selectedRoom?.id, session?.user?.id]);
 
 useEffect(() => {
@@ -2870,12 +2957,12 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
         setSystemNotificationsLoading(true);
       }
       const [systemRows, announcementRows, momentRows, requestRows, friendshipRows, messageRows] = await Promise.all([
-        safeRows('system notifications', supabase.from('talkzy_user_notifications').select('id,title,body,created_at,is_read').eq('user_id', userId).order('created_at', { ascending: false }).limit(50)),
-        safeRows('official announcements', supabase.from('talkzy_official_announcements').select('id,title,body,published_at,created_at').eq('published', true).order('published_at', { ascending: false }).limit(50)),
-        safeRows('moment notifications', supabase.from('talkzy_moment_notifications').select('id,recipient_id,actor_id,moment_id,event_type,body,created_at').eq('recipient_id', userId).order('created_at', { ascending: false }).limit(50)),
-        safeRows('friend requests', supabase.from('talkzy_friend_requests').select('id,sender_id,recipient_id,status,created_at').or('sender_id.eq.' + userId + ',recipient_id.eq.' + userId).order('created_at', { ascending: false }).limit(100)),
-        safeRows('friendships', supabase.from('talkzy_friendships').select('id,user_low,user_high,created_at').or('user_low.eq.' + userId + ',user_high.eq.' + userId).order('created_at', { ascending: false }).limit(500)),
-        safeRows('direct messages', supabase.from('talkzy_direct_messages').select('id,sender_id,recipient_id,body,created_at,read_at').or('sender_id.eq.' + userId + ',recipient_id.eq.' + userId).order('created_at', { ascending: false }).limit(100))
+        safeRows('system notifications', talkzyData.from('talkzy_user_notifications').select('id,title,body,created_at,is_read').eq('user_id', userId).order('created_at', { ascending: false }).limit(50)),
+        safeRows('official announcements', talkzyData.from('talkzy_official_announcements').select('id,title,body,published_at,created_at').eq('published', true).order('published_at', { ascending: false }).limit(50)),
+        safeRows('moment notifications', talkzyData.from('talkzy_moment_notifications').select('id,recipient_id,actor_id,moment_id,event_type,body,created_at').eq('recipient_id', userId).order('created_at', { ascending: false }).limit(50)),
+        safeRows('friend requests', talkzyData.from('talkzy_friend_requests').select('id,sender_id,recipient_id,status,created_at').or('sender_id.eq.' + userId + ',recipient_id.eq.' + userId).order('created_at', { ascending: false }).limit(100)),
+        safeRows('friendships', talkzyData.from('talkzy_friendships').select('id,user_low,user_high,created_at').or('user_low.eq.' + userId + ',user_high.eq.' + userId).order('created_at', { ascending: false }).limit(500)),
+        safeRows('direct messages', talkzyData.from('talkzy_direct_messages').select('id,sender_id,recipient_id,body,created_at,read_at').or('sender_id.eq.' + userId + ',recipient_id.eq.' + userId).order('created_at', { ascending: false }).limit(100))
       ]);
       const profileIds = [...new Set([
         ...momentRows.map(row => row.actor_id),
@@ -2885,7 +2972,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
       ].filter(Boolean).filter(id => id !== userId))];
       let profileMap = {};
       if (profileIds.length) {
-        const { data: profiles, error } = await supabase.from('talkzy_profiles')
+        const { data: profiles, error } = await talkzyData.from('talkzy_profiles')
           .select('id,display_name,avatar_url,talkzy_id,gender')
           .in('id', profileIds);
         if (!error && Array.isArray(profiles)) {
@@ -2917,7 +3004,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
     };
 
     loadMessageCenter();
-    const channel = supabase.channel('talkzy-shared-message-center-' + userId)
+    const channel = talkzyData.channel('talkzy-shared-message-center-' + userId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_user_notifications', filter: 'user_id=eq.' + userId }, loadMessageCenter)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_official_announcements' }, loadMessageCenter)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_moment_notifications', filter: 'recipient_id=eq.' + userId }, loadMessageCenter)
@@ -2927,7 +3014,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
       .subscribe();
     return () => {
       active = false;
-      supabase.removeChannel(channel);
+      talkzyData.removeChannel(channel);
     };
   }, [activeTab, showRoomMessageMenu, session?.user?.id, messageCenterRefreshKey]);
 
@@ -2963,7 +3050,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   
 
   // ---------------------------------
-  // LOAD SUPABASE SESSION
+  // RESTORE APPWRITE SESSION
   // ---------------------------------
 
   function resetAccountScopedUi() {
@@ -3500,13 +3587,7 @@ async function loadUserProfile(currentSession) {
     if (!activityPoster || activityPoster.startsWith('https://')) return activityPoster;
     const userId = session?.user?.id;
     if (!userId) throw new Error('Please sign in again.');
-    const response = await fetch(activityPoster);
-    const body = await response.arrayBuffer();
-    const path = userId + '/' + Date.now() + '.jpg';
-    const { error } = await supabase.storage.from('talkzy-community-activities').upload(path, body, { contentType: 'image/jpeg', upsert: false });
-    if (error) throw error;
-    const { data } = supabase.storage.from('talkzy-community-activities').getPublicUrl(path);
-    return data.publicUrl;
+    return await appwriteUploadMedia(activityPoster, 'community-activity-' + Date.now() + '.jpg', 'image/jpeg', 10 * 1024 * 1024);
   }
 
   async function publishCommunityActivity() {
@@ -3795,7 +3876,7 @@ loadFollowedRooms(session);
 
   async function loadDiscoverBigWins() {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await talkzyData
         .from('talkzy_greedy_win_announcements')
         .select('id,game_key,game_name,game_symbol,winner_name,win_amount,created_at')
         .order('created_at', { ascending: false })
@@ -3834,7 +3915,7 @@ loadFollowedRooms(session);
   async function loadSuggestedRoomUsers() {
     if (!session?.user?.id) { setSuggestedRoomUsers([]); return; }
     try {
-      const { data, error } = await supabase.from('talkzy_profiles')
+      const { data, error } = await talkzyData.from('talkzy_profiles')
         .select('id,talkzy_id,display_name,avatar_url,country')
         .neq('id', session.user.id).limit(12);
       if (error) throw error;
@@ -3869,7 +3950,7 @@ loadFollowedRooms(session);
         setRoomUserSearchResults([]);
       } else {
         const safe = query.replace(/[,%()]/g, ' ').trim();
-        const { data, error } = await supabase.from('talkzy_profiles')
+        const { data, error } = await talkzyData.from('talkzy_profiles')
           .select('id,talkzy_id,display_name,avatar_url,country')
           .or(`talkzy_id.ilike.%${safe}%,display_name.ilike.%${safe}%`).limit(20);
         if (error) throw error;
@@ -4429,7 +4510,7 @@ async function toggleFollowRoom(room) {
   async function openWorldLuckyBagRoom(notification) {
     if (!notification) return;
     try {
-      const { data: bag, error } = await supabase.from('talkzy_lucky_bags')
+      const { data: bag, error } = await talkzyData.from('talkzy_lucky_bags')
         .select('id,room_id,scope,status,expires_at')
         .eq('id', notification.id).maybeSingle();
       if (error || !bag || bag.scope !== 'world' || bag.status !== 'active' ||
@@ -4499,11 +4580,7 @@ async function toggleFollowRoom(room) {
       const response = await fetch(asset.uri);
       const bytes = await response.blob();
       if (bytes.size > 10 * 1024 * 1024) return Alert.alert('Image too large', 'Choose a room photo smaller than 10 MB.');
-      uploadedPath = `${session.user.id}/rooms/${roomId}/messages/${Date.now()}.${extension}`;
-      const { error: uploadError } = await supabase.storage.from('talkzy-room-chat').upload(uploadedPath, bytes, {
-        contentType: mimeType, upsert: false
-      });
-      if (uploadError) throw uploadError;
+      uploadedPath = await appwriteUploadMedia(asset.uri, `room-${roomId}-chat-${Date.now()}.${extension}`, mimeType, 10 * 1024 * 1024);
       const result = await api(`/api/rooms/${roomId}/messages`, {
         method: 'POST', body: JSON.stringify({ type: 'image', imagePath: uploadedPath })
       });
@@ -4516,7 +4593,7 @@ async function toggleFollowRoom(room) {
       }
     } catch (error) {
       if (uploadedPath) {
-        try { await supabase.storage.from('talkzy-room-chat').remove([uploadedPath]); } catch {}
+        try { await appwriteDeleteMedia(uploadedPath); } catch {}
       }
       Alert.alert('Picture not sent', error.message || 'Could not share this picture.');
     }
@@ -4612,27 +4689,8 @@ async function createRoom() {
     if (roomDpUri) {
       setRoomDpUploading(true);
 
-      const response = await fetch(roomDpUri);
-      const blob = await response.blob();
-
-      const filePath =
-        `${session.user.id}/${Date.now()}.jpg`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('talkzy-rooms')
-        .upload(filePath, blob, {
-          contentType: 'image/jpeg',
-          upsert: false
-        });
-
-      if (uploadError) throw uploadError;
+      roomDpUrl = await appwriteUploadMedia(roomDpUri, `room-create-${Date.now()}.jpg`, 'image/jpeg', 10 * 1024 * 1024);
       if (!isCurrentUserRequest()) return;
-
-      const { data: publicData } = supabase.storage
-        .from('talkzy-rooms')
-        .getPublicUrl(filePath);
-
-      roomDpUrl = publicData.publicUrl;
     }
 
     // Create room
@@ -5191,7 +5249,7 @@ function renderRoomInterior() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, minHeight: 0 }}>
-      <RoomLevelPanel key={selectedRoom?.id || selectedRoom?.room_talkzy_id || 'active-room'} visible={showRoomLevel} room={selectedRoom} client={supabase} api={api} onRoomUpdated={levelState => setSelectedRoom(previous => previous?.id === selectedRoom?.id ? { ...previous, ...levelState } : previous)} onClose={() => setShowRoomLevel(false)} />
+      <RoomLevelPanel key={selectedRoom?.id || selectedRoom?.room_talkzy_id || 'active-room'} visible={showRoomLevel} room={selectedRoom} client={talkzyData} api={api} onRoomUpdated={levelState => setSelectedRoom(previous => previous?.id === selectedRoom?.id ? { ...previous, ...levelState } : previous)} onClose={() => setShowRoomLevel(false)} />
       {!roomThemePreviewUri && (
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#061522', overflow: 'hidden' }}>
           {/* Layered ambient lighting creates a full-screen voice lounge rather than a flat black panel. */}
@@ -6578,7 +6636,7 @@ function renderRoomInterior() {
         </View>
       )}
 
-      <RoomGames visible={showRoomGamePanel && screen === 'roomInterior' && !!selectedRoom} initialGameName={gameToOpenInRoom} onInitialGameOpened={() => setGameToOpenInRoom(null)} onClose={() => setShowRoomGamePanel(false)} onGameAvailable={() => setShowRoomGamePanel(true)} suppressRoomGameScreen={greedyPanelVisible} roomId={selectedRoom?.id} roomName={selectedRoom?.room_name || "TALKZY Room"} roomDpUrl={selectedRoom?.room_dp_url || null} creatorName={profile?.display_name || displayName || session?.user?.user_metadata?.full_name || 'Player'} userId={session?.user?.id} supabase={supabase} isAuthorisedStarter={selectedRoom?.owner_id===session?.user?.id || roomPresence.some(person=>person.user_id===session?.user?.id && person.presence_role==='admin')} gameStartPermissions={roomGameStartPermissions} hasRoomSeat={micSeats.some(seat=>seat.user_id===session?.user?.id)} roomMembers={roomPresence} selfProfile={profile} />
+      <RoomGames visible={showRoomGamePanel && screen === 'roomInterior' && !!selectedRoom} initialGameName={gameToOpenInRoom} onInitialGameOpened={() => setGameToOpenInRoom(null)} onClose={() => setShowRoomGamePanel(false)} onGameAvailable={() => setShowRoomGamePanel(true)} suppressRoomGameScreen={greedyPanelVisible} roomId={selectedRoom?.id} roomName={selectedRoom?.room_name || "TALKZY Room"} roomDpUrl={selectedRoom?.room_dp_url || null} creatorName={profile?.display_name || displayName || session?.user?.user_metadata?.full_name || 'Player'} userId={session?.user?.id} isAuthorisedStarter={selectedRoom?.owner_id===session?.user?.id || roomPresence.some(person=>person.user_id===session?.user?.id && person.presence_role==='admin')} gameStartPermissions={roomGameStartPermissions} hasRoomSeat={micSeats.some(seat=>seat.user_id===session?.user?.id)} roomMembers={roomPresence} selfProfile={profile} dataClient={talkzyData} />
 
 
       <Modal visible={showGreedyMenu && screen === 'roomInterior' && !!selectedRoom} transparent animationType="fade" onRequestClose={() => setShowGreedyMenu(false)}>
@@ -6768,7 +6826,7 @@ function renderRoomInterior() {
         </SafeAreaView>
       </Modal>
 
-      <RoomMusicPanel visible={showMusicPanel} roomId={selectedRoom?.id} userId={session?.user?.id} api={api} supabase={supabase} colors={C} onClose={() => { setShowMusicPanel(false); setMusicMinimized(false); }} onMinimize={() => { setShowMusicPanel(false); setMusicMinimized(true); }} />
+      <RoomMusicPanel visible={showMusicPanel} roomId={selectedRoom?.id} userId={session?.user?.id} api={api} uploadMedia={appwriteUploadMedia} colors={C} onClose={() => { setShowMusicPanel(false); setMusicMinimized(false); }} onMinimize={() => { setShowMusicPanel(false); setMusicMinimized(true); }} />
       {showLuckyBagPopup && (
         <Modal
           visible={showLuckyBagPopup}
@@ -7556,7 +7614,7 @@ function renderRoomInterior() {
                         <View key={item.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 0.5, borderBottomColor: '#292929' }}>
                           {item.otherUser?.avatar_url ? <Image source={{ uri: item.otherUser.avatar_url }} style={{ width: 46, height: 46, borderRadius: 23, marginRight: 12 }} /> : <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#343434', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ color: '#FFF' }}>👤</Text></View>}
                           <View style={{ flex: 1 }}><Text style={{ color: '#F2F2F2', fontWeight: '800' }}>{item.otherUser?.display_name || 'TALKZY User'}</Text><Text style={{ color: '#999999', fontSize: 11, marginTop: 3 }}>{item.direction === 'received' ? 'Sent you a friend request' : 'Friend request sent'}</Text></View>
-                          {item.direction === 'received' ? <TouchableOpacity onPress={async () => { const { error } = await supabase.from('talkzy_friend_requests').update({ status: 'accepted' }).eq('id', item.id).eq('recipient_id', session?.user?.id); if (error) Alert.alert('Friend request', error.message); }} style={{ backgroundColor: '#3987FF', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 9 }}><Text style={{ color: '#FFF', fontWeight: '800', fontSize: 11 }}>Accept</Text></TouchableOpacity> : null}
+                          {item.direction === 'received' ? <TouchableOpacity onPress={async () => { const { error } = await talkzyData.from('talkzy_friend_requests').update({ status: 'accepted' }).eq('id', item.id).eq('recipient_id', session?.user?.id); if (error) Alert.alert('Friend request', error.message); }} style={{ backgroundColor: '#3987FF', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 9 }}><Text style={{ color: '#FFF', fontWeight: '800', fontSize: 11 }}>Accept</Text></TouchableOpacity> : null}
                         </View>
                       ))}
                       {messageFriends.map(item => (
@@ -7634,7 +7692,7 @@ function renderRoomInterior() {
                         const body = roomChatDraft.trim();
                         if (!body || !session?.user?.id || !selectedRoomChatUser?.id || roomChatSending) return;
                         setRoomChatSending(true);
-                        const { data, error } = await supabase.from('talkzy_direct_messages').insert({ sender_id: session.user.id, recipient_id: selectedRoomChatUser.id, body }).select('id,sender_id,recipient_id,body,created_at,read_at').single();
+                        const { data, error } = await talkzyData.from('talkzy_direct_messages').insert({ sender_id: session.user.id, recipient_id: selectedRoomChatUser.id, body }).select('id,sender_id,recipient_id,body,created_at,read_at').single();
                         setRoomChatSending(false);
                         if (error) { Alert.alert('Message', error.message); return; }
                         setDirectMessages(current => [{ ...data, otherUser: selectedRoomChatUser, direction: 'sent' }, ...current]);
@@ -7649,7 +7707,7 @@ function renderRoomInterior() {
                       const body = roomChatDraft.trim();
                       if (!body || !session?.user?.id || !selectedRoomChatUser?.id || roomChatSending) return;
                       setRoomChatSending(true);
-                      const { data, error } = await supabase.from('talkzy_direct_messages').insert({ sender_id: session.user.id, recipient_id: selectedRoomChatUser.id, body }).select('id,sender_id,recipient_id,body,created_at,read_at').single();
+                      const { data, error } = await talkzyData.from('talkzy_direct_messages').insert({ sender_id: session.user.id, recipient_id: selectedRoomChatUser.id, body }).select('id,sender_id,recipient_id,body,created_at,read_at').single();
                       setRoomChatSending(false);
                       if (error) { Alert.alert('Message', error.message); return; }
                       setDirectMessages(current => [{ ...data, otherUser: selectedRoomChatUser, direction: 'sent' }, ...current]);
@@ -7674,7 +7732,7 @@ function renderRoomInterior() {
                         <Text style={{ color: '#292929', fontSize: 14, fontWeight: '900' }}>{item.title || 'TALKZY System'}</Text>
                         <Text style={{ color: '#686868', fontSize: 13, lineHeight: 19, marginTop: 8 }}>{item.body}</Text>
                         <TouchableOpacity onPress={async () => {
-                          const { error } = await supabase.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', session?.user?.id);
+                          const { error } = await talkzyData.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', session?.user?.id);
                           if (error) Alert.alert('Notification', error.message);
                         }} style={{ borderTopWidth: 1, borderTopColor: '#E2E2E2', marginTop: 12, paddingTop: 11, flexDirection: 'row', justifyContent: 'space-between' }}>
                           <Text style={{ color: '#686868', fontSize: 13 }}>View Now</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
@@ -9044,7 +9102,7 @@ function renderEvents() {
     let active = true;
     const refreshGameRoomLobbies = async () => {
       try {
-        const { data, error } = await supabase.from('talkzy_room_game_lobbies')
+        const { data, error } = await talkzyData.from('talkzy_room_game_lobbies')
           .select('lobby_id,room_id,host_user_id,game_name,room_name,room_dp_url,host_name,host_avatar_url,bet,mode,player_count,max_players,created_at,expires_at')
           .gt('expires_at', new Date().toISOString())
           .order('created_at', { ascending: false }).limit(30);
@@ -9058,19 +9116,19 @@ function renderEvents() {
     };
     setGameRoomLobbiesLoading(true);
     refreshGameRoomLobbies();
-    const channel = supabase.channel('talkzy-public-game-lobbies')
+    const channel = talkzyData.channel('talkzy-public-game-lobbies')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_room_game_lobbies' }, refreshGameRoomLobbies)
       .subscribe();
     const timer = setInterval(refreshGameRoomLobbies, 15000);
-    return () => { active = false; clearInterval(timer); supabase.removeChannel(channel); };
-  }, [session?.user?.id, activeTab, screen, supabase]);
+    return () => { active = false; clearInterval(timer); talkzyData.removeChannel(channel); };
+  }, [session?.user?.id, activeTab, screen, talkzyData]);
 
   async function openDiscoveredGameRoom(lobby) {
     if (!lobby?.room_id || !lobby?.game_name || !session?.user?.id) return;
     try {
       let room = [rooms, joinedRooms, followedRooms, myRooms].flat().find(item => item?.id === lobby.room_id);
       if (!room) {
-        const { data, error } = await supabase.from('talkzy_rooms').select('*').eq('id', lobby.room_id).maybeSingle();
+        const { data, error } = await talkzyData.from('talkzy_rooms').select('*').eq('id', lobby.room_id).maybeSingle();
         if (error) throw error;
         room = data;
       }
@@ -9105,25 +9163,25 @@ function renderEvents() {
     const loadMoments = async () => {
       setMomentLoading(true);
       try {
-        const { data: profile, error: profileError } = await supabase.from('talkzy_profiles').select('display_name,avatar_url').eq('id', userId).maybeSingle();
+        const { data: profile, error: profileError } = await talkzyData.from('talkzy_profiles').select('display_name,avatar_url').eq('id', userId).maybeSingle();
         if (profileError) console.log('Moment profile:', profileError.message);
         if (live) setMomentProfile({ display_name: profile?.display_name || displayName || 'TALKZY User', avatar_url: profile?.avatar_url || avatarUri || null });
-        const { data, error } = await supabase.from('talkzy_moments')
+        const { data, error } = await talkzyData.from('talkzy_moments')
           .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count')
           .order('created_at', { ascending: false }).limit(60);
         if (error) throw error;
         if (live) {
-          const { data: likedRows } = await supabase.from('talkzy_moment_likes').select('moment_id').eq('user_id', userId);
+          const { data: likedRows } = await talkzyData.from('talkzy_moment_likes').select('moment_id').eq('user_id', userId);
           const likedIds = new Set((likedRows || []).map(row => row.moment_id));
           setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id), is_following: momentFollowingIds.includes(row.author_id) })));
         }
-        const { data: following, error: followingError } = await supabase.from('talkzy_moment_follows').select('followed_id').eq('follower_id', userId);
+        const { data: following, error: followingError } = await talkzyData.from('talkzy_moment_follows').select('followed_id').eq('follower_id', userId);
         if (!followingError && live) {
           const ids = (following || []).map(row => row.followed_id);
           setMomentFollowingIds(ids);
           setMomentRows(rows => rows.map(row => ({ ...row, is_following: ids.includes(row.author_id) })));
         }
-        const { data: joined, error: joinedError } = await supabase.from('talkzy_moment_topic_members')
+        const { data: joined, error: joinedError } = await talkzyData.from('talkzy_moment_topic_members')
           .select('topic_name').eq('user_id', userId);
         if (!joinedError && live) setMomentJoinedTopics((joined || []).map(row => row.topic_name));
       } catch (error) {
@@ -9140,13 +9198,13 @@ function renderEvents() {
     if (!session?.user?.id) return;
     setMomentLoading(true);
     try {
-      const { data, error } = await supabase.from('talkzy_moments')
+      const { data, error } = await talkzyData.from('talkzy_moments')
         .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count')
         .order('created_at', { ascending: false }).limit(60);
       if (error) throw error;
-      const { data: likedRows } = await supabase.from('talkzy_moment_likes').select('moment_id').eq('user_id', session.user.id);
+      const { data: likedRows } = await talkzyData.from('talkzy_moment_likes').select('moment_id').eq('user_id', session.user.id);
       const likedIds = new Set((likedRows || []).map(row => row.moment_id));
-      const { data: followingRows } = await supabase.from('talkzy_moment_follows').select('followed_id').eq('follower_id', session.user.id);
+      const { data: followingRows } = await talkzyData.from('talkzy_moment_follows').select('followed_id').eq('follower_id', session.user.id);
       const followingIds = (followingRows || []).map(row => row.followed_id);
       setMomentFollowingIds(followingIds);
       setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id), is_following: followingIds.includes(row.author_id) })));
@@ -9177,15 +9235,9 @@ function renderEvents() {
       const urls = [];
       for (let index = 0; index < momentMedia.length; index++) {
         const uri = momentMedia[index];
-        const response = await fetch(uri);
-        const blob = await response.blob();
-        if (blob.size > 5 * 1024 * 1024) throw new Error('Each Moment photo must be smaller than 5 MB.');
-        const path = `${userId}/moments/${Date.now()}-${index}.jpg`;
-        const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
-        if (uploadError) throw uploadError;
-        urls.push(supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
+        urls.push(await appwriteUploadMedia(uri, `moment-${Date.now()}-${index}.jpg`, 'image/jpeg', 5 * 1024 * 1024));
       }
-      const { error } = await supabase.from('talkzy_moments').insert({
+      const { error } = await talkzyData.from('talkzy_moments').insert({
         author_id: userId,
         author_name: momentProfile.display_name || session?.user?.user_metadata?.display_name || 'TALKZY User',
         author_avatar: momentProfile.avatar_url || null,
@@ -9203,14 +9255,14 @@ function renderEvents() {
   async function toggleMomentLike(item) {
     const userId = session?.user?.id;
     if (!userId) return;
-    const { data: existing, error: readError } = await supabase.from('talkzy_moment_likes')
+    const { data: existing, error: readError } = await talkzyData.from('talkzy_moment_likes')
       .select('moment_id').eq('moment_id', item.id).eq('user_id', userId).maybeSingle();
     if (readError) return Alert.alert('Like', readError.message);
     if (existing) {
-      const { error } = await supabase.from('talkzy_moment_likes').delete().eq('moment_id', item.id).eq('user_id', userId);
+      const { error } = await talkzyData.from('talkzy_moment_likes').delete().eq('moment_id', item.id).eq('user_id', userId);
       if (error) return Alert.alert('Like', error.message);
     } else {
-      const { error } = await supabase.from('talkzy_moment_likes').insert({ moment_id: item.id, user_id: userId });
+      const { error } = await talkzyData.from('talkzy_moment_likes').insert({ moment_id: item.id, user_id: userId });
       if (error) return Alert.alert('Like', error.message);
     }
     setMomentRows(rows => rows.map(row => row.id === item.id ? { ...row, like_count: Math.max(0, Number(row.like_count || 0) + (existing ? -1 : 1)), liked_by_me: !existing } : row));
@@ -9218,7 +9270,7 @@ function renderEvents() {
 
   async function openMomentComments(item) {
     setMomentOpenPost(item); setMomentComments([]); setMomentCommentsVisible(true);
-    const { data, error } = await supabase.from('talkzy_moment_comments')
+    const { data, error } = await talkzyData.from('talkzy_moment_comments')
       .select('id,user_id,user_name,body,created_at').eq('moment_id', item.id).order('created_at', { ascending: true }).limit(100);
     if (error) return Alert.alert('Comments', error.message);
     setMomentComments(data || []);
@@ -9227,7 +9279,7 @@ function renderEvents() {
   async function sendMomentComment() {
     const userId = session?.user?.id;
     if (!userId || !momentOpenPost?.id || !momentCommentDraft.trim()) return;
-    const { error } = await supabase.from('talkzy_moment_comments').insert({
+    const { error } = await talkzyData.from('talkzy_moment_comments').insert({
       moment_id: momentOpenPost.id, user_id: userId,
       user_name: momentProfile.display_name || 'TALKZY User', body: momentCommentDraft.trim()
     });
@@ -9242,11 +9294,11 @@ function renderEvents() {
     if (!userId || !authorId || authorId === userId) return;
     const following = momentFollowingIds.includes(authorId);
     if (following) {
-      const { error } = await supabase.from('talkzy_moment_follows').delete().eq('follower_id', userId).eq('followed_id', authorId);
+      const { error } = await talkzyData.from('talkzy_moment_follows').delete().eq('follower_id', userId).eq('followed_id', authorId);
       if (error) return Alert.alert('Follow', error.message);
       setMomentFollowingIds(items => items.filter(id => id !== authorId));
     } else {
-      const { error } = await supabase.from('talkzy_moment_follows').insert({ follower_id: userId, followed_id: authorId });
+      const { error } = await talkzyData.from('talkzy_moment_follows').insert({ follower_id: userId, followed_id: authorId });
       if (error) return Alert.alert('Follow', error.message);
       setMomentFollowingIds(items => [...items, authorId]);
     }
@@ -9258,11 +9310,11 @@ function renderEvents() {
     if (!userId) return;
     const joined = momentJoinedTopics.includes(topicName);
     if (joined) {
-      const { error } = await supabase.from('talkzy_moment_topic_members').delete().eq('user_id', userId).eq('topic_name', topicName);
+      const { error } = await talkzyData.from('talkzy_moment_topic_members').delete().eq('user_id', userId).eq('topic_name', topicName);
       if (error) return Alert.alert('Topic', error.message);
       setMomentJoinedTopics(items => items.filter(name => name !== topicName));
     } else {
-      const { error } = await supabase.from('talkzy_moment_topic_members').insert({ user_id: userId, topic_name: topicName });
+      const { error } = await talkzyData.from('talkzy_moment_topic_members').insert({ user_id: userId, topic_name: topicName });
       if (error) return Alert.alert('Topic', error.message);
       setMomentJoinedTopics(items => [...items, topicName]);
     }
@@ -9306,7 +9358,7 @@ function renderEvents() {
     }
     setMomentGiftSending(true);
     try {
-      const { data, error } = await supabase.rpc('talkzy_moment_send_gift', {
+      const { data, error } = await talkzyData.rpc('talkzy_moment_send_gift', {
         p_moment_id: momentOpenPost.id,
         p_gift_name: momentGiftName,
         p_quantity: quantity
@@ -9423,11 +9475,11 @@ function renderEvents() {
     if (!safeValue) return setFriendSearchResults([]);
     setFriendSearchLoading(true);
     try {
-      const nameRequest = supabase.from('talkzy_profiles')
+      const nameRequest = talkzyData.from('talkzy_profiles')
         .select('id,display_name,avatar_url,talkzy_id,gender')
         .ilike('display_name', '%' + safeValue + '%')
         .neq('id', userId).limit(15);
-      const idRequest = supabase.from('talkzy_profiles')
+      const idRequest = talkzyData.from('talkzy_profiles')
         .select('id,display_name,avatar_url,talkzy_id,gender')
         .ilike('talkzy_id', '%' + safeValue + '%')
         .neq('id', userId).limit(15);
@@ -9460,7 +9512,7 @@ function renderEvents() {
       return Alert.alert('Request pending', 'A friend request already exists between you.');
     }
     try {
-      const { data, error } = await supabase.from('talkzy_friend_requests')
+      const { data, error } = await talkzyData.from('talkzy_friend_requests')
         .insert({ sender_id: userId, recipient_id: person.id, status: 'pending' })
         .select('id,sender_id,recipient_id,status,created_at').single();
       if (error) throw error;
@@ -9476,7 +9528,7 @@ function renderEvents() {
   async function updateMessageFriendRequest(item, status) {
     const userId = session?.user?.id;
     if (!userId || !item?.id || item.direction !== 'received' || item.status !== 'pending') return;
-    const { error } = await supabase.from('talkzy_friend_requests')
+    const { error } = await talkzyData.from('talkzy_friend_requests')
       .update({ status }).eq('id', item.id).eq('recipient_id', userId);
     if (error) return Alert.alert('Friend request', error.message);
     setFriendRequests(current => current.map(row => row.id === item.id ? { ...row, status } : row));
@@ -9488,7 +9540,7 @@ function renderEvents() {
   async function markMessageConversationRead(personId) {
     const userId = session?.user?.id;
     if (!userId || !personId) return;
-    const { error } = await supabase.from('talkzy_direct_messages')
+    const { error } = await talkzyData.from('talkzy_direct_messages')
       .update({ read_at: new Date().toISOString() })
       .eq('recipient_id', userId).eq('sender_id', personId).is('read_at', null);
     if (error) console.log('Message read status:', error.message);
@@ -9507,9 +9559,9 @@ function renderEvents() {
         try {
           const now = new Date().toISOString();
           const [notifications, messages] = await Promise.all([
-            supabase.from('talkzy_user_notifications').update({ is_read: true })
+            talkzyData.from('talkzy_user_notifications').update({ is_read: true })
               .eq('user_id', userId).eq('is_read', false),
-            supabase.from('talkzy_direct_messages').update({ read_at: now })
+            talkzyData.from('talkzy_direct_messages').update({ read_at: now })
               .eq('recipient_id', userId).is('read_at', null)
           ]);
           if (notifications.error) throw notifications.error;
@@ -9721,7 +9773,7 @@ function renderEvents() {
                 <Text style={{ color: '#929B96', fontSize: 11, lineHeight: 17, marginTop: 8 }}>{item.body || (messageDetailType === 'moment' ? item.event_type : '')}</Text>
                 <Text style={{ color: '#A5ADA9', fontSize: 9, marginTop: 9 }}>{relativeTime(item.created_at || item.published_at)}</Text>
                 {messageDetailType === 'system' ? <TouchableOpacity onPress={async () => {
-                  const { error } = await supabase.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', currentUserId);
+                  const { error } = await talkzyData.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', currentUserId);
                   if (error) Alert.alert('Notification', error.message);
                   else setSystemNotifications(current => current.map(row => row.id === item.id ? { ...row, is_read: true } : row));
                 }} style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 0.7, borderTopColor: '#EEF0EF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: '#6F7974', fontSize: 11 }}>View Now</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity> : null}
@@ -14890,12 +14942,7 @@ if (screen === 'profile' || profileIncomplete) {
       setRoomSettingSaving(true);
       let roomDpUrl = roomSettingDp;
       if (roomDpUrl && !roomDpUrl.startsWith('http')) {
-        const response = await fetch(roomDpUrl);
-        const bytes = await response.arrayBuffer();
-        const path = `${session.user.id}/rooms/${selectedRoom.id}/${Date.now()}.jpg`;
-        const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
-        if (error) throw error;
-        roomDpUrl = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        roomDpUrl = await appwriteUploadMedia(roomDpUrl, `room-${selectedRoom.id}-dp-${Date.now()}.jpg`, 'image/jpeg', 10 * 1024 * 1024);
       }
       const result = await api(`/api/rooms/${selectedRoom.id}/settings`, {
         method: 'PATCH',
@@ -14946,12 +14993,7 @@ if (screen === 'profile' || profileIncomplete) {
       setRoomActivitySaving(true);
       let posterUrl = roomActivityPoster;
       if (posterUrl && !posterUrl.startsWith('http')) {
-        const response = await fetch(posterUrl);
-        const bytes = await response.arrayBuffer();
-        const path = `${session.user.id}/rooms/${roomActivityRoomId}/activities/${Date.now()}.jpg`;
-        const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
-        if (error) throw error;
-        posterUrl = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        posterUrl = await appwriteUploadMedia(posterUrl, `room-${roomActivityRoomId}-activity-${Date.now()}.jpg`, 'image/jpeg', 10 * 1024 * 1024);
       }
       const payload = { title: roomActivityTitle.trim(), description: roomActivityDescription, posterUrl,
         startsAt: roomActivityStartsAt.trim() ? new Date(roomActivityStartsAt).toISOString() : null,

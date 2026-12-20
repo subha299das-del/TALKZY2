@@ -1,0 +1,36 @@
+name: Validate TALKZY mobile migration - final Appwrite bundle
+
+on:
+  push:
+    branches: [migration/remove-supabase]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/validate-talkzy-mobile.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mobile-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: migration/remove-supabase
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+      - name: Bundle Android app
+        working-directory: mobile
+        env:
+          EXPO_PUBLIC_API_BASE_URL: https://talkzy-api.talkzy.workers.dev
+          EXPO_PUBLIC_APPWRITE_ENDPOINT: https://sgp.cloud.appwrite.io/v1
+          EXPO_PUBLIC_APPWRITE_PROJECT_ID: talkzy-backup
+        run: npx expo export --platform android

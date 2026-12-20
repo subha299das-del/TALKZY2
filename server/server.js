@@ -5,7 +5,7 @@ const helmet = require('helmet');
 const jwt = require('jsonwebtoken');
 const { rateLimit } = require('express-rate-limit');
 const { promisify } = require('util');
-const { createClient, pool } = require('./neon-supabase-compat');
+const { createNeonDataClient, pool, Query } = require('./neon-data-client');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -34,7 +34,7 @@ if (!DATABASE_URL) {
   throw new Error('Set DATABASE_URL to the Neon PostgreSQL connection string in Render.');
 }
 
-const supabase = createClient();
+const db = createNeonDataClient();
 
 
 // Royal Fruit Crown's global clock and round transitions are database-driven.
@@ -65,7 +65,7 @@ const fieldLimits = {
 const colourFields = ['primary', 'background', 'card'];
 
 async function readConfig() {
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('talkzy_config')
     .select('settings')
     .eq('id', 1)
@@ -76,7 +76,7 @@ async function readConfig() {
 }
 
 async function writeConfig(config) {
-  const { error } = await supabase
+  const { error } = await db
     .from('talkzy_config')
     .upsert({ id: 1, settings: config }, { onConflict: 'id' });
 
@@ -153,7 +153,7 @@ async function findActiveSecurityBlock(principalHashes) {
 }
 async function checkPersistentRateLimit(scope, principalHash, limit, windowSeconds = 60) {
   // The API now verifies Appwrite sessions and connects to Neon directly.
-  // Supabase auth.jwt() is therefore unavailable here; perform the same
+  // Database auth context is unavailable here; perform the same
   // atomic persistent counter update through the trusted server DB connection.
   const result = await pool.query(
     `INSERT INTO public.talkzy_security_rate_limits AS current_limit
@@ -305,7 +305,7 @@ async function userAuth(req, res, next) {
   const match = /^Bearer\s+(.+)$/i.exec(header);
   if (!match) return res.status(401).json({ error: 'Please sign in first.' });
   try {
-    const { data, error } = await supabase.auth.getUser(match[1]);
+    const { data, error } = await db.auth.getUser(match[1]);
     if (error || !data.user) {
       return res.status(401).json({ error: 'Invalid or expired session.' });
     }
@@ -847,9 +847,9 @@ app.get('/api/auth/me', userAuth, (req, res) => {
 app.get('/api/profile', userAuth, async (req, res) => {
   try {
     const [{ data: profile, error }, { data: privateProfile, error: privateError }, { data: experience, error: experienceError }] = await Promise.all([
-      supabase.from('talkzy_profiles').select('*').eq('id', req.talkzyUser.id).maybeSingle(),
-      supabase.from('talkzy_profile_private').select('date_of_birth').eq('user_id', req.talkzyUser.id).maybeSingle(),
-      supabase.from('talkzy_user_experience').select('wealth_exp,charm_exp,active_exp,wealth_coin_remainder,charm_coin_remainder').eq('user_id', req.talkzyUser.id).maybeSingle()
+      db.from('talkzy_profiles').select('*').eq('id', req.talkzyUser.id).maybeSingle(),
+      db.from('talkzy_profile_private').select('date_of_birth').eq('user_id', req.talkzyUser.id).maybeSingle(),
+      db.from('talkzy_user_experience').select('wealth_exp,charm_exp,active_exp,wealth_coin_remainder,charm_coin_remainder').eq('user_id', req.talkzyUser.id).maybeSingle()
     ]);
     if (error) throw error;
     if (privateError) throw privateError;
@@ -873,12 +873,12 @@ app.get('/api/public-profile/:talkzyId', userAuth, async (req, res) => {
   try {
     const lookup = String(req.params.talkzyId || '').trim();
     if (!lookup) return res.status(400).json({ error: 'TALKZY ID is required.' });
-    const { data: profile, error } = await supabase.from('talkzy_profiles')
+    const { data: profile, error } = await db.from('talkzy_profiles')
       .select('id, talkzy_id, display_name, avatar_url, background_url, account_level, gender, country, bio, created_at, medal_count')
       .eq('talkzy_id', lookup).maybeSingle();
     if (error) throw error;
     if (!profile) return res.status(404).json({ error: 'Profile not found.' });
-    const { data: experience, error: experienceError } = await supabase.from('talkzy_user_experience')
+    const { data: experience, error: experienceError } = await db.from('talkzy_user_experience')
       .select('wealth_exp,charm_exp,wealth_level,charm_level,wealth_coins_sent,charm_coins_received')
       .eq('user_id', profile.id).maybeSingle();
     if (experienceError) throw experienceError;
@@ -993,7 +993,7 @@ app.post('/api/rpc/talkzy_lucky_bag_send', userAuth, async (req, res) => {
         !Number.isInteger(Number(p_bag_count)) || Number(p_bag_count) <= 0) {
       return res.status(400).json({ error: 'Invalid Lucky Bag details.' });
     }
-    const { data, error } = await supabase.rpc('talkzy_lucky_bag_send', {
+    const { data, error } = await db.rpc('talkzy_lucky_bag_send', {
       p_room_id, p_scope: String(p_scope).toLowerCase(),
       p_total_coins: Number(p_total_coins), p_bag_count: Number(p_bag_count)
     });
@@ -1005,8 +1005,233 @@ app.post('/api/rpc/talkzy_lucky_bag_send', userAuth, async (req, res) => {
   }
 });
 
+
+const MOBILE_DATA_POLICIES = {
+  talkzy_profiles: { read: 'public' },
+  talkzy_world_rocket_launches: { read: 'public' },
+  talkzy_greedy_win_announcements: { read: 'public' },
+  talkzy_room_game_lobbies: { read: 'public', owner: 'host_user_id', insertOwner: 'host_user_id', updateOwner: 'host_user_id', insertFields: ['lobby_id','room_id','host_user_id','game_name','room_name','room_dp_url','host_name','host_avatar_url','bet','mode','player_count','max_players','expires_at'], writeFields: ['lobby_id','room_id','host_user_id','game_name','room_name','room_dp_url','host_name','host_avatar_url','bet','mode','player_count','max_players','expires_at'] },
+  talkzy_room_mic_seats: { read: 'room' },
+  talkzy_room_mic_controls: { read: 'room' },
+  talkzy_room_treasure_launches: { read: 'room' },
+  talkzy_room_gift_transactions: { read: 'room' },
+  talkzy_room_messages: { read: 'room' },
+  talkzy_room_treasure_progress: { read: 'room' },
+  talkzy_gift_banner_events: { read: 'owner', owner: 'user_id' },
+  talkzy_rooms: { read: 'public' },
+  talkzy_official_announcements: { read: 'published' },
+  talkzy_moments: { read: 'public', insertOwner: 'author_id', insertFields: ['author_id','author_name','author_avatar','body','media_urls','topic'] },
+  talkzy_moment_comments: { read: 'public', insertOwner: 'user_id', insertFields: ['moment_id','user_id','user_name','body'] },
+  talkzy_lucky_bags: { read: 'active-or-owner', owner: 'sender_id' },
+  talkzy_lucky_bag_claims: { read: 'owner-or-bag-sender', owner: 'claimer_id' },
+  talkzy_room_settings: { read: 'room' },
+  talkzy_user_effect_preferences: { read: 'owner', owner: 'user_id', upsertOwner: 'user_id', writeFields: ['user_id','gift_banner_enabled','updated_at'] },
+  talkzy_user_notifications: { read: 'owner', owner: 'user_id', updateOwner: 'user_id', writeFields: ['is_read'] },
+  talkzy_moment_notifications: { read: 'owner', owner: 'recipient_id' },
+  talkzy_friend_requests: { read: 'sender-or-recipient', insertOwner: 'sender_id', insertFields: ['sender_id','recipient_id','status'], updateOwner: 'recipient_id', writeFields: ['status'] },
+  talkzy_friendships: { read: 'either-user' },
+  talkzy_direct_messages: { read: 'sender-or-recipient', insertOwner: 'sender_id', insertFields: ['sender_id','recipient_id','body'], updateOwner: 'recipient_id', writeFields: ['read_at'] },
+  talkzy_moment_likes: { read: 'owner', owner: 'user_id', insertOwner: 'user_id', insertFields: ['moment_id','user_id'] },
+  talkzy_moment_follows: { read: 'owner', owner: 'follower_id', insertOwner: 'follower_id', insertFields: ['follower_id','followed_id'] },
+  talkzy_moment_topic_members: { read: 'owner', owner: 'user_id', insertOwner: 'user_id', insertFields: ['user_id','topic_name'] }
+};
+
+app.post('/api/data/query', userAuth, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const table = String(body.table || '');
+    const action = String(body.action || 'select');
+    const policy = MOBILE_DATA_POLICIES[table];
+    if (!policy || !['select','insert','upsert','update','delete'].includes(action)) {
+      return res.status(400).json({ error: 'This data operation is not available.' });
+    }
+    const userId = req.talkzyUser.id;
+    const query = new Query(table);
+    if (action === 'select') query.select(body.projection || '*', body.selectOptions || {});
+    if (action === 'insert') query.insert(body.values);
+    if (action === 'upsert') query.upsert(body.values, body.upsertOptions || {});
+    if (action === 'update') query.update(body.values || {});
+    if (action === 'delete') query.delete();
+    if (action !== 'select') query.select(body.projection || '*');
+
+    const filters = Array.isArray(body.filters) ? body.filters : [];
+    if (filters.length > 30) return res.status(400).json({ error: 'Too many query filters.' });
+    for (const filter of filters) {
+      if (filter.raw) {
+        if (typeof filter.raw !== 'string' || filter.raw.length > 500) throw new Error('Invalid query filter.');
+        query.or(filter.raw);
+      } else {
+        const method = ({'=':'eq','<>':'neq','>':'gt','>=':'gte','<':'lt','<=':'lte','IN':'in','IS':'is','ILIKE':'ilike','NOT is':'not','NOT in':'not'})[filter.operator];
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(String(filter.column || '')) || !method) throw new Error('Unsupported query filter.');
+        if (method === 'not') query.not(filter.column, filter.operator === 'NOT in' ? 'in' : 'is', filter.value);
+        else query[method](filter.column, filter.value);
+      }
+    }
+    for (const order of (Array.isArray(body.orders) ? body.orders.slice(0,5) : [])) {
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(String(order.column || ''))) throw new Error('Invalid sort field.');
+      query.order(order.column, { ascending: order.ascending !== false, nullsFirst: order.nullsFirst });
+    }
+    if (body.limit !== null && body.limit !== undefined) query.limit(Math.min(500, Math.max(0, Number(body.limit) || 0)));
+    if (body.offset !== null && body.offset !== undefined) query.offsetValue = Math.max(0, Number(body.offset) || 0);
+    if (body.singleMode === 'single') query.single();
+    else if (body.singleMode === 'maybe') query.maybeSingle();
+
+    if (action === 'select') {
+      if (policy.read === 'owner') query.eq(policy.owner, userId);
+      else if (policy.read === 'owner-or-bag-sender') {
+        const sentBags = await pool.query('SELECT id FROM public.talkzy_lucky_bags WHERE sender_id=$1 LIMIT 500', [userId]);
+        const sentIds = sentBags.rows.map(row => String(row.id));
+        if (sentIds.length) query.or('claimer_id.eq.'+userId+',bag_id.in.('+sentIds.join(',')+')');
+        else query.eq('claimer_id', userId);
+      }
+      else if (policy.read === 'sender-or-recipient') query.or('sender_id.eq.'+userId+',recipient_id.eq.'+userId);
+      else if (policy.read === 'either-user') query.or('user_low.eq.'+userId+',user_high.eq.'+userId);
+      else if (policy.read === 'active-or-owner') query.or('status.eq.active,sender_id.eq.'+userId);
+      else if (policy.read === 'published') query.eq('published', true);
+      else if (policy.read === 'room') {
+        const roomFilter = filters.find(x => x.column === 'room_id' && x.operator === '=');
+        const roomId = roomFilter?.value;
+        if (!roomId) return res.status(403).json({ error: 'Room access is required.' });
+        const room = await getRoom(roomId);
+        if (!room || !(await canEnterRoom(room, userId))) return res.status(403).json({ error: 'Enter the room first.' });
+      }
+    } else {
+      const rows = Array.isArray(body.values) ? body.values : [body.values || {}];
+      const ownerField = action === 'insert' || action === 'upsert' ? policy.insertOwner || policy.upsertOwner : policy.updateOwner || policy.owner;
+      const allowedFields = action === 'delete' ? [] : action === 'insert' ? policy.insertFields : policy.writeFields;
+      if (!ownerField || !allowedFields) return res.status(403).json({ error: 'This table is read-only.' });
+      if (rows.some(row => !row || typeof row !== 'object' || Object.keys(row).some(key => !allowedFields.includes(key)))) {
+        return res.status(403).json({ error: 'One or more fields cannot be changed.' });
+      }
+      if (action === 'insert' || action === 'upsert') {
+        if (rows.some(row => row[ownerField] !== userId)) return res.status(403).json({ error: 'You can only create your own records.' });
+      } else {
+        query.eq(ownerField, userId);
+      }
+    }
+    const result = await query.run();
+    if (result.error) throw result.error;
+    return res.json(result);
+  } catch (error) {
+    console.error('Mobile data API failed:', error.message);
+    return res.status(400).json({ error: error.message || 'Data request failed.' });
+  }
+});
+
+
+app.post('/api/rpc/talkzy_lucky_bag_claim', userAuth, async (req, res) => {
+  try {
+    const bagId = String(req.body?.p_bag_id || '').trim();
+    if (!bagId || bagId.length > 80) return res.status(400).json({ error: 'Invalid Lucky Bag.' });
+    const { data, error } = await db.rpc('talkzy_lucky_bag_claim', { p_bag_id: bagId });
+    if (error) throw error;
+    return res.json(data);
+  } catch (error) {
+    return res.status(400).json({ error: error.message || 'Could not claim Lucky Bag.' });
+  }
+});
+
+app.post('/api/rpc/talkzy_moment_send_gift', userAuth, async (req, res) => {
+  try {
+    const momentId = String(req.body?.p_moment_id || '').trim();
+    const giftName = String(req.body?.p_gift_name || '').trim().slice(0, 80);
+    const quantity = Number(req.body?.p_quantity);
+    if (!momentId || !giftName || !Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+      return res.status(400).json({ error: 'Invalid Moment gift details.' });
+    }
+    const { data, error } = await db.rpc('talkzy_moment_send_gift', {
+      p_moment_id: momentId, p_gift_name: giftName, p_quantity: quantity
+    });
+    if (error) throw error;
+    return res.json(data);
+  } catch (error) {
+    return res.status(400).json({ error: error.message || 'Could not send Moment gift.' });
+  }
+});
+
+let talkzyBroadcastTableReady = null;
+async function ensureTalkzyBroadcastTable() {
+  if (!talkzyBroadcastTableReady) {
+    talkzyBroadcastTableReady = pool.query(`
+      CREATE TABLE IF NOT EXISTS public.talkzy_api_broadcast_events (
+        id BIGSERIAL PRIMARY KEY,
+        channel TEXT NOT NULL,
+        event TEXT NOT NULL,
+        payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+        sender_id UUID NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
+      );
+      CREATE INDEX IF NOT EXISTS talkzy_api_broadcast_channel_id_idx
+        ON public.talkzy_api_broadcast_events(channel, id);
+    `).catch(error => { talkzyBroadcastTableReady = null; throw error; });
+  }
+  return talkzyBroadcastTableReady;
+}
+
+async function canAccessRealtimeChannel(channel, userId, payload = null, operation = 'read') {
+  if (!String(channel).startsWith('room-games-')) return true;
+  const privateMatch = /^room-games-private-([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})-([0-9]+-[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})-([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})-([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(String(channel));
+  const roomMatch = /^room-games-([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(String(channel));
+  const roomId = privateMatch?.[1] || roomMatch?.[1];
+  if (!roomId) return false;
+  const room = await getRoom(roomId);
+  if (!room || !(await canEnterRoom(room, userId))) return false;
+  if (privateMatch) {
+    const hostId = privateMatch[3];
+    const recipientId = privateMatch[4];
+    if (operation === 'read') return userId === recipientId || userId === hostId;
+    return userId === hostId && payload?.userId === hostId && payload?.recipientId === recipientId;
+  }
+  return operation === 'read' || payload?.userId === userId;
+}
+
+app.post('/api/realtime/broadcast', userAuth, async (req, res) => {
+  try {
+    const channel = String(req.body?.channel || '').slice(0, 120);
+    const event = String(req.body?.event || '').slice(0, 80);
+    const payload = req.body?.payload && typeof req.body.payload === 'object' ? req.body.payload : {};
+    if (!channel || !event || Buffer.byteLength(JSON.stringify(payload)) > 12000) {
+      return res.status(400).json({ error: 'Invalid realtime event.' });
+    }
+    if (!(await canAccessRealtimeChannel(channel, req.talkzyUser.id, payload, 'write'))) return res.status(403).json({ error: 'Enter the room to use its game channel.' });
+    await ensureTalkzyBroadcastTable();
+    const result = await pool.query(
+      'INSERT INTO public.talkzy_api_broadcast_events(channel,event,payload,sender_id) VALUES($1,$2,$3::jsonb,$4) RETURNING id',
+      [channel, event, JSON.stringify(payload), req.talkzyUser.id]
+    );
+    res.json({ id: result.rows[0].id });
+  } catch (error) {
+    console.error('TALKZY realtime broadcast failed:', error.message);
+    res.status(503).json({ error: 'Realtime event could not be sent.' });
+  }
+});
+
+app.get('/api/realtime/broadcast', userAuth, async (req, res) => {
+  try {
+    const channel = String(req.query.channel || '').slice(0, 120);
+    const afterParam = String(req.query.after || '0');
+    if (!channel) return res.status(400).json({ error: 'Realtime channel is required.' });
+    if (!(await canAccessRealtimeChannel(channel, req.talkzyUser.id, null, 'read'))) return res.status(403).json({ error: 'Enter the room to use its game channel.' });
+    await ensureTalkzyBroadcastTable();
+    if (afterParam === 'latest') {
+      const latest = await pool.query('SELECT COALESCE(MAX(id),0) AS cursor FROM public.talkzy_api_broadcast_events WHERE channel=$1', [channel]);
+      return res.json({ events: [], cursor: Number(latest.rows[0]?.cursor || 0) });
+    }
+    const after = Math.max(0, Number(afterParam) || 0);
+    const result = await pool.query(
+      'SELECT id,event,payload FROM public.talkzy_api_broadcast_events WHERE channel=$1 AND id>$2 ORDER BY id ASC LIMIT 100',
+      [channel, after]
+    );
+    const events = result.rows.map(row => ({ id: Number(row.id), event: row.event, payload: row.payload }));
+    res.json({ events, cursor: events.length ? events[events.length - 1].id : after });
+  } catch (error) {
+    console.error('TALKZY realtime poll failed:', error.message);
+    res.status(503).json({ error: 'Realtime updates are temporarily unavailable.' });
+  }
+});
+
 async function getRoom(roomId) {
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('talkzy_rooms')
     .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, closed_at, room_talkzy_id, country_name, room_level')
     .eq('id', roomId)
@@ -1017,7 +1242,7 @@ async function getRoom(roomId) {
 }
 
 async function isRoomAdmin(roomId, userId) {
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('talkzy_room_admins')
     .select('room_id')
     .eq('room_id', roomId)
@@ -1029,7 +1254,7 @@ async function isRoomAdmin(roomId, userId) {
 }
 
 async function isRoomMember(roomId, userId) {
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('talkzy_room_members')
     .select('room_id')
     .eq('room_id', roomId)
@@ -1041,7 +1266,7 @@ async function isRoomMember(roomId, userId) {
 }
 
 async function isRoomVisitor(roomId, userId) {
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('talkzy_room_visitors')
     .select('room_id')
     .eq('room_id', roomId)
@@ -1053,7 +1278,7 @@ async function isRoomVisitor(roomId, userId) {
 }
 
 async function getRoomTouristPermissions(roomId) {
-  const { data, error } = await supabase.from('talkzy_room_settings')
+  const { data, error } = await db.from('talkzy_room_settings')
     .select('tourists_on_mic, tourists_send_text, tourists_send_pic')
     .eq('room_id', roomId).maybeSingle();
   if (error) throw error;
@@ -1085,23 +1310,23 @@ async function requireRoom(req, res) {
 }
 
 async function removeUserRoomMusic(roomId, userId) {
-  const { data: previous, error: readError } = await supabase.from('talkzy_room_music_state')
+  const { data: previous, error: readError } = await db.from('talkzy_room_music_state')
     .select('queue').eq('room_id', roomId).eq('user_id', userId).maybeSingle();
   if (readError) throw readError;
   const paths = (Array.isArray(previous?.queue) ? previous.queue : [])
     .map(item => item?.object_path)
-    .filter(path => typeof path === 'string' && path.startsWith(`${userId}/${roomId}/`) && !path.includes('..'));
-  const { error: deleteError } = await supabase.from('talkzy_room_music_state')
+    .filter(path => typeof path === 'string' && (path.startsWith(`${userId}/${roomId}/`) || /^https:\/\/sgp\.cloud\.appwrite\.io\/v1\/storage\/buckets\/talkzy_backup_media\/files\/[A-Za-z0-9_-]+\/view\?project=talkzy-backup(?:&.*)?$/i.test(path)) && !path.includes('..'));
+  const { error: deleteError } = await db.from('talkzy_room_music_state')
     .delete().eq('room_id', roomId).eq('user_id', userId);
   if (deleteError) throw deleteError;
   if (paths.length) {
-    const { error: storageError } = await supabase.storage.from('talkzy-room-music').remove(paths);
+    const { error: storageError } = await db.storage.from('talkzy-room-music').remove(paths);
     if (storageError) throw storageError;
   }
 }
 
 async function clearUserRoomChat(roomId, userId) {
-  const { error } = await supabase.from('talkzy_room_chat_clears')
+  const { error } = await db.from('talkzy_room_chat_clears')
     .upsert({ room_id: roomId, user_id: userId, cleared_at: new Date().toISOString() }, { onConflict: 'room_id,user_id' });
   if (error) throw error;
 }
@@ -1115,7 +1340,7 @@ app.get('/api/rooms/:roomId/level', userAuth, async (req, res) => {
     if (!(await canEnterRoom(room, req.talkzyUser.id))) {
       return res.status(403).json({ error: 'Enter the room to view its level.' });
     }
-    const { data, error } = await supabase.rpc('talkzy_room_level_process_expiry', { p_room_id: room.id });
+    const { data, error } = await db.rpc('talkzy_room_level_process_expiry', { p_room_id: room.id });
     if (error) throw error;
     const state = Array.isArray(data) ? data[0] : data;
     res.set('Cache-Control', 'no-store').json(state || {});
@@ -1133,7 +1358,7 @@ app.get('/api/rooms/:roomId/treasure', userAuth, async (req, res) => {
     if (!(await canEnterRoom(room, req.talkzyUser.id))) {
       return res.status(403).json({ error: 'Enter the room to view its Treasure progress.' });
     }
-    const { data, error } = await supabase.rpc('talkzy_room_treasure_get_state', { p_room_id: room.id });
+    const { data, error } = await db.rpc('talkzy_room_treasure_get_state', { p_room_id: room.id });
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json(data || {});
   } catch (error) {
@@ -1153,14 +1378,14 @@ app.post('/api/rooms/:roomId/gifts', userAuth, roomGiftLimiter, async (req, res)
     const giftName = String(req.body?.gift_name || '');
     const quantity = Number(req.body?.quantity);
     const recipientId = String(req.body?.recipient_id || '');
-    const { data: liveGift, error: giftLookupError } = await supabase.from('talkzy_gift_catalog')
+    const { data: liveGift, error: giftLookupError } = await db.from('talkzy_gift_catalog')
       .select('gift_name,active').eq('gift_name', giftName).maybeSingle();
     if (giftLookupError) throw giftLookupError;
     const allowedGifts = ['Rose','Heart','Diamond','Cake','Guitar','Crown','Car','Gift Box'];
     if (!allowedGifts.includes(giftName) || !liveGift?.active || !Number.isInteger(quantity) || quantity < 1 || quantity > 7777 || !recipientId) {
       return res.status(400).json({ error: 'Choose a valid gift, quantity and recipient.' });
     }
-    const { data, error } = await supabase.rpc('talkzy_room_gift_send', {
+    const { data, error } = await db.rpc('talkzy_room_gift_send', {
       p_room_id: room.id,
       p_user_id: userId,
       p_recipient_id: recipientId,
@@ -1190,8 +1415,8 @@ app.get('/api/games/lucky-elephant/wallet-summary', userAuth, async (req, res) =
     ) - 330 * 60 * 1000).toISOString();
     const userId = req.talkzyUser.id;
     const [walletResult, winsResult] = await Promise.all([
-      supabase.from('talkzy_wallets').select('balance').eq('user_id', userId).maybeSingle(),
-      supabase.from('talkzy_coin_ledger').select('amount')
+      db.from('talkzy_wallets').select('balance').eq('user_id', userId).maybeSingle(),
+      db.from('talkzy_coin_ledger').select('amount')
         .eq('user_id', userId).eq('event_type', 'lucky_elephant_win')
         .gte('created_at', istDayStart).gt('amount', 0)
     ]);
@@ -1211,9 +1436,9 @@ app.get('/api/games/lucky-elephant/wallet-summary', userAuth, async (req, res) =
 // Lucky Elephant uses the same authenticated main wallet as Royal Fruit Crown.
 app.get('/api/games/lucky-elephant/state', userAuth, async (req, res) => {
   try {
-    const { error: advanceError } = await supabase.rpc('talkzy_lucky_elephant_advance_round');
+    const { error: advanceError } = await db.rpc('talkzy_lucky_elephant_advance_round');
     if (advanceError) throw advanceError;
-    const { data, error } = await supabase.rpc('talkzy_lucky_elephant_get_state', { p_user_id: req.talkzyUser.id });
+    const { data, error } = await db.rpc('talkzy_lucky_elephant_get_state', { p_user_id: req.talkzyUser.id });
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json(data || {});
   } catch (error) {
@@ -1233,7 +1458,7 @@ app.put('/api/games/lucky-elephant/special-result', ownerAuth, async (req, res) 
     return res.status(400).json({ error: 'Choose fruit_basket, chicken_biryani, or normal.' });
   }
   try {
-    const { data, error } = await supabase.rpc('talkzy_lucky_elephant_set_next_special', {
+    const { data, error } = await db.rpc('talkzy_lucky_elephant_set_next_special', {
       p_result: specialResult
     });
     if (error) throw error;
@@ -1251,7 +1476,7 @@ app.put('/api/games/lucky-elephant/special-result', ownerAuth, async (req, res) 
 
 app.get('/api/games/lucky-elephant/top-winners', userAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.rpc('talkzy_lucky_elephant_get_daily_top_winners', { p_limit: 10 });
+    const { data, error } = await db.rpc('talkzy_lucky_elephant_get_daily_top_winners', { p_limit: 10 });
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json({ winners: Array.isArray(data) ? data : [] });
   } catch (error) {
@@ -1264,7 +1489,7 @@ app.get('/api/games/lucky-elephant/history', userAuth, async (req, res) => {
   const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 20, 100));
   const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
   try {
-    const { data, error } = await supabase.rpc('talkzy_lucky_elephant_get_history', {
+    const { data, error } = await db.rpc('talkzy_lucky_elephant_get_history', {
       p_user_id: req.talkzyUser.id, p_limit: limit, p_offset: offset
     });
     if (error) throw error;
@@ -1286,7 +1511,7 @@ app.post('/api/games/lucky-elephant/bet', userAuth, fruitBetLimiter, async (req,
   if (![100,500,1000,5000].includes(amount)) return res.status(400).json({ error: 'Invalid bet amount.' });
   if (requestKey.length < 12 || requestKey.length > 100) return res.status(400).json({ error: 'Invalid bet request.' });
   try {
-    const { data, error } = await supabase.rpc('talkzy_lucky_elephant_place_bet', {
+    const { data, error } = await db.rpc('talkzy_lucky_elephant_place_bet', {
       p_user_id: req.talkzyUser.id, p_food: food, p_amount: amount, p_request_key: requestKey
     });
     if (error) {
@@ -1313,8 +1538,8 @@ app.get('/api/games/jungle-kingdom/wallet-summary', userAuth, async (req, res) =
     ) - 330 * 60 * 1000).toISOString();
     const userId = req.talkzyUser.id;
     const [walletResult, winsResult] = await Promise.all([
-      supabase.from('talkzy_wallets').select('balance').eq('user_id', userId).maybeSingle(),
-      supabase.from('talkzy_coin_ledger').select('amount')
+      db.from('talkzy_wallets').select('balance').eq('user_id', userId).maybeSingle(),
+      db.from('talkzy_coin_ledger').select('amount')
         .eq('user_id', userId).eq('event_type', 'jungle_kingdom_win')
         .gte('created_at', istDayStart).gt('amount', 0)
     ]);
@@ -1333,9 +1558,9 @@ app.get('/api/games/jungle-kingdom/wallet-summary', userAuth, async (req, res) =
 
 app.get('/api/games/jungle-kingdom/state', userAuth, async (req, res) => {
   try {
-    const { error: advanceError } = await supabase.rpc('talkzy_jungle_kingdom_advance_round');
+    const { error: advanceError } = await db.rpc('talkzy_jungle_kingdom_advance_round');
     if (advanceError) throw advanceError;
-    const { data, error } = await supabase.rpc('talkzy_jungle_kingdom_get_state', {
+    const { data, error } = await db.rpc('talkzy_jungle_kingdom_get_state', {
       p_user_id: req.talkzyUser.id
     });
     if (error) throw error;
@@ -1356,7 +1581,7 @@ app.put('/api/games/jungle-kingdom/special-result', ownerAuth, async (req, res) 
     return res.status(400).json({ error: 'Choose salad, meat, or normal.' });
   }
   try {
-    const { data, error } = await supabase.rpc('talkzy_jungle_kingdom_set_next_special', {
+    const { data, error } = await db.rpc('talkzy_jungle_kingdom_set_next_special', {
       p_result: specialResult
     });
     if (error) throw error;
@@ -1374,7 +1599,7 @@ app.put('/api/games/jungle-kingdom/special-result', ownerAuth, async (req, res) 
 
 app.get('/api/games/jungle-kingdom/top-winners', userAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.rpc('talkzy_jungle_kingdom_get_daily_top_winners', { p_limit: 10 });
+    const { data, error } = await db.rpc('talkzy_jungle_kingdom_get_daily_top_winners', { p_limit: 10 });
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json({ winners: Array.isArray(data) ? data : [] });
   } catch (error) {
@@ -1387,7 +1612,7 @@ app.get('/api/games/jungle-kingdom/history', userAuth, async (req, res) => {
   const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 20, 100));
   const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
   try {
-    const { data, error } = await supabase.rpc('talkzy_jungle_kingdom_get_history', {
+    const { data, error } = await db.rpc('talkzy_jungle_kingdom_get_history', {
       p_user_id: req.talkzyUser.id, p_limit: limit, p_offset: offset
     });
     if (error) throw error;
@@ -1409,7 +1634,7 @@ app.post('/api/games/jungle-kingdom/bet', userAuth, fruitBetLimiter, async (req,
   if (![100,500,1000,5000].includes(amount)) return res.status(400).json({ error: 'Invalid bet amount.' });
   if (requestKey.length < 12 || requestKey.length > 100) return res.status(400).json({ error: 'Invalid bet request.' });
   try {
-    const { data, error } = await supabase.rpc('talkzy_jungle_kingdom_place_bet', {
+    const { data, error } = await db.rpc('talkzy_jungle_kingdom_place_bet', {
       p_user_id: req.talkzyUser.id, p_animal: animal, p_amount: amount, p_request_key: requestKey
     });
     if (error) {
@@ -1436,8 +1661,8 @@ app.get('/api/games/ruby-jackpot/wallet-summary', userAuth, async (req, res) => 
     ) - 330 * 60 * 1000).toISOString();
     const userId = req.talkzyUser.id;
     const [walletResult, winsResult] = await Promise.all([
-      supabase.from('talkzy_wallets').select('balance').eq('user_id', userId).maybeSingle(),
-      supabase.from('talkzy_coin_ledger').select('amount')
+      db.from('talkzy_wallets').select('balance').eq('user_id', userId).maybeSingle(),
+      db.from('talkzy_coin_ledger').select('amount')
         .eq('user_id', userId).eq('event_type', 'ruby_jackpot_win')
         .gte('created_at', istDayStart).gt('amount', 0)
     ]);
@@ -1457,13 +1682,13 @@ app.get('/api/games/ruby-jackpot/wallet-summary', userAuth, async (req, res) => 
 // Ruby Jackpot uses global server-clock rounds and the authenticated TALKZY main wallet.
 app.get('/api/games/ruby-jackpot/state', userAuth, async (req, res) => {
   try {
-    // Round advancement is also driven by Supabase Cron. A transient tick error
+    // Round advancement is also driven by Neon scheduled job. A transient tick error
     // must not prevent users from reading their wallet and the current round.
     const { data: advancedRound, error: advanceError } =
-      await supabase.rpc('talkzy_ruby_jackpot_advance_round');
+      await db.rpc('talkzy_ruby_jackpot_advance_round');
     if (advanceError) console.warn('Ruby Jackpot round tick warning:', advanceError.message);
 
-    const { data, error } = await supabase.rpc('talkzy_ruby_jackpot_get_state', {
+    const { data, error } = await db.rpc('talkzy_ruby_jackpot_get_state', {
       p_user_id: req.talkzyUser.id
     });
     if (!error && data) {
@@ -1476,8 +1701,8 @@ app.get('/api/games/ruby-jackpot/state', userAuth, async (req, res) => {
     const userId = req.talkzyUser.id;
     const [{ data: wallet, error: walletError }, { data: ledger, error: ledgerError }] =
       await Promise.all([
-        supabase.from('talkzy_wallets').select('balance').eq('user_id', userId).maybeSingle(),
-        supabase.from('talkzy_coin_ledger').select('amount')
+        db.from('talkzy_wallets').select('balance').eq('user_id', userId).maybeSingle(),
+        db.from('talkzy_coin_ledger').select('amount')
           .eq('user_id', userId).eq('event_type', 'ruby_jackpot_win')
           .gte('created_at', (() => {
             const indiaNow = new Date(Date.now() + 330 * 60 * 1000);
@@ -1507,7 +1732,7 @@ app.get('/api/games/ruby-jackpot/round-winners', userAuth, async (req, res) => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(roundId)) {
       return res.status(400).json({ error: 'A valid round ID is required.' });
     }
-    const { data, error } = await supabase.rpc('talkzy_ruby_jackpot_get_round_winners', {
+    const { data, error } = await db.rpc('talkzy_ruby_jackpot_get_round_winners', {
       p_round_id: roundId,
       p_user_id: req.talkzyUser.id
     });
@@ -1525,7 +1750,7 @@ app.get('/api/games/ruby-jackpot/round-winners', userAuth, async (req, res) => {
 
 app.get('/api/games/ruby-jackpot/top-winners', userAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.rpc('talkzy_ruby_jackpot_get_daily_top_winners', { p_limit: 30 });
+    const { data, error } = await db.rpc('talkzy_ruby_jackpot_get_daily_top_winners', { p_limit: 30 });
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json({ winners: Array.isArray(data) ? data : [] });
   } catch (error) {
@@ -1538,7 +1763,7 @@ app.get('/api/games/ruby-jackpot/history', userAuth, async (req, res) => {
   const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 30, 100));
   const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
   try {
-    const { data, error } = await supabase.rpc('talkzy_ruby_jackpot_get_history', {
+    const { data, error } = await db.rpc('talkzy_ruby_jackpot_get_history', {
       p_user_id: req.talkzyUser.id, p_limit: limit, p_offset: offset
     });
     if (error) throw error;
@@ -1558,7 +1783,7 @@ app.post('/api/games/ruby-jackpot/bet', userAuth, fruitBetLimiter, async (req, r
   if (![1000,5000,10000,50000,100000,250000].includes(amount)) return res.status(400).json({ error: 'Invalid bet amount.' });
   if (requestKey.length < 12 || requestKey.length > 100) return res.status(400).json({ error: 'Invalid bet request.' });
   try {
-    const { data, error } = await supabase.rpc('talkzy_ruby_jackpot_place_bet', {
+    const { data, error } = await db.rpc('talkzy_ruby_jackpot_place_bet', {
       p_user_id: req.talkzyUser.id, p_symbol: symbol, p_amount: amount, p_request_key: requestKey
     });
     if (error) {
@@ -1578,9 +1803,9 @@ app.post('/api/games/ruby-jackpot/bet', userAuth, fruitBetLimiter, async (req, r
 // Royal Fruit Crown uses the authenticated TALKZY account and shared wallet.
 app.get('/api/games/royal-fruit/state', userAuth, async (req, res) => {
   try {
-    const { error: advanceError } = await supabase.rpc('talkzy_royal_fruit_advance_round');
+    const { error: advanceError } = await db.rpc('talkzy_royal_fruit_advance_round');
     if (advanceError) throw advanceError;
-    const { data, error } = await supabase.rpc('talkzy_royal_fruit_get_state_for_user', {
+    const { data, error } = await db.rpc('talkzy_royal_fruit_get_state_for_user', {
       p_user_id: req.talkzyUser.id
     });
     if (error) throw error;
@@ -1595,7 +1820,7 @@ app.get('/api/games/royal-fruit/history', userAuth, async (req, res) => {
   const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 20, 100));
   const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
   try {
-    const { data, error } = await supabase.rpc('talkzy_royal_fruit_get_history', {
+    const { data, error } = await db.rpc('talkzy_royal_fruit_get_history', {
       p_user_id: req.talkzyUser.id,
       p_limit: limit,
       p_offset: offset
@@ -1611,7 +1836,7 @@ app.get('/api/games/royal-fruit/history', userAuth, async (req, res) => {
 
 app.get('/api/games/royal-fruit/top-winners', userAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.rpc('talkzy_royal_fruit_get_daily_top_winners', { p_limit: 10 });
+    const { data, error } = await db.rpc('talkzy_royal_fruit_get_daily_top_winners', { p_limit: 10 });
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json({ winners: Array.isArray(data) ? data : [] });
   } catch (error) {
@@ -1629,7 +1854,7 @@ app.post('/api/games/royal-fruit/bet', userAuth, fruitBetLimiter, async (req, re
   if (![100,500,1000,5000].includes(amount)) return res.status(400).json({ error: 'Invalid bet amount.' });
   if (requestKey.length < 12 || requestKey.length > 100) return res.status(400).json({ error: 'Invalid bet request.' });
   try {
-    const { data, error } = await supabase.rpc('talkzy_royal_fruit_place_bet', {
+    const { data, error } = await db.rpc('talkzy_royal_fruit_place_bet', {
       p_user_id: req.talkzyUser.id,
       p_fruit: fruit,
       p_amount: amount,
@@ -1652,7 +1877,7 @@ app.post('/api/games/royal-fruit/bet', userAuth, fruitBetLimiter, async (req, re
 // Divine Jackpot uses the authenticated TALKZY main wallet and coin ledger.
 app.get('/api/games/divine-jackpot/state', userAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.rpc('talkzy_divine_jackpot_get_state_for_user', { p_user_id: req.talkzyUser.id });
+    const { data, error } = await db.rpc('talkzy_divine_jackpot_get_state_for_user', { p_user_id: req.talkzyUser.id });
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json(data || {});
   } catch (error) {
@@ -1665,7 +1890,7 @@ app.get('/api/games/divine-jackpot/history', userAuth, async (req, res) => {
   const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 20, 100));
   const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
   try {
-    const { data, error } = await supabase.rpc('talkzy_divine_jackpot_get_history', { p_user_id: req.talkzyUser.id, p_limit: limit, p_offset: offset });
+    const { data, error } = await db.rpc('talkzy_divine_jackpot_get_history', { p_user_id: req.talkzyUser.id, p_limit: limit, p_offset: offset });
     if (error) throw error;
     const history = Array.isArray(data) ? data : [];
     res.set('Cache-Control', 'no-store').json({ history, hasMore: history.length === limit });
@@ -1677,7 +1902,7 @@ app.get('/api/games/divine-jackpot/history', userAuth, async (req, res) => {
 
 app.get('/api/games/divine-jackpot/top-winners', userAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.rpc('talkzy_divine_jackpot_get_daily_top_winners', { p_limit: 10 });
+    const { data, error } = await db.rpc('talkzy_divine_jackpot_get_daily_top_winners', { p_limit: 10 });
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json({ winners: Array.isArray(data) ? data : [] });
   } catch (error) {
@@ -1692,7 +1917,7 @@ app.post('/api/games/divine-jackpot/spin', userAuth, divineSpinLimiter, async (r
   if (![50,100,250,500,1000].includes(amount)) return res.status(400).json({ error: 'Choose a valid bet amount.' });
   if (requestKey.length < 12 || requestKey.length > 100) return res.status(400).json({ error: 'Invalid spin request.' });
   try {
-    const { data, error } = await supabase.rpc('talkzy_divine_jackpot_spin', { p_user_id: req.talkzyUser.id, p_bet_amount: amount, p_request_key: requestKey });
+    const { data, error } = await db.rpc('talkzy_divine_jackpot_spin', { p_user_id: req.talkzyUser.id, p_bet_amount: amount, p_request_key: requestKey });
     if (error) {
       const message = String(error.message || '');
       if (/INSUFFICIENT_COINS/i.test(message)) return res.status(409).json({ error: 'Not enough coins in your main balance.' });
@@ -1708,7 +1933,7 @@ app.post('/api/games/divine-jackpot/spin', userAuth, divineSpinLimiter, async (r
 // Royal 77 uses shared one-minute slot results and the authenticated TALKZY main wallet.
 app.get('/api/games/royal-77/state', userAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.rpc('talkzy_royal77_get_state', { p_user_id: req.talkzyUser.id });
+    const { data, error } = await db.rpc('talkzy_royal77_get_state', { p_user_id: req.talkzyUser.id });
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json(data || {});
   } catch (error) {
@@ -1721,7 +1946,7 @@ app.get('/api/games/royal-77/history', userAuth, async (req, res) => {
   const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 50, 100));
   const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
   try {
-    const { data, error } = await supabase.rpc('talkzy_royal77_get_history', {
+    const { data, error } = await db.rpc('talkzy_royal77_get_history', {
       p_user_id: req.talkzyUser.id, p_limit: limit, p_offset: offset
     });
     if (error) throw error;
@@ -1743,7 +1968,7 @@ app.post('/api/games/royal-77/spin', userAuth, divineSpinLimiter, async (req, re
     return res.status(400).json({ error: 'Invalid spin request.' });
   }
   try {
-    const { data, error } = await supabase.rpc('talkzy_royal77_spin', {
+    const { data, error } = await db.rpc('talkzy_royal77_spin', {
       p_user_id: req.talkzyUser.id, p_bet_amount: amount, p_request_key: requestKey
     });
     if (error) {
@@ -1762,7 +1987,7 @@ app.post('/api/games/royal-77/spin', userAuth, divineSpinLimiter, async (req, re
 // Billionaire 9 uses the same authenticated wallet and globally shared one-second result model as Royal 77.
 app.get('/api/games/billionaire9/state', userAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.rpc('talkzy_billionaire9_get_state', { p_user_id: req.talkzyUser.id });
+    const { data, error } = await db.rpc('talkzy_billionaire9_get_state', { p_user_id: req.talkzyUser.id });
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json(data || {});
   } catch (error) {
@@ -1775,7 +2000,7 @@ app.get('/api/games/billionaire9/history', userAuth, async (req, res) => {
   const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 50, 100));
   const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
   try {
-    const { data, error } = await supabase.rpc('talkzy_billionaire9_get_history', {
+    const { data, error } = await db.rpc('talkzy_billionaire9_get_history', {
       p_user_id: req.talkzyUser.id, p_limit: limit, p_offset: offset
     });
     if (error) throw error;
@@ -1789,7 +2014,7 @@ app.get('/api/games/billionaire9/history', userAuth, async (req, res) => {
 
 app.get('/api/games/billionaire9/top-winners', userAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.rpc('talkzy_billionaire9_get_state', { p_user_id: req.talkzyUser.id });
+    const { data, error } = await db.rpc('talkzy_billionaire9_get_state', { p_user_id: req.talkzyUser.id });
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json({ winners: Array.isArray(data?.top_winners) ? data.top_winners : [] });
   } catch (error) {
@@ -1808,7 +2033,7 @@ app.post('/api/games/billionaire9/spin', userAuth, divineSpinLimiter, async (req
     return res.status(400).json({ error: 'Invalid spin request.' });
   }
   try {
-    const { data, error } = await supabase.rpc('talkzy_billionaire9_spin', {
+    const { data, error } = await db.rpc('talkzy_billionaire9_spin', {
       p_user_id: req.talkzyUser.id, p_line_bet: lineBet, p_request_key: requestKey
     });
     if (error) {
@@ -1827,7 +2052,7 @@ app.post('/api/games/billionaire9/spin', userAuth, divineSpinLimiter, async (req
 // Lucky 777 pays every winning line from its five fixed Classic Slots paylines.
 app.get('/api/games/lucky-777/state', userAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.rpc('talkzy_lucky777_get_state', { p_user_id: req.talkzyUser.id });
+    const { data, error } = await db.rpc('talkzy_lucky777_get_state', { p_user_id: req.talkzyUser.id });
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json(data || {});
   } catch (error) {
@@ -1840,7 +2065,7 @@ app.get('/api/games/lucky-777/history', userAuth, async (req, res) => {
   const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 50, 100));
   const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
   try {
-    const { data, error } = await supabase.rpc('talkzy_lucky777_get_history', {
+    const { data, error } = await db.rpc('talkzy_lucky777_get_history', {
       p_user_id: req.talkzyUser.id, p_limit: limit, p_offset: offset
     });
     if (error) throw error;
@@ -1863,7 +2088,7 @@ app.post('/api/games/lucky-777/spin', userAuth, divineSpinLimiter, async (req, r
     return res.status(400).json({ error: 'Invalid spin request.' });
   }
   try {
-    const { data, error } = await supabase.rpc('talkzy_lucky777_spin', {
+    const { data, error } = await db.rpc('talkzy_lucky777_spin', {
       p_user_id: req.talkzyUser.id, p_bet_amount: amount, p_request_key: requestKey
     });
     if (error) {
@@ -1889,7 +2114,7 @@ app.get('/api/health', (req, res) =>
 app.get('/api/admin/security/events', ownerAuth, async (req, res) => {
   const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 50, 100));
   try {
-    const { data, error } = await supabase.from('talkzy_security_events')
+    const { data, error } = await db.from('talkzy_security_events')
       .select('id,user_id,device_hash,ip_hash,event_type,severity,route,method,http_status,metadata,created_at')
       .order('created_at', { ascending: false }).limit(limit);
     if (error) throw error;
@@ -1902,7 +2127,7 @@ app.get('/api/admin/security/events', ownerAuth, async (req, res) => {
 
 app.get('/api/admin/security/devices', ownerAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.from('talkzy_security_devices')
+    const { data, error } = await db.from('talkzy_security_devices')
       .select('user_id,device_hash,first_seen_at,last_seen_at,last_ip_hash')
       .order('last_seen_at', { ascending: false }).limit(100);
     if (error) throw error;
@@ -1915,7 +2140,7 @@ app.get('/api/admin/security/devices', ownerAuth, async (req, res) => {
 
 app.get('/api/admin/security/blocks', ownerAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.from('talkzy_security_blocks')
+    const { data, error } = await db.from('talkzy_security_blocks')
       .select('id,principal_type,principal_hash,reason,severity,active,evidence,created_at,expires_at,revoked_at')
       .order('created_at', { ascending: false }).limit(100);
     if (error) throw error;
@@ -1952,7 +2177,7 @@ app.post('/api/admin/security/blocks', ownerAuth, async (req, res) => {
     ? normalizedIdentifier.toLowerCase()
     : securityHash(principalType + ':' + normalizedIdentifier);
   try {
-    const { data, error } = await supabase.from('talkzy_security_blocks').insert({
+    const { data, error } = await db.from('talkzy_security_blocks').insert({
       principal_type: principalType, principal_hash: principalHash, reason,
       severity: 'critical', active: true,
       evidence: { created_by: 'founder_api', enforcement: 'manual_reviewed' },
@@ -1971,7 +2196,7 @@ app.post('/api/admin/security/blocks', ownerAuth, async (req, res) => {
 
 app.delete('/api/admin/security/blocks/:blockId', ownerAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.from('talkzy_security_blocks')
+    const { data, error } = await db.from('talkzy_security_blocks')
       .update({ active: false, revoked_at: new Date().toISOString(), revoked_by: OWNER_EMAIL })
       .eq('id', req.params.blockId).eq('active', true).select('id').maybeSingle();
     if (error) throw error;
@@ -2070,7 +2295,7 @@ app.put('/api/config', ownerAuth, async (req, res) => {
   } catch (error) {
     console.error('Could not save interface config:', error.message);
     res.status(500).json({
-      error: 'Could not save settings. Check the Supabase database connection.'
+      error: 'Could not save settings. Check the Neon database connection.'
     });
   }
 });
@@ -2080,7 +2305,7 @@ app.put('/api/config', ownerAuth, async (req, res) => {
 // Live Founder-managed gift catalogue. Prices remain governed by the existing transactional RPC rules.
 app.get('/api/gifts/catalog', userAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.from('talkzy_gift_catalog')
+    const { data, error } = await db.from('talkzy_gift_catalog')
       .select('gift_key,gift_name,category,image_url,room_price,moment_price,active,sort_order')
       .eq('active', true).order('sort_order', { ascending: true });
     if (error) throw error;
@@ -2093,7 +2318,7 @@ app.get('/api/gifts/catalog', userAuth, async (req, res) => {
 
 app.get('/api/owner/gifts/catalog', ownerAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.from('talkzy_gift_catalog')
+    const { data, error } = await db.from('talkzy_gift_catalog')
       .select('*').order('sort_order', { ascending: true });
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json({ gifts: data || [] });
@@ -2124,7 +2349,7 @@ app.put('/api/owner/gifts/catalog', ownerAuth, async (req, res) => {
       active: g.active,
       sort_order: Number(g.sort_order ?? i)
     }));
-    const { data, error } = await supabase.from('talkzy_gift_catalog')
+    const { data, error } = await db.from('talkzy_gift_catalog')
       .upsert(rows, { onConflict: 'gift_key' })
       .select('gift_key,gift_name,category,image_url,room_price,moment_price,active,sort_order');
     if (error) throw error;
@@ -2143,7 +2368,7 @@ app.get('/api/events/management-access', userAuth, (req, res) => {
 app.get('/api/events/live', userAuth, async (req, res) => {
   try {
     const now = new Date().toISOString();
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('talkzy_official_events')
       .select('id,event_name,poster_url,background_url,border_url,duration,start_at,end_at,rules,gifts,top_rewards,milestones,status,published_at,created_at')
       .eq('status', 'published')
@@ -2160,7 +2385,7 @@ app.get('/api/events/live', userAuth, async (req, res) => {
 
 app.get('/api/owner/events', ownerAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('talkzy_official_events')
       .select('*')
       .order('created_at', { ascending: false })
@@ -2215,7 +2440,7 @@ app.post('/api/owner/events', ownerAuth, async (req, res) => {
       created_by: OWNER_EMAIL,
       published_at: status === 'published' ? now : null
     };
-    const { data, error } = await supabase.from('talkzy_official_events').insert(payload).select('*').single();
+    const { data, error } = await db.from('talkzy_official_events').insert(payload).select('*').single();
     if (error) throw error;
     res.status(201).set('Cache-Control', 'no-store').json({ event: data });
   } catch (error) {
@@ -2251,7 +2476,7 @@ app.put('/api/owner/events/:eventId', ownerAuth, async (req, res) => {
     return res.status(400).json({ error: 'Event background and border must use HTTPS URLs.' });
   }
   try {
-    const { data, error } = await supabase.from('talkzy_official_events').update({
+    const { data, error } = await db.from('talkzy_official_events').update({
       event_name: eventName, poster_url: String(body.poster_url),
       background_url: body.background_url || null, border_url: body.border_url || null,
       duration: body.duration, start_at: startAt.toISOString(), end_at: endAt.toISOString(),
@@ -2277,7 +2502,7 @@ app.patch('/api/owner/events/:eventId/status', ownerAuth, async (req, res) => {
   }
   try {
     const patch = { status, updated_at: new Date().toISOString(), published_at: status === 'published' ? new Date().toISOString() : null };
-    const { data, error } = await supabase.from('talkzy_official_events')
+    const { data, error } = await db.from('talkzy_official_events')
       .update(patch).eq('id', req.params.eventId).select('id,status,published_at,updated_at').maybeSingle();
     if (error) throw error;
     if (!data) return res.status(404).json({ error: 'Event not found.' });
@@ -2290,7 +2515,7 @@ app.patch('/api/owner/events/:eventId/status', ownerAuth, async (req, res) => {
 
 app.get('/api/discover/big-wins', userAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('talkzy_greedy_win_announcements')
       .select('id, winner_name, winner_avatar_url, game_key, game_name, game_symbol, win_amount, created_at')
       .order('created_at', { ascending: false })
@@ -2305,7 +2530,7 @@ app.get('/api/discover/big-wins', userAuth, async (req, res) => {
 
 app.get('/api/discover/activities', userAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('talkzy_room_activities')
       .select('id, room_id, title, description, poster_url, starts_at, ends_at, published_at, created_at, room:talkzy_rooms(id, owner_id, room_name, room_dp_url, room_type, status)')
       .in('status', ['published', 'completed'])
@@ -2334,7 +2559,7 @@ app.post('/api/events', userAuth, async (req, res) => {
     if (!Number.isFinite(endAt.getTime()) || endAt <= startAt) return res.status(400).json({ error: 'Event end time is invalid.' });
     if (!Array.isArray(body.gifts) || body.gifts.length !== 3 || body.gifts.some(g => !g.name || !g.image_url || !Number.isFinite(Number(g.coin_value)) || Number(g.coin_value) <= 0)) return res.status(400).json({ error: 'Complete all three event gifts.' });
     if (!Array.isArray(body.top_rewards) || body.top_rewards.length !== 3 || body.top_rewards.some(r => !String(r.description || '').trim())) return res.status(400).json({ error: 'Complete the top three event rewards.' });
-    const { data, error } = await supabase.from('talkzy_official_events').insert({
+    const { data, error } = await db.from('talkzy_official_events').insert({
       event_name: eventName, poster_url: String(body.poster_url), background_url: String(body.background_url),
       border_url: String(body.border_url), duration: body.duration === '1_month' ? '1_month' : '7_days',
       start_at: startAt.toISOString(), end_at: endAt.toISOString(), rules: String(body.rules || '').slice(0, 5000),
@@ -2352,7 +2577,7 @@ app.post('/api/events', userAuth, async (req, res) => {
 app.get('/api/rooms/hourly-top', userAuth, async (req, res) => {
   try {
     const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('talkzy_room_visit_events')
       .select('room_id, user_id, entered_at, room:talkzy_rooms(id, owner_id, room_name, description, room_dp_url, room_type, status, room_talkzy_id, country_name)')
       .gte('entered_at', since)
@@ -2381,7 +2606,7 @@ app.get('/api/rooms/hourly-top', userAuth, async (req, res) => {
 
 app.get('/api/rooms', async (req, res) => {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('talkzy_rooms')
       .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name, room_level')
       .eq('status', 'active')
@@ -2394,7 +2619,7 @@ app.get('/api/rooms', async (req, res) => {
     const roomRows = data || [];
     let activeCounts = new Map();
     if (roomRows.length) {
-      const { data: presence, error: presenceError } = await supabase
+      const { data: presence, error: presenceError } = await db
         .from('talkzy_room_presence')
         .select('room_id,user_id')
         .in('room_id', roomRows.map(room => room.id))
@@ -2425,7 +2650,7 @@ app.get('/api/rooms/mine', userAuth, async (req, res) => {
   try {
     // Fetch the owner's room history once. Active rooms are displayed in Mine,
     // while any historical room keeps the one-time creation restriction in place.
-    const { data: ownedRooms, error } = await supabase
+    const { data: ownedRooms, error } = await db
       .from('talkzy_rooms')
       .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name, room_level')
       .eq('owner_id', req.talkzyUser.id)
@@ -2479,7 +2704,7 @@ app.post('/api/rooms', userAuth, roomCreateLimiter, async (req, res) => {
 
   try {
     const passwordHash = roomType === 'locked' ? await makePasswordHash(password) : null;
-    const { data, error } = await supabase.rpc('talkzy_create_room_atomic', {
+    const { data, error } = await db.rpc('talkzy_create_room_atomic', {
       p_owner_id: req.talkzyUser.id,
       p_room_name: roomName,
       p_description: description,
@@ -2512,13 +2737,13 @@ app.post('/api/rooms/:roomId/visit', userAuth, roomEntryLimiter, async (req, res
     const isPrivilegedMember = room.owner_id === userId || await isRoomAdmin(room.id, userId) || await isRoomMember(room.id, userId);
     if (room.room_type === 'locked' && !isPrivilegedMember) {
       const password = String(req.body?.password || '');
-      const { data, error } = await supabase.from('talkzy_room_passwords')
+      const { data, error } = await db.from('talkzy_room_passwords')
         .select('password_hash').eq('room_id', room.id).maybeSingle();
       if (error) throw error;
       if (!data || !await checkPassword(password, data.password_hash)) return res.status(403).json({ error: 'Incorrect room password.' });
       verifiedPasswordHash = data.password_hash;
     }
-    const { data, error } = await supabase.rpc('talkzy_visit_room_atomic', {
+    const { data, error } = await db.rpc('talkzy_visit_room_atomic', {
       p_room_id: room.id,
       p_user_id: userId,
       p_verified_password_hash: verifiedPasswordHash
@@ -2530,7 +2755,7 @@ app.post('/api/rooms/:roomId/visit', userAuth, roomEntryLimiter, async (req, res
       if (/room_not_found/i.test(error.message || '')) return res.status(404).json({ error: 'Room not found.' });
       throw error;
     }
-    const { error: visitEventError } = await supabase.from('talkzy_room_visit_events')
+    const { error: visitEventError } = await db.from('talkzy_room_visit_events')
       .insert({ room_id: room.id, user_id: userId });
     if (visitEventError) console.error('Could not record hourly room visit:', visitEventError.message);
     res.set('Cache-Control', 'no-store').json(data || { visited: true, mode: 'tourist', roomId: room.id });
@@ -2544,7 +2769,7 @@ app.post('/api/rooms/:roomId/visit/ping', userAuth, async (req, res) => {
   try {
     const room = await requireRoom(req, res);
     if (!room) return;
-    const { data, error } = await supabase.rpc('talkzy_room_visitor_ping_atomic', {
+    const { data, error } = await db.rpc('talkzy_room_visitor_ping_atomic', {
       p_room_id: room.id,
       p_user_id: req.talkzyUser.id
     });
@@ -2566,7 +2791,7 @@ app.post('/api/rooms/:roomId/leave-visit', userAuth, async (req, res) => {
     const room = await requireRoom(req, res);
     if (!room) return;
     const userId = req.talkzyUser.id;
-    const { data, error } = await supabase.rpc('talkzy_room_exit_atomic', {
+    const { data, error } = await db.rpc('talkzy_room_exit_atomic', {
       p_room_id: room.id, p_user_id: userId, p_remove_membership: false
     });
     if (error) {
@@ -2577,7 +2802,7 @@ app.post('/api/rooms/:roomId/leave-visit', userAuth, async (req, res) => {
     const paths = (Array.isArray(data?.music_paths) ? data.music_paths : [])
       .filter(path => typeof path === 'string' && path.startsWith(`${userId}/${room.id}/`) && !path.includes('..'));
     if (paths.length) {
-      const { error: storageError } = await supabase.storage.from('talkzy-room-music').remove(paths);
+      const { error: storageError } = await db.storage.from('talkzy-room-music').remove(paths);
       if (storageError) console.error('Tourist exit music-file cleanup:', storageError.message);
     }
     res.set('Cache-Control', 'no-store').json({ left: true, clearedAt: data?.cleared_at || null });
@@ -2596,7 +2821,7 @@ app.post('/api/rooms/:roomId/chat-session/start', userAuth, async (req, res) => 
     if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
     if (!await canEnterRoom(room, req.talkzyUser.id)) return res.status(403).json({ error: 'Enter the room first.' });
     const clearedAt = new Date().toISOString();
-    const { error } = await supabase.from('talkzy_room_chat_clears').upsert({
+    const { error } = await db.from('talkzy_room_chat_clears').upsert({
       room_id: room.id, user_id: req.talkzyUser.id, cleared_at: clearedAt
     }, { onConflict: 'room_id,user_id' });
     if (error) throw error;
@@ -2613,10 +2838,10 @@ app.get('/api/rooms/:roomId/messages', userAuth, async (req, res) => {
     if (!room) return;
     if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
     if (!await canEnterRoom(room, req.talkzyUser.id)) return res.status(403).json({ error: 'Enter the room first.' });
-    const { data: clearMarker, error: markerError } = await supabase.from('talkzy_room_chat_clears')
+    const { data: clearMarker, error: markerError } = await db.from('talkzy_room_chat_clears')
       .select('cleared_at').eq('room_id', room.id).eq('user_id', req.talkzyUser.id).maybeSingle();
     if (markerError) throw markerError;
-    let messageQuery = supabase.from('talkzy_room_messages')
+    let messageQuery = db.from('talkzy_room_messages')
       .select('id, sender_id, message_type, message_text, image_url, created_at')
       .eq('room_id', room.id).order('created_at', { ascending: false }).limit(100);
     if (clearMarker?.cleared_at) messageQuery = messageQuery.gt('created_at', clearMarker.cleared_at);
@@ -2624,14 +2849,14 @@ app.get('/api/rooms/:roomId/messages', userAuth, async (req, res) => {
     if (error) throw error;
     const ids = [...new Set((data || []).map(m => m.sender_id))];
     const { data: profiles, error: profileError } = ids.length
-      ? await supabase.from('talkzy_profiles').select('id, display_name, avatar_url, talkzy_id').in('id', ids)
+      ? await db.from('talkzy_profiles').select('id, display_name, avatar_url, talkzy_id').in('id', ids)
       : { data: [], error: null };
     if (profileError) throw profileError;
     const latestMessagesChronological = (data || []).slice().reverse();
     const messages = await Promise.all(latestMessagesChronological.map(async m => {
       let imageUrl = m.image_url;
       if (m.message_type === 'image' && imageUrl && !/^https:\/\//i.test(imageUrl)) {
-        const { data: signed, error: signError } = await supabase.storage.from('talkzy-room-chat').createSignedUrl(imageUrl, 3600);
+        const { data: signed, error: signError } = await db.storage.from('talkzy-room-chat').createSignedUrl(imageUrl, 3600);
         if (signError) {
           console.error('Could not sign room chat image:', signError.message);
           imageUrl = null;
@@ -2655,7 +2880,7 @@ app.delete('/api/rooms/:roomId/messages', userAuth, async (req, res) => {
   try {
     const room = await requireRoom(req, res);
     if (!room) return;
-    const { data, error } = await supabase.rpc('talkzy_clear_room_messages_atomic', {
+    const { data, error } = await db.rpc('talkzy_clear_room_messages_atomic', {
       p_room_id: room.id,
       p_actor_id: req.talkzyUser.id
     });
@@ -2670,11 +2895,11 @@ app.delete('/api/rooms/:roomId/messages', userAuth, async (req, res) => {
 
     // Keep a visible audit notice with the actor's display name after the clear.
     // The INSERT realtime event makes every participant refresh and see who cleared it.
-    const { data: actorProfile, error: actorProfileError } = await supabase
+    const { data: actorProfile, error: actorProfileError } = await db
       .from('talkzy_profiles').select('display_name').eq('id', req.talkzyUser.id).maybeSingle();
     if (actorProfileError) throw actorProfileError;
     const actorName = String(actorProfile?.display_name || 'User').trim();
-    const { error: noticeError } = await supabase.from('talkzy_room_messages').insert({
+    const { error: noticeError } = await db.from('talkzy_room_messages').insert({
       room_id: room.id,
       sender_id: req.talkzyUser.id,
       message_type: 'text',
@@ -2705,11 +2930,11 @@ app.delete('/api/rooms/:roomId/messages', userAuth, async (req, res) => {
       }
     }
     if (privateImagePaths.length) {
-      const { error: storageError } = await supabase.storage.from('talkzy-room-chat').remove(privateImagePaths);
+      const { error: storageError } = await db.storage.from('talkzy-room-chat').remove(privateImagePaths);
       if (storageError) console.error('Could not remove private room chat images:', storageError.message);
     }
     if (legacyPublicImagePaths.length) {
-      const { error: storageError } = await supabase.storage.from('talkzy-rooms').remove(legacyPublicImagePaths);
+      const { error: storageError } = await db.storage.from('talkzy-rooms').remove(legacyPublicImagePaths);
       if (storageError) console.error('Could not remove legacy room chat images:', storageError.message);
     }
 
@@ -2736,14 +2961,14 @@ app.post('/api/rooms/:roomId/chat-bans/:targetUserId', userAuth, async (req, res
       return res.status(400).json({ error: 'The room owner and administrators cannot be chat-banned.' });
     }
     const [member, visitor] = await Promise.all([
-      supabase.from('talkzy_room_members').select('user_id').eq('room_id', room.id).eq('user_id', targetId).maybeSingle(),
-      supabase.from('talkzy_room_visitors').select('user_id').eq('room_id', room.id).eq('user_id', targetId)
+      db.from('talkzy_room_members').select('user_id').eq('room_id', room.id).eq('user_id', targetId).maybeSingle(),
+      db.from('talkzy_room_visitors').select('user_id').eq('room_id', room.id).eq('user_id', targetId)
         .gt('last_seen_at', new Date(Date.now() - 5 * 60 * 1000).toISOString()).maybeSingle()
     ]);
     if (member.error) throw member.error;
     if (visitor.error) throw visitor.error;
     if (!member.data && !visitor.data) return res.status(404).json({ error: 'This user is not a current room member or visitor.' });
-    const { error } = await supabase.from('talkzy_room_chat_bans').upsert({
+    const { error } = await db.from('talkzy_room_chat_bans').upsert({
       room_id: room.id, user_id: targetId, banned_by: actorId, created_at: new Date().toISOString()
     }, { onConflict: 'room_id,user_id' });
     if (error) throw error;
@@ -2759,7 +2984,7 @@ app.delete('/api/rooms/:roomId/chat-bans/:targetUserId', userAuth, async (req, r
     const room = await requireRoom(req, res);
     if (!room) return;
     if (!await canManageRoom(room, req.talkzyUser.id)) return res.status(403).json({ error: 'Only the room owner or a current admin can remove chat bans.' });
-    const { error } = await supabase.from('talkzy_room_chat_bans').delete()
+    const { error } = await db.from('talkzy_room_chat_bans').delete()
       .eq('room_id', room.id).eq('user_id', req.params.targetUserId);
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json({ banned: false, userId: req.params.targetUserId });
@@ -2780,10 +3005,11 @@ app.post('/api/rooms/:roomId/messages', userAuth, roomMessageLimiter, async (req
     const messageText = type === 'text' ? String(req.body?.text || '').trim() : '';
     const imagePath = type === 'image' ? String(req.body?.imagePath || '').trim() : null;
     if (type === 'text' && (!messageText || messageText.length > 1000)) return res.status(400).json({ error: 'Text must be 1–1000 characters.' });
-    if (type === 'image' && (!imagePath || !imagePath.startsWith(`${userId}/rooms/${room.id}/messages/`) || imagePath.includes('..') || imagePath.length > 500)) {
-      return res.status(400).json({ error: 'A valid private room image path is required.' });
+    const appwriteMediaUrl = /^https:\/\/sgp\.cloud\.appwrite\.io\/v1\/storage\/buckets\/talkzy_backup_media\/files\/[A-Za-z0-9_-]+\/view\?project=talkzy-backup(?:&.*)?$/i.test(imagePath || '');
+    if (type === 'image' && (!imagePath || (!imagePath.startsWith(`${userId}/rooms/${room.id}/messages/`) && !appwriteMediaUrl) || imagePath.includes('..') || imagePath.length > 1200)) {
+      return res.status(400).json({ error: 'A valid TALKZY media URL is required.' });
     }
-    const { data, error } = await supabase.rpc('talkzy_send_room_message_atomic', {
+    const { data, error } = await db.rpc('talkzy_send_room_message_atomic', {
       p_room_id: room.id, p_user_id: userId, p_message_type: type,
       p_message_text: messageText, p_image_path: imagePath
     });
@@ -2798,7 +3024,7 @@ app.post('/api/rooms/:roomId/messages', userAuth, roomMessageLimiter, async (req
     }
     let message = data;
     if (type === 'image' && data?.image_url) {
-      const { data: signed, error: signError } = await supabase.storage.from('talkzy-room-chat').createSignedUrl(data.image_url, 3600);
+      const { data: signed, error: signError } = await db.storage.from('talkzy-room-chat').createSignedUrl(data.image_url, 3600);
       if (!signError) message = { ...data, image_url: signed?.signedUrl || null };
       else console.error('Could not sign newly sent room chat image:', signError.message);
     }
@@ -2819,13 +3045,13 @@ app.post('/api/rooms/:roomId/join', userAuth, roomEntryLimiter, async (req, res)
     const isPrivilegedMember = room.owner_id === userId || await isRoomAdmin(room.id, userId) || await isRoomMember(room.id, userId);
     if (room.room_type === 'locked' && !isPrivilegedMember) {
       const password = String(req.body?.password || '');
-      const { data, error } = await supabase.from('talkzy_room_passwords')
+      const { data, error } = await db.from('talkzy_room_passwords')
         .select('password_hash').eq('room_id', room.id).maybeSingle();
       if (error) throw error;
       passwordVerified = Boolean(data) && await checkPassword(password, data.password_hash);
       if (!passwordVerified) return res.status(403).json({ error: 'Incorrect room password.' });
     }
-    const { data, error } = await supabase.rpc('talkzy_join_room_atomic', {
+    const { data, error } = await db.rpc('talkzy_join_room_atomic', {
       p_room_id: room.id,
       p_user_id: userId,
       p_password_verified: passwordVerified
@@ -2854,8 +3080,8 @@ app.get('/api/rooms/joined', userAuth, async (req, res) => {
 
     // Find rooms this user has joined.
     const [membershipResult, adminResult] = await Promise.all([
-      supabase.from('talkzy_room_members').select('room_id').eq('user_id', userId),
-      supabase.from('talkzy_room_admins').select('room_id').eq('user_id', userId)
+      db.from('talkzy_room_members').select('room_id').eq('user_id', userId),
+      db.from('talkzy_room_admins').select('room_id').eq('user_id', userId)
     ]);
 
     if (membershipResult.error) throw membershipResult.error;
@@ -2874,7 +3100,7 @@ app.get('/api/rooms/joined', userAuth, async (req, res) => {
     }
 
     // Get the active rooms from those memberships.
-    const { data: rooms, error: roomError } = await supabase
+    const { data: rooms, error: roomError } = await db
       .from('talkzy_rooms')
       .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name, room_level')
       .in('id', roomIds)
@@ -2905,7 +3131,7 @@ app.get('/api/rooms/followed', userAuth, async (req, res) => {
   try {
     const userId = req.talkzyUser.id;
 
-    const { data: follows, error: followError } = await supabase
+    const { data: follows, error: followError } = await db
       .from('talkzy_room_follows')
       .select('room_id')
       .eq('user_id', userId);
@@ -2918,7 +3144,7 @@ app.get('/api/rooms/followed', userAuth, async (req, res) => {
       return res.json({ rooms: [], count: 0 });
     }
 
-    const { data: rooms, error: roomError } = await supabase
+    const { data: rooms, error: roomError } = await db
       .from('talkzy_rooms')
       .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name, room_level')
       .in('id', roomIds)
@@ -2951,7 +3177,7 @@ app.get('/api/rooms/:roomId/relationship', userAuth, async (req, res) => {
     const [isMember, isAdmin, followResult] = await Promise.all([
       isRoomMember(room.id, userId),
       isRoomAdmin(room.id, userId),
-      supabase.from('talkzy_room_follows').select('room_id')
+      db.from('talkzy_room_follows').select('room_id')
         .eq('room_id', room.id).eq('user_id', userId).maybeSingle()
     ]);
     if (followResult.error) throw followResult.error;
@@ -2980,7 +3206,7 @@ app.post('/api/rooms/:roomId/follow', userAuth, async (req, res) => {
       return res.status(409).json({ error: 'This room is closed.' });
     }
 
-    const { error } = await supabase
+    const { error } = await db
       .from('talkzy_room_follows')
       .upsert(
         {
@@ -3012,7 +3238,7 @@ app.post('/api/rooms/:roomId/follow', userAuth, async (req, res) => {
 
 app.delete('/api/rooms/:roomId/follow', userAuth, async (req, res) => {
   try {
-    const { error } = await supabase
+    const { error } = await db
       .from('talkzy_room_follows')
       .delete()
       .eq('user_id', req.talkzyUser.id)
@@ -3040,7 +3266,7 @@ app.post('/api/rooms/:roomId/leave', userAuth, async (req, res) => {
     if (!room) return;
     if (room.owner_id === req.talkzyUser.id) return res.status(403).json({ error: 'Room owners cannot leave their own room.' });
     const userId = req.talkzyUser.id;
-    const { data, error } = await supabase.rpc('talkzy_room_exit_atomic', {
+    const { data, error } = await db.rpc('talkzy_room_exit_atomic', {
       p_room_id: room.id, p_user_id: userId, p_remove_membership: true
     });
     if (error) {
@@ -3052,7 +3278,7 @@ app.post('/api/rooms/:roomId/leave', userAuth, async (req, res) => {
     const musicPaths = (Array.isArray(data?.music_paths) ? data.music_paths : [])
       .filter(path => typeof path === 'string' && path.startsWith(`${userId}/${room.id}/`) && !path.includes('..'));
     if (musicPaths.length) {
-      const { error: storageError } = await supabase.storage.from('talkzy-room-music').remove(musicPaths);
+      const { error: storageError } = await db.storage.from('talkzy-room-music').remove(musicPaths);
       if (storageError) console.error('Room leave music-file cleanup:', storageError.message);
     }
     res.set('Cache-Control', 'no-store').json({ left: true, roomId: room.id, clearedAt: data?.cleared_at || null });
@@ -3069,7 +3295,7 @@ app.post('/api/rooms/:roomId/leave', userAuth, async (req, res) => {
 app.post('/api/rooms/:roomId/close', ownerAuth, async (req, res) => {
   const roomId = req.params.roomId;
   try {
-    const { data, error } = await supabase.rpc('talkzy_close_room_atomic', { p_room_id: roomId });
+    const { data, error } = await db.rpc('talkzy_close_room_atomic', { p_room_id: roomId });
     if (error) {
       if (/room_not_found/i.test(error.message || '')) return res.status(404).json({ error: 'Room not found.' });
       throw error;
@@ -3077,7 +3303,7 @@ app.post('/api/rooms/:roomId/close', ownerAuth, async (req, res) => {
     const musicPaths = (Array.isArray(data?.music_paths) ? data.music_paths : [])
       .filter(path => typeof path === 'string' && path.includes(`/${roomId}/`) && !path.includes('..'));
     if (musicPaths.length) {
-      const { error: storageError } = await supabase.storage.from('talkzy-room-music').remove(musicPaths);
+      const { error: storageError } = await db.storage.from('talkzy-room-music').remove(musicPaths);
       if (storageError) console.error('Room closure music-file cleanup:', storageError.message);
     }
     res.json({ closed: true, roomId, alreadyClosed: data?.already_closed === true });
@@ -3103,7 +3329,7 @@ app.patch('/api/rooms/:roomId/type', userAuth, async (req, res) => {
       if (password.trim().length < 4 || password.length > 64) return res.status(400).json({ error: 'A new locked-room password must be 4 to 64 characters.' });
       passwordHash = await makePasswordHash(password);
     }
-    const { data, error } = await supabase.rpc('talkzy_update_room_settings_atomic', {
+    const { data, error } = await db.rpc('talkzy_update_room_settings_atomic', {
       p_room_id: room.id,
       p_user_id: req.talkzyUser.id,
       p_room_patch: { room_type: roomType },
@@ -3131,7 +3357,7 @@ app.post('/api/rooms/:roomId/admins', userAuth, async (req, res) => {
     if (!room) return;
     const targetId = String(req.body?.userId || '').trim();
     if (!targetId) return res.status(400).json({ error: 'Enter a valid member user ID.' });
-    const { data, error } = await supabase.rpc('talkzy_add_room_admin_atomic', {
+    const { data, error } = await db.rpc('talkzy_add_room_admin_atomic', {
       p_room_id: room.id, p_actor_id: req.talkzyUser.id, p_target_id: targetId
     });
     if (error) {
@@ -3152,7 +3378,7 @@ app.delete('/api/rooms/:roomId/admins/:userId', userAuth, async (req, res) => {
   try {
     const room = await requireRoom(req, res);
     if (!room) return;
-    const { data, error } = await supabase.rpc('talkzy_remove_room_admin_atomic', {
+    const { data, error } = await db.rpc('talkzy_remove_room_admin_atomic', {
       p_room_id: room.id, p_actor_id: req.talkzyUser.id, p_target_id: req.params.userId
     });
     if (error) {
@@ -3174,7 +3400,7 @@ app.patch('/api/rooms/:roomId/members/:userId/role', userAuth, async (req, res) 
     if (!room) return;
     const role = String(req.body?.role || '');
     if (!['listener', 'speaker'].includes(role)) return res.status(400).json({ error: 'Role must be listener or speaker.' });
-    const { data, error } = await supabase.rpc('talkzy_set_room_member_role_atomic', {
+    const { data, error } = await db.rpc('talkzy_set_room_member_role_atomic', {
       p_room_id: room.id, p_actor_id: req.talkzyUser.id, p_target_id: req.params.userId, p_role: role
     });
     if (error) {
@@ -3199,7 +3425,7 @@ app.delete('/api/rooms/:roomId/members/:userId', userAuth, async (req, res) => {
     if (!room) return;
     const actorId = req.talkzyUser.id;
     const targetId = req.params.userId;
-    const { data, error } = await supabase.rpc('talkzy_remove_room_member_atomic', {
+    const { data, error } = await db.rpc('talkzy_remove_room_member_atomic', {
       p_room_id: room.id, p_actor_id: actorId, p_target_id: targetId
     });
     if (error) {
@@ -3212,7 +3438,7 @@ app.delete('/api/rooms/:roomId/members/:userId', userAuth, async (req, res) => {
     const musicPaths = (Array.isArray(data?.music_paths) ? data.music_paths : [])
       .filter(path => typeof path === 'string' && path.startsWith(`${targetId}/${room.id}/`) && !path.includes('..'));
     if (musicPaths.length) {
-      const { error: storageError } = await supabase.storage.from('talkzy-room-music').remove(musicPaths);
+      const { error: storageError } = await db.storage.from('talkzy-room-music').remove(musicPaths);
       if (storageError) console.error('Removed member music-file cleanup:', storageError.message);
     }
     res.json({ removed: true });
@@ -3227,7 +3453,7 @@ app.post('/api/rooms/:roomId/presence/ping', userAuth, async (req, res) => {
   try {
     const room = await requireRoom(req, res);
     if (!room) return;
-    const { data, error } = await supabase.rpc('talkzy_room_presence_ping_atomic', {
+    const { data, error } = await db.rpc('talkzy_room_presence_ping_atomic', {
       p_room_id: room.id,
       p_user_id: req.talkzyUser.id
     });
@@ -3253,7 +3479,8 @@ async function getRoomMusicSignedUrl(objectPath) {
   const cached = roomMusicSignedUrlCache.get(objectPath);
   if (cached && cached.expiresAt > now + 60_000) return cached.url;
 
-  const { data, error } = await supabase.storage
+  if (/^https:\/\/sgp\.cloud\.appwrite\.io\/v1\/storage\/buckets\/talkzy_backup_media\/files\/[A-Za-z0-9_-]+\/view\?project=talkzy-backup(?:&.*)?$/i.test(objectPath)) return objectPath;
+  const { data, error } = await db.storage
     .from('talkzy-room-music').createSignedUrl(objectPath, 3600);
   if (error || !data?.signedUrl) {
     if (error) throw error;
@@ -3278,7 +3505,7 @@ async function getRoomMusicSignedUrl(objectPath) {
 }
 
 async function buildRoomMusicState(roomId, userId) {
-  const { data: rows, error } = await supabase.from('talkzy_room_music_state')
+  const { data: rows, error } = await db.from('talkzy_room_music_state')
     .select('room_id, user_id, queue, current_index, is_playing, current_time_seconds, repeat_mode, shuffle, volume, updated_at')
     .eq('room_id', roomId);
   if (error) throw error;
@@ -3286,7 +3513,7 @@ async function buildRoomMusicState(roomId, userId) {
   const userIds = activeRows.map(row => row.user_id);
   let profiles = [];
   if (userIds.length) {
-    const { data, error: profileError } = await supabase.from('talkzy_profiles')
+    const { data, error: profileError } = await db.from('talkzy_profiles')
       .select('id, display_name, avatar_url').in('id', userIds);
     if (profileError) throw profileError;
     profiles = data || [];
@@ -3299,8 +3526,9 @@ async function buildRoomMusicState(roomId, userId) {
     const signedQueue = [];
     for (const item of queue) {
       const objectPath = typeof item?.object_path === 'string' ? item.object_path : '';
-      if (!objectPath.startsWith(`${row.user_id}/${roomId}/`) ||
-          objectPath.includes('..') || objectPath.length > 500) continue;
+      const appwriteMusicUrl = /^https:\/\/sgp\.cloud\.appwrite\.io\/v1\/storage\/buckets\/talkzy_backup_media\/files\/[A-Za-z0-9_-]+\/view\?project=talkzy-backup(?:&.*)?$/i.test(objectPath);
+      if ((!objectPath.startsWith(`${row.user_id}/${roomId}/`) && !appwriteMusicUrl) ||
+          objectPath.includes('..') || objectPath.length > 1200) continue;
       try {
         const signedUrl = await getRoomMusicSignedUrl(objectPath);
         signedQueue.push({
@@ -3365,8 +3593,9 @@ app.put('/api/rooms/:roomId/music/me', userAuth, async (req, res) => {
     for (const item of inputQueue) {
       const objectPath = String(item?.object_path || '');
       const title = String(item?.title || '').trim().slice(0, 120);
-      if (!objectPath.startsWith(`${req.talkzyUser.id}/${room.id}/`) ||
-          objectPath.includes('..') || !title || objectPath.length > 500) {
+      const appwriteMusicUrl = /^https:\/\/sgp\.cloud\.appwrite\.io\/v1\/storage\/buckets\/talkzy_backup_media\/files\/[A-Za-z0-9_-]+\/view\?project=talkzy-backup(?:&.*)?$/i.test(objectPath);
+      if ((!objectPath.startsWith(`${req.talkzyUser.id}/${room.id}/`) && !appwriteMusicUrl) ||
+          objectPath.includes('..') || !title || objectPath.length > 1200) {
         return res.status(400).json({ error: 'One of your music files is invalid.' });
       }
       queue.push({ object_path: objectPath, title });
@@ -3393,7 +3622,7 @@ app.put('/api/rooms/:roomId/music/me', userAuth, async (req, res) => {
       shuffle: Boolean(body.shuffle),
       volume
     };
-    const { error } = await supabase.rpc('talkzy_update_room_music_atomic', {
+    const { error } = await db.rpc('talkzy_update_room_music_atomic', {
       p_room_id: room.id,
       p_user_id: req.talkzyUser.id,
       p_state: musicState
@@ -3418,14 +3647,14 @@ app.delete('/api/rooms/:roomId/music/me', userAuth, async (req, res) => {
     const room = await requireRoom(req, res);
     if (!room) return;
     const userId = req.talkzyUser.id;
-    const { data, error } = await supabase.rpc('talkzy_delete_room_music_atomic', {
+    const { data, error } = await db.rpc('talkzy_delete_room_music_atomic', {
       p_room_id: room.id, p_user_id: userId
     });
     if (error) throw error;
     const paths = (Array.isArray(data?.music_paths) ? data.music_paths : [])
       .filter(path => typeof path === 'string' && path.startsWith(`${userId}/${room.id}/`) && !path.includes('..'));
     if (paths.length) {
-      const { error: storageError } = await supabase.storage.from('talkzy-room-music').remove(paths);
+      const { error: storageError } = await db.storage.from('talkzy-room-music').remove(paths);
       if (storageError) console.error('Could not remove stopped room music files:', storageError.message);
     }
     res.set('Cache-Control', 'no-store').json({ stopped: true });
@@ -3443,7 +3672,7 @@ app.get('/api/rooms/:roomId/youtube', userAuth, async (req, res) => {
     if (!(await canEnterRoom(room, req.talkzyUser.id))) {
       return res.status(403).json({ error: 'Enter the room to view its YouTube player.' });
     }
-    const { data, error } = await supabase.from('talkzy_room_youtube_state')
+    const { data, error } = await db.from('talkzy_room_youtube_state')
       .select('room_id, video_id, queue, is_playing, current_time_seconds, updated_by, updated_at')
       .eq('room_id', room.id).maybeSingle();
     if (error) throw error;
@@ -3495,7 +3724,7 @@ app.put('/api/rooms/:roomId/youtube', userAuth, async (req, res) => {
       updated_by: req.talkzyUser.id,
       updated_at: new Date().toISOString()
     };
-    const { data, error } = await supabase.from('talkzy_room_youtube_state')
+    const { data, error } = await db.from('talkzy_room_youtube_state')
       .upsert(payload, { onConflict: 'room_id' })
       .select('room_id, video_id, queue, is_playing, current_time_seconds, updated_by, updated_at')
       .single();
@@ -3516,17 +3745,17 @@ app.get('/api/rooms/:roomId/presence', userAuth, async (req, res) => {
       await isRoomMember(room.id, userId) || await isRoomVisitor(room.id, userId);
     if (!allowed) return res.status(403).json({ error: 'Enter the room to view its live users.' });
     const cutoff = new Date(Date.now() - 75000).toISOString();
-    const { error: staleCleanupError } = await supabase.from('talkzy_room_presence')
+    const { error: staleCleanupError } = await db.from('talkzy_room_presence')
       .delete().eq('room_id', room.id).lt('last_seen_at', cutoff);
     if (staleCleanupError) throw staleCleanupError;
-    const { data, error } = await supabase.from('talkzy_room_presence')
+    const { data, error } = await db.from('talkzy_room_presence')
       .select('user_id, presence_role, last_seen_at').eq('room_id', room.id)
       .gte('last_seen_at', cutoff).order('last_seen_at', { ascending: false });
     if (error) throw error;
     const rows = data || [];
     const ids = rows.map(row => row.user_id);
     const { data: profiles, error: profileError } = ids.length
-      ? await supabase.from('talkzy_profiles').select('id, talkzy_id, display_name, avatar_url, country').in('id', ids)
+      ? await db.from('talkzy_profiles').select('id, talkzy_id, display_name, avatar_url, country').in('id', ids)
       : { data: [], error: null };
     if (profileError) throw profileError;
     const users = rows.map(row => {
@@ -3556,7 +3785,7 @@ app.post('/api/rooms/:roomId/presence/leave', userAuth, async (req, res) => {
     const room = await requireRoom(req, res);
     if (!room) return;
     const userId = req.talkzyUser.id;
-    const { data, error } = await supabase.rpc('talkzy_room_exit_atomic', {
+    const { data, error } = await db.rpc('talkzy_room_exit_atomic', {
       p_room_id: room.id,
       p_user_id: userId,
       p_remove_membership: false
@@ -3570,7 +3799,7 @@ app.post('/api/rooms/:roomId/presence/leave', userAuth, async (req, res) => {
     const musicPaths = (Array.isArray(data?.music_paths) ? data.music_paths : [])
       .filter(path => typeof path === 'string' && path.startsWith(`${userId}/${room.id}/`) && !path.includes('..'));
     if (musicPaths.length) {
-      const { error: storageError } = await supabase.storage.from('talkzy-room-music').remove(musicPaths);
+      const { error: storageError } = await db.storage.from('talkzy-room-music').remove(musicPaths);
       if (storageError) console.error('Room exit music-file cleanup:', storageError.message);
     }
     res.set('Cache-Control', 'no-store').json({ left: true, clearedAt: data?.cleared_at || null });
@@ -3593,7 +3822,7 @@ app.get('/api/rooms/:roomId/members', userAuth, async (req, res) => {
 
     // Room membership is publicly viewable from the Room Details popup.
     // Only authenticated users can reach this endpoint because userAuth is required.
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('talkzy_room_members')
       .select('user_id, role, joined_at')
       .eq('room_id', room.id);
@@ -3601,7 +3830,7 @@ app.get('/api/rooms/:roomId/members', userAuth, async (req, res) => {
     if (error) throw error;
 
     const userIds = (data || []).map(member => member.user_id);
-    const { data: adminRows, error: adminRowsError } = await supabase.from('talkzy_room_admins')
+    const { data: adminRows, error: adminRowsError } = await db.from('talkzy_room_admins')
       .select('user_id').eq('room_id', room.id);
     if (adminRowsError) throw adminRowsError;
     const adminIds = new Set((adminRows || []).map(item => item.user_id));
@@ -3609,10 +3838,10 @@ app.get('/api/rooms/:roomId/members', userAuth, async (req, res) => {
     // Current visitors are deliberately excluded from this endpoint.
     const allIds = [...new Set([room.owner_id, ...userIds, ...adminIds].filter(Boolean))];
     const { data: allProfiles, error: allProfileError } = allIds.length
-      ? await supabase.from('talkzy_profiles').select('id,talkzy_id,display_name,avatar_url,country').in('id', allIds)
+      ? await db.from('talkzy_profiles').select('id,talkzy_id,display_name,avatar_url,country').in('id', allIds)
       : { data: [], error: null };
     if (allProfileError) throw allProfileError;
-    const { data: chatBans, error: chatBanError } = await supabase.from('talkzy_room_chat_bans')
+    const { data: chatBans, error: chatBanError } = await db.from('talkzy_room_chat_bans')
       .select('user_id').eq('room_id', room.id);
     if (chatBanError) throw chatBanError;
     const bannedIds = new Set((chatBans || []).map(row => row.user_id));
@@ -3662,7 +3891,7 @@ function roomWeekStartGmt3(now = new Date()) {
 async function roomGiftTotals(roomId, from, to) {
   let total=0, offset=0, rows=[];
   do {
-    let query = supabase.from('talkzy_room_gift_transactions')
+    let query = db.from('talkzy_room_gift_transactions')
       .select('total_coins,created_at').eq('room_id', roomId).gte('created_at', from.toISOString())
       .order('created_at',{ascending:true}).range(offset,offset+999);
     if (to) query = query.lt('created_at', to.toISOString());
@@ -3698,8 +3927,8 @@ async function roomCoinSummary(room) {
     roomGiftTotals(room.id,weekStart,null),
     roomGiftTotals(room.id,todayStart,null),
     roomGiftTotals(room.id,lastWeekStart,weekStart),
-    supabase.from('talkzy_room_coin_rules').select('*').order('trophy_min',{ascending:true}),
-    supabase.from('talkzy_room_coin_accounts').select('balance,lifetime_earned,lifetime_claimed').eq('room_id',room.id).maybeSingle()
+    db.from('talkzy_room_coin_rules').select('*').order('trophy_min',{ascending:true}),
+    db.from('talkzy_room_coin_accounts').select('balance,lifetime_earned,lifetime_claimed').eq('room_id',room.id).maybeSingle()
   ]);
   if (rules.error) throw rules.error;
   if (account.error) throw account.error;
@@ -3730,7 +3959,7 @@ app.get('/api/rooms/:roomId/trophy-leaderboard', userAuth, async (req,res)=>{
     }
     if(period==='monthly') { startShifted.setUTCHours(0,0,0,0); startShifted.setUTCDate(1); }
     const from=new Date(startShifted.getTime()-IST_OFFSET);
-    const {data:transactions,error}=await supabase.from('talkzy_room_gift_transactions')
+    const {data:transactions,error}=await db.from('talkzy_room_gift_transactions')
       .select('sender_id,total_coins').eq('room_id',room.id).gte('created_at',from.toISOString()).order('created_at',{ascending:true});
     if(error) throw error;
     const totals=new Map();
@@ -3738,7 +3967,7 @@ app.get('/api/rooms/:roomId/trophy-leaderboard', userAuth, async (req,res)=>{
     const ids=Array.from(totals.keys());
     let profiles=[];
     if(ids.length) {
-      const {data,error:profileError}=await supabase.from('talkzy_profiles').select('id,display_name,avatar_url').in('id',ids);
+      const {data,error:profileError}=await db.from('talkzy_profiles').select('id,display_name,avatar_url').in('id',ids);
       if(profileError) throw profileError;
       profiles=data||[];
     }
@@ -3767,7 +3996,7 @@ app.post('/api/rooms/:roomId/coins/claim', userAuth, async (req,res)=>{
   try {
     const room=await requireRoom(req,res); if(!room)return;
     if(room.owner_id!==req.talkzyUser.id) return res.status(403).json({error:'Only the room owner can collect Room Coins.'});
-    const {data,error}=await supabase.rpc('talkzy_room_coin_claim',{p_room_id:room.id,p_user_id:req.talkzyUser.id});
+    const {data,error}=await db.rpc('talkzy_room_coin_claim',{p_room_id:room.id,p_user_id:req.talkzyUser.id});
     if(error) throw error;
     res.set('Cache-Control','no-store').json(data);
   } catch(error){ console.error('Room coin claim failed:',error.message); res.status(400).json({error:error.message||'Could not collect Room Coins.'}); }
@@ -3781,13 +4010,13 @@ app.get('/api/rooms/:roomId/support', userAuth, async (req,res)=>{
     const isOwner=room.owner_id===req.talkzyUser.id;
     const isAdmin=!isOwner && await isRoomAdmin(room.id,req.talkzyUser.id);
     const [{data:candidateRows,error:candidateError},{data:profiles,error:profileError},{data:rules,error:ruleError}]=await Promise.all([
-      supabase.from('talkzy_room_support_candidates').select('id,user_id,candidate_role,registered_at').eq('room_id',room.id).eq('active',true).order('registered_at',{ascending:true}),
-      supabase.from('talkzy_profiles').select('id,display_name,avatar_url,talkzy_id'),
-      supabase.from('talkzy_room_support_reward_rules').select('*').order('trophy_min',{ascending:true})
+      db.from('talkzy_room_support_candidates').select('id,user_id,candidate_role,registered_at').eq('room_id',room.id).eq('active',true).order('registered_at',{ascending:true}),
+      db.from('talkzy_profiles').select('id,display_name,avatar_url,talkzy_id'),
+      db.from('talkzy_room_support_reward_rules').select('*').order('trophy_min',{ascending:true})
     ]);
     if(candidateError)throw candidateError;if(profileError)throw profileError;if(ruleError)throw ruleError;
     const candidates=(candidateRows||[]).map(x=>({...x,...((profiles||[]).find(p=>p.id===x.user_id)||{})}));
-    const {data:ownCandidate,error:ownError}=await supabase.from('talkzy_room_support_candidates').select('id').eq('user_id',req.talkzyUser.id).eq('active',true).maybeSingle();
+    const {data:ownCandidate,error:ownError}=await db.from('talkzy_room_support_candidates').select('id').eq('user_id',req.talkzyUser.id).eq('active',true).maybeSingle();
     if(ownError)throw ownError;
     res.set('Cache-Control','no-store').json({...summary,candidates,registered:!!ownCandidate,me:req.talkzyUser.id,isOwner,isAdmin,rewardRules:rules||[]});
   } catch(error){console.error('Room support summary failed:',error.message);res.status(500).json({error:'Could not load Room Support.'});}
@@ -3802,10 +4031,10 @@ app.post('/api/rooms/:roomId/support/register', userAuth, async (req,res)=>{
     if(!isOwner&&!isAdmin) return res.status(403).json({error:'Only this room owner or an admin can register.'});
     const summary=await roomCoinSummary(room);
     if(summary.weeklyGiftCoins<800000) return res.status(400).json({error:'Registration requires at least 800,000 Gold Coins sent inside the room this week.'});
-    const {count,error:countError}=await supabase.from('talkzy_room_support_candidates').select('id',{count:'exact',head:true}).eq('room_id',room.id).eq('active',true);
+    const {count,error:countError}=await db.from('talkzy_room_support_candidates').select('id',{count:'exact',head:true}).eq('room_id',room.id).eq('active',true);
     if(countError)throw countError;
     if(count>=20) return res.status(409).json({error:'This room already has the maximum of 20 candidates.'});
-    const {data,error}=await supabase.from('talkzy_room_support_candidates').upsert({room_id:room.id,user_id:req.talkzyUser.id,candidate_role:isOwner?'owner':'admin',active:true},{onConflict:'room_id,user_id'}).select('id').single();
+    const {data,error}=await db.from('talkzy_room_support_candidates').upsert({room_id:room.id,user_id:req.talkzyUser.id,candidate_role:isOwner?'owner':'admin',active:true},{onConflict:'room_id,user_id'}).select('id').single();
     if(error&&error.code==='23505') return res.status(409).json({error:'You are already registered in a room. Quit that registration first.'});
     if(error)throw error;
     res.json({success:true,candidate:data});
@@ -3816,7 +4045,7 @@ app.delete('/api/rooms/:roomId/support/candidates/:candidateId', userAuth, async
   try {
     const room=await requireRoom(req,res); if(!room)return;
     if(room.owner_id!==req.talkzyUser.id) return res.status(403).json({error:'Only the room owner can edit the support candidate list.'});
-    const {data,error}=await supabase.from('talkzy_room_support_candidates')
+    const {data,error}=await db.from('talkzy_room_support_candidates')
       .update({active:false}).eq('id',req.params.candidateId).eq('room_id',room.id).eq('candidate_role','admin').eq('active',true).select('id');
     if(error)throw error;
     if(!data?.length)return res.status(404).json({error:'Active admin candidate not found.'});
@@ -3827,7 +4056,7 @@ app.delete('/api/rooms/:roomId/support/candidates/:candidateId', userAuth, async
 app.post('/api/rooms/:roomId/support/quit', userAuth, async (req,res)=>{
   try {
     const room=await requireRoom(req,res); if(!room)return;
-    const {data,error}=await supabase.from('talkzy_room_support_candidates').update({active:false}).eq('room_id',room.id).eq('user_id',req.talkzyUser.id).eq('active',true).select('id');
+    const {data,error}=await db.from('talkzy_room_support_candidates').update({active:false}).eq('room_id',room.id).eq('user_id',req.talkzyUser.id).eq('active',true).select('id');
     if(error)throw error;
     if(!data?.length) return res.status(404).json({error:'You are not registered in this room.'});
     res.json({success:true});
@@ -3839,7 +4068,7 @@ app.get('/api/rooms/:roomId/settings', userAuth, async (req, res) => {
     const room = await requireRoom(req, res);
     if (!room) return;
     if (room.owner_id !== req.talkzyUser.id) return res.status(403).json({ error: 'Only the room creator can view these settings.' });
-    const { data, error } = await supabase.from('talkzy_room_settings')
+    const { data, error } = await db.from('talkzy_room_settings')
       .select('tourists_on_mic, tourists_send_text, tourists_send_pic, game_start_permissions, updated_at')
       .eq('room_id', room.id).maybeSingle();
     if (error) throw error;
@@ -3860,7 +4089,7 @@ app.get('/api/rooms/:roomId/game-permissions', userAuth, async (req, res) => {
     if (!room) return;
     if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
     if (!(await canEnterRoom(room, req.talkzyUser.id))) return res.status(403).json({ error: 'Enter the room to view game permissions.' });
-    const { data, error } = await supabase.from('talkzy_room_settings')
+    const { data, error } = await db.from('talkzy_room_settings')
       .select('game_start_permissions').eq('room_id', room.id).maybeSingle();
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json({ game_start_permissions: data?.game_start_permissions || {"29":"owner_admins_only","Ludo":"owner_admins_only","Carrom":"owner_admins_only","Playcards – Breez":"owner_admins_only","UNO":"owner_admins_only","Monster Crush":"owner_admins_only","Truth and Dare":"owner_admins_only","Snakes and Ladders":"owner_admins_only","Jackaroo":"owner_admins_only","Brainstorm":"owner_admins_only"} });
@@ -3891,12 +4120,12 @@ app.put('/api/rooms/:roomId/game-permissions', userAuth, async (req, res) => {
       permissions[game] = value;
     }
 
-    const { data: existing, error: readError } = await supabase.from('talkzy_room_settings')
+    const { data: existing, error: readError } = await db.from('talkzy_room_settings')
       .select('tourists_on_mic,tourists_send_text,tourists_send_pic')
       .eq('room_id', room.id).maybeSingle();
     if (readError) throw readError;
 
-    const { error: saveError } = await supabase.from('talkzy_room_settings').upsert({
+    const { error: saveError } = await db.from('talkzy_room_settings').upsert({
       room_id: room.id,
       tourists_on_mic: existing?.tourists_on_mic ?? true,
       tourists_send_text: existing?.tourists_send_text ?? true,
@@ -3958,7 +4187,7 @@ app.patch('/api/rooms/:roomId/settings', userAuth, async (req, res) => {
       passwordHash = await makePasswordHash(password);
       nextType = 'locked';
     } else if (room.room_type === 'locked') {
-      const { data, error } = await supabase.from('talkzy_room_passwords')
+      const { data, error } = await db.from('talkzy_room_passwords')
         .select('password_hash').eq('room_id', room.id).maybeSingle();
       if (error) throw error;
       passwordHash = data?.password_hash || null;
@@ -3993,7 +4222,7 @@ app.patch('/api/rooms/:roomId/settings', userAuth, async (req, res) => {
       }
     }
 
-    const { data, error } = await supabase.rpc('talkzy_update_room_settings_atomic', {
+    const { data, error } = await db.rpc('talkzy_update_room_settings_atomic', {
       p_room_id: room.id,
       p_user_id: req.talkzyUser.id,
       p_room_patch: patch,
@@ -4010,7 +4239,7 @@ app.patch('/api/rooms/:roomId/settings', userAuth, async (req, res) => {
       throw error;
     }
     if (gameStartPermissions) {
-      const { error: seedError } = await supabase.from('talkzy_room_settings').upsert({
+      const { error: seedError } = await db.from('talkzy_room_settings').upsert({
         room_id: room.id,
         tourists_on_mic: true,
         tourists_send_text: true,
@@ -4018,11 +4247,11 @@ app.patch('/api/rooms/:roomId/settings', userAuth, async (req, res) => {
         game_start_permissions: gameStartPermissions
       }, { onConflict: 'room_id', ignoreDuplicates: true });
       if (seedError) throw seedError;
-      const { error: permissionError } = await supabase.from('talkzy_room_settings')
+      const { error: permissionError } = await db.from('talkzy_room_settings')
         .update({ game_start_permissions: gameStartPermissions }).eq('room_id', room.id);
       if (permissionError) throw permissionError;
     }
-    const { data: savedSettings, error: savedSettingsError } = await supabase.from('talkzy_room_settings')
+    const { data: savedSettings, error: savedSettingsError } = await db.from('talkzy_room_settings')
       .select('tourists_on_mic, tourists_send_text, tourists_send_pic, game_start_permissions, updated_at')
       .eq('room_id', room.id).maybeSingle();
     if (savedSettingsError) throw savedSettingsError;
@@ -4039,12 +4268,12 @@ app.get('/api/rooms/:roomId/admins', userAuth, async (req, res) => {
     if (!room) return;
     if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
     if (room.owner_id !== req.talkzyUser.id) return res.status(403).json({ error: 'Only the room creator can manage administrators.' });
-    const { data, error } = await supabase.from('talkzy_room_admins')
+    const { data, error } = await db.from('talkzy_room_admins')
       .select('user_id, created_at').eq('room_id', room.id).order('created_at', { ascending: false });
     if (error) throw error;
     const ids = (data || []).map(x => x.user_id);
     const { data: profiles, error: profileError } = ids.length
-      ? await supabase.from('talkzy_profiles').select('id, talkzy_id, display_name, avatar_url').in('id', ids)
+      ? await db.from('talkzy_profiles').select('id, talkzy_id, display_name, avatar_url').in('id', ids)
       : { data: [], error: null };
     if (profileError) throw profileError;
     res.json({ admins: (data || []).map(x => ({ ...x, ...(profiles || []).find(p => p.id === x.user_id) })) });
@@ -4060,12 +4289,12 @@ app.get('/api/rooms/:roomId/kicklist', userAuth, async (req, res) => {
     if (!room) return;
     if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
     if (room.owner_id !== req.talkzyUser.id) return res.status(403).json({ error: 'Only the room creator can view the kick list.' });
-    const { data, error } = await supabase.from('talkzy_room_kicklist')
+    const { data, error } = await db.from('talkzy_room_kicklist')
       .select('user_id, kicked_by, reason, created_at').eq('room_id', room.id).order('created_at', { ascending: false });
     if (error) throw error;
     const ids = (data || []).map(x => x.user_id);
     const { data: profiles, error: profileError } = ids.length
-      ? await supabase.from('talkzy_profiles').select('id, talkzy_id, display_name, avatar_url').in('id', ids)
+      ? await db.from('talkzy_profiles').select('id, talkzy_id, display_name, avatar_url').in('id', ids)
       : { data: [], error: null };
     if (profileError) throw profileError;
     res.json({ kicked: (data || []).map(x => ({ ...x, ...(profiles || []).find(p => p.id === x.user_id) })) });
@@ -4081,7 +4310,7 @@ app.delete('/api/rooms/:roomId/kicklist/:userId', userAuth, async (req, res) => 
     if (!room) return;
     if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
     if (room.owner_id !== req.talkzyUser.id) return res.status(403).json({ error: 'Only the room creator can remove people from the kick list.' });
-    const { error } = await supabase.from('talkzy_room_kicklist').delete()
+    const { error } = await db.from('talkzy_room_kicklist').delete()
       .eq('room_id', room.id).eq('user_id', req.params.userId);
     if (error) throw error;
     res.json({ removed: true });
@@ -4096,7 +4325,7 @@ app.post('/api/rooms/:roomId/members/:userId/kick', userAuth, async (req, res) =
     const room = await requireRoom(req, res);
     if (!room) return;
     const targetId = req.params.userId;
-    const { data, error } = await supabase.rpc('talkzy_kick_room_member_atomic', {
+    const { data, error } = await db.rpc('talkzy_kick_room_member_atomic', {
       p_room_id: room.id,
       p_actor_id: req.talkzyUser.id,
       p_target_id: targetId,
@@ -4112,7 +4341,7 @@ app.post('/api/rooms/:roomId/members/:userId/kick', userAuth, async (req, res) =
     const musicPaths = (Array.isArray(data?.music_paths) ? data.music_paths : [])
       .filter(path => typeof path === 'string' && path.startsWith(`${targetId}/${room.id}/`) && !path.includes('..'));
     if (musicPaths.length) {
-      const { error: storageError } = await supabase.storage.from('talkzy-room-music').remove(musicPaths);
+      const { error: storageError } = await db.storage.from('talkzy-room-music').remove(musicPaths);
       if (storageError) console.error('Kicked member music-file cleanup:', storageError.message);
     }
     res.json({ kicked: true });
@@ -4133,7 +4362,7 @@ app.get('/api/rooms/:roomId/activities', userAuth, async (req, res) => {
     if (!member && !tourist) return res.status(403).json({ error: 'Enter the room to view its activities.' });
     // Room Information shows only owner-created activities that have been
     // published (upcoming/ongoing) or completed (past). Drafts stay private.
-    const query = supabase.from('talkzy_room_activities')
+    const query = db.from('talkzy_room_activities')
       .select('id, room_id, created_by, title, welcome_message, description, poster_url, starts_at, ends_at, status, published_at, created_at')
       .eq('room_id', room.id)
       .eq('created_by', room.owner_id)
@@ -4165,7 +4394,7 @@ app.post('/api/rooms/:roomId/activities', userAuth, async (req, res) => {
     if (startsAt && Number.isNaN(Date.parse(startsAt))) return res.status(400).json({ error: 'Activity start time is invalid.' });
     if (endsAt && Number.isNaN(Date.parse(endsAt))) return res.status(400).json({ error: 'Activity end time is invalid.' });
     if (startsAt && endsAt && Date.parse(endsAt) <= Date.parse(startsAt)) return res.status(400).json({ error: 'Activity end time must be after its start time.' });
-    const { data, error } = await supabase.from('talkzy_room_activities').insert({
+    const { data, error } = await db.from('talkzy_room_activities').insert({
       room_id: room.id, created_by: req.talkzyUser.id, title, description,
       poster_url: posterUrl, starts_at: startsAt, ends_at: endsAt
     }).select('*').single();
@@ -4183,7 +4412,7 @@ app.patch('/api/rooms/:roomId/activities/:activityId', userAuth, async (req, res
     if (!room) return;
         if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
     if (room.owner_id !== req.talkzyUser.id) return res.status(403).json({ error: 'Only the room creator can edit activities.' });
-    const { data: existing, error: readError } = await supabase.from('talkzy_room_activities')
+    const { data: existing, error: readError } = await db.from('talkzy_room_activities')
       .select('*').eq('id', req.params.activityId).eq('room_id', room.id).maybeSingle();
     if (readError) throw readError;
     if (!existing) return res.status(404).json({ error: 'Room activity not found.' });
@@ -4213,7 +4442,7 @@ app.patch('/api/rooms/:roomId/activities/:activityId', userAuth, async (req, res
     const nextEnd = patch.ends_at !== undefined ? patch.ends_at : existing.ends_at;
     if (nextStart && nextEnd && Date.parse(nextEnd) <= Date.parse(nextStart)) return res.status(400).json({ error: 'Activity end time must be after its start time.' });
     if (!Object.keys(patch).length) return res.status(400).json({ error: 'No activity changes provided.' });
-    const { data, error } = await supabase.from('talkzy_room_activities').update(patch)
+    const { data, error } = await db.from('talkzy_room_activities').update(patch)
       .eq('id', existing.id).select('*').single();
     if (error) throw error;
     res.json({ activity: data });
@@ -4230,7 +4459,7 @@ app.post('/api/rooms/:roomId/activities/:activityId/publish', userAuth, async (r
     if (!room) return;
         if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
     if (room.owner_id !== req.talkzyUser.id) return res.status(403).json({ error: 'Only the room creator can publish activities.' });
-    const { data, error } = await supabase.from('talkzy_room_activities')
+    const { data, error } = await db.from('talkzy_room_activities')
       .update({ status: 'published', published_at: new Date().toISOString() })
       .eq('id', req.params.activityId).eq('room_id', room.id).eq('status', 'draft')
       .select('*').maybeSingle();
@@ -4249,12 +4478,12 @@ app.post('/api/rooms/:roomId/activities/:activityId/complete', userAuth, async (
     if (!room) return;
         if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
     if (room.owner_id !== req.talkzyUser.id) return res.status(403).json({ error: 'Only the room creator can complete activities.' });
-    const { data: current, error: readError } = await supabase.from('talkzy_room_activities')
+    const { data: current, error: readError } = await db.from('talkzy_room_activities')
       .select('id,ends_at').eq('id',req.params.activityId).eq('room_id',room.id).eq('status','published').maybeSingle();
     if(readError) throw readError;
     if(!current || !current.ends_at || Date.parse(current.ends_at)>Date.now())
       return res.status(409).json({ error: 'An activity can only be marked completed after its scheduled end time. It cannot be ended once it starts.' });
-    const { data, error } = await supabase.from('talkzy_room_activities')
+    const { data, error } = await db.from('talkzy_room_activities')
       .update({ status: 'completed' })
       .eq('id', req.params.activityId).eq('room_id', room.id).eq('status', 'published')
       .lte('ends_at',new Date().toISOString()).select('*').maybeSingle();
@@ -4273,7 +4502,7 @@ app.delete('/api/rooms/:roomId/activities/:activityId', userAuth, async (req, re
     if (!room) return;
         if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
     if (room.owner_id !== req.talkzyUser.id) return res.status(403).json({ error: 'Only the room creator can delete activities.' });
-    const { data, error } = await supabase.from('talkzy_room_activities').delete()
+    const { data, error } = await db.from('talkzy_room_activities').delete()
       .eq('id', req.params.activityId).eq('room_id', room.id).eq('status', 'draft')
       .select('id').maybeSingle();
     if (error) throw error;
@@ -4293,18 +4522,18 @@ app.get('/api/rooms/:roomId/activities/:activityId/details', userAuth, async (re
     const member=owner||await isRoomMember(room.id,req.talkzyUser.id);
     const tourist=!member&&await isRoomVisitor(room.id,req.talkzyUser.id);
     if(!member&&!tourist) return res.status(403).json({error:'Enter the room to view this activity.'});
-    const {data:activity,error}=await supabase.from('talkzy_room_activities').select('*')
+    const {data:activity,error}=await db.from('talkzy_room_activities').select('*')
       .eq('id',req.params.activityId).eq('room_id',room.id).in('status',['published','completed']).maybeSingle();
     if(error) throw error;
     if(!activity) return res.status(404).json({error:'Activity not found.'});
     const [{data:invites,error:inviteError},{data:contributions,error:contributionError}] = await Promise.all([
-      supabase.from('talkzy_room_activity_invites').select('user_id,created_at').eq('activity_id',activity.id).order('created_at'),
-      supabase.from('talkzy_room_activity_contributions').select('sender_id,total_coins').eq('activity_id',activity.id)
+      db.from('talkzy_room_activity_invites').select('user_id,created_at').eq('activity_id',activity.id).order('created_at'),
+      db.from('talkzy_room_activity_contributions').select('sender_id,total_coins').eq('activity_id',activity.id)
     ]);
     if(inviteError) throw inviteError; if(contributionError) throw contributionError;
     const ids=[...new Set([...(invites||[]).map(x=>x.user_id),...(contributions||[]).map(x=>x.sender_id)])];
     const {data:profiles,error:profileError}=ids.length
-      ? await supabase.from('talkzy_profiles').select('id,talkzy_id,display_name,avatar_url').in('id',ids)
+      ? await db.from('talkzy_profiles').select('id,talkzy_id,display_name,avatar_url').in('id',ids)
       : {data:[],error:null};
     if(profileError) throw profileError;
     const byId=new Map((profiles||[]).map(p=>[p.id,p]));
@@ -4327,7 +4556,7 @@ app.put('/api/rooms/:roomId/activities/:activityId/invites', userAuth, async(req
   try{
     const room=await requireRoom(req,res); if(!room)return;
     if(room.owner_id!==req.talkzyUser.id)return res.status(403).json({error:'Only the room owner can manage invited guests.'});
-    const {data:activity,error:readError}=await supabase.from('talkzy_room_activities').select('id,status,starts_at')
+    const {data:activity,error:readError}=await db.from('talkzy_room_activities').select('id,status,starts_at')
       .eq('id',req.params.activityId).eq('room_id',room.id).maybeSingle();
     if(readError)throw readError;
     if(!activity)return res.status(404).json({error:'Activity not found.'});
@@ -4335,14 +4564,14 @@ app.put('/api/rooms/:roomId/activities/:activityId/invites', userAuth, async(req
     const ids=[...new Set(Array.isArray(req.body?.userIds)?req.body.userIds.map(String):[])];
     if(ids.length>100||ids.some(id=>!/^[0-9a-f-]{36}$/i.test(id)))return res.status(400).json({error:'Choose up to 100 valid guests.'});
     if(ids.length){
-      const {data:valid,error:validError}=await supabase.from('talkzy_profiles').select('id').in('id',ids);
+      const {data:valid,error:validError}=await db.from('talkzy_profiles').select('id').in('id',ids);
       if(validError)throw validError;
       if((valid||[]).length!==ids.length)return res.status(400).json({error:'One or more selected guests were not found.'});
     }
-    const {error:deleteError}=await supabase.from('talkzy_room_activity_invites').delete().eq('activity_id',activity.id);
+    const {error:deleteError}=await db.from('talkzy_room_activity_invites').delete().eq('activity_id',activity.id);
     if(deleteError)throw deleteError;
     if(ids.length){
-      const {error:insertError}=await supabase.from('talkzy_room_activity_invites').insert(ids.map(user_id=>({
+      const {error:insertError}=await db.from('talkzy_room_activity_invites').insert(ids.map(user_id=>({
         activity_id:activity.id,room_id:room.id,user_id,invited_by:req.talkzyUser.id
       })));
       if(insertError)throw insertError;
@@ -4357,7 +4586,7 @@ app.post('/api/rooms/:roomId/activities/:activityId/contribute', userAuth, async
     const allowed=await canEnterRoom(room,req.talkzyUser.id);
     if(!allowed)return res.status(403).json({error:'Enter the hosting room before contributing.'});
     const giftName=String(req.body?.giftName||''); const quantity=Number(req.body?.quantity);
-    const {data,error}=await supabase.rpc('talkzy_room_activity_gift_send',{
+    const {data,error}=await db.rpc('talkzy_room_activity_gift_send',{
       p_activity_id:req.params.activityId,p_room_id:room.id,p_user_id:req.talkzyUser.id,
       p_gift_name:giftName,p_quantity:quantity
     });
@@ -4375,7 +4604,7 @@ app.post('/api/rooms/:roomId/activities/:activityId/end', userAuth, async(req,re
   try{
     const room=await requireRoom(req,res); if(!room)return;
     if(room.owner_id!==req.talkzyUser.id)return res.status(403).json({error:'Only the room owner can end an activity before it starts.'});
-    const {data,error}=await supabase.from('talkzy_room_activities').update({status:'cancelled'})
+    const {data,error}=await db.from('talkzy_room_activities').update({status:'cancelled'})
       .eq('id',req.params.activityId).eq('room_id',room.id).eq('status','published')
       .or('starts_at.is.null,starts_at.gt.'+new Date().toISOString()).select('id').maybeSingle();
     if(error)throw error;
@@ -4393,20 +4622,20 @@ app.get('/api/community-activities', userAuth, async (req, res) => {
     let activities = [];
     const now = new Date().toISOString();
     let subscribedIds = [];
-    const { data: subscriptions, error: subError } = await supabase
+    const { data: subscriptions, error: subError } = await db
       .from('talkzy_community_activity_subscriptions')
       .select('activity_id').eq('user_id', userId);
     if (subError) throw subError;
     subscribedIds = (subscriptions || []).map(row => row.activity_id);
     if (tab === 'posts') {
-      const { data, error } = await supabase.from('talkzy_room_activities')
+      const { data, error } = await db.from('talkzy_room_activities')
         .select('id,room_id,created_by,title,welcome_message,description,poster_url,starts_at,ends_at,status,published_at,created_at')
         .eq('created_by', userId).eq('status', 'published')
         .order('starts_at', { ascending: true });
       if (error) throw error;
       activities = data || [];
     } else if (tab === 'discover' || tab === 'live') {
-      let query = supabase.from('talkzy_room_activities')
+      let query = db.from('talkzy_room_activities')
         .select('id,room_id,created_by,title,welcome_message,description,poster_url,starts_at,ends_at,status,published_at,created_at')
         .eq('status', 'published')
         .lte('starts_at', now).gt('ends_at', now);
@@ -4415,7 +4644,7 @@ app.get('/api/community-activities', userAuth, async (req, res) => {
       if (error) throw error;
       activities = (data || []).map(row => ({ ...row, is_subscribed: subscribedIds.includes(row.id) }));
     } else if (subscribedIds.length) {
-      const { data, error } = await supabase.from('talkzy_room_activities')
+      const { data, error } = await db.from('talkzy_room_activities')
         .select('id,room_id,created_by,title,welcome_message,description,poster_url,starts_at,ends_at,status,published_at,created_at')
         .in('id', subscribedIds).eq('status', 'published')
         .lte('starts_at', now).gt('ends_at', now)
@@ -4425,7 +4654,7 @@ app.get('/api/community-activities', userAuth, async (req, res) => {
     }
     const roomIds = [...new Set(activities.map(row => row.room_id))];
     const { data: rooms, error: roomError } = roomIds.length
-      ? await supabase.from('talkzy_rooms').select('id,room_name,room_talkzy_id,room_dp_url,owner_id').in('id', roomIds)
+      ? await db.from('talkzy_rooms').select('id,room_name,room_talkzy_id,room_dp_url,owner_id').in('id', roomIds)
       : { data: [], error: null };
     if (roomError) throw roomError;
     const roomMap = new Map((rooms || []).map(room => [room.id, room]));
@@ -4454,7 +4683,7 @@ app.post('/api/community-activities', userAuth, async (req, res) => {
       return res.status(400).json({ error: 'Choose a future start time and an end time after it.' });
     }
     if (posterUrl && (posterUrl.length > 2048 || !/^https:\/\/\S+$/i.test(posterUrl))) return res.status(400).json({ error: 'Poster URL is invalid.' });
-    const { data, error } = await supabase.rpc('create_community_activity', {
+    const { data, error } = await db.rpc('create_community_activity', {
       p_user_id: req.talkzyUser.id, p_room_id: roomId, p_title: title,
       p_welcome_message: welcomeMessage, p_description: description,
       p_poster_url: posterUrl, p_starts_at: startsAt.toISOString(), p_ends_at: endsAt.toISOString()
@@ -4475,7 +4704,7 @@ app.post('/api/community-activities', userAuth, async (req, res) => {
 
 app.put('/api/community-activities/:activityId/invites', userAuth, async (req, res) => {
   try {
-    const { data: activity, error: readError } = await supabase.from('talkzy_room_activities')
+    const { data: activity, error: readError } = await db.from('talkzy_room_activities')
       .select('id,room_id,created_by,status,starts_at').eq('id', req.params.activityId).maybeSingle();
     if (readError) throw readError;
     if (!activity) return res.status(404).json({ error: 'Activity not found.' });
@@ -4489,14 +4718,14 @@ app.put('/api/community-activities/:activityId/invites', userAuth, async (req, r
       return res.status(400).json({ error: 'Enter up to 100 valid TALKZY IDs.' });
     }
     const { data: profiles, error: profileError } = talkzyIds.length
-      ? await supabase.from('talkzy_profiles').select('id,talkzy_id').in('talkzy_id', talkzyIds)
+      ? await db.from('talkzy_profiles').select('id,talkzy_id').in('talkzy_id', talkzyIds)
       : { data: [], error: null };
     if (profileError) throw profileError;
     if ((profiles || []).length !== talkzyIds.length) return res.status(400).json({ error: 'One or more TALKZY IDs were not found.' });
-    const { error: deleteError } = await supabase.from('talkzy_room_activity_invites').delete().eq('activity_id', activity.id);
+    const { error: deleteError } = await db.from('talkzy_room_activity_invites').delete().eq('activity_id', activity.id);
     if (deleteError) throw deleteError;
     if (profiles?.length) {
-      const { error } = await supabase.from('talkzy_room_activity_invites').insert(profiles.map(profile => ({
+      const { error } = await db.from('talkzy_room_activity_invites').insert(profiles.map(profile => ({
         activity_id: activity.id, room_id: activity.room_id, user_id: profile.id, invited_by: req.talkzyUser.id
       })));
       if (error) throw error;
@@ -4510,7 +4739,7 @@ app.put('/api/community-activities/:activityId/invites', userAuth, async (req, r
 
 app.post('/api/community-activities/:activityId/subscribe', userAuth, async (req, res) => {
   try {
-    const { data: activity, error: activityError } = await supabase.from('talkzy_room_activities')
+    const { data: activity, error: activityError } = await db.from('talkzy_room_activities')
       .select('id,room_id,created_by,status,starts_at,ends_at').eq('id', req.params.activityId).maybeSingle();
     if (activityError) throw activityError;
     const now = Date.now();
@@ -4519,7 +4748,7 @@ app.post('/api/community-activities/:activityId/subscribe', userAuth, async (req
       return res.status(409).json({ error: 'This activity is not currently live.' });
     }
     if (activity.created_by === req.talkzyUser.id) return res.status(400).json({ error: 'You cannot subscribe to your own activity.' });
-    const { error } = await supabase.from('talkzy_community_activity_subscriptions')
+    const { error } = await db.from('talkzy_community_activity_subscriptions')
       .upsert({ activity_id: activity.id, user_id: req.talkzyUser.id }, { onConflict: 'activity_id,user_id', ignoreDuplicates: true });
     if (error) throw error;
     res.json({ subscribed: true });
@@ -4531,7 +4760,7 @@ app.post('/api/community-activities/:activityId/subscribe', userAuth, async (req
 
 app.delete('/api/community-activities/:activityId/subscribe', userAuth, async (req, res) => {
   try {
-    const { error } = await supabase.from('talkzy_community_activity_subscriptions')
+    const { error } = await db.from('talkzy_community_activity_subscriptions')
       .delete().eq('activity_id', req.params.activityId).eq('user_id', req.talkzyUser.id);
     if (error) throw error;
     res.json({ subscribed: false });
@@ -4559,7 +4788,7 @@ app.get('/api/rooms/:roomId/mic-seats', userAuth, async (req, res) => {
     const allowed = await canEnterRoom(room, userId);
     if (!allowed) return res.status(403).json({ error: 'Enter the room first.' });
 
-    const { data: roomSettings, error: settingsError } = await supabase
+    const { data: roomSettings, error: settingsError } = await db
   .from('talkzy_rooms')
   .select('mic_count, mic_layout')
   .eq('id', room.id)
@@ -4567,7 +4796,7 @@ app.get('/api/rooms/:roomId/mic-seats', userAuth, async (req, res) => {
 
 if (settingsError) throw settingsError;
 
-const { data, error } = await supabase
+const { data, error } = await db
   .from('talkzy_room_mic_seats')
   .select('room_id, seat_number, user_id, is_muted, updated_at')
   .eq('room_id', room.id)
@@ -4582,7 +4811,7 @@ const userIds = (data || []).map(seat => seat.user_id);
 let profiles = [];
 
 if (userIds.length > 0) {
-  const { data: profileData, error: profileError } = await supabase
+  const { data: profileData, error: profileError } = await db
     .from('talkzy_profiles')
     .select('id, display_name, avatar_url')
     .in('id', userIds);
@@ -4593,7 +4822,7 @@ if (userIds.length > 0) {
 }
 
 // ATTACH PROFILE DETAILS TO EACH SEAT
-const { data: micControls, error: controlsError } = await supabase
+const { data: micControls, error: controlsError } = await db
   .from('talkzy_room_mic_controls')
   .select('seat_number, seat_closed, mic_closed, updated_by, updated_at')
   .eq('room_id', room.id);
@@ -4646,7 +4875,7 @@ app.patch('/api/rooms/:roomId/mic-count', userAuth, async (req, res) => {
     }
 
     // The RPC changes room settings and removes excess seats atomically.
-    const { data, error } = await supabase.rpc('talkzy_set_room_mic_count', {
+    const { data, error } = await db.rpc('talkzy_set_room_mic_count', {
       p_room_id: room.id,
       p_user_id: req.talkzyUser.id,
       p_mic_count: micCount,
@@ -4701,7 +4930,7 @@ app.post('/api/rooms/:roomId/mic-seats/:seatNumber', userAuth, async (req, res) 
       return res.status(400).json({ error: 'Invalid microphone seat.' });
     }
 
-    const { data: roomSettings, error: settingsError } = await supabase
+    const { data: roomSettings, error: settingsError } = await db
   .from('talkzy_rooms')
   .select('mic_count')
   .eq('id', room.id)
@@ -4709,7 +4938,7 @@ app.post('/api/rooms/:roomId/mic-seats/:seatNumber', userAuth, async (req, res) 
 
 if (settingsError) throw settingsError;
 
-const { data: seatControl } = await supabase
+const { data: seatControl } = await db
   .from('talkzy_room_mic_controls')
   .select('seat_closed')
   .eq('room_id', room.id)
@@ -4730,7 +4959,7 @@ if (
 }
 
     // The RPC atomically checks the seat, moves the user, and preserves mute state.
-    const { data, error } = await supabase.rpc('talkzy_take_mic_seat', {
+    const { data, error } = await db.rpc('talkzy_take_mic_seat', {
       p_room_id: room.id,
       p_seat_number: seatNumber,
       p_user_id: userId
@@ -4771,7 +5000,7 @@ app.delete('/api/rooms/:roomId/mic-seats', userAuth, async (req, res) => {
   try {
     const room = await requireRoom(req, res);
     if (!room) return;
-    const { data, error } = await supabase.rpc('talkzy_leave_mic_seat_atomic', {
+    const { data, error } = await db.rpc('talkzy_leave_mic_seat_atomic', {
       p_room_id: room.id,
       p_user_id: req.talkzyUser.id,
       p_expected_seat_number: null
@@ -4806,7 +5035,7 @@ app.patch('/api/rooms/:roomId/mic-seats/:seatNumber/control', userAuth, async (r
     if (!['close_seat', 'open_seat', 'close_mic', 'open_mic', 'remove_occupant'].includes(action)) {
       return res.status(400).json({ error: 'Invalid microphone control action.' });
     }
-    const { data, error } = await supabase.rpc('talkzy_control_mic_seat_atomic', {
+    const { data, error } = await db.rpc('talkzy_control_mic_seat_atomic', {
       p_room_id: room.id,
       p_actor_id: userId,
       p_seat_number: seatNumber,
@@ -4846,7 +5075,7 @@ app.patch('/api/rooms/:roomId/mic-seats/mute', userAuth, async (req, res) => {
       return res.status(400).json({ error: 'Mute status must be true or false.' });
     }
 
-    const { data, error } = await supabase.rpc('talkzy_set_mic_mute_atomic', {
+    const { data, error } = await db.rpc('talkzy_set_mic_mute_atomic', {
       p_room_id: room.id,
       p_user_id: userId,
       p_is_muted: isMuted
@@ -4876,28 +5105,28 @@ app.patch('/api/rooms/:roomId/mic-seats/mute', userAuth, async (req, res) => {
 /* 3 Patti: server-authoritative automatic rounds, bets, live presence and streak leaders. */
 app.get('/api/games/three-patti/state', userAuth, async (req, res) => {
   try {
-    const { data: clock, error: clockError } = await supabase.rpc('talkzy_three_patti_advance', { p_user_id: req.talkzyUser.id });
+    const { data: clock, error: clockError } = await db.rpc('talkzy_three_patti_advance', { p_user_id: req.talkzyUser.id });
     if (clockError) throw clockError;
     const [{ data: round, error: roundError }, { data: wallet, error: walletError }] = await Promise.all([
-      supabase.from('talkzy_three_patti_rounds').select('*').eq('id', clock.round_id).single(),
-      supabase.from('talkzy_wallets').select('balance').eq('user_id', req.talkzyUser.id).maybeSingle()
+      db.from('talkzy_three_patti_rounds').select('*').eq('id', clock.round_id).single(),
+      db.from('talkzy_wallets').select('balance').eq('user_id', req.talkzyUser.id).maybeSingle()
     ]);
     if (roundError) throw roundError;
     if (walletError) throw walletError;
     const istDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     const istMidnight = new Date(istDay + 'T00:00:00+05:30').toISOString();
-    const { data: todayWinRows, error: todayWinError } = await supabase.from('talkzy_coin_ledger')
+    const { data: todayWinRows, error: todayWinError } = await db.from('talkzy_coin_ledger')
       .select('amount').eq('user_id', req.talkzyUser.id).eq('event_type', 'three_patti_win')
       .gte('created_at', istMidnight);
     if (todayWinError) throw todayWinError;
     const todayWinning = (todayWinRows || []).reduce((sum, row) => sum + Number(row.amount || 0), 0);
     const [{ data: myBets, error: betsError }, { data: roundBets, error: roundBetsError }] = await Promise.all([
-      supabase.from('talkzy_three_patti_bets').select('seat,amount').eq('round_id', round.id).eq('user_id', req.talkzyUser.id),
-      supabase.from('talkzy_three_patti_bets').select('seat,amount').eq('round_id', round.id)
+      db.from('talkzy_three_patti_bets').select('seat,amount').eq('round_id', round.id).eq('user_id', req.talkzyUser.id),
+      db.from('talkzy_three_patti_bets').select('seat,amount').eq('round_id', round.id)
     ]);
     if (betsError) throw betsError;
     if (roundBetsError) throw roundBetsError;
-    const { data: onlineRows, error: onlineError } = await supabase.from('talkzy_three_patti_presence')
+    const { data: onlineRows, error: onlineError } = await db.from('talkzy_three_patti_presence')
       .select('user_id').gte('last_seen_at', new Date(Date.now() - 60000).toISOString());
     if (onlineError) throw onlineError;
 
@@ -4908,7 +5137,7 @@ app.get('/api/games/three-patti/state', userAuth, async (req, res) => {
     }).formatToParts(new Date());
     const istPart = type => istParts.find(part => part.type === type)?.value;
     const istHourStart = new Date(`${istPart('year')}-${istPart('month')}-${istPart('day')}T${istPart('hour')}:00:00+05:30`).toISOString();
-    const { data: hourlyWinRows, error: hourlyWinError } = await supabase.from('talkzy_coin_ledger')
+    const { data: hourlyWinRows, error: hourlyWinError } = await db.from('talkzy_coin_ledger')
       .select('user_id,amount').eq('event_type', 'three_patti_win').gte('created_at', istHourStart);
     if (hourlyWinError) throw hourlyWinError;
     const hourlyTotals = new Map();
@@ -4920,7 +5149,7 @@ app.get('/api/games/three-patti/state', userAuth, async (req, res) => {
       .sort((a, b) => b[1] - a[1]).slice(0, 3);
     const hourlyIds = hourlyTop.map(([id]) => id);
     const { data: hourlyProfiles, error: hourlyProfilesError } = hourlyIds.length
-      ? await supabase.from('talkzy_profiles').select('id,display_name,avatar_url').in('id', hourlyIds)
+      ? await db.from('talkzy_profiles').select('id,display_name,avatar_url').in('id', hourlyIds)
       : { data: [], error: null };
     if (hourlyProfilesError) throw hourlyProfilesError;
     const hourlyProfileMap = new Map((hourlyProfiles || []).map(item => [item.id, item]));
@@ -4954,7 +5183,7 @@ app.post('/api/games/three-patti/bet', userAuth, async (req, res) => {
     return res.status(400).json({ error: 'Choose a valid seat and chip amount.' });
   }
   try {
-    const { data, error } = await supabase.rpc('talkzy_three_patti_place_bet', {
+    const { data, error } = await db.rpc('talkzy_three_patti_place_bet', {
       p_user_id: req.talkzyUser.id, p_seat: seat, p_amount: amount, p_request_key: requestKey
     });
     if (error) {
@@ -4975,7 +5204,7 @@ app.get('/api/games/three-patti/history', userAuth, async (req, res) => {
   try {
     const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit,10) || 30,100));
     const offset = Math.max(0, Number.parseInt(req.query.offset,10) || 0);
-    const { data, error } = await supabase.from('talkzy_greedy_history')
+    const { data, error } = await db.from('talkzy_greedy_history')
       .select('payload,source_created_at,id')
       .eq('game_key','three_patti').eq('user_id',req.talkzyUser.id)
       .order('source_created_at',{ascending:false}).order('id',{ascending:false})
@@ -5058,7 +5287,7 @@ function startCrashRocketClockDriver() {
 /* Crash Rocket autonomous round driver. All crash points are generated server-side with crypto RNG. */
 const CRASH_ROCKET_GROWTH_PER_SECOND = 1.06;
 async function advanceCrashRocketRound() {
-  const { data: active, error: activeError } = await supabase.from('talkzy_crash_rocket_rounds')
+  const { data: active, error: activeError } = await db.from('talkzy_crash_rocket_rounds')
     .select('id,phase,flight_started_at,crashed_at,result_ends_at,crash_multiplier')
     .not('phase', 'in', '(completed,blocked)')
     .order('round_number', { ascending: false }).limit(1).maybeSingle();
@@ -5071,7 +5300,7 @@ async function advanceCrashRocketRound() {
     const currentMultiplier = active.phase === 'betting' || elapsed < 1
       ? 0
       : Math.min(Number(active.crash_multiplier), Math.round(Math.pow(CRASH_ROCKET_GROWTH_PER_SECOND, elapsed) * 100) / 100);
-    const { data: advanced, error: advanceError } = await supabase.rpc('talkzy_crash_rocket_record_second', {
+    const { data: advanced, error: advanceError } = await db.rpc('talkzy_crash_rocket_record_second', {
       p_round_id: active.id, p_multiplier: currentMultiplier
     });
     if (advanceError) throw advanceError;
@@ -5083,14 +5312,14 @@ async function advanceCrashRocketRound() {
   // the latest provisional value exactly when betting closes.
   const crashMultiplier = 30;
   const flightSeconds = Math.max(0.1, Math.log(crashMultiplier) / Math.log(CRASH_ROCKET_GROWTH_PER_SECOND));
-  const { data: started, error: startError } = await supabase.rpc('talkzy_crash_rocket_start_round', {
+  const { data: started, error: startError } = await db.rpc('talkzy_crash_rocket_start_round', {
     p_crash_multiplier: crashMultiplier, p_flight_seconds: flightSeconds
   });
   if (startError) throw startError;
 
   const roundId = started?.round_id;
   if (roundId) {
-    const { data: advanced, error: advanceError } = await supabase.rpc('talkzy_crash_rocket_record_second', {
+    const { data: advanced, error: advanceError } = await db.rpc('talkzy_crash_rocket_record_second', {
       p_round_id: roundId, p_multiplier: 0
     });
     if (advanceError) throw advanceError;
@@ -5099,11 +5328,11 @@ async function advanceCrashRocketRound() {
   return started;
 }
 
-/* Crash Rocket: universal shared game API. All identity comes from verified Supabase auth. */
+/* Crash Rocket: universal shared game API. All identity comes from verified Appwrite authentication. */
 app.get('/api/games/crash-rocket/state', userAuth, async (req, res) => {
   try {
     await advanceCrashRocketRound();
-    const { data, error } = await supabase.rpc('talkzy_crash_rocket_get_state', { p_user_id: req.talkzyUser.id });
+    const { data, error } = await db.rpc('talkzy_crash_rocket_get_state', { p_user_id: req.talkzyUser.id });
     if (error) throw error;
     res.set('Cache-Control', 'no-store').json(data || { enabled: true, round: null, balance: 0 });
   } catch (error) {
@@ -5119,7 +5348,7 @@ app.post('/api/games/crash-rocket/bet', userAuth, fruitBetLimiter, async (req, r
   if (requestKey.length < 12 || requestKey.length > 120) return res.status(400).json({ error: 'A valid unique bet request is required.' });
   try {
     await advanceCrashRocketRound();
-    const { data, error } = await supabase.rpc('talkzy_crash_rocket_place_bet', {
+    const { data, error } = await db.rpc('talkzy_crash_rocket_place_bet', {
       p_user_id: req.talkzyUser.id, p_amount: amount, p_request_key: requestKey
     });
     if (error) {
@@ -5144,7 +5373,7 @@ app.post('/api/games/crash-rocket/cashout', userAuth, fruitBetLimiter, async (re
     return res.status(400).json({ error: 'A valid round and cashout request are required.' });
   }
   try {
-    const { data, error } = await supabase.rpc('talkzy_crash_rocket_cashout', {
+    const { data, error } = await db.rpc('talkzy_crash_rocket_cashout', {
       p_user_id: req.talkzyUser.id, p_round_id: roundId, p_request_key: requestKey
     });
     if (error) {
@@ -5166,7 +5395,7 @@ app.get('/api/games/crash-rocket/history', userAuth, async (req, res) => {
   const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 30, 100));
   const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
   try {
-    const { data, error } = await supabase.from('talkzy_greedy_history')
+    const { data, error } = await db.from('talkzy_greedy_history')
       .select('payload,source_created_at,id')
       .eq('game_key', 'crash_rocket').eq('user_id', req.talkzyUser.id)
       .order('source_created_at', { ascending: false }).order('id', { ascending: false })
@@ -5187,13 +5416,13 @@ app.get('/api/games/crash-rocket/top-winners', userAuth, async (req, res) => {
   try {
     const indiaNow = new Date(Date.now() + 330 * 60 * 1000);
     const dayStart = new Date(Date.UTC(indiaNow.getUTCFullYear(), indiaNow.getUTCMonth(), indiaNow.getUTCDate()) - 330 * 60 * 1000).toISOString();
-    const { data, error } = await supabase.from('talkzy_crash_rocket_cashouts')
+    const { data, error } = await db.from('talkzy_crash_rocket_cashouts')
       .select('user_id,payout_amount,invested_amount,cashout_multiplier,collected_at')
       .gte('collected_at', dayStart).order('payout_amount', { ascending: false }).limit(30);
     if (error) throw error;
     const ids = [...new Set((data || []).map(row => row.user_id))];
     const { data: profiles, error: profileError } = ids.length
-      ? await supabase.from('talkzy_profiles').select('id,display_name,avatar_url').in('id', ids)
+      ? await db.from('talkzy_profiles').select('id,display_name,avatar_url').in('id', ids)
       : { data: [], error: null };
     if (profileError) throw profileError;
     const byId = new Map((profiles || []).map(profile => [profile.id, profile]));
@@ -5208,8 +5437,8 @@ app.get('/api/games/crash-rocket/top-winners', userAuth, async (req, res) => {
 app.get('/api/owner/crash-rocket/settings', ownerAuth, async (req, res) => {
   try {
     const [{ data, error }, { data: wallet, error: walletError }] = await Promise.all([
-      supabase.from('talkzy_crash_rocket_settings').select('*').eq('singleton', true).single(),
-      supabase.from('talkzy_founder_wallet').select('balance,updated_at').eq('account_key', 'founder').single()
+      db.from('talkzy_crash_rocket_settings').select('*').eq('singleton', true).single(),
+      db.from('talkzy_founder_wallet').select('balance,updated_at').eq('account_key', 'founder').single()
     ]);
     if (error) throw error;
     if (walletError) throw walletError;
@@ -5226,10 +5455,10 @@ app.put('/api/owner/crash-rocket/settings', ownerAuth, async (req, res) => {
     return res.status(400).json({ error: 'Provide a valid result-criteria object (maximum 8 KB).' });
   }
   try {
-    const { data: previous, error: readError } = await supabase.from('talkzy_crash_rocket_settings')
+    const { data: previous, error: readError } = await db.from('talkzy_crash_rocket_settings')
       .select('criteria_version').eq('singleton', true).single();
     if (readError) throw readError;
-    const { data, error } = await supabase.from('talkzy_crash_rocket_settings').update({
+    const { data, error } = await db.from('talkzy_crash_rocket_settings').update({
       result_criteria: criteria, criteria_version: Number(previous.criteria_version || 0) + 1,
       configured_at: new Date().toISOString(), enabled: false, updated_at: new Date().toISOString()
     }).eq('singleton', true).select('*').single();
@@ -5613,4 +5842,3 @@ if (require.main === module) {
 }
 
 module.exports = app;
-

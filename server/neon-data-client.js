@@ -75,7 +75,7 @@ class Query {
   delete() { this.action='delete'; return this; }
   add(column, operator, value) { this.filters.push({column,operator,value}); return this; }
   eq(c,v){return this.add(c,'=',v);} neq(c,v){return this.add(c,'<>',v);} gt(c,v){return this.add(c,'>',v);} gte(c,v){return this.add(c,'>=',v);} lt(c,v){return this.add(c,'<',v);} lte(c,v){return this.add(c,'<=',v);}
-  is(c,v){return this.add(c,v===null?'IS NULL':'IS',v);} in(c,v){return this.add(c,'IN',v);} not(c,o,v){return this.add(c,'NOT '+o,v);} filter(c,o,v){return this.add(c,o,v);}
+  is(c,v){return this.add(c,v===null?'IS NULL':'IS',v);} in(c,v){return this.add(c,'IN',v);} ilike(c,v){return this.add(c,'ILIKE',v);} not(c,o,v){return this.add(c,'NOT '+o,v);} filter(c,o,v){return this.add(c,o,v);}
   match(values){for(const k of Object.keys(values||{}))this.eq(k,values[k]);return this;}
   or(expression){this.filters.push({raw:String(expression)});return this;}
   order(column,options={}){this.orders.push({column,ascending:options.ascending!==false,nullsFirst:options.nullsFirst});return this;}
@@ -87,11 +87,17 @@ class Query {
     const clauses=[];
     for(const f of this.filters) {
       if(f.raw!==undefined) {
-        const terms=f.raw.split(',').map(part=>{
-          const m=/^([A-Za-z_][A-Za-z0-9_]*)\.(is|eq|neq|gt|gte|lt|lte)\.(.*)$/.exec(part.trim());
+        const terms=splitTop(f.raw).map(part=>{
+          const m=/^([A-Za-z_][A-Za-z0-9_]*)\.(is|eq|neq|gt|gte|lt|lte|in)\.(.*)$/i.exec(part.trim());
           if(!m)throw new Error('Unsupported OR expression');
           if(m[2]==='is'&&m[3]==='null')return id(m[1])+' IS NULL';
-          params.push(m[3]); return id(m[1])+' '+({eq:'=',neq:'<>',gt:'>',gte:'>=',lt:'<',lte:'<='}[m[2]])+' $'+params.length;
+          if(m[2]==='in') {
+            const values=m[3].replace(/^\(|\)$/g,'').split(',').filter(Boolean);
+            if(!values.length)return 'FALSE';
+            params.push(values); return id(m[1])+' = ANY($'+params.length+')';
+          }
+          params.push(m[3]);
+          return id(m[1])+' '+({eq:'=',neq:'<>',gt:'>',gte:'>=',lt:'<',lte:'<='}[m[2]])+' $'+params.length;
         });
         clauses.push('('+terms.join(' OR ')+')'); continue;
       }
@@ -200,7 +206,7 @@ async function mapAppwriteIdentity(user) {
   } catch(error) { await client.query('ROLLBACK'); throw error; }
   finally { client.release(); }
 }
-function createClient() {
+function createNeonDataClient() {
   return {
     from:table=>new Query(table),
     rpc:async(name,args={})=>{
@@ -228,8 +234,28 @@ function createClient() {
         const project=process.env.APPWRITE_PROJECT_ID||'talkzy-backup';
         const key=process.env.APPWRITE_API_KEY;
         const bucket=process.env.APPWRITE_MEDIA_BUCKET_ID||'talkzy_backup_media';
-        if(!key)return {data:null,error:new Error('APPWRITE_API_KEY is required for signed media URLs')};
         try {
+          // New mobile uploads already store their public Appwrite view URL.
+          // Validate its origin, project and bucket before returning it directly.
+          const directUrl = (() => {
+            try {
+              const parsed = new URL(String(objectPath));
+              const endpointParts = new URL(endpoint).pathname.split('/').filter(Boolean);
+              const parts = parsed.pathname.split('/').filter(Boolean);
+              const offset = endpointParts.length;
+              if (parsed.origin !== new URL(endpoint).origin ||
+                  endpointParts.some((part, index) => parts[index] !== part) ||
+                  parts.length !== offset + 6 ||
+                  parts[offset] !== 'storage' || parts[offset + 1] !== 'buckets' ||
+                  decodeURIComponent(parts[offset + 2] || '') !== bucket ||
+                  parts[offset + 3] !== 'files' || parts[offset + 5] !== 'view' ||
+                  parsed.searchParams.get('project') !== project) return null;
+              const fileId = decodeURIComponent(parts[offset + 4] || '');
+              return /^[A-Za-z0-9_-]{1,128}$/.test(fileId) ? parsed.toString() : null;
+            } catch { return null; }
+          })();
+          if (directUrl) return {data:{signedUrl:directUrl},error:null};
+          if(!key)return {data:null,error:new Error('APPWRITE_API_KEY is required for signed media URLs')};
           const mapped=await pool.query('SELECT appwrite_file_id FROM public.talkzy_appwrite_storage_map WHERE bucket_id=$1 AND object_path=$2 LIMIT 1',[bucket,String(sourceBucket)+':'+String(objectPath)]);
           if(!mapped.rows.length)return {data:null,error:new Error('Appwrite media file mapping was not found')};
           const fileId=mapped.rows[0].appwrite_file_id;
@@ -253,6 +279,12 @@ function createClient() {
       if(!key)return {data:null,error:new Error('APPWRITE_API_KEY is required for media deletion')};
       try {
         for(const path of paths||[]) {
+          const directMatch=String(path).match(/^https:\/\/sgp\.cloud\.appwrite\.io\/v1\/storage\/buckets\/talkzy_backup_media\/files\/([A-Za-z0-9_-]+)\/view\?project=talkzy-backup(?:&.*)?$/i);
+          if(directMatch) {
+            const response=await fetch(endpoint+'/storage/buckets/'+encodeURIComponent(bucket)+'/files/'+encodeURIComponent(directMatch[1]),{method:'DELETE',headers:{'X-Appwrite-Project':project,'X-Appwrite-Key':key}});
+            if(!response.ok&&response.status!==404)throw new Error('Appwrite media deletion failed: '+response.status);
+            continue;
+          }
           const mapped=await pool.query('SELECT id,appwrite_file_id FROM public.talkzy_appwrite_storage_map WHERE bucket_id=$1 AND object_path=$2',[bucket,String(sourceBucket)+':'+String(path)]);
           for(const file of mapped.rows) {
             const response=await fetch(endpoint+'/storage/buckets/'+encodeURIComponent(bucket)+'/files/'+encodeURIComponent(file.appwrite_file_id),{method:'DELETE',headers:{'X-Appwrite-Project':project,'X-Appwrite-Key':key}});
@@ -265,4 +297,4 @@ function createClient() {
     }})}
   };
 }
-module.exports={createClient,pool,Query};
+module.exports = { createNeonDataClient, pool, Query };

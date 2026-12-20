@@ -39,16 +39,6 @@ jobs:
             echo "Animated room badge GIFs already have transparent backgrounds."
           fi
 
-      - name: Validate required Supabase app secrets
-        env:
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
-          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-        run: |
-          if [ -z "$EXPO_PUBLIC_SUPABASE_URL" ] || [ -z "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" ]; then
-            echo "Missing GitHub Actions secrets: EXPO_PUBLIC_SUPABASE_URL and/or EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY."
-            echo "Add them in repository Settings > Secrets and variables > Actions before running the APK workflow."
-            exit 1
-          fi
 
       - name: Set up Node.js
         uses: actions/setup-node@v6
@@ -143,8 +133,6 @@ jobs:
       - name: Generate Android native project
         working-directory: mobile
         env:
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
-          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
           EXPO_PUBLIC_API_BASE_URL: https://talkzy-api.talkzy.workers.dev
         run: npx expo prebuild --platform android --clean --no-install
 
@@ -210,8 +198,6 @@ jobs:
       - name: Assemble standalone release APK
         working-directory: mobile/android
         env:
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
-          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
           EXPO_PUBLIC_API_BASE_URL: https://talkzy-api.talkzy.workers.dev
         run: ./gradlew assembleRelease --no-daemon
 
