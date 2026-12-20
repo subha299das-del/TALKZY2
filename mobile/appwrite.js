@@ -117,3 +117,29 @@ export async function appwriteSignInWithGoogle() {
 export async function appwriteSignOut() {
   await appwriteAccount.deleteSession({ sessionId: 'current' });
 }
+
+
+export async function appwriteUploadMedia(uri, fileName, contentType = 'image/jpeg', maxBytes = 10 * 1024 * 1024) {
+  if (!uri) throw new Error('A media file is required.');
+  const account = await appwriteAccount.get();
+  const response = await fetch(uri);
+  if (!response.ok) throw new Error('Could not read the selected media file.');
+  const blob = await response.blob();
+  if (!blob?.size) throw new Error('The selected media file is empty.');
+  if (blob.size > maxBytes) throw new Error('The selected media file is too large.');
+  const safeName = String(fileName || 'talkzy-media').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100);
+  const fileId = appwriteUniqueId();
+  await appwriteStorage.createFile({
+    bucketId: APPWRITE_PROFILE_BUCKET_ID,
+    fileId,
+    file: { name: safeName, type: contentType, size: blob.size, uri },
+    permissions: appwriteProfileFilePermissions(account.$id),
+  });
+  return appwriteProfileFileUrl(fileId);
+}
+
+export async function appwriteDeleteMedia(fileUrl) {
+  const match = String(fileUrl || '').match(/\/files\/([^/?]+)\/view/);
+  if (!match) return;
+  await appwriteStorage.deleteFile({ bucketId: APPWRITE_PROFILE_BUCKET_ID, fileId: decodeURIComponent(match[1]) });
+}
