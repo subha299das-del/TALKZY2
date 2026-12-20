@@ -772,6 +772,7 @@ if((s.name==='Playcards – Breez'||s.name==='29')&&action.type==='trick_card'){
  return s;
 }
 
+// Room game sessions use TALKZY's authenticated Neon-backed broadcast API.
 export default function RoomGames({visible,initialGameName=null,onInitialGameOpened,onClose,onGameAvailable,suppressRoomGameScreen=false,roomId,roomName='TALKZY Room',roomDpUrl=null,creatorName='Player',userId,dataClient,isAuthorisedStarter=false,gameStartPermissions={},hasRoomSeat=false,roomMembers=[],selfProfile=null}){
  const [stage,setStage]=useState('select'),[selected,setSelected]=useState(null),[mode,setMode]=useState(2),[players,setPlayers]=useState([]),[seconds,setSeconds]=useState(60),[state,setState]=useState(null),[bet,setBet]=useState(0),[status,setStatus]=useState(''),[minimized,setMinimized]=useState(false),[carromTurnSeconds,setCarromTurnSeconds]=useState(15);
  const [rulesVisible,setRulesVisible]=useState(false),[soundMuted,setSoundMuted]=useState(false);
