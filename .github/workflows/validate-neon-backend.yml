@@ -2,7 +2,7 @@ name: Validate TALKZY Neon migration backend
 
 on:
   push:
-    branches: [migration/appwrite-neon-cloudflare]
+    branches: [migration/remove-supabase]
     paths:
       - 'server/**'
       - '.github/workflows/validate-neon-backend.yml'
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: migration/appwrite-neon-cloudflare
+          ref: migration/remove-supabase
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -31,7 +31,7 @@ jobs:
         working-directory: server
         run: |
           node --check server.js
-          node --check neon-supabase-compat.js
+          node --check neon-data-client.js
       - name: Run backend tests
         working-directory: server
         run: npm test
@@ -42,5 +42,5 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add server/package-lock.json
             git commit -m "Refresh backend lockfile for Neon migration"
-            git push origin HEAD:migration/appwrite-neon-cloudflare
+            git push origin HEAD:migration/remove-supabase
           fi
