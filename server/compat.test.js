@@ -1,10 +1,10 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createClient, Query } = require('./neon-supabase-compat');
+const { createNeonDataClient, Query } = require('./neon-data-client');
 
-test('compatibility client exposes database, auth and storage adapters', () => {
-  const client = createClient();
+test('Neon data client exposes database, Appwrite auth and storage adapters', () => {
+  const client = createNeonDataClient();
   assert.equal(typeof client.from, 'function');
   assert.equal(typeof client.rpc, 'function');
   assert.equal(typeof client.auth.getUser, 'function');
