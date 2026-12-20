@@ -5883,8 +5883,7 @@ function renderRoomInterior() {
         const cellWidth = (micRowWidths[rowIndex] || 0) / Math.max(1, rowSeats.length);
         const avatarSize = youtubeScreenVisible ? 22 : (micCount >= 17 ? 52 : micCount >= 14 ? 56 : 58);
         // Scale the animation to the actual free gap between the two avatar circles.
-        const effectSize = Math.max(0, Math.min(29, cellWidth - avatarSize - 4));
-        if (effectSize < 5) return null;
+        const effectSize = Math.max(1, Math.min(29, cellWidth - avatarSize - 4));
         return (
           <View key={`cp-mic-${pair.leftSeat}-${pair.rightSeat}`} pointerEvents="none" style={{
             position: 'absolute',
