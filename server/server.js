@@ -5,7 +5,7 @@ const helmet = require('helmet');
 const jwt = require('jsonwebtoken');
 const { rateLimit } = require('express-rate-limit');
 const { promisify } = require('util');
-const { createClient, pool } = require('./neon-supabase-compat');
+const { createClient, pool, Query } = require('./neon-supabase-compat');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -1002,6 +1002,105 @@ app.post('/api/rpc/talkzy_lucky_bag_send', userAuth, async (req, res) => {
   } catch (error) {
     console.error('Lucky Bag send failed:', error.message);
     return res.status(400).json({ error: error.message || 'Lucky Bag request failed.' });
+  }
+});
+
+
+const MOBILE_DATA_POLICIES = {
+  talkzy_profiles: { read: 'public' },
+  talkzy_world_rocket_launches: { read: 'public' },
+  talkzy_greedy_win_announcements: { read: 'public' },
+  talkzy_room_game_lobbies: { read: 'public' },
+  talkzy_rooms: { read: 'public' },
+  talkzy_official_announcements: { read: 'published' },
+  talkzy_moments: { read: 'public', insertOwner: 'author_id', insertFields: ['author_id','author_name','author_avatar','body','media_urls','topic'] },
+  talkzy_moment_comments: { read: 'public', insertOwner: 'user_id', insertFields: ['moment_id','user_id','user_name','body'] },
+  talkzy_lucky_bags: { read: 'active-or-owner', owner: 'sender_id' },
+  talkzy_lucky_bag_claims: { read: 'owner', owner: 'claimer_id' },
+  talkzy_room_settings: { read: 'room' },
+  talkzy_user_effect_preferences: { read: 'owner', owner: 'user_id', upsertOwner: 'user_id', writeFields: ['user_id','gift_banner_enabled','updated_at'] },
+  talkzy_user_notifications: { read: 'owner', owner: 'user_id', updateOwner: 'user_id', writeFields: ['is_read'] },
+  talkzy_moment_notifications: { read: 'owner', owner: 'recipient_id' },
+  talkzy_friend_requests: { read: 'sender-or-recipient', insertOwner: 'sender_id', insertFields: ['sender_id','recipient_id','status'], updateOwner: 'recipient_id', writeFields: ['status'] },
+  talkzy_friendships: { read: 'either-user' },
+  talkzy_direct_messages: { read: 'sender-or-recipient', insertOwner: 'sender_id', insertFields: ['sender_id','recipient_id','body'], updateOwner: 'recipient_id', writeFields: ['read_at'] },
+  talkzy_moment_likes: { read: 'owner', owner: 'user_id', insertOwner: 'user_id', insertFields: ['moment_id','user_id'] },
+  talkzy_moment_follows: { read: 'owner', owner: 'follower_id', insertOwner: 'follower_id', insertFields: ['follower_id','followed_id'] },
+  talkzy_moment_topic_members: { read: 'owner', owner: 'user_id', insertOwner: 'user_id', insertFields: ['user_id','topic_name'] }
+};
+
+app.post('/api/data/query', userAuth, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const table = String(body.table || '');
+    const action = String(body.action || 'select');
+    const policy = MOBILE_DATA_POLICIES[table];
+    if (!policy || !['select','insert','upsert','update','delete'].includes(action)) {
+      return res.status(400).json({ error: 'This data operation is not available.' });
+    }
+    const userId = req.talkzyUser.id;
+    const query = new Query(table);
+    if (action === 'select') query.select(body.projection || '*', body.selectOptions || {});
+    if (action === 'insert') query.insert(body.values);
+    if (action === 'upsert') query.upsert(body.values, body.upsertOptions || {});
+    if (action === 'update') query.update(body.values || {});
+    if (action === 'delete') query.delete();
+
+    const filters = Array.isArray(body.filters) ? body.filters : [];
+    if (filters.length > 30) return res.status(400).json({ error: 'Too many query filters.' });
+    for (const filter of filters) {
+      if (filter.raw) {
+        if (typeof filter.raw !== 'string' || filter.raw.length > 500) throw new Error('Invalid query filter.');
+        query.or(filter.raw);
+      } else {
+        const method = ({'=':'eq','<>':'neq','>':'gt','>=':'gte','<':'lt','<=':'lte','IN':'in','IS':'is','NOT is':'not','NOT in':'not'})[filter.operator];
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(String(filter.column || '')) || !method) throw new Error('Unsupported query filter.');
+        if (method === 'not') query.not(filter.column, filter.operator === 'NOT in' ? 'in' : 'is', filter.value);
+        else query[method](filter.column, filter.value);
+      }
+    }
+    for (const order of (Array.isArray(body.orders) ? body.orders.slice(0,5) : [])) {
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(String(order.column || ''))) throw new Error('Invalid sort field.');
+      query.order(order.column, { ascending: order.ascending !== false, nullsFirst: order.nullsFirst });
+    }
+    if (body.limit !== null && body.limit !== undefined) query.limit(Math.min(500, Math.max(0, Number(body.limit) || 0)));
+    if (body.offset !== null && body.offset !== undefined) query.offsetValue = Math.max(0, Number(body.offset) || 0);
+    if (body.singleMode === 'single') query.single();
+    else if (body.singleMode === 'maybe') query.maybeSingle();
+
+    if (action === 'select') {
+      if (policy.read === 'owner') query.eq(policy.owner, userId);
+      else if (policy.read === 'sender-or-recipient') query.or('sender_id.eq.'+userId+',recipient_id.eq.'+userId);
+      else if (policy.read === 'either-user') query.or('user_low.eq.'+userId+',user_high.eq.'+userId);
+      else if (policy.read === 'active-or-owner') query.or('status.eq.active,sender_id.eq.'+userId);
+      else if (policy.read === 'published') query.eq('published', true);
+      else if (policy.read === 'room') {
+        const roomFilter = filters.find(x => x.column === 'room_id' && x.operator === '=');
+        const roomId = roomFilter?.value;
+        if (!roomId) return res.status(403).json({ error: 'Room access is required.' });
+        const room = await requireRoom(req, res, roomId);
+        if (!room || !(await canEnterRoom(room, userId))) return;
+      }
+    } else {
+      const rows = Array.isArray(body.values) ? body.values : [body.values || {}];
+      const ownerField = action === 'insert' || action === 'upsert' ? policy.insertOwner || policy.upsertOwner : policy.updateOwner;
+      const allowedFields = action === 'insert' ? policy.insertFields : policy.writeFields;
+      if (!ownerField || !allowedFields) return res.status(403).json({ error: 'This table is read-only.' });
+      if (rows.some(row => !row || typeof row !== 'object' || Object.keys(row).some(key => !allowedFields.includes(key)))) {
+        return res.status(403).json({ error: 'One or more fields cannot be changed.' });
+      }
+      if (action === 'insert' || action === 'upsert') {
+        if (rows.some(row => row[ownerField] !== userId)) return res.status(403).json({ error: 'You can only create your own records.' });
+      } else {
+        query.eq(ownerField, userId);
+      }
+    }
+    const result = await query.run();
+    if (result.error) throw result.error;
+    return res.json(result);
+  } catch (error) {
+    console.error('Mobile data API failed:', error.message);
+    return res.status(400).json({ error: error.message || 'Data request failed.' });
   }
 });
 
