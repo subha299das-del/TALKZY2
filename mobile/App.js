@@ -60,6 +60,26 @@ import CPSpaceScreen from './CPSpaceScreen';
 
 WebBrowser.maybeCompleteAuthSession();
 const MIC_ON_ICON = require('./assets/mic_on.png');
+const CP_MIC_EFFECT_URLS = {
+  3: 'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%203%20animation.gif',
+  4: 'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%204%20mic%20animation.gif',
+  5: 'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%205%20mic%20animation.gif',
+  6: 'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%206%20mic%20animation.gif'
+};
+const cpMicEffectHtml = level => {
+  const src = CP_MIC_EFFECT_URLS[Math.max(3, Math.min(6, Number(level) || 3))];
+  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}canvas{width:100%;height:100%;display:block}</style></head><body><canvas id="fx" width="112" height="112"></canvas><img id="source" crossorigin="anonymous" src="${src}" style="display:none"><script>
+  const img=document.getElementById('source'),canvas=document.getElementById('fx'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+  function paint(){if(img.complete&&img.naturalWidth){ctx.clearRect(0,0,112,112);const scale=Math.min(108/img.naturalWidth,108/img.naturalHeight),w=img.naturalWidth*scale,h=img.naturalHeight*scale;ctx.drawImage(img,(112-w)/2,(112-h)/2,w,h);
+  try{const frame=ctx.getImageData(0,0,112,112),d=frame.data,seen=new Uint8Array(112*112),queue=new Int32Array(112*112);let head=0,tail=0;
+  function add(i){if(i<0||i>=112*112||seen[i])return;const p=i*4,r=d[p],g=d[p+1],b=d[p+2];if(r>238&&g>238&&b>238&&Math.max(r,g,b)-Math.min(r,g,b)<22){seen[i]=1;queue[tail++]=i;}}
+  for(let x=0;x<112;x++){add(x);add(111*112+x)}for(let y=0;y<112;y++){add(y*112);add(y*112+111)}
+  while(head<tail){const i=queue[head++],p=i*4;d[p+3]=0;const x=i%112,y=(i/112)|0;if(x>0)add(i-1);if(x<111)add(i+1);if(y>0)add(i-112);if(y<111)add(i+112);}
+  ctx.putImageData(frame,0,0);}catch(e){}}
+  requestAnimationFrame(paint)}img.onload=paint;img.onerror=()=>{};if(img.complete)paint();
+  </script></body></html>`;
+};
+
 const TREASURE_ROCKET_IMAGES = [null, require('./assets/IMG_20261209_022709.png'), require('./assets/IMG_20261209_022731.png'), require('./assets/IMG_20261209_022753.png'), require('./assets/IMG_20261209_022811.png'), require('./assets/IMG_20261209_022831.png')];
 const ROCKET_RUNNING_BANNER_IMAGES = [null, require('./assets/level 1 rocket banner.png'), require('./assets/level 2 rocket banner.png'), require('./assets/level 3 rocket banner.png'), require('./assets/level 4 rocket banner.png'), require('./assets/level 5 rocket banner.png')];
 const MIC_REACTION_FACE_LABELS = ["Welcome", "Thanks", "Like", "Happy", "Gosh", "Wronged", "Nausea", "Left kiss", "Right kiss", "Money face", "Party", "Fear", "Silence", "Cry", "Naughty", "Sweat", "LOL", "Cool", "Angry"];
@@ -1467,12 +1487,40 @@ const rocketLaunchSeenRef = useRef(new Set());
  const [micGame, setMicGame] = useState(null);
  const [micCount, setMicCount] = useState(8);
 const [micSeats, setMicSeats] = useState([]);
+const [cpMicPairEffects, setCpMicPairEffects] = useState([]);
 const [micControls, setMicControls] = useState([]);
 const [showMicControlPopup, setShowMicControlPopup] = useState(false);
 const [micControlSeat, setMicControlSeat] = useState(null);
 const [roomPresence, setRoomPresence] = useState([]);
 const [roomPresenceLoading, setRoomPresenceLoading] = useState(false);
 const [showRoomUsers, setShowRoomUsers] = useState(false);
+
+useEffect(() => {
+  let cancelled = false;
+  const occupied = [...micSeats].sort((a, b) => Number(a.seat_number) - Number(b.seat_number));
+  const adjacentPairs = [];
+  for (let i = 0; i < occupied.length - 1; i++) {
+    if (Number(occupied[i + 1].seat_number) === Number(occupied[i].seat_number) + 1) adjacentPairs.push([occupied[i], occupied[i + 1]]);
+  }
+  if (!selectedRoom?.id || !adjacentPairs.length) {
+    setCpMicPairEffects([]);
+    return () => { cancelled = true; };
+  }
+  Promise.all(adjacentPairs.map(async ([left, right]) => {
+    try {
+      const result = await api(`/api/cp/public/${left.user_id}`);
+      const relationship = result?.relationship;
+      if (relationship?.partner?.user_id === right.user_id && Number(relationship.level) >= 3) {
+        return { leftSeat: Number(left.seat_number), rightSeat: Number(right.seat_number), level: Math.min(6, Number(relationship.level)) };
+      }
+    } catch (e) {}
+    return null;
+  })).then(results => {
+    if (!cancelled) setCpMicPairEffects(results.filter(Boolean));
+  });
+  return () => { cancelled = true; };
+}, [micSeats, selectedRoom?.id]);
+
 const micSeatLoadVersionRef = useRef(0);
 const micSeatActionVersionRef = useRef(0);
 const micSeatActionInFlightRef = useRef(0);
@@ -5562,7 +5610,7 @@ function renderRoomInterior() {
     // Give each couple seat the same column width as a regular seat below.
     const couplePairWidth = `${200 / maxSeatsPerRow}%`;
     return (
-    <View key={rowIndex} style={{ width: isTopCoupleRow ? couplePairWidth : '100%', flexShrink: 0, alignSelf: 'center', flexDirection: 'row', justifyContent: 'center', alignItems: 'stretch', backgroundColor: isTopCoupleRow ? 'transparent' : youtubeScreenVisible ? '#360D14' : 'transparent', borderWidth: isTopCoupleRow ? 0 : youtubeScreenVisible ? 1.5 : 0, borderColor: '#B88743', borderRadius: youtubeScreenVisible ? 10 : 0, paddingHorizontal: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, paddingTop: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, paddingBottom: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, marginBottom: micSeatRowGap, shadowColor: youtubeScreenVisible && !isTopCoupleRow ? '#D5A64E' : 'transparent', shadowOpacity: youtubeScreenVisible && !isTopCoupleRow ? 0.22 : 0, shadowRadius: youtubeScreenVisible && !isTopCoupleRow ? 7 : 0, elevation: youtubeScreenVisible && !isTopCoupleRow ? 4 : 0 }}>
+    <View key={rowIndex} style={{ width: isTopCoupleRow ? couplePairWidth : '100%', flexShrink: 0, alignSelf: 'center', flexDirection: 'row', justifyContent: 'center', alignItems: 'stretch', position: 'relative', backgroundColor: isTopCoupleRow ? 'transparent' : youtubeScreenVisible ? '#360D14' : 'transparent', borderWidth: isTopCoupleRow ? 0 : youtubeScreenVisible ? 1.5 : 0, borderColor: '#B88743', borderRadius: youtubeScreenVisible ? 10 : 0, paddingHorizontal: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, paddingTop: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, paddingBottom: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, marginBottom: micSeatRowGap, shadowColor: youtubeScreenVisible && !isTopCoupleRow ? '#D5A64E' : 'transparent', shadowOpacity: youtubeScreenVisible && !isTopCoupleRow ? 0.22 : 0, shadowRadius: youtubeScreenVisible && !isTopCoupleRow ? 7 : 0, elevation: youtubeScreenVisible && !isTopCoupleRow ? 4 : 0 }}>
       {rowSeats.map((seat) => {
 
     const occupiedSeat = micSeats.find(
@@ -5819,6 +5867,39 @@ function renderRoomInterior() {
         )}
       </TouchableOpacity>
     );
+      })}
+      {cpMicPairEffects.filter(pair => {
+        const leftIndex = rowSeats.indexOf(pair.leftSeat);
+        return leftIndex >= 0 && rowSeats.indexOf(pair.rightSeat) === leftIndex + 1;
+      }).map(pair => {
+        const leftIndex = rowSeats.indexOf(pair.leftSeat);
+        return (
+          <View key={`cp-mic-${pair.leftSeat}-${pair.rightSeat}`} pointerEvents="none" style={{
+            position: 'absolute',
+            left: `${((leftIndex + 1) / rowSeats.length) * 100}%`,
+            top: youtubeScreenVisible ? 0 : 13,
+            width: 29,
+            height: 29,
+            marginLeft: -14.5,
+            zIndex: 60,
+            elevation: 20,
+            backgroundColor: 'transparent'
+          }}>
+            <WebView
+              originWhitelist={['*']}
+              source={{ html: cpMicEffectHtml(pair.level) }}
+              style={{ width: 29, height: 29, backgroundColor: 'transparent' }}
+              containerStyle={{ backgroundColor: 'transparent' }}
+              javaScriptEnabled
+              scrollEnabled={false}
+              bounces={false}
+              showsHorizontalScrollIndicator={false}
+              showsVerticalScrollIndicator={false}
+              overScrollMode="never"
+              pointerEvents="none"
+            />
+          </View>
+        );
       })}
     </View>
     );
