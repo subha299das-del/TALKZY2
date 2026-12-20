@@ -1,4 +1,4 @@
-import { Account, Client, ID, OAuthProvider, Storage, Permission, Role } from 'react-native-appwrite';
+import { Account, Client, ID, InputFile, OAuthProvider, Storage, Permission, Role } from 'react-native-appwrite';
 import * as WebBrowser from 'expo-web-browser';
 
 export const APPWRITE_ENDPOINT =
@@ -122,17 +122,14 @@ export async function appwriteSignOut() {
 export async function appwriteUploadMedia(uri, fileName, contentType = 'image/jpeg', maxBytes = 10 * 1024 * 1024) {
   if (!uri) throw new Error('A media file is required.');
   const account = await appwriteAccount.get();
-  const response = await fetch(uri);
-  if (!response.ok) throw new Error('Could not read the selected media file.');
-  const blob = await response.blob();
-  if (!blob?.size) throw new Error('The selected media file is empty.');
-  if (blob.size > maxBytes) throw new Error('The selected media file is too large.');
   const safeName = String(fileName || 'talkzy-media').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100);
+  const file = InputFile.fromPath(uri, safeName, contentType);
+  if (Number(file.size || 0) > maxBytes) throw new Error('The selected media file is too large.');
   const fileId = appwriteUniqueId();
   await appwriteStorage.createFile({
     bucketId: APPWRITE_PROFILE_BUCKET_ID,
     fileId,
-    file: { name: safeName, type: contentType, size: blob.size, uri },
+    file,
     permissions: appwriteProfileFilePermissions(account.$id),
   });
   return appwriteProfileFileUrl(fileId);
