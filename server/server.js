@@ -1095,7 +1095,7 @@ app.post('/api/data/query', userAuth, async (req, res) => {
     } else {
       const rows = Array.isArray(body.values) ? body.values : [body.values || {}];
       const ownerField = action === 'insert' || action === 'upsert' ? policy.insertOwner || policy.upsertOwner : policy.updateOwner || policy.owner;
-      const allowedFields = action === 'insert' ? policy.insertFields : policy.writeFields;
+      const allowedFields = action === 'delete' ? [] : action === 'insert' ? policy.insertFields : policy.writeFields;
       if (!ownerField || !allowedFields) return res.status(403).json({ error: 'This table is read-only.' });
       if (rows.some(row => !row || typeof row !== 'object' || Object.keys(row).some(key => !allowedFields.includes(key)))) {
         return res.status(403).json({ error: 'One or more fields cannot be changed.' });
