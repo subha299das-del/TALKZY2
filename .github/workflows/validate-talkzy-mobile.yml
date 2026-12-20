@@ -1,4 +1,4 @@
-name: Validate TALKZY mobile migration
+name: Validate TALKZY mobile migration - final Appwrite bundle
 
 on:
   push:
