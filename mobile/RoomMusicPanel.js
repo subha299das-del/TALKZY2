@@ -246,8 +246,7 @@ export default function RoomMusicPanel({ visible, roomId, userId, api, uploadMed
       setSelectedLocalIds([]); setMusicPage('library'); setMinimized(false);
     } catch (error) {
       if (uploadedPaths.length && !playlistSaved) {
-        try { await supabase.storage.from('talkzy-room-music').remove(uploadedPaths); }
-        catch (cleanupError) { console.log('Could not clean up incomplete room music uploads:', cleanupError.message); }
+        console.log('Room music uploads remain in the Appwrite media bucket after playlist sync failed.');
       }
       const message = error?.message || 'Could not upload selected songs.';
       const networkLike = /network|fetch|timeout|connection|offline/i.test(message);
