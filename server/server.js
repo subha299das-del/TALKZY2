@@ -3254,6 +3254,7 @@ async function getRoomMusicSignedUrl(objectPath) {
   const cached = roomMusicSignedUrlCache.get(objectPath);
   if (cached && cached.expiresAt > now + 60_000) return cached.url;
 
+  if (/^https:\/\/sgp\.cloud\.appwrite\.io\/v1\/storage\/buckets\/talkzy_backup_media\/files\/[A-Za-z0-9_-]+\/view\?project=talkzy-backup(?:&.*)?$/i.test(objectPath)) return objectPath;
   const { data, error } = await supabase.storage
     .from('talkzy-room-music').createSignedUrl(objectPath, 3600);
   if (error || !data?.signedUrl) {
@@ -3300,8 +3301,9 @@ async function buildRoomMusicState(roomId, userId) {
     const signedQueue = [];
     for (const item of queue) {
       const objectPath = typeof item?.object_path === 'string' ? item.object_path : '';
-      if (!objectPath.startsWith(`${row.user_id}/${roomId}/`) ||
-          objectPath.includes('..') || objectPath.length > 500) continue;
+      const appwriteMusicUrl = /^https:\/\/sgp\.cloud\.appwrite\.io\/v1\/storage\/buckets\/talkzy_backup_media\/files\/[A-Za-z0-9_-]+\/view\?project=talkzy-backup(?:&.*)?$/i.test(objectPath);
+      if ((!objectPath.startsWith(`${row.user_id}/${roomId}/`) && !appwriteMusicUrl) ||
+          objectPath.includes('..') || objectPath.length > 1200) continue;
       try {
         const signedUrl = await getRoomMusicSignedUrl(objectPath);
         signedQueue.push({
@@ -3366,8 +3368,9 @@ app.put('/api/rooms/:roomId/music/me', userAuth, async (req, res) => {
     for (const item of inputQueue) {
       const objectPath = String(item?.object_path || '');
       const title = String(item?.title || '').trim().slice(0, 120);
-      if (!objectPath.startsWith(`${req.talkzyUser.id}/${room.id}/`) ||
-          objectPath.includes('..') || !title || objectPath.length > 500) {
+      const appwriteMusicUrl = /^https:\/\/sgp\.cloud\.appwrite\.io\/v1\/storage\/buckets\/talkzy_backup_media\/files\/[A-Za-z0-9_-]+\/view\?project=talkzy-backup(?:&.*)?$/i.test(objectPath);
+      if ((!objectPath.startsWith(`${req.talkzyUser.id}/${room.id}/`) && !appwriteMusicUrl) ||
+          objectPath.includes('..') || !title || objectPath.length > 1200) {
         return res.status(400).json({ error: 'One of your music files is invalid.' });
       }
       queue.push({ object_path: objectPath, title });
