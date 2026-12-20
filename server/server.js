@@ -1010,7 +1010,7 @@ const MOBILE_DATA_POLICIES = {
   talkzy_profiles: { read: 'public' },
   talkzy_world_rocket_launches: { read: 'public' },
   talkzy_greedy_win_announcements: { read: 'public' },
-  talkzy_room_game_lobbies: { read: 'public', owner: 'host_user_id', insertOwner: 'host_user_id', updateOwner: 'host_user_id', insertFields: ['lobby_id','room_id','host_user_id','game_name','room_name','room_dp_url','host_name','host_avatar_url','bet','mode','player_count','max_players','expires_at'], writeFields: ['player_count','expires_at'] },
+  talkzy_room_game_lobbies: { read: 'public', owner: 'host_user_id', insertOwner: 'host_user_id', updateOwner: 'host_user_id', insertFields: ['lobby_id','room_id','host_user_id','game_name','room_name','room_dp_url','host_name','host_avatar_url','bet','mode','player_count','max_players','expires_at'], writeFields: ['lobby_id','room_id','host_user_id','game_name','room_name','room_dp_url','host_name','host_avatar_url','bet','mode','player_count','max_players','expires_at'] },
   talkzy_room_gift_transactions: { read: 'room' },
   talkzy_room_messages: { read: 'room' },
   talkzy_room_treasure_progress: { read: 'room' },
