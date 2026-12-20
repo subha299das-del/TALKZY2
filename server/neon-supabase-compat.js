@@ -75,7 +75,7 @@ class Query {
   delete() { this.action='delete'; return this; }
   add(column, operator, value) { this.filters.push({column,operator,value}); return this; }
   eq(c,v){return this.add(c,'=',v);} neq(c,v){return this.add(c,'<>',v);} gt(c,v){return this.add(c,'>',v);} gte(c,v){return this.add(c,'>=',v);} lt(c,v){return this.add(c,'<',v);} lte(c,v){return this.add(c,'<=',v);}
-  is(c,v){return this.add(c,v===null?'IS NULL':'IS',v);} in(c,v){return this.add(c,'IN',v);} not(c,o,v){return this.add(c,'NOT '+o,v);} filter(c,o,v){return this.add(c,o,v);}
+  is(c,v){return this.add(c,v===null?'IS NULL':'IS',v);} in(c,v){return this.add(c,'IN',v);} ilike(c,v){return this.add(c,'ILIKE',v);} not(c,o,v){return this.add(c,'NOT '+o,v);} filter(c,o,v){return this.add(c,o,v);}
   match(values){for(const k of Object.keys(values||{}))this.eq(k,values[k]);return this;}
   or(expression){this.filters.push({raw:String(expression)});return this;}
   order(column,options={}){this.orders.push({column,ascending:options.ascending!==false,nullsFirst:options.nullsFirst});return this;}
