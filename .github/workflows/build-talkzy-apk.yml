@@ -103,7 +103,7 @@ jobs:
               .digest('hex');
             await require('tar').extract(
               {
-                input: require('stream').Readable.from([archive]),
+                input: archive,
                 cwd,
                 filter,
                 onEntry: require('./createFileTransform').createEntryResolver(name),
