@@ -1125,8 +1125,24 @@ const [bio, setBio] = useState('');
   const [publicProfileUser, setPublicProfileUser] = useState(null);
   const [cpCertificateVisible, setCpCertificateVisible] = useState(false);
   const [publicCpRelationship, setPublicCpRelationship] = useState(null);
+  const [publicCpProfileRelationship, setPublicCpProfileRelationship] = useState(null);
   const [publicCpLoading, setPublicCpLoading] = useState(false);
   const [publicProfileTab, setPublicProfileTab] = useState('Profile');
+
+  useEffect(() => {
+    const userId = publicProfileUser?.id;
+    let active = true;
+    setPublicCpProfileRelationship(null);
+    if (!userId) return () => { active = false; };
+    api('/api/cp/public/' + encodeURIComponent(String(userId)))
+      .then(result => {
+        if (active) setPublicCpProfileRelationship(result?.relationship?.partner ? result.relationship : null);
+      })
+      .catch(() => {
+        if (active) setPublicCpProfileRelationship(null);
+      });
+    return () => { active = false; };
+  }, [publicProfileUser?.id]);
   const [meDetail, setMeDetail] = useState('');
   const [personalSignature, setPersonalSignature] = useState(profile?.bio || '');
   const [profileSaving, setProfileSaving] = useState(false);
@@ -9883,7 +9899,7 @@ function renderEvents() {
           {publicProfileTab==='Moment' ? <View style={{padding:28,alignItems:'center',backgroundColor:'#FFFFFF'}}><Text style={{color:'#A1A7AD',fontSize:12}}>No moments to display.</Text></View> : <View style={{marginTop:8,backgroundColor:'#FFFFFF'}}>
             <View style={{padding:15,borderBottomWidth:1,borderBottomColor:'#F0F1F3'}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Family <Text style={{fontSize:11,fontWeight:'500',color:'#8E969E'}}>Family Center</Text></Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:13}}>No family information yet.</Text></View>
             <View style={{paddingHorizontal:15,paddingTop:15,paddingBottom:8}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Relationship</Text></View>
-            <TouchableOpacity onPress={openPublicCpCertificate} activeOpacity={0.75} style={{paddingHorizontal:15,paddingVertical:13,borderBottomWidth:1,borderBottomColor:'#F0F1F3',flexDirection:'row',alignItems:'center'}}><View style={{flex:1}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>♡ CP Space</Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:5}}>View CP certificate</Text></View><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>
+            {!!publicCpProfileRelationship?.partner && <TouchableOpacity onPress={openPublicCpCertificate} activeOpacity={0.75} style={{paddingHorizontal:15,paddingVertical:13,borderBottomWidth:1,borderBottomColor:'#F0F1F3',flexDirection:'row',alignItems:'center'}}><View style={{flex:1}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>♡ CP Space</Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:5}}>View CP certificate</Text></View><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>}
             {profileRow('Supporter','('+count(u.supporter_count)+')')}
             {profileRow('Room','('+count(u.room_count)+')')}
             <View style={{padding:15}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Medal ({count(u.medal_count)})</Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:12}}>Earned medals and badges will appear here.</Text></View>
