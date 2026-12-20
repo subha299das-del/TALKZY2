@@ -27,7 +27,6 @@ Dimensions,
 } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createClient } from '@supabase/supabase-js';
 import { appwriteSignUp, appwriteSignIn, appwriteGetCurrentSession, appwriteCreateJwt, appwriteSignInWithGoogle, appwriteSignOut, appwriteAccount, appwriteStorage, APPWRITE_PROFILE_BUCKET_ID, APPWRITE_PROFILE_FOLDER_ID, appwriteUniqueId, appwriteProfileFileUrl, appwriteProfileFilePermissions } from './appwrite';
 import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
@@ -127,18 +126,12 @@ const GREEDY_GAMES = [
 ];
 
 const MIC_OFF_ICON = require('./assets/mic_off.png');
-const SUPABASE_URL =
-  process.env.EXPO_PUBLIC_SUPABASE_URL || '';
-
-const SUPABASE_KEY =
-  process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
-
 const API_BASE_URL = (
   process.env.EXPO_PUBLIC_API_BASE_URL ||
   'https://talkzy-api.talkzy.workers.dev'
 ).replace(/\/+$/, '');
 
-const BUCKET = 'talkzy-profiles'; // Existing Supabase bucket remains in use for non-profile media.
+const BUCKET = 'talkzy-profiles'; // Legacy media bucket name; storage migration is pending.
 
 const YOUTUBE_PLAYER_HTML = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html,body,#player{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style></head><body><div id="player"></div><script src="https://www.youtube.com/iframe_api"></script><script>let player;function onYouTubeIframeAPIReady(){player=new YT.Player('player',{height:'100%',width:'100%',videoId:'',playerVars:{playsinline:1,controls:0,rel:0,modestbranding:1,fs:0,disablekb:1},events:{onReady:function(){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('ready')},onStateChange:function(e){if(e.data===0&&window.ReactNativeWebView)window.ReactNativeWebView.postMessage('ended')}}})}setInterval(function(){if(player&&player.getCurrentTime&&player.getPlayerState&&player.getPlayerState()===1&&window.ReactNativeWebView)window.ReactNativeWebView.postMessage('time:'+player.getCurrentTime())},2000);function talkzyLoad(id,seconds,playing){if(!player||!player.loadVideoById)return;if(id){player.loadVideoById({videoId:id,startSeconds:Math.max(0,seconds||0)});if(!playing)player.pauseVideo()}}function talkzySync(seconds,playing){if(!player||!player.getCurrentTime)return;let current=player.getCurrentTime();if(Math.abs(current-(seconds||0))>3)player.seekTo(seconds||0,true);if(playing)player.playVideo();else player.pauseVideo()}function talkzyPlay(){if(player)player.playVideo()}function talkzyPause(){if(player)player.pauseVideo()}function talkzySetVolume(v){if(player&&player.setVolume)player.setVolume(Math.max(0,Math.min(100,Number(v)||0)))}</script></body></html>`;
 
@@ -163,18 +156,41 @@ const ROOM_C = {
 };
 
 
-const supabase = createClient(
-  SUPABASE_URL || 'https://placeholder.supabase.co',
-  SUPABASE_KEY || 'placeholder-key',
-  {
+// Supabase SDK and credentials have been removed. Legacy call sites are kept
+// temporarily behind a disabled adapter so the app can compile while each
+// feature is moved to the Appwrite + Cloudflare API.
+const supabaseDisabledResult = {
+  data: null,
+  error: { message: 'Supabase has been removed. This feature needs its API migration.' },
+  count: null
+};
+function createDisabledBackendAdapter() {
+  let chain;
+  chain = new Proxy(function () {}, {
+    get(_target, property) {
+      if (property === 'then') return resolve => resolve(supabaseDisabledResult);
+      if (property === 'subscribe') return () => ({ unsubscribe() {} });
+      if (property === 'unsubscribe') return () => {};
+      if (property === 'data') return null;
+      if (property === 'error') return supabaseDisabledResult.error;
+      return chain;
+    },
+    apply() { return chain; }
+  });
+  return {
+    from: () => chain,
+    rpc: async () => supabaseDisabledResult,
+    channel: () => chain,
+    removeChannel: async () => ({ error: null }),
+    storage: { from: () => chain },
     auth: {
-      storage: AsyncStorage,
-      autoRefreshToken: true,
-      persistSession: true,
-      detectSessionInUrl: false
+      getSession: async () => ({ data: { session: null }, error: null }),
+      getUser: async () => ({ data: { user: null }, error: null }),
+      signOut: async () => ({ error: null })
     }
-  }
-);
+  };
+}
+const supabase = createDisabledBackendAdapter();
 
 
 const SECURITY_DEVICE_STORAGE_KEY = 'talkzy-security-device-id-v1';
