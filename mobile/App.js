@@ -156,47 +156,13 @@ const ROOM_C = {
 };
 
 
-// Supabase SDK and credentials have been removed. Legacy call sites are kept
-// temporarily behind a disabled adapter so the app can compile while each
-// feature is moved to the Appwrite + Cloudflare API.
-const supabaseDisabledResult = {
-  data: null,
-  error: { message: 'Supabase has been removed. This feature needs its API migration.' },
-  count: null
-};
-function createDisabledBackendAdapter() {
-  let chain;
-  chain = new Proxy(function () {}, {
-    get(_target, property) {
-      if (property === 'then') return resolve => resolve(supabaseDisabledResult);
-      if (property === 'subscribe') return () => ({ unsubscribe() {} });
-      if (property === 'unsubscribe') return () => {};
-      if (property === 'data') return null;
-      if (property === 'error') return supabaseDisabledResult.error;
-      return chain;
-    },
-    apply() { return chain; }
-  });
-  return {
-    from: () => chain,
-    rpc: async () => supabaseDisabledResult,
-    channel: () => chain,
-    removeChannel: async () => ({ error: null }),
-    storage: { from: () => chain },
-    auth: {
-      getSession: async () => ({ data: { session: null }, error: null }),
-      getUser: async () => ({ data: { user: null }, error: null }),
-      signOut: async () => ({ error: null })
-    }
-  };
-}
-const supabase = createDisabledBackendAdapter();
+// Legacy data operations are intentionally disconnected pending API recoding.
 
 
 const SECURITY_DEVICE_STORAGE_KEY = 'talkzy-security-device-id-v1';
 
 // This random install-scoped ID is only a correlation signal, never proof of identity.
-// Server-side authorization always remains tied to the verified Supabase account.
+// Server-side authorization must use the verified Appwrite identity.
 async function getTalkzySecurityDeviceId() {
   try {
     let value = await AsyncStorage.getItem(SECURITY_DEVICE_STORAGE_KEY);
@@ -6594,7 +6560,7 @@ function renderRoomInterior() {
         </View>
       )}
 
-      <RoomGames visible={showRoomGamePanel && screen === 'roomInterior' && !!selectedRoom} initialGameName={gameToOpenInRoom} onInitialGameOpened={() => setGameToOpenInRoom(null)} onClose={() => setShowRoomGamePanel(false)} onGameAvailable={() => setShowRoomGamePanel(true)} suppressRoomGameScreen={greedyPanelVisible} roomId={selectedRoom?.id} roomName={selectedRoom?.room_name || "TALKZY Room"} roomDpUrl={selectedRoom?.room_dp_url || null} creatorName={profile?.display_name || displayName || session?.user?.user_metadata?.full_name || 'Player'} userId={session?.user?.id} supabase={supabase} isAuthorisedStarter={selectedRoom?.owner_id===session?.user?.id || roomPresence.some(person=>person.user_id===session?.user?.id && person.presence_role==='admin')} gameStartPermissions={roomGameStartPermissions} hasRoomSeat={micSeats.some(seat=>seat.user_id===session?.user?.id)} roomMembers={roomPresence} selfProfile={profile} />
+      <RoomGames visible={showRoomGamePanel && screen === 'roomInterior' && !!selectedRoom} initialGameName={gameToOpenInRoom} onInitialGameOpened={() => setGameToOpenInRoom(null)} onClose={() => setShowRoomGamePanel(false)} onGameAvailable={() => setShowRoomGamePanel(true)} suppressRoomGameScreen={greedyPanelVisible} roomId={selectedRoom?.id} roomName={selectedRoom?.room_name || "TALKZY Room"} roomDpUrl={selectedRoom?.room_dp_url || null} creatorName={profile?.display_name || displayName || session?.user?.user_metadata?.full_name || 'Player'} userId={session?.user?.id} isAuthorisedStarter={selectedRoom?.owner_id===session?.user?.id || roomPresence.some(person=>person.user_id===session?.user?.id && person.presence_role==='admin')} gameStartPermissions={roomGameStartPermissions} hasRoomSeat={micSeats.some(seat=>seat.user_id===session?.user?.id)} roomMembers={roomPresence} selfProfile={profile} />
 
 
       <Modal visible={showGreedyMenu && screen === 'roomInterior' && !!selectedRoom} transparent animationType="fade" onRequestClose={() => setShowGreedyMenu(false)}>
@@ -6784,7 +6750,7 @@ function renderRoomInterior() {
         </SafeAreaView>
       </Modal>
 
-      <RoomMusicPanel visible={showMusicPanel} roomId={selectedRoom?.id} userId={session?.user?.id} api={api} supabase={supabase} colors={C} onClose={() => { setShowMusicPanel(false); setMusicMinimized(false); }} onMinimize={() => { setShowMusicPanel(false); setMusicMinimized(true); }} />
+      <RoomMusicPanel visible={showMusicPanel} roomId={selectedRoom?.id} userId={session?.user?.id} api={api} colors={C} onClose={() => { setShowMusicPanel(false); setMusicMinimized(false); }} onMinimize={() => { setShowMusicPanel(false); setMusicMinimized(true); }} />
       {showLuckyBagPopup && (
         <Modal
           visible={showLuckyBagPopup}
