@@ -14856,10 +14856,7 @@ if (screen === 'profile' || profileIncomplete) {
       setRoomSettingSaving(true);
       let roomDpUrl = roomSettingDp;
       if (roomDpUrl && !roomDpUrl.startsWith('http')) {
-        const response = await fetch(roomDpUrl);
-        const bytes = await response.arrayBuffer();
-        const path = `${session.user.id}/rooms/${selectedRoom.id}/${Date.now()}.jpg`;
-        roomDpUrl = await appwriteUploadMedia(roomDpUri, `room-${selectedRoom.id}-dp-${Date.now()}.jpg`, 'image/jpeg', 10 * 1024 * 1024);
+        roomDpUrl = await appwriteUploadMedia(roomDpUrl, `room-${selectedRoom.id}-dp-${Date.now()}.jpg`, 'image/jpeg', 10 * 1024 * 1024);
       }
       const result = await api(`/api/rooms/${selectedRoom.id}/settings`, {
         method: 'PATCH',
@@ -14910,10 +14907,7 @@ if (screen === 'profile' || profileIncomplete) {
       setRoomActivitySaving(true);
       let posterUrl = roomActivityPoster;
       if (posterUrl && !posterUrl.startsWith('http')) {
-        const response = await fetch(posterUrl);
-        const bytes = await response.arrayBuffer();
-        const path = `${session.user.id}/rooms/${roomActivityRoomId}/activities/${Date.now()}.jpg`;
-        posterUrl = await appwriteUploadMedia(roomActivityPosterUri, `room-${selectedRoom.id}-activity-${Date.now()}.jpg`, 'image/jpeg', 10 * 1024 * 1024);
+        posterUrl = await appwriteUploadMedia(posterUrl, `room-${selectedRoom.id}-activity-${Date.now()}.jpg`, 'image/jpeg', 10 * 1024 * 1024);
       }
       const payload = { title: roomActivityTitle.trim(), description: roomActivityDescription, posterUrl,
         startsAt: roomActivityStartsAt.trim() ? new Date(roomActivityStartsAt).toISOString() : null,
