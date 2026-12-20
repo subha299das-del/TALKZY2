@@ -1654,7 +1654,7 @@ app.get('/api/games/ruby-jackpot/wallet-summary', userAuth, async (req, res) => 
 // Ruby Jackpot uses global server-clock rounds and the authenticated TALKZY main wallet.
 app.get('/api/games/ruby-jackpot/state', userAuth, async (req, res) => {
   try {
-    // Round advancement is also driven by Supabase Cron. A transient tick error
+    // Round advancement is also driven by Neon scheduled job. A transient tick error
     // must not prevent users from reading their wallet and the current round.
     const { data: advancedRound, error: advanceError } =
       await db.rpc('talkzy_ruby_jackpot_advance_round');
@@ -2267,7 +2267,7 @@ app.put('/api/config', ownerAuth, async (req, res) => {
   } catch (error) {
     console.error('Could not save interface config:', error.message);
     res.status(500).json({
-      error: 'Could not save settings. Check the Supabase database connection.'
+      error: 'Could not save settings. Check the Neon database connection.'
     });
   }
 });
@@ -5300,7 +5300,7 @@ async function advanceCrashRocketRound() {
   return started;
 }
 
-/* Crash Rocket: universal shared game API. All identity comes from verified Supabase auth. */
+/* Crash Rocket: universal shared game API. All identity comes from verified Appwrite authentication. */
 app.get('/api/games/crash-rocket/state', userAuth, async (req, res) => {
   try {
     await advanceCrashRocketRound();
