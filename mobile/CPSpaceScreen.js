@@ -373,6 +373,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
                 <Text style={s.cpAvatarFallback}>👤</Text>}
             </View>
             <Text numberOfLines={1} style={s.cpPartnerName}>{displayName}</Text>
+            <Text style={s.cpPartnerId}>ID: {profile?.talkzy_id || '—'}</Text>
           </View>
           {relationship?.partner ? (
             <View style={s.cpPartnerItem}>
@@ -382,6 +383,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
                   <Text style={s.cpAvatarFallback}>👤</Text>}
               </View>
               <Text numberOfLines={1} style={s.cpPartnerName}>{relationship.partner.display_name || 'CP Partner'}</Text>
+              <Text style={s.cpPartnerId}>ID: {relationship.partner.talkzy_id || '—'}</Text>
             </View>
           ) : (
             <TouchableOpacity activeOpacity={0.82} onPress={openContacts} style={s.cpInviteItem}>
@@ -513,6 +515,7 @@ const s = StyleSheet.create({
   cpAvatarImage:{width:'100%',height:'100%',borderRadius:38},
   cpAvatarFallback:{fontSize:36,color:'#D95AA8'},
   cpPartnerName:{maxWidth:110,marginTop:5,fontSize:12,fontWeight:'900',color:'#FFFFFF',textShadowColor:'#9B4E9C',textShadowRadius:4},
+  cpPartnerId:{marginTop:2,fontSize:9,fontWeight:'800',color:'#FFF7FC',textShadowColor:'#9B4E9C',textShadowRadius:3},
   cpRelationshipMeta:{alignSelf:'center',marginTop:-2,marginBottom:4,paddingHorizontal:8,paddingVertical:2,borderRadius:10,backgroundColor:'rgba(111,42,91,0.28)'},
   cpRelationshipMetaText:{fontSize:9,fontWeight:'700',color:'#FFFFFF',textAlign:'center',textShadowColor:'#7A3268',textShadowRadius:2},
   cpInviteItem:{width:92,alignItems:'center',justifyContent:'center'},
