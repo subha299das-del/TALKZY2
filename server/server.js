@@ -1182,9 +1182,14 @@ app.post('/api/realtime/broadcast', userAuth, async (req, res) => {
 app.get('/api/realtime/broadcast', userAuth, async (req, res) => {
   try {
     const channel = String(req.query.channel || '').slice(0, 120);
-    const after = Math.max(0, Number(req.query.after) || 0);
+    const afterParam = String(req.query.after || '0');
     if (!channel) return res.status(400).json({ error: 'Realtime channel is required.' });
     await ensureTalkzyBroadcastTable();
+    if (afterParam === 'latest') {
+      const latest = await pool.query('SELECT COALESCE(MAX(id),0) AS cursor FROM public.talkzy_api_broadcast_events WHERE channel=$1', [channel]);
+      return res.json({ events: [], cursor: Number(latest.rows[0]?.cursor || 0) });
+    }
+    const after = Math.max(0, Number(afterParam) || 0);
     const result = await pool.query(
       'SELECT id,event,payload FROM public.talkzy_api_broadcast_events WHERE channel=$1 AND id>$2 ORDER BY id ASC LIMIT 100',
       [channel, after]
