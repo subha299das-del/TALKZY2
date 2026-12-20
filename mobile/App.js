@@ -1494,6 +1494,7 @@ const rocketLaunchSeenRef = useRef(new Set());
  const [micCount, setMicCount] = useState(8);
 const [micSeats, setMicSeats] = useState([]);
 const [cpMicPairEffects, setCpMicPairEffects] = useState([]);
+const [micRowWidths, setMicRowWidths] = useState({});
 const [micControls, setMicControls] = useState([]);
 const [showMicControlPopup, setShowMicControlPopup] = useState(false);
 const [micControlSeat, setMicControlSeat] = useState(null);
@@ -5616,7 +5617,7 @@ function renderRoomInterior() {
     // Give each couple seat the same column width as a regular seat below.
     const couplePairWidth = `${200 / maxSeatsPerRow}%`;
     return (
-    <View key={rowIndex} style={{ width: isTopCoupleRow ? couplePairWidth : '100%', flexShrink: 0, alignSelf: 'center', flexDirection: 'row', justifyContent: 'center', alignItems: 'stretch', position: 'relative', backgroundColor: isTopCoupleRow ? 'transparent' : youtubeScreenVisible ? '#360D14' : 'transparent', borderWidth: isTopCoupleRow ? 0 : youtubeScreenVisible ? 1.5 : 0, borderColor: '#B88743', borderRadius: youtubeScreenVisible ? 10 : 0, paddingHorizontal: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, paddingTop: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, paddingBottom: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, marginBottom: micSeatRowGap, shadowColor: youtubeScreenVisible && !isTopCoupleRow ? '#D5A64E' : 'transparent', shadowOpacity: youtubeScreenVisible && !isTopCoupleRow ? 0.22 : 0, shadowRadius: youtubeScreenVisible && !isTopCoupleRow ? 7 : 0, elevation: youtubeScreenVisible && !isTopCoupleRow ? 4 : 0 }}>
+    <View key={rowIndex} onLayout={event => { const width = event.nativeEvent.layout.width; setMicRowWidths(current => current[rowIndex] === width ? current : { ...current, [rowIndex]: width }); }} style={{ width: isTopCoupleRow ? couplePairWidth : '100%', flexShrink: 0, alignSelf: 'center', flexDirection: 'row', justifyContent: 'center', alignItems: 'stretch', position: 'relative', backgroundColor: isTopCoupleRow ? 'transparent' : youtubeScreenVisible ? '#360D14' : 'transparent', borderWidth: isTopCoupleRow ? 0 : youtubeScreenVisible ? 1.5 : 0, borderColor: '#B88743', borderRadius: youtubeScreenVisible ? 10 : 0, paddingHorizontal: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, paddingTop: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, paddingBottom: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, marginBottom: micSeatRowGap, shadowColor: youtubeScreenVisible && !isTopCoupleRow ? '#D5A64E' : 'transparent', shadowOpacity: youtubeScreenVisible && !isTopCoupleRow ? 0.22 : 0, shadowRadius: youtubeScreenVisible && !isTopCoupleRow ? 7 : 0, elevation: youtubeScreenVisible && !isTopCoupleRow ? 4 : 0 }}>
       {rowSeats.map((seat) => {
 
     const occupiedSeat = micSeats.find(
@@ -5879,14 +5880,19 @@ function renderRoomInterior() {
         return leftIndex >= 0 && rowSeats.indexOf(pair.rightSeat) === leftIndex + 1;
       }).map(pair => {
         const leftIndex = rowSeats.indexOf(pair.leftSeat);
+        const cellWidth = (micRowWidths[rowIndex] || 0) / Math.max(1, rowSeats.length);
+        const avatarSize = youtubeScreenVisible ? 22 : (micCount >= 17 ? 52 : micCount >= 14 ? 56 : 58);
+        // Scale the animation to the actual free gap between the two avatar circles.
+        const effectSize = Math.max(0, Math.min(29, cellWidth - avatarSize - 4));
+        if (effectSize < 5) return null;
         return (
           <View key={`cp-mic-${pair.leftSeat}-${pair.rightSeat}`} pointerEvents="none" style={{
             position: 'absolute',
             left: `${((leftIndex + 1) / rowSeats.length) * 100}%`,
             top: youtubeScreenVisible ? 0 : 13,
-            width: 29,
-            height: 29,
-            marginLeft: -14.5,
+            width: effectSize,
+            height: effectSize,
+            marginLeft: -effectSize / 2,
             zIndex: 60,
             elevation: 20,
             backgroundColor: 'transparent'
@@ -5894,7 +5900,7 @@ function renderRoomInterior() {
             <WebView
               originWhitelist={['*']}
               source={{ html: CP_MIC_EFFECT_HTML[pair.level] }}
-              style={{ width: 29, height: 29, backgroundColor: 'transparent' }}
+              style={{ width: effectSize, height: effectSize, backgroundColor: 'transparent' }}
               containerStyle={{ backgroundColor: 'transparent' }}
               javaScriptEnabled
               scrollEnabled={false}
