@@ -1078,8 +1078,8 @@ app.post('/api/data/query', userAuth, async (req, res) => {
         const roomFilter = filters.find(x => x.column === 'room_id' && x.operator === '=');
         const roomId = roomFilter?.value;
         if (!roomId) return res.status(403).json({ error: 'Room access is required.' });
-        const room = await requireRoom(req, res, roomId);
-        if (!room || !(await canEnterRoom(room, userId))) return;
+        const room = await getRoom(roomId);
+        if (!room || !(await canEnterRoom(room, userId))) return res.status(403).json({ error: 'Enter the room first.' });
       }
     } else {
       const rows = Array.isArray(body.values) ? body.values : [body.values || {}];
