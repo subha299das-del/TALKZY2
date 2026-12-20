@@ -94,13 +94,16 @@ jobs:
           const replacement = `async function extractNpmTarballAsync(stream, props) {
             const { cwd, strip, name, fileList = [], filter } = props;
             await require('./dir').ensureDirectoryAsync(cwd);
-            const hash = require('crypto').createHash(props.checksumAlgorithm ?? 'md5');
-            const transformStream = new (require('stream').PassThrough)();
-            transformStream.on('data', (chunk) => hash.update(chunk));
-            stream.pipe(transformStream);
+            const chunks = [];
+            for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+            const archive = Buffer.concat(chunks);
+            const digest = require('crypto')
+              .createHash(props.checksumAlgorithm ?? 'md5')
+              .update(archive)
+              .digest('hex');
             await require('tar').extract(
               {
-                input: transformStream,
+                input: require('stream').Readable.from([archive]),
                 cwd,
                 filter,
                 onEntry: require('./createFileTransform').createEntryResolver(name),
@@ -108,7 +111,7 @@ jobs:
               },
               fileList
             );
-            return hash.digest('hex');
+            return digest;
           }`;
           source = source.slice(0, fn) + replacement + source.slice(close + 2);
           fs.writeFileSync(file, source);
