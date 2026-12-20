@@ -1049,6 +1049,7 @@ app.post('/api/data/query', userAuth, async (req, res) => {
     if (action === 'upsert') query.upsert(body.values, body.upsertOptions || {});
     if (action === 'update') query.update(body.values || {});
     if (action === 'delete') query.delete();
+    if (action !== 'select') query.select(body.projection || '*');
 
     const filters = Array.isArray(body.filters) ? body.filters : [];
     if (filters.length > 30) return res.status(400).json({ error: 'Too many query filters.' });
@@ -1057,7 +1058,7 @@ app.post('/api/data/query', userAuth, async (req, res) => {
         if (typeof filter.raw !== 'string' || filter.raw.length > 500) throw new Error('Invalid query filter.');
         query.or(filter.raw);
       } else {
-        const method = ({'=':'eq','<>':'neq','>':'gt','>=':'gte','<':'lt','<=':'lte','IN':'in','IS':'is','NOT is':'not','NOT in':'not'})[filter.operator];
+        const method = ({'=':'eq','<>':'neq','>':'gt','>=':'gte','<':'lt','<=':'lte','IN':'in','IS':'is','ILIKE':'ilike','NOT is':'not','NOT in':'not'})[filter.operator];
         if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(String(filter.column || '')) || !method) throw new Error('Unsupported query filter.');
         if (method === 'not') query.not(filter.column, filter.operator === 'NOT in' ? 'in' : 'is', filter.value);
         else query[method](filter.column, filter.value);
