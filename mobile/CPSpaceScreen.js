@@ -365,11 +365,28 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
             </View>
             <Text numberOfLines={1} style={s.cpPartnerName}>{displayName}</Text>
           </View>
-          <TouchableOpacity activeOpacity={0.82} onPress={openContacts} style={s.cpInviteItem}>
-            <View style={s.cpInviteCircle}><Text style={s.cpInvitePlus}>＋</Text></View>
-            <Text style={s.cpInviteName}>Invite CP</Text>
-          </TouchableOpacity>
+          {relationship?.partner ? (
+            <View style={s.cpPartnerItem}>
+              <View style={s.cpAvatarCircle}>
+                {relationship.partner.avatar_url ?
+                  <Image source={{ uri: relationship.partner.avatar_url }} style={s.cpAvatarImage}/> :
+                  <Text style={s.cpAvatarFallback}>👤</Text>}
+              </View>
+              <Text numberOfLines={1} style={s.cpPartnerName}>{relationship.partner.display_name || 'CP Partner'}</Text>
+            </View>
+          ) : (
+            <TouchableOpacity activeOpacity={0.82} onPress={openContacts} style={s.cpInviteItem}>
+              <View style={s.cpInviteCircle}><Text style={s.cpInvitePlus}>＋</Text></View>
+              <Text style={s.cpInviteName}>Invite CP</Text>
+            </TouchableOpacity>
+          )}
         </View>
+        {relationship?.partner && <View style={s.cpRelationshipMeta}>
+          <Text style={s.cpRelationshipMetaText}>
+            {relationship.bound_at ? Math.max(1, Math.floor((Date.now() - new Date(relationship.bound_at).getTime()) / 86400000) + 1) + ' days together' : 'CP days —'}
+            {'  •  '}Level {Math.max(1, Math.min(6, Number(relationship.level || level || 1)))}
+          </Text>
+        </View>}
         <View style={s.referenceSectionTabs}>
           <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
@@ -485,6 +502,8 @@ const s = StyleSheet.create({
   cpAvatarImage:{width:'100%',height:'100%',borderRadius:38},
   cpAvatarFallback:{fontSize:36,color:'#D95AA8'},
   cpPartnerName:{maxWidth:110,marginTop:5,fontSize:12,fontWeight:'900',color:'#FFFFFF',textShadowColor:'#9B4E9C',textShadowRadius:4},
+  cpRelationshipMeta:{alignSelf:'center',marginTop:-2,marginBottom:4,paddingHorizontal:8,paddingVertical:2,borderRadius:10,backgroundColor:'rgba(111,42,91,0.28)'},
+  cpRelationshipMetaText:{fontSize:9,fontWeight:'700',color:'#FFFFFF',textAlign:'center',textShadowColor:'#7A3268',textShadowRadius:2},
   cpInviteItem:{width:92,alignItems:'center',justifyContent:'center'},
   cpInviteCircle:{width:76,height:76,borderRadius:38,backgroundColor:'#F34DB8',borderWidth:3,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',elevation:5,shadowColor:'#A92D78',shadowOpacity:.3,shadowRadius:6},
   cpInvitePlus:{fontSize:43,color:'#FFFFFF',fontWeight:'300',lineHeight:49},
