@@ -1170,8 +1170,20 @@ async function ensureTalkzyBroadcastTable() {
 
 async function canAccessRealtimeChannel(channel, userId, payload = null, operation = 'read') {
   if (!String(channel).startsWith('room-games-')) return true;
-  const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
-  const privateMatch = new RegExp('^room-games-private-(' + uuid + ')-([0-9]+-(' + uuid + '))-(' + uuid + ')
+  const privateMatch = /^room-games-private-([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})-([0-9]+-[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})-([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})-([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(String(channel));
+  const roomMatch = /^room-games-([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(String(channel));
+  const roomId = privateMatch?.[1] || roomMatch?.[1];
+  if (!roomId) return false;
+  const room = await getRoom(roomId);
+  if (!room || !(await canEnterRoom(room, userId))) return false;
+  if (privateMatch) {
+    const hostId = privateMatch[3];
+    const recipientId = privateMatch[4];
+    if (operation === 'read') return userId === recipientId;
+    return userId === hostId && payload?.userId === hostId && payload?.recipientId === recipientId;
+  }
+  return operation === 'read' || payload?.userId === userId;
+}
 
 app.post('/api/realtime/broadcast', userAuth, async (req, res) => {
   try {
