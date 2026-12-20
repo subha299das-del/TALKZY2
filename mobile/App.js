@@ -79,6 +79,12 @@ const cpMicEffectHtml = level => {
   requestAnimationFrame(paint)}img.onload=paint;img.onerror=()=>{};if(img.complete)paint();
   </script></body></html>`;
 };
+const CP_MIC_EFFECT_HTML = {
+  3: cpMicEffectHtml(3),
+  4: cpMicEffectHtml(4),
+  5: cpMicEffectHtml(5),
+  6: cpMicEffectHtml(6)
+};
 
 const TREASURE_ROCKET_IMAGES = [null, require('./assets/IMG_20261209_022709.png'), require('./assets/IMG_20261209_022731.png'), require('./assets/IMG_20261209_022753.png'), require('./assets/IMG_20261209_022811.png'), require('./assets/IMG_20261209_022831.png')];
 const ROCKET_RUNNING_BANNER_IMAGES = [null, require('./assets/level 1 rocket banner.png'), require('./assets/level 2 rocket banner.png'), require('./assets/level 3 rocket banner.png'), require('./assets/level 4 rocket banner.png'), require('./assets/level 5 rocket banner.png')];
@@ -5887,7 +5893,7 @@ function renderRoomInterior() {
           }}>
             <WebView
               originWhitelist={['*']}
-              source={{ html: cpMicEffectHtml(pair.level) }}
+              source={{ html: CP_MIC_EFFECT_HTML[pair.level] }}
               style={{ width: 29, height: 29, backgroundColor: 'transparent' }}
               containerStyle={{ backgroundColor: 'transparent' }}
               javaScriptEnabled
