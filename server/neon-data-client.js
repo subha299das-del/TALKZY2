@@ -240,9 +240,9 @@ function createNeonDataClient() {
           const directUrl = (() => {
             try {
               const parsed = new URL(String(objectPath));
-              if (parsed.origin !== endpoint || parsed.pathname !== '/storage/buckets/' + encodeURIComponent(bucket) + '/files/' + parsed.pathname.split('/').pop() + '/view' || parsed.searchParams.get('project') !== project) return null;
-              const parts = parsed.pathname.split('/');
-              const fileId = decodeURIComponent(parts[parts.length - 2] || '');
+              const parts = parsed.pathname.split('/').filter(Boolean);
+              if (parsed.origin !== endpoint || parts.length !== 6 || parts[0] !== 'storage' || parts[1] !== 'buckets' || decodeURIComponent(parts[2]) !== bucket || parts[3] !== 'files' || parts[5] !== 'view' || parsed.searchParams.get('project') !== project) return null;
+              const fileId = decodeURIComponent(parts[4] || '');
               return /^[A-Za-z0-9_-]{1,128}$/.test(fileId) ? parsed.toString() : null;
             } catch { return null; }
           })();
