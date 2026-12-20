@@ -294,7 +294,9 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
       </View> : <View style={s.inlineRingEmpty}><Text style={s.inlineRingEmptyIcon}>💍</Text><Text style={s.inlineRingEmptyText}>You don't have any rings yet.</Text></View>}
     </View>
   );
-  const renderLevel = () => (
+  const renderLevel = () => (!relationship?.partner && !isFounderPreview ? (
+    <View style={s.levelCard}><Text style={{ color: '#9A287C', fontWeight: '800', textAlign: 'center', padding: 18 }}>Bind a CP partner to unlock and view CP privileges.</Text></View>
+  ) : (
     <View style={s.levelCard}>
       {isFounderPreview && !relationship?.partner && <Text style={{ color: '#9A287C', fontWeight: '800', textAlign: 'center', marginBottom: 6 }}>FOUNDER PREVIEW · All 6 CP levels available for inspection only</Text>}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.levelSelector}>
@@ -310,7 +312,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
       </ScrollView>
       <WebView originWhitelist={['*']} source={{ html: rewardGridHtml(level) }} style={{ width: '100%', height: Math.ceil(currentLevel.rewards.length / 3) * 145 + 8, backgroundColor: 'transparent' }} scrollEnabled={false} javaScriptEnabled />
     </View>
-  );
+  ));
 
   if (page === 'contacts') return (
     <View style={s.screen}>{header('Contacts')}
