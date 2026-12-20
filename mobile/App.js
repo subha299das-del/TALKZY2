@@ -4688,27 +4688,8 @@ async function createRoom() {
     if (roomDpUri) {
       setRoomDpUploading(true);
 
-      const response = await fetch(roomDpUri);
-      const blob = await response.blob();
-
-      const filePath =
-        `${session.user.id}/${Date.now()}.jpg`;
-
-      const { error: uploadError } = await talkzyData.storage
-        .from('talkzy-rooms')
-        .upload(filePath, blob, {
-          contentType: 'image/jpeg',
-          upsert: false
-        });
-
-      if (uploadError) throw uploadError;
+      roomDpUrl = await appwriteUploadMedia(roomDpUri, `room-create-${Date.now()}.jpg`, 'image/jpeg', 10 * 1024 * 1024);
       if (!isCurrentUserRequest()) return;
-
-      const { data: publicData } = talkzyData.storage
-        .from('talkzy-rooms')
-        .getPublicUrl(filePath);
-
-      roomDpUrl = publicData.publicUrl;
     }
 
     // Create room
