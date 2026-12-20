@@ -234,8 +234,20 @@ function createNeonDataClient() {
         const project=process.env.APPWRITE_PROJECT_ID||'talkzy-backup';
         const key=process.env.APPWRITE_API_KEY;
         const bucket=process.env.APPWRITE_MEDIA_BUCKET_ID||'talkzy_backup_media';
-        if(!key)return {data:null,error:new Error('APPWRITE_API_KEY is required for signed media URLs')};
         try {
+          // New mobile uploads already store their public Appwrite view URL.
+          // Validate its origin, project and bucket before returning it directly.
+          const directUrl = (() => {
+            try {
+              const parsed = new URL(String(objectPath));
+              if (parsed.origin !== endpoint || parsed.pathname !== '/storage/buckets/' + encodeURIComponent(bucket) + '/files/' + parsed.pathname.split('/').pop() + '/view' || parsed.searchParams.get('project') !== project) return null;
+              const parts = parsed.pathname.split('/');
+              const fileId = decodeURIComponent(parts[parts.length - 2] || '');
+              return /^[A-Za-z0-9_-]{1,128}$/.test(fileId) ? parsed.toString() : null;
+            } catch { return null; }
+          })();
+          if (directUrl) return {data:{signedUrl:directUrl},error:null};
+          if(!key)return {data:null,error:new Error('APPWRITE_API_KEY is required for signed media URLs')};
           const mapped=await pool.query('SELECT appwrite_file_id FROM public.talkzy_appwrite_storage_map WHERE bucket_id=$1 AND object_path=$2 LIMIT 1',[bucket,String(sourceBucket)+':'+String(objectPath)]);
           if(!mapped.rows.length)return {data:null,error:new Error('Appwrite media file mapping was not found')};
           const fileId=mapped.rows[0].appwrite_file_id;
