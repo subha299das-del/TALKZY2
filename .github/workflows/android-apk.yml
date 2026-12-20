@@ -6,6 +6,7 @@ on:
     branches: [migration/remove-supabase]
     paths:
       - 'mobile/**'
+      - 'server/**'
       - '.github/workflows/android-apk.yml'
 
 permissions:
