@@ -3049,7 +3049,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   
 
   // ---------------------------------
-  // LOAD SUPABASE SESSION
+  // RESTORE APPWRITE SESSION
   // ---------------------------------
 
   function resetAccountScopedUi() {
