@@ -92,7 +92,7 @@ class Query {
           if(!m)throw new Error('Unsupported OR expression');
           if(m[2]==='is'&&m[3]==='null')return id(m[1])+' IS NULL';
           if(m[2]==='in') {
-            const values=m[3].replace(/^\\(|\\)$/g,'').split(',').filter(Boolean);
+            const values=m[3].replace(/^\(|\)$/g,'').split(',').filter(Boolean);
             if(!values.length)return 'FALSE';
             params.push(values); return id(m[1])+' = ANY($'+params.length+')';
           }
