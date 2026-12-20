@@ -1097,6 +1097,9 @@ const [bio, setBio] = useState('');
   const [mePage, setMePage] = useState('home');
   const [levelTab, setLevelTab] = useState('Wealth');
   const [publicProfileUser, setPublicProfileUser] = useState(null);
+  const [cpCertificateVisible, setCpCertificateVisible] = useState(false);
+  const [publicCpRelationship, setPublicCpRelationship] = useState(null);
+  const [publicCpLoading, setPublicCpLoading] = useState(false);
   const [publicProfileTab, setPublicProfileTab] = useState('Profile');
   const [meDetail, setMeDetail] = useState('');
   const [personalSignature, setPersonalSignature] = useState(profile?.bio || '');
@@ -9723,6 +9726,30 @@ function renderEvents() {
     const avatar = u.avatar_url || u.avatarUri;
     const displayNameValue = u.display_name || u.name || 'TALKZY User';
     const count = value => Number(value || 0).toLocaleString();
+    const openPublicCpCertificate = async () => {
+      if (!u.id) return;
+      setCpCertificateVisible(true);
+      setPublicCpLoading(true);
+      setPublicCpRelationship(null);
+      try {
+        const result = await api('/api/cp/public/' + encodeURIComponent(String(u.id)));
+        setPublicCpRelationship(result?.relationship || null);
+      } catch (error) {
+        setCpCertificateVisible(false);
+        Alert.alert('Certificate unavailable', error?.message || 'Could not load this CP certificate.');
+      } finally {
+        setPublicCpLoading(false);
+      }
+    };
+    const cpCertificateImages = [
+      require('./assets/cp level 1 certificate.png'),
+      require('./assets/cp level 2 certificate.png'),
+      require('./assets/cp level 3 certificate.png'),
+      require('./assets/cp level 4 certificate.png'),
+      require('./assets/cp level 5 certificate.png'),
+      require('./assets/cp level 6 certificate.png')
+    ];
+    const cpCertificateLevel = Math.max(1, Math.min(6, Number(publicCpRelationship?.level || 1)));
     const profileRow = (label,value) => <View style={{paddingHorizontal:15,paddingVertical:14,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#F0F1F3',flexDirection:'row',alignItems:'center'}}><Text style={{flex:1,fontSize:14,fontWeight:'700',color:'#292D32'}}>{label}</Text><Text style={{fontSize:12,color:'#9299A1'}}>{value || ''}</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></View>;
     return (
       <View style={{flex:1,backgroundColor:'#F3F4F6',marginHorizontal:-15}}>
@@ -9763,7 +9790,7 @@ function renderEvents() {
           </View>
           {publicProfileTab==='Moment' ? <View style={{padding:28,alignItems:'center',backgroundColor:'#FFFFFF'}}><Text style={{color:'#A1A7AD',fontSize:12}}>No moments to display.</Text></View> : <View style={{marginTop:8,backgroundColor:'#FFFFFF'}}>
             <View style={{padding:15,borderBottomWidth:1,borderBottomColor:'#F0F1F3'}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Family <Text style={{fontSize:11,fontWeight:'500',color:'#8E969E'}}>Family Center</Text></Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:13}}>No family information yet.</Text></View>
-            <View style={{padding:15,borderBottomWidth:1,borderBottomColor:'#F0F1F3'}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>♡ Relationships (0/4)</Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:13,textAlign:'center'}}>No relationship yet.</Text></View>
+            <TouchableOpacity onPress={openPublicCpCertificate} activeOpacity={0.75} style={{padding:15,borderBottomWidth:1,borderBottomColor:'#F0F1F3',flexDirection:'row',alignItems:'center'}}><View style={{flex:1}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>♡ CP Space</Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:5}}>View CP certificate</Text></View><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>
             {profileRow('Supporter','('+count(u.supporter_count)+')')}
             {profileRow('Room','('+count(u.room_count)+')')}
             <View style={{padding:15}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Medal ({count(u.medal_count)})</Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:12}}>Earned medals and badges will appear here.</Text></View>
@@ -9772,6 +9799,14 @@ function renderEvents() {
           </View>}
           {!isSelf && <View style={{padding:14,backgroundColor:'#FFFFFF',marginTop:8}}><TouchableOpacity onPress={()=>Alert.alert('Follow','Follow feature is not connected yet.')} style={{backgroundColor:'#20C9A0',borderRadius:22,padding:12,alignItems:'center'}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>Follow</Text></TouchableOpacity></View>}
         </ScrollView>
+        <Modal visible={cpCertificateVisible} transparent animationType="fade" onRequestClose={()=>setCpCertificateVisible(false)}>
+          <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.82)',justifyContent:'center',alignItems:'center',padding:18}}>
+            <TouchableOpacity onPress={()=>setCpCertificateVisible(false)} style={{position:'absolute',top:28,right:22,zIndex:5,width:38,height:38,borderRadius:19,backgroundColor:'rgba(255,255,255,0.18)',alignItems:'center',justifyContent:'center'}}>
+              <Text style={{color:'#FFFFFF',fontSize:25,fontWeight:'700'}}>×</Text>
+            </TouchableOpacity>
+            {publicCpLoading ? <ActivityIndicator size="large" color="#FF78C8" /> : publicCpRelationship ? <Image source={cpCertificateImages[cpCertificateLevel-1]} resizeMode="contain" style={{width:'100%',height:'82%'}} /> : <Text style={{color:'#FFFFFF',fontSize:14}}>No CP certificate available.</Text>}
+          </View>
+        </Modal>
       </View>
     );
   }
