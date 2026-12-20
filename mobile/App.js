@@ -9804,7 +9804,13 @@ function renderEvents() {
             <TouchableOpacity onPress={()=>setCpCertificateVisible(false)} style={{position:'absolute',top:28,right:22,zIndex:5,width:38,height:38,borderRadius:19,backgroundColor:'rgba(255,255,255,0.18)',alignItems:'center',justifyContent:'center'}}>
               <Text style={{color:'#FFFFFF',fontSize:25,fontWeight:'700'}}>×</Text>
             </TouchableOpacity>
-            {publicCpLoading ? <ActivityIndicator size="large" color="#FF78C8" /> : publicCpRelationship ? <Image source={cpCertificateImages[cpCertificateLevel-1]} resizeMode="contain" style={{width:'100%',height:'82%'}} /> : <Text style={{color:'#FFFFFF',fontSize:14}}>No CP certificate available.</Text>}
+            {publicCpLoading ? <ActivityIndicator size="large" color="#FF78C8" /> : publicCpRelationship ? (
+              <View style={{width:'100%',aspectRatio:413/512, maxHeight:'82%',position:'relative',alignSelf:'center'}}>
+                <Image source={cpCertificateImages[cpCertificateLevel-1]} resizeMode="stretch" style={{position:'absolute',width:'100%',height:'100%'}} />
+                {!!avatar && <Image source={{uri:avatar}} style={{position:'absolute',left:'25.5%',top:'26.8%',width:'23%',aspectRatio:1,borderRadius:999,borderWidth:2,borderColor:'#FFFFFF'}} />}
+                {!!(publicCpRelationship.partner?.avatar_url) && <Image source={{uri:publicCpRelationship.partner.avatar_url}} style={{position:'absolute',left:'55.5%',top:'26.8%',width:'23%',aspectRatio:1,borderRadius:999,borderWidth:2,borderColor:'#FFFFFF'}} />}
+              </View>
+            ) : <Text style={{color:'#FFFFFF',fontSize:14}}>No CP certificate available.</Text>}
           </View>
         </Modal>
       </View>
