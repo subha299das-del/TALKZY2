@@ -1010,7 +1010,7 @@ const MOBILE_DATA_POLICIES = {
   talkzy_profiles: { read: 'public' },
   talkzy_world_rocket_launches: { read: 'public' },
   talkzy_greedy_win_announcements: { read: 'public' },
-  talkzy_room_game_lobbies: { read: 'public', owner: 'host_user_id', insertOwner: 'host_user_id', updateOwner: 'host_user_id', insertFields: ['lobby_id','room_id','host_user_id','game_name','room_name','room_dp_url','host_name','host_avatar_url','bet','mode','player_count','max_players','expires_at'], writeFields: ['lobby_id','room_id','host_user_id','game_name','room_name','room_dp_url','host_name','host_avatar_url','bet','mode','player_count','max_players','expires_at'] },
+  talkzy_room_game_lobbies: { read: 'room', owner: 'host_user_id', insertOwner: 'host_user_id', updateOwner: 'host_user_id', insertFields: ['lobby_id','room_id','host_user_id','game_name','room_name','room_dp_url','host_name','host_avatar_url','bet','mode','player_count','max_players','expires_at'], writeFields: ['lobby_id','room_id','host_user_id','game_name','room_name','room_dp_url','host_name','host_avatar_url','bet','mode','player_count','max_players','expires_at'] },
   talkzy_room_gift_transactions: { read: 'room' },
   talkzy_room_messages: { read: 'room' },
   talkzy_room_treasure_progress: { read: 'room' },
@@ -1165,6 +1165,14 @@ async function ensureTalkzyBroadcastTable() {
   return talkzyBroadcastTableReady;
 }
 
+async function canAccessRealtimeChannel(channel, userId) {
+  if (!String(channel).startsWith('room-games-')) return true;
+  const match = /^room-games-(?:private-)?([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})(?:-|$)/i.exec(String(channel));
+  if (!match) return false;
+  const room = await getRoom(match[1]);
+  return !!room && await canEnterRoom(room, userId);
+}
+
 app.post('/api/realtime/broadcast', userAuth, async (req, res) => {
   try {
     const channel = String(req.body?.channel || '').slice(0, 120);
@@ -1173,6 +1181,7 @@ app.post('/api/realtime/broadcast', userAuth, async (req, res) => {
     if (!channel || !event || Buffer.byteLength(JSON.stringify(payload)) > 12000) {
       return res.status(400).json({ error: 'Invalid realtime event.' });
     }
+    if (!(await canAccessRealtimeChannel(channel, req.talkzyUser.id))) return res.status(403).json({ error: 'Enter the room to use its game channel.' });
     await ensureTalkzyBroadcastTable();
     const result = await pool.query(
       'INSERT INTO public.talkzy_api_broadcast_events(channel,event,payload,sender_id) VALUES($1,$2,$3::jsonb,$4) RETURNING id',
@@ -1190,6 +1199,7 @@ app.get('/api/realtime/broadcast', userAuth, async (req, res) => {
     const channel = String(req.query.channel || '').slice(0, 120);
     const afterParam = String(req.query.after || '0');
     if (!channel) return res.status(400).json({ error: 'Realtime channel is required.' });
+    if (!(await canAccessRealtimeChannel(channel, req.talkzyUser.id))) return res.status(403).json({ error: 'Enter the room to use its game channel.' });
     await ensureTalkzyBroadcastTable();
     if (afterParam === 'latest') {
       const latest = await pool.query('SELECT COALESCE(MAX(id),0) AS cursor FROM public.talkzy_api_broadcast_events WHERE channel=$1', [channel]);
