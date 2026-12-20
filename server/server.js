@@ -5513,9 +5513,9 @@ app.get('/api/cp/relationship',userAuth,async(req,res)=>{
         botId='00000000-0000-4000-8000-000000572781';
         await pool.query(
           `INSERT INTO public.talkzy_profiles
-             (id,talkzy_id,display_name,gender,country,language,bio,avatar_url,background_url)
-           VALUES($1,$2,$3,$4,$5,$6,$7,NULL,NULL)
-           ON CONFLICT(id) DO NOTHING`,
+             (id,talkzy_id,display_name,gender,country,language,bio,avatar_url)
+           VALUES($1,$2,$3,$4,$5,$6,$7,NULL)
+           ON CONFLICT DO NOTHING`,
           [botId,'5727817','TALKZY Bot','Other','India','English','Official TALKZY CP bot']
         );
         const botCheck=await pool.query('SELECT id FROM public.talkzy_profiles WHERE talkzy_id=$1 LIMIT 1',['5727817']);
