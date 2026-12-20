@@ -259,6 +259,12 @@ function createNeonDataClient() {
       if(!key)return {data:null,error:new Error('APPWRITE_API_KEY is required for media deletion')};
       try {
         for(const path of paths||[]) {
+          const directMatch=String(path).match(/^https:\/\/sgp\.cloud\.appwrite\.io\/v1\/storage\/buckets\/talkzy_backup_media\/files\/([A-Za-z0-9_-]+)\/view\?project=talkzy-backup(?:&.*)?$/i);
+          if(directMatch) {
+            const response=await fetch(endpoint+'/storage/buckets/'+encodeURIComponent(bucket)+'/files/'+encodeURIComponent(directMatch[1]),{method:'DELETE',headers:{'X-Appwrite-Project':project,'X-Appwrite-Key':key}});
+            if(!response.ok&&response.status!==404)throw new Error('Appwrite media deletion failed: '+response.status);
+            continue;
+          }
           const mapped=await pool.query('SELECT id,appwrite_file_id FROM public.talkzy_appwrite_storage_map WHERE bucket_id=$1 AND object_path=$2',[bucket,String(sourceBucket)+':'+String(path)]);
           for(const file of mapped.rows) {
             const response=await fetch(endpoint+'/storage/buckets/'+encodeURIComponent(bucket)+'/files/'+encodeURIComponent(file.appwrite_file_id),{method:'DELETE',headers:{'X-Appwrite-Project':project,'X-Appwrite-Key':key}});
