@@ -115,7 +115,7 @@ jobs:
           }`;
           source = source.slice(0, fn) + replacement + source.slice(close + 2);
           fs.writeFileSync(file, source);
-          if (!source.includes('input: transformStream') || !source.includes('onEntry: require(\'./createFileTransform\')')) {
+          if (!source.includes('Readable.from([archive])') || !source.includes('onEntry: require(\'./createFileTransform\')')) {
             throw new Error('Expo CLI tar 8 compatibility patch verification failed');
           }
           console.log('Patched Expo SDK 54 CLI to use tar 8 input/onEntry API.');
