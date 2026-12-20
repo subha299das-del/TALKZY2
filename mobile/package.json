@@ -40,7 +40,8 @@
     "minimatch": "^11.0.10",
     "cross-spawn": "^7.1.0",
     "css-select": "^7.0.0",
-    "css-what": "^8.1.0"
+    "css-what": "^8.1.0",
+    "tar": "8.1.10"
   },
   "expo": {
     "doctor": {
