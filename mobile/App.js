@@ -56,7 +56,6 @@ import RocketRushPanel from './RocketRushPanel';
 import ThreePattiPanel from './ThreePattiPanel';
 import WalletScreens from './WalletScreens';
 import CPSpaceScreen from './CPSpaceScreen';
-import FounderControlCenter from './FounderControlCenter';
 
 WebBrowser.maybeCompleteAuthSession();
 const MIC_ON_ICON = require('./assets/mic_on.png');
@@ -10371,12 +10370,6 @@ function renderEvents() {
           </View>
           {isCoinSeller && <TouchableOpacity onPress={()=>setMePage('coinSeller')} style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:12,padding:15,marginBottom:12,flexDirection:'row',alignItems:'center'}}><Text style={{fontSize:14,color:'#202226',fontWeight:'700',flex:1}}>Coin Seller Panel</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>}
           {isFounderAccount && (
-            <TouchableOpacity onPress={() => setScreen('founderControl')} style={{marginHorizontal:16,backgroundColor:'#171225',borderRadius:12,padding:15,marginBottom:12,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:'#9366FF'}}>
-              <View style={{width:38,height:38,borderRadius:12,backgroundColor:'#30224F',alignItems:'center',justifyContent:'center',marginRight:12}}><Text style={{fontSize:20}}>⚙️</Text></View>
-              <View style={{flex:1}}><Text style={{fontSize:14,color:'#FFFFFF',fontWeight:'900'}}>Founder Control Center</Text><Text style={{fontSize:11,color:'#B9A7E8',marginTop:3}}>Manage live server settings</Text></View>
-              <HtmlCssIcon name="arrowRight" size={22} color="#B9A7E8" />
-            </TouchableOpacity>
-          )}
           <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,paddingHorizontal:8,paddingVertical:14,marginBottom:12}}>
             <View style={{flexDirection:'row',flexWrap:'wrap'}}>
               {[
@@ -13584,7 +13577,6 @@ function renderEventDetail() {
 
 
 function renderMainContent() {
-    if (screen === 'founderControl') return isFounderAccount ? <FounderControlCenter api={api} onBack={() => setScreen('main')} /> : null;
     if (screen === 'wallet') return renderWallet();
     if (screen === 'walletGold') return renderWalletBalance('gold');
     if (screen === 'walletDiamond') return renderWalletBalance('diamond');
