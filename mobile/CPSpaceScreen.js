@@ -387,7 +387,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
   ) : (
     <View style={s.levelCard}>
       {isFounderPreview && !relationship?.partner && <Text style={{ color: '#9A287C', fontWeight: '800', textAlign: 'center', marginBottom: 6 }}>FOUNDER PREVIEW · All 6 CP levels available for inspection only</Text>}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.levelSelector}>
+      <ScrollView horizontal style={{height:66,flexGrow:0,flexShrink:0}} showsHorizontalScrollIndicator={false} contentContainerStyle={s.levelSelector}>
         {levels.map(item => (
           <TouchableOpacity key={item.n} disabled={!isFounderPreview && item.n > availableLevel} onPress={() => { if (isFounderPreview || item.n <= availableLevel) setLevel(item.n); }} style={[s.levelTab, level === item.n && s.levelTabActive, level !== item.n && s.levelTabDimmed, !isFounderPreview && item.n > availableLevel && s.levelTabLocked]}>
             {item.n <= cpLevelBadges.length
@@ -723,7 +723,7 @@ const s = StyleSheet.create({
   referenceBindHint:{marginHorizontal:14,marginBottom:7,alignItems:'center',paddingVertical:8,borderRadius:15,backgroundColor:'#F5A6D7'},
   referenceBindHintText:{fontSize:11,fontWeight:'900',color:'#FFFFFF'},
   referenceUnbind:{alignItems:'center',paddingVertical:7},
-  levelSelector:{paddingHorizontal:5,alignItems:'center',gap:2,minHeight:65,flexGrow:0},
+  levelSelector:{paddingHorizontal:5,paddingTop:0,paddingBottom:0,alignItems:'center',gap:2,height:66,flexGrow:0},
   levelTab:{width:58,height:62,alignItems:'center',justifyContent:'center',borderRadius:7,backgroundColor:'transparent',borderWidth:1,borderColor:'transparent',paddingTop:2},
   levelTabActive:{backgroundColor:'#302039',borderColor:'#FFD1F0',borderWidth:2,elevation:5},
    levelTabDimmed:{opacity:0.32},
