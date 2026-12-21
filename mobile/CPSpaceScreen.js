@@ -536,7 +536,7 @@ const s = StyleSheet.create({
   cpValueRibbon:{position:'absolute',right:12,bottom:8,paddingHorizontal:10,paddingVertical:4,borderRadius:14,backgroundColor:'#EF4BAF',borderWidth:1,borderColor:'#FFFFFF'},
   cpValueRibbonText:{fontSize:10,fontWeight:'900',color:'#FFFFFF'},
   cpBackground:{width:'100%',height:190,justifyContent:'center',overflow:'hidden'},
-  cpSpaceBanner:{height:170,marginHorizontal:8,marginTop:8,position:'relative',overflow:'hidden'},
+  cpSpaceBanner:{height:170,width:'100%',marginHorizontal:0,marginTop:8,position:'relative',overflow:'hidden'},
   cpSpaceArtwork:{width:'100%',height:'100%',position:'absolute'},
   cpSpaceHeartOverlay:{position:'absolute',left:'27%',right:'27%',top:'27%',height:64,backgroundColor:'transparent'},
   cpSpaceAvatarLeft:{position:'absolute',left:'16%',top:'30%',width:58,height:58,alignItems:'center',justifyContent:'center'},
