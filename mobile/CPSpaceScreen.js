@@ -536,7 +536,7 @@ const s = StyleSheet.create({
   referenceInviteAction:{fontSize:10,color:'#FFFFFF',fontWeight:'900',backgroundColor:'#EC4AB0',paddingHorizontal:10,paddingVertical:4,borderRadius:12,overflow:'hidden'},
   cpValueRibbon:{position:'absolute',right:12,bottom:8,paddingHorizontal:10,paddingVertical:4,borderRadius:14,backgroundColor:'#EF4BAF',borderWidth:1,borderColor:'#FFFFFF'},
   cpValueRibbonText:{fontSize:10,fontWeight:'900',color:'#FFFFFF'},
-  cpBackground:{width:'100%',height:190,justifyContent:'center',overflow:'hidden'},
+  cpBackground:{width:'100%',minHeight:190,justifyContent:'flex-start',overflow:'visible',paddingBottom:18},
   cpSpaceBanner:{height:170,width:'100%',marginHorizontal:0,marginTop:8,position:'relative',overflow:'hidden',borderWidth:2,borderColor:'#F8D88A',borderRadius:16,backgroundColor:'#28162D',elevation:8,shadowColor:'#F05AB8',shadowOpacity:.32,shadowRadius:10,shadowOffset:{width:0,height:3}},
   cpSpaceArtwork:{width:'100%',height:'100%',position:'absolute'},
   cpSpaceHeartOverlay:{position:'absolute',left:'27%',right:'27%',top:'27%',height:64,backgroundColor:'transparent'},
