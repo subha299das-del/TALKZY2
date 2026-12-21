@@ -400,9 +400,9 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
               <View style={{width:'100%',flexDirection:'row',alignItems:'center',justifyContent:'space-around'}}>
                 <View style={{alignItems:'center',width:'34%'}}>
                   <View style={s.publicCpAvatarFrame}>
-                    {(profile?.avatar_url || profile?.photo_url || profile?.avatar) ? <Image source={{uri:profile.avatar_url || profile.photo_url || profile.avatar}} style={s.publicCpAvatar} resizeMode="cover" /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
+                    {(relationship.owner?.avatar_url || relationship.owner?.photo_url || relationship.owner?.avatar) ? <Image source={{uri:relationship.owner.avatar_url || relationship.owner.photo_url || relationship.owner.avatar}} style={s.publicCpAvatar} resizeMode="cover" /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
                   </View>
-                  <Text numberOfLines={1} style={{color:'#8F286C',fontSize:12,fontWeight:'900',marginTop:6}}>{profile?.display_name || profile?.name || 'User'}</Text>
+                  <Text numberOfLines={1} style={{color:'#8F286C',fontSize:12,fontWeight:'900',marginTop:6}}>{relationship.owner?.display_name || relationship.owner?.name || 'User'}</Text>
                 </View>
                 <Text style={{fontSize:36,color:'#EF4EAB'}}>♥</Text>
                 <View style={{alignItems:'center',width:'34%'}}>
