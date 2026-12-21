@@ -179,7 +179,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
   const displayName = profile?.display_name || 'Me';
   const isFounderPreview = String(profile?.talkzy_id || '') === '1357935';
   const availableLevel = Math.max(0, Math.min(6, Number(relationship?.level || 0)));
-  const cpStartDate = relationship?.created_at || relationship?.started_at || relationship?.bound_at || relationship?.createdAt || relationship?.startedAt || relationship?.boundAt;
+  const cpStartDate = relationship?.level_started_at || relationship?.levelStartedAt || relationship?.bound_at || relationship?.boundAt;
   const cpDaysTogether = cpStartDate && Number.isFinite(new Date(cpStartDate).getTime())
     ? Math.max(1, Math.floor((Date.now() - new Date(cpStartDate).getTime()) / 86400000) + 1)
     : null;
@@ -606,8 +606,8 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
                 <Text style={s.cpProgressEyebrow}>TOTAL CP POINTS</Text>
                 <Text style={s.cpProgressTotal}>{cpTotalPoints.toLocaleString('en-IN')}</Text>
               </View>
-              <View style={s.cpProgressTrack}><View style={s.cpProgressPointer} /></View>
-              <Text style={s.cpPointsRemaining}>Points to next level: Set later</Text>
+              <View style={s.cpProgressTrack}><View style={[s.cpProgressPointer,{left:0}]} /></View>
+              <Text style={s.cpPointsRemaining}>Points to next level: Waiting for level targets</Text>
             </View>
           </View>
           <View style={s.referenceSectionTabs}>
