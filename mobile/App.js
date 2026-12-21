@@ -10005,7 +10005,7 @@ function renderEvents() {
     );
     const row = (icon,label,value,onPress,extra) => (
       <TouchableOpacity onPress={onPress || (()=>Alert.alert(label,'This page will be connected in the next Me-section pass.'))} activeOpacity={0.75} style={{minHeight:52,flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:'#F2F2F4',backgroundColor:'#FFFFFF'}}>
-        <HtmlCssIcon name={({'Account':'profile','Broadcast display':'speaker','Mic medal display':'medal','Privacy':'info','BlackList':'members','Other agreements':'history','Family':'members','Gift received':'gift','Invite friends':'members','Ticket Center':'message','Achievement':'medal','Influence':'medal','Game Level':'games','Level':'activity','Mystery':'gift','Props store':'props','Special ID':'medal','Title':'medal','CP space':'members','VIP':'medal','SVIP':'medal'}[label] || (icon === '▤' ? 'history' : icon === '♙' ? 'profile' : 'members'))} size={23} color="#8B78C8" />
+        <HtmlCssIcon name={({'Account':'profile','Broadcast display':'speaker','Mic medal display':'medal','Privacy':'info','BlackList':'members','Other agreements':'history','Family':'members','Gift received':'gift','Invite friends':'members','Ticket Center':'message','Achievement':'medal','Influence':'medal','Game Level':'games','Level':'activity','Mystery':'gift','Props store':'props','Special ID':'medal','Title':'medal','CP':'members','CP space':'members','VIP':'medal','SVIP':'medal'}[label] || (icon === '▤' ? 'history' : icon === '♙' ? 'profile' : 'members'))} size={23} color="#8B78C8" />
         <Text style={{flex:1,fontSize:14,color:'#34363A',fontWeight:'500'}}>{label}</Text>
         {!!value && <Text numberOfLines={1} style={{maxWidth:'42%',fontSize:12,color:'#9A9DA2',marginRight:8}}>{value}</Text>}
         {extra || <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />}
@@ -10052,13 +10052,13 @@ function renderEvents() {
       if (label === 'Props store' || label === 'Prop Store' || label === 'My Props') { setMePage('propStore'); return; }
       if (label === 'Special ID' || label === 'Unique ID') { setMePage('uniqueId'); return; }
       if (label === 'Level') { setMePage('level'); return; }
-      if (label === 'CP space') { setMePage('cpSpace'); return; }
+      if (label === 'CP' || label === 'CP space') { setMePage('cp'); return; }
       setMeDetail(label);
       setMePage('detail');
     };
     const lightPage = {flex:1,backgroundColor:'#FFFFFF',marginHorizontal:-15};
     if (mePage === 'propStore') return <PropStoreScreen onClose={() => setMePage('home')} userId={session?.user?.id} api={api} profile={profile} />;
-    if (mePage === 'cpSpace') return <CPSpaceScreen onClose={() => setMePage('home')} userId={session?.user?.id} api={api} profile={profile} />;
+    if (mePage === 'cp' || mePage === 'cpSpace') return <CPSpaceScreen onClose={() => setMePage('home')} userId={session?.user?.id} api={api} profile={profile} />;
     if (mePage === 'uniqueId') return <UniqueIdScreen onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'coinSeller') return <CoinSellerPanel onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'level') {
@@ -10362,7 +10362,7 @@ function renderEvents() {
             </View>
           </View>
           <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,overflow:'hidden'}}>
-            {row('♡','CP space','',()=>openMeDestination('CP space'))}
+            {row('♡','CP','',()=>openMeDestination('CP'))}
             {row('♧','Family','',()=>openMeDestination('Family'))}
             {row('♙','Gift received','',()=>openMeDestination('Gift received'))}
             {row('♧','Invite friends','',()=>openMeDestination('Invite friends'))}
