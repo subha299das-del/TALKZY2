@@ -385,47 +385,6 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingBottom: 0 }}>
         <View style={s.cpBackground}>
-        <View style={s.cpSpaceBanner}>
-          <Image source={cpSpaceBannerImages[Math.max(0, Math.min(5, Number(relationship?.level || level || 1) - 1))]} resizeMode="stretch" style={s.cpSpaceArtwork} />
-          <WebView
-            originWhitelist={['*']}
-            source={{ html: cpSpaceVideoHtml(relationship?.level || level || 1) }}
-            style={s.cpSpaceArtwork}
-            containerStyle={{ backgroundColor: 'transparent' }}
-            javaScriptEnabled
-            domStorageEnabled
-            allowsInlineMediaPlayback
-            mediaPlaybackRequiresUserAction={false}
-            scrollEnabled={false}
-            bounces={false}
-            pointerEvents="none"
-          />
-          <View style={s.cpSpaceAvatarLeft}>
-            <View style={s.cpSpaceAvatarRing}>
-              {(profile?.avatar_url || profile?.photo_url || profile?.avatar)
-                ? <Image source={{uri:profile.avatar_url || profile.photo_url || profile.avatar}} style={s.cpSpaceAvatar}/>
-                : <Text style={s.cpSpaceAvatarFallback}>👤</Text>}
-            </View>
-          </View>
-          <View style={s.cpSpaceAvatarRight}>
-            <View style={s.cpSpaceAvatarRing}>
-              {(relationship?.partner?.avatar_url || relationship?.partner?.photo_url || relationship?.partner?.avatar)
-                ? <Image source={{uri:relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar}} style={s.cpSpaceAvatar}/>
-                : <Text style={s.cpSpaceAvatarFallback}>👤</Text>}
-            </View>
-          </View>
-          {!relationship?.partner && <TouchableOpacity activeOpacity={0.85} onPress={openContacts} style={s.cpSpaceInviteOverlay}><Text style={s.cpSpaceInviteText}>＋</Text></TouchableOpacity>}
-          <View style={s.cpSpaceNames}>
-            <Text numberOfLines={1} style={s.cpSpaceName}>{displayName}</Text>
-            <Text style={s.cpSpaceName}>{relationship?.partner?.display_name || (relationship?.partner ? 'CP Partner' : 'Invite CP')}</Text>
-          </View>
-        </View>
-        {relationship?.partner && <View style={s.cpRelationshipMeta}>
-          <Text style={s.cpRelationshipMetaText}>
-            {relationship.bound_at ? Math.max(1, Math.floor((Date.now() - new Date(relationship.bound_at).getTime()) / 86400000) + 1) + ' days together' : 'CP days —'}
-            {'  •  '}Level {Math.max(1, Math.min(6, Number(relationship.level || level || 1)))}
-          </Text>
-        </View>}
         <View style={s.referenceSectionTabs}>
           <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
@@ -562,7 +521,7 @@ const s = StyleSheet.create({
   cpInviteCircle:{width:76,height:76,borderRadius:38,backgroundColor:'#F34DB8',borderWidth:3,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',elevation:5,shadowColor:'#A92D78',shadowOpacity:.3,shadowRadius:6},
   cpInvitePlus:{fontSize:43,color:'#FFFFFF',fontWeight:'300',lineHeight:49},
   cpInviteName:{marginTop:5,fontSize:12,fontWeight:'900',color:'#FFFFFF',textShadowColor:'#9B4E9C',textShadowRadius:4},
-  referenceSectionTabs:{marginHorizontal:9,marginTop:152,marginBottom:7,height:40,borderRadius:22,backgroundColor:'#F7B5DF',flexDirection:'row',padding:3,borderWidth:1,borderColor:'#FFFFFF'},
+  referenceSectionTabs:{marginHorizontal:9,marginTop:8,marginBottom:7,height:40,borderRadius:22,backgroundColor:'#F7B5DF',flexDirection:'row',padding:3,borderWidth:1,borderColor:'#FFFFFF'},
   referenceSectionTab:{flex:1,borderRadius:19,alignItems:'center',justifyContent:'center'},
   referenceSectionTabActive:{backgroundColor:'#F34AA8',borderWidth:1,borderColor:'#FFDAEF'},
   referenceSectionText:{fontSize:12,fontWeight:'900',color:'#FFFFFF'},
