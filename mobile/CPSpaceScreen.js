@@ -553,7 +553,7 @@ const s = StyleSheet.create({
   cpBackground:{width:'100%',height:190,justifyContent:'center',overflow:'hidden'},
   cpSpaceBanner:{height:150,marginHorizontal:8,marginTop:8,position:'relative',overflow:'hidden'},
   cpSpaceArtwork:{width:'100%',height:'100%',position:'absolute'},
-  cpSpaceHeartOverlay:{position:'absolute',left:0,right:0,top:8,width:'100%',height:64,backgroundColor:'transparent'},
+  cpSpaceHeartOverlay:{position:'absolute',left:'27%',right:'27%',top:'27%',height:64,backgroundColor:'transparent'},
   cpSpaceAvatarLeft:{position:'absolute',left:'16%',top:'30%',width:58,height:58,alignItems:'center',justifyContent:'center'},
   cpSpaceAvatarRight:{position:'absolute',right:'16%',top:'30%',width:58,height:58,alignItems:'center',justifyContent:'center'},
   cpSpaceAvatarRing:{width:54,height:54,borderRadius:27,borderWidth:2,borderColor:'#FFF',backgroundColor:'#F7C9E5',overflow:'hidden',alignItems:'center',justifyContent:'center',elevation:3},
