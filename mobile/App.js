@@ -1217,13 +1217,21 @@ const [bio, setBio] = useState('');
   const [publicProfileTab, setPublicProfileTab] = useState('Profile');
 
   useEffect(() => {
-    const userId = publicProfileUser?.id || profile?.id || session?.user?.id;
+    const signedInUserId = session?.user?.id;
+    const viewedUserId = publicProfileUser?.id || profile?.id || signedInUserId;
+    const isOwnProfile = !!signedInUserId && String(viewedUserId) === String(signedInUserId);
     let active = true;
     setPublicCpProfileRelationship(null);
-    if (!userId) return () => { active = false; };
-    api('/api/cp/public/' + encodeURIComponent(String(userId)))
+    if (!viewedUserId) return () => { active = false; };
+    // The authenticated relationship endpoint is authoritative for the owner's
+    // own profile. The public endpoint is reserved for other users' profiles.
+    const request = isOwnProfile
+      ? api('/api/cp/relationship')
+      : api('/api/cp/public/' + encodeURIComponent(String(viewedUserId)));
+    request
       .then(result => {
-        if (active) setPublicCpProfileRelationship(result?.relationship?.partner ? result.relationship : null);
+        const relationship = result?.relationship || null;
+        if (active) setPublicCpProfileRelationship(relationship?.partner ? relationship : null);
       })
       .catch(() => {
         if (active) setPublicCpProfileRelationship(null);
