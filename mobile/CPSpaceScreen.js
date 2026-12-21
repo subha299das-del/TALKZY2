@@ -157,6 +157,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
   const [incomingRequests, setIncomingRequests] = useState([]);
   const [outgoingRequests, setOutgoingRequests] = useState([]);
   const [rings, setRings] = useState([]);
+  const [ownedRings, setOwnedRings] = useState([]);
   const [ringsError, setRingsError] = useState('');
   const [contacts, setContacts] = useState([]);
   const [query, setQuery] = useState('');
@@ -184,7 +185,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
       const relationshipRequest = readOnly && targetUserId
         ? api('/api/cp/public/' + encodeURIComponent(String(targetUserId)))
         : api('/api/cp/relationship');
-      const [relResult, ringResult] = await Promise.allSettled([relationshipRequest, api('/api/cp/rings')]);
+      const [relResult, ringResult, ownedRingResult] = await Promise.allSettled([relationshipRequest, api('/api/cp/rings'), api('/api/cp/owned-rings')]);
       if (!live) return;
       if (relResult.status === 'fulfilled') {
         const rel = relResult.value;
@@ -201,6 +202,11 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
       } else {
         setRings([]);
         setRingsError(ringResult.reason?.message || 'CP Ring Gallery is temporarily unavailable.');
+      }
+      if (ownedRingResult.status === 'fulfilled') {
+        setOwnedRings(Array.isArray(ownedRingResult.value?.rings) ? ownedRingResult.value.rings : []);
+      } else {
+        setOwnedRings([]);
       }
       setLoading(false);
     })();
@@ -281,6 +287,24 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
     finally { setBusy(false); }
   };
 
+  const buyRing = async (ring) => {
+    if (busy) return;
+    Alert.alert('Buy CP ring', 'Purchase ' + ring.name + ' for ' + Number(ring.price || 0).toLocaleString('en-IN') + ' Gold Coins? The amount will be deducted from your account, and the ring will be shared by both CP partners.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Buy', onPress: async () => {
+        setBusy(true);
+        try {
+          const result = await api('/api/cp/rings/' + encodeURIComponent(String(ring.id)) + '/purchase', { method: 'POST', body: JSON.stringify({}) });
+          const owned = await api('/api/cp/owned-rings');
+          setOwnedRings(Array.isArray(owned?.rings) ? owned.rings : []);
+          Alert.alert('Purchase successful', result?.already_owned ? 'This ring is already in your shared gallery.' : 'Gold Coins deducted: ' + Number(result?.price || 0).toLocaleString('en-IN') + '. Both CP partners can now see this ring.');
+        } catch (e) {
+          Alert.alert('Purchase failed', e?.message || 'The ring could not be purchased.');
+        } finally { setBusy(false); }
+      }}
+    ]);
+  };
+
   const chooseRing = (ring) => {
     setSelectedRing(ring);
     setPage('bind');
@@ -346,13 +370,16 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
 
   const renderInlineRingGallery = () => (
     <View style={s.inlineRingPanel}>
-      {filteredRings.length ? <View style={s.inlineRingGrid}>
-        {filteredRings.map(ring => <TouchableOpacity key={ring.id} onPress={() => chooseRing(ring)} style={s.inlineRingTile}>
+      <View style={{alignItems:'flex-end',marginBottom:8}}>
+        <TouchableOpacity onPress={() => setPage('ringShop')} style={s.ringPreviewButton}><Text style={s.ringPreview}>＋ Buy Rings</Text></TouchableOpacity>
+      </View>
+      {ownedRings.length ? <View style={s.inlineRingGrid}>
+        {ownedRings.map(ring => <View key={ring.id} style={s.inlineRingTile}>
           <Text style={s.inlineRingIcon}>{ring.icon || '💍'}</Text>
           <Text style={s.inlineRingName}>{ring.name}</Text>
-          <Text style={s.inlineRingPrice}>{Number(ring.price || 0) ? Number(ring.price).toLocaleString('en-IN') + ' coins' : 'Free'}</Text>
-        </TouchableOpacity>)}
-      </View> : <View style={s.inlineRingEmpty}><Text style={s.inlineRingEmptyIcon}>💍</Text><Text style={s.inlineRingEmptyText}>You don't have any rings yet.</Text></View>}
+          <Text style={s.inlineRingPrice}>Owned by CP pair</Text>
+        </View>)}
+      </View> : <View style={s.inlineRingEmpty}><Text style={s.inlineRingEmptyIcon}>💍</Text><Text style={s.inlineRingEmptyText}>No purchased rings yet.</Text></View>}
     </View>
   );
   const renderLevel = () => (!relationship?.partner && !isFounderPreview ? (
@@ -476,6 +503,24 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
         <TouchableOpacity onPress={() => setPage('rings')} style={s.ringPreviewButton}><Text style={s.ringPreview}>{selectedRing?.icon || '💍'} {selectedRing?.name || 'Choose a ring'}  ›</Text></TouchableOpacity>
         {pinkButton(busy ? 'SENDING…' : 'Send CP request', bindPartner, busy || !selectedContact || !selectedRing)}
       </View>
+    </View>
+  );
+
+  if (page === 'ringShop') return (
+    <View style={s.screen}>{header('Buy CP Rings', () => setPage('home'))}
+      <ScrollView contentContainerStyle={s.ringGrid}>
+        {rings.length ? rings.map(ring => {
+          const owned = ownedRings.some(item => String(item.id) === String(ring.id));
+          return <View key={ring.id} style={s.ringTile}>
+            <Text style={s.ringIcon}>{ring.icon || '💍'}</Text>
+            <Text style={s.rewardLabel}>{ring.name}</Text>
+            <Text style={s.ringPrice}>{Number(ring.price || 0).toLocaleString('en-IN')} Gold Coins</Text>
+            {owned
+              ? <Text style={s.ringDetails}>Already owned by CP pair</Text>
+              : <TouchableOpacity disabled={busy} onPress={() => buyRing(ring)} style={s.button}><Text style={s.buttonText}>{busy ? 'PLEASE WAIT…' : 'Buy Ring'}</Text></TouchableOpacity>}
+          </View>;
+        }) : <Text style={s.empty}>{ringsError || 'No rings are currently available.'}</Text>}
+      </ScrollView>
     </View>
   );
 
