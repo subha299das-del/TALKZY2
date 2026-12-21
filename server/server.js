@@ -5561,7 +5561,7 @@ app.get('/api/cp/owned-rings',userAuth,async(req,res)=>{
   try{
     await ensureCPSpaceSchema();
     const requestedUserId=String(req.query.userId||'').trim();
-    const ownerId=requestedUserId && /^\\d+$/.test(requestedUserId) ? requestedUserId : req.talkzyUser.id;
+    const ownerId=requestedUserId && /^[0-9a-f-]{36}$/i.test(requestedUserId) ? requestedUserId : req.talkzyUser.id;
     const result=await pool.query(
       `SELECT r.id,r.name,r.icon,r.price,o.purchased_by,o.purchased_at,o.price_paid
          FROM public.talkzy_cp_relationships x
