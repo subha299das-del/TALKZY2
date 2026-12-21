@@ -10010,6 +10010,12 @@ function renderEvents() {
                     : <Text style={{fontSize:28}}>👤</Text>}
                 </View>
               </View>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => { setCpCertificateVisible(false); setPublicCpSpaceVisible(true); }}
+                style={{marginTop:14,minWidth:190,paddingHorizontal:30,paddingVertical:13,borderRadius:26,borderWidth:1.5,borderColor:'#FFE6A0',backgroundColor:'#D83D91',alignItems:'center',justifyContent:'center',shadowColor:'#FF78C8',shadowOpacity:0.45,shadowRadius:10,elevation:8}}>
+                <Text style={{color:'#FFFFFF',fontSize:15,fontWeight:'900',letterSpacing:1}}>CP SPACE</Text>
+              </TouchableOpacity>
             ) : <Text style={{color:'#FFFFFF',fontSize:14}}>No CP certificate available.</Text>}
           </View>
         </Modal>
