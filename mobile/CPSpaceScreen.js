@@ -15,14 +15,7 @@ const cpLevelBadges = [
   require('./assets/cp level 5 badge.png'),
   require('./assets/cp level 6 badge.png')
 ];
-const cpSpaceBanners = [
-  require('./assets/cp level 1 space.gif'),
-  require('./assets/cp level 2 space.gif'),
-  require('./assets/cp level 3 space.gif'),
-  require('./assets/cp level 4 space.gif'),
-  require('./assets/cp level 5 space.gif'),
-  require('./assets/cp level 6 space.gif')
-];
+const cpSpaceBanners = cpLevelBadges;
 const levels = [
   { n: 1, name: 'Love CP', title: 'LV.1 Love CP', medal: '🌹', rewards: ['CP Ring', 'CP Space', 'CP Certificate'] },
   { n: 2, name: 'Sweet CP', title: 'LV.2 Sweet CP', medal: '💗', rewards: ['CP Ring', 'CP Space', 'CP Certificate', 'Room Theme'] },
