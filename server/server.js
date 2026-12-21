@@ -5546,7 +5546,8 @@ async function ensureCPSpaceSchema() {
     "CREATE TABLE IF NOT EXISTS public.talkzy_cp_requests (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),sender_id uuid NOT NULL,recipient_id uuid NOT NULL,ring_id text NOT NULL,status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted','declined','cancelled','expired')),created_at timestamptz NOT NULL DEFAULT now(),responded_at timestamptz,expires_at timestamptz NOT NULL DEFAULT now()+interval '24 hours',CHECK(sender_id<>recipient_id));" +
     "CREATE INDEX IF NOT EXISTS talkzy_cp_requests_recipient_idx ON public.talkzy_cp_requests(recipient_id,status,created_at DESC);" +
     "CREATE UNIQUE INDEX IF NOT EXISTS talkzy_cp_one_pending_pair_idx ON public.talkzy_cp_requests(sender_id,recipient_id) WHERE status='pending';" +
-    "CREATE TABLE IF NOT EXISTS public.talkzy_cp_relationships (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_a uuid NOT NULL,user_b uuid NOT NULL,ring_id text NOT NULL,cp_value bigint NOT NULL DEFAULT 0 CHECK(cp_value>=0),level integer NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 6),bound_at timestamptz NOT NULL DEFAULT now(),UNIQUE(user_a),UNIQUE(user_b),CHECK(user_a<user_b));"
+    "CREATE TABLE IF NOT EXISTS public.talkzy_cp_relationships (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_a uuid NOT NULL,user_b uuid NOT NULL,ring_id text NOT NULL,cp_value bigint NOT NULL DEFAULT 0 CHECK(cp_value>=0),level integer NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 6),bound_at timestamptz NOT NULL DEFAULT now(),UNIQUE(user_a),UNIQUE(user_b),CHECK(user_a<user_b));" +
+    "CREATE TABLE IF NOT EXISTS public.talkzy_cp_ring_ownership (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),relationship_id uuid NOT NULL,ring_id text NOT NULL,purchased_by uuid NOT NULL,price_paid bigint NOT NULL DEFAULT 0 CHECK(price_paid>=0),purchased_at timestamptz NOT NULL DEFAULT now(),UNIQUE(relationship_id,ring_id));"
   ).catch(error=>{cpSpaceSchemaReady=null;throw error;});
   return cpSpaceSchemaReady;
 }
@@ -5556,6 +5557,68 @@ app.get('/api/cp/rings',userAuth,async(req,res)=>{
   try{await ensureCPSpaceSchema();const r=await pool.query('SELECT id,name,icon,price FROM public.talkzy_cp_rings WHERE active=true ORDER BY sort_order,name');res.set('Cache-Control','no-store').json({rings:r.rows.map(x=>({...x,price:Number(x.price)}))});}
   catch(e){console.error('CP rings:',e.message);res.status(503).json({error:'CP Ring Gallery is temporarily unavailable.'});}
 });
+app.get('/api/cp/owned-rings',userAuth,async(req,res)=>{
+  try{
+    await ensureCPSpaceSchema();
+    const result=await pool.query(
+      `SELECT r.id,r.name,r.icon,r.price,o.purchased_by,o.purchased_at,o.price_paid
+         FROM public.talkzy_cp_relationships x
+         JOIN public.talkzy_cp_ring_ownership o ON o.relationship_id=x.id
+         JOIN public.talkzy_cp_rings r ON r.id=o.ring_id
+        WHERE (x.user_a=$1 OR x.user_b=$1) AND r.active=true
+        ORDER BY o.purchased_at,r.sort_order,r.name`,
+      [req.talkzyUser.id]
+    );
+    res.set('Cache-Control','no-store').json({rings:result.rows.map(r=>({...r,price:Number(r.price),price_paid:Number(r.price_paid)}))});
+  }catch(e){console.error('CP owned rings:',e.message);res.status(503).json({error:'Could not load shared CP rings.'});}
+});
+app.post('/api/cp/rings/:ringId/purchase',userAuth,async(req,res)=>{
+  const ringId=String(req.params.ringId||'');
+  if(!/^[A-Za-z0-9._:-]{1,80}$/.test(ringId)) return res.status(400).json({error:'Invalid CP ring.'});
+  let client;
+  try{
+    await ensureCPSpaceSchema();
+    client=await pool.connect();
+    await client.query('BEGIN');
+    const rel=await client.query(
+      'SELECT id FROM public.talkzy_cp_relationships WHERE user_a=$1 OR user_b=$1 FOR UPDATE',
+      [req.talkzyUser.id]
+    );
+    if(!rel.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'Bind a CP partner before purchasing shared rings.'});}
+    const relationshipId=rel.rows[0].id;
+    const ring=await client.query('SELECT id,name,price FROM public.talkzy_cp_rings WHERE id=$1 AND active=true FOR UPDATE',[ringId]);
+    if(!ring.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'This ring is unavailable.'});}
+    const existing=await client.query('SELECT id FROM public.talkzy_cp_ring_ownership WHERE relationship_id=$1 AND ring_id=$2',[relationshipId,ringId]);
+    if(existing.rowCount){
+      const balance=await client.query('SELECT COALESCE((SELECT balance FROM public.talkzy_wallets WHERE user_id=$1),0)::bigint AS balance',[req.talkzyUser.id]);
+      await client.query('COMMIT');
+      return res.set('Cache-Control','no-store').json({purchased:true,already_owned:true,coin_balance:Number(balance.rows[0].balance)});
+    }
+    const price=Number(ring.rows[0].price||0);
+    await client.query('INSERT INTO public.talkzy_wallets(user_id,balance) VALUES($1,0) ON CONFLICT(user_id) DO NOTHING',[req.talkzyUser.id]);
+    const debit=await client.query(
+      'UPDATE public.talkzy_wallets SET balance=balance-$2,updated_at=now() WHERE user_id=$1 AND balance >= $2 RETURNING balance',
+      [req.talkzyUser.id,price]
+    );
+    if(!debit.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'Insufficient Gold Coins. Please recharge and try again.'});}
+    await client.query(
+      'INSERT INTO public.talkzy_cp_ring_ownership(relationship_id,ring_id,purchased_by,price_paid) VALUES($1,$2,$3,$4)',
+      [relationshipId,ringId,req.talkzyUser.id,price]
+    );
+    await client.query(
+      `INSERT INTO public.talkzy_coin_ledger(user_id,amount,balance_after,event_type,reference_id,note)
+       VALUES($1,$2,$3,'cp_ring_purchase',$4,$5)`,
+      [req.talkzyUser.id,-price,Number(debit.rows[0].balance),relationshipId,'Purchased shared CP ring: '+ring.rows[0].name]
+    );
+    await client.query('COMMIT');
+    res.set('Cache-Control','no-store').json({purchased:true,already_owned:false,ring_id:ringId,price,coin_balance:Number(debit.rows[0].balance),message:'Ring purchased and added to your shared CP Ring Gallery.'});
+  }catch(e){
+    if(client) await client.query('ROLLBACK').catch(()=>{});
+    console.error('CP ring purchase:',e.message);
+    res.status(500).json({error:'Ring purchase failed. No coins were deducted.'});
+  }finally{client?.release();}
+});
+
 app.get('/api/cp/contacts',userAuth,async(req,res)=>{
   const q=String(req.query.q||'').trim().slice(0,60);
   try{await ensureCPSpaceSchema();const r=await pool.query(
