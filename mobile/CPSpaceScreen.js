@@ -15,7 +15,18 @@ const cpLevelBadges = [
   require('./assets/cp level 5 badge.png'),
   require('./assets/cp level 6 badge.png')
 ];
-const cpSpaceBanners = cpLevelBadges;
+const cpSpaceBannerUrls = [
+  'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%201%20space.webm',
+  'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%202%20space.webm',
+  'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%203%20space.webm',
+  'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%204%20space.webm',
+  'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%205%20space.webm',
+  'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%206%20space.webm'
+];
+const cpSpaceBannerHtml = (level) => {
+  const src = cpSpaceBannerUrls[Math.max(0, Math.min(5, Number(level || 1) - 1))];
+  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}video{width:100%;height:100%;object-fit:fill;background:transparent}</style></head><body><video src="${src}" autoplay loop muted playsinline></video></body></html>`;
+};
 const levels = [
   { n: 1, name: 'Love CP', title: 'LV.1 Love CP', medal: '🌹', rewards: ['CP Ring', 'CP Space', 'CP Certificate'] },
   { n: 2, name: 'Sweet CP', title: 'LV.2 Sweet CP', medal: '💗', rewards: ['CP Ring', 'CP Space', 'CP Certificate', 'Room Theme'] },
@@ -372,7 +383,17 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingBottom: 0 }}>
         <View style={s.cpBackground}>
         <View style={s.cpSpaceBanner}>
-          <Image source={cpSpaceBanners[Math.max(0, Math.min(5, Number(relationship?.level || level || 1) - 1))]} resizeMode="stretch" style={s.cpSpaceBannerGif}/>
+          <WebView
+            originWhitelist={['*']}
+            source={{ html: cpSpaceBannerHtml(relationship?.level || level || 1) }}
+            style={s.cpSpaceBannerGif}
+            containerStyle={{ backgroundColor: 'transparent' }}
+            javaScriptEnabled
+            mediaPlaybackRequiresUserAction={false}
+            allowsInlineMediaPlayback
+            scrollEnabled={false}
+            bounces={false}
+          />
           <View style={s.cpSpaceAvatarLeft}>
             <View style={s.cpSpaceAvatarRing}>
               {(profile?.avatar_url || profile?.photo_url || profile?.avatar)
