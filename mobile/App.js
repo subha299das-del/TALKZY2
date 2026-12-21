@@ -3696,17 +3696,13 @@ setActivityPosterTemplate(null);
       size: blob.size,
       uri,
     };
-    try {
-      await appwriteStorage.createFolder({ bucketId: APPWRITE_PROFILE_BUCKET_ID, folderId: APPWRITE_PROFILE_FOLDER_ID, name: 'profiles' });
-    } catch (folderError) {
-      if (folderError?.code !== 409) throw folderError;
-    }
+    // Appwrite Storage SDK has no createFolder API. Store the file directly
+    // in the configured bucket; folderId is not a createFile parameter.
     await appwriteStorage.createFile({
       bucketId: APPWRITE_PROFILE_BUCKET_ID,
       fileId,
       file,
       permissions: appwriteProfileFilePermissions(appwriteUser.$id),
-      folderId: APPWRITE_PROFILE_FOLDER_ID,
     });
     return appwriteProfileFileUrl(fileId);
   }
