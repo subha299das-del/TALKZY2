@@ -15,6 +15,14 @@ const cpLevelBadges = [
   require('./assets/cp level 5 badge.png'),
   require('./assets/cp level 6 badge.png')
 ];
+const cpSpaceBanners = [
+  require('./assets/cp level 1 space.gif'),
+  require('./assets/cp level 2 space.gif'),
+  require('./assets/cp level 3 space.gif'),
+  require('./assets/cp level 4 space.gif'),
+  require('./assets/cp level 5 space.gif'),
+  require('./assets/cp level 6 space.gif')
+];
 const levels = [
   { n: 1, name: 'Love CP', title: 'LV.1 Love CP', medal: '🌹', rewards: ['CP Ring', 'CP Space', 'CP Certificate'] },
   { n: 2, name: 'Sweet CP', title: 'LV.2 Sweet CP', medal: '💗', rewards: ['CP Ring', 'CP Space', 'CP Certificate', 'Room Theme'] },
@@ -370,32 +378,27 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingBottom: 0 }}>
         <View style={s.cpBackground}>
-        <View style={s.cpPartnerRow}>
-          <View style={s.cpPartnerItem}>
-            <View style={s.cpAvatarCircle}>
-              {(profile?.avatar_url || profile?.photo_url || profile?.avatar) ?
-                <Image source={{ uri: profile.avatar_url || profile.photo_url || profile.avatar }} style={s.cpAvatarImage}/> :
-                <Text style={s.cpAvatarFallback}>👤</Text>}
+        <View style={s.cpSpaceBanner}>
+          <Image source={cpSpaceBanners[Math.max(0, Math.min(5, Number(relationship?.level || level || 1) - 1))]} resizeMode="stretch" style={s.cpSpaceBannerGif}/>
+          <View style={s.cpSpaceAvatarLeft}>
+            <View style={s.cpSpaceAvatarRing}>
+              {(profile?.avatar_url || profile?.photo_url || profile?.avatar)
+                ? <Image source={{uri:profile.avatar_url || profile.photo_url || profile.avatar}} style={s.cpSpaceAvatar}/>
+                : <Text style={s.cpSpaceAvatarFallback}>👤</Text>}
             </View>
-            <Text numberOfLines={1} style={s.cpPartnerName}>{displayName}</Text>
-            <Text style={s.cpPartnerId}>ID: {profile?.talkzy_id || '—'}</Text>
           </View>
-          {relationship?.partner ? (
-            <View style={s.cpPartnerItem}>
-              <View style={s.cpAvatarCircle}>
-                {relationship.partner.avatar_url ?
-                  <Image source={{ uri: relationship.partner.avatar_url }} style={s.cpAvatarImage}/> :
-                  <Text style={s.cpAvatarFallback}>👤</Text>}
-              </View>
-              <Text numberOfLines={1} style={s.cpPartnerName}>{relationship.partner.display_name || 'CP Partner'}</Text>
-              <Text style={s.cpPartnerId}>ID: {relationship.partner.talkzy_id || '—'}</Text>
+          <View style={s.cpSpaceAvatarRight}>
+            <View style={s.cpSpaceAvatarRing}>
+              {(relationship?.partner?.avatar_url || relationship?.partner?.photo_url || relationship?.partner?.avatar)
+                ? <Image source={{uri:relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar}} style={s.cpSpaceAvatar}/>
+                : <Text style={s.cpSpaceAvatarFallback}>👤</Text>}
             </View>
-          ) : (
-            <TouchableOpacity activeOpacity={0.82} onPress={openContacts} style={s.cpInviteItem}>
-              <View style={s.cpInviteCircle}><Text style={s.cpInvitePlus}>＋</Text></View>
-              <Text style={s.cpInviteName}>Invite CP</Text>
-            </TouchableOpacity>
-          )}
+          </View>
+          {!relationship?.partner && <TouchableOpacity activeOpacity={0.85} onPress={openContacts} style={s.cpSpaceInviteOverlay}><Text style={s.cpSpaceInviteText}>＋</Text></TouchableOpacity>}
+          <View style={s.cpSpaceNames}>
+            <Text numberOfLines={1} style={s.cpSpaceName}>{displayName}</Text>
+            <Text style={s.cpSpaceName}>{relationship?.partner?.display_name || (relationship?.partner ? 'CP Partner' : 'Invite CP')}</Text>
+          </View>
         </View>
         {relationship?.partner && <View style={s.cpRelationshipMeta}>
           <Text style={s.cpRelationshipMetaText}>
@@ -403,7 +406,6 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
             {'  •  '}Level {Math.max(1, Math.min(6, Number(relationship.level || level || 1)))}
           </Text>
         </View>}
-        </View>
         <View style={s.referenceSectionTabs}>
           <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
@@ -514,6 +516,17 @@ const s = StyleSheet.create({
   cpValueRibbon:{position:'absolute',right:12,bottom:8,paddingHorizontal:10,paddingVertical:4,borderRadius:14,backgroundColor:'#EF4BAF',borderWidth:1,borderColor:'#FFFFFF'},
   cpValueRibbonText:{fontSize:10,fontWeight:'900',color:'#FFFFFF'},
   cpBackground:{width:'100%',height:190,justifyContent:'center',overflow:'hidden'},
+  cpSpaceBanner:{height:150,marginHorizontal:8,marginTop:8,position:'relative',overflow:'hidden'},
+  cpSpaceBannerGif:{width:'100%',height:'100%',position:'absolute'},
+  cpSpaceAvatarLeft:{position:'absolute',left:'16%',top:'30%',width:58,height:58,alignItems:'center',justifyContent:'center'},
+  cpSpaceAvatarRight:{position:'absolute',right:'16%',top:'30%',width:58,height:58,alignItems:'center',justifyContent:'center'},
+  cpSpaceAvatarRing:{width:54,height:54,borderRadius:27,borderWidth:2,borderColor:'#FFF',backgroundColor:'#F7C9E5',overflow:'hidden',alignItems:'center',justifyContent:'center',elevation:3},
+  cpSpaceAvatar:{width:'100%',height:'100%',borderRadius:27},
+  cpSpaceAvatarFallback:{fontSize:28,color:'#D95AA8'},
+  cpSpaceInviteOverlay:{position:'absolute',right:'16%',top:'30%',width:58,height:58,borderRadius:29,backgroundColor:'#F7C9E5',borderWidth:2,borderColor:'#FFF',alignItems:'center',justifyContent:'center'},
+  cpSpaceInviteText:{fontSize:32,color:'#D95AA8',fontWeight:'700'},
+  cpSpaceNames:{position:'absolute',left:4,right:4,bottom:4,flexDirection:'row',justifyContent:'space-around'},
+  cpSpaceName:{width:'42%',textAlign:'center',fontSize:10,fontWeight:'900',color:'#FFF',textShadowColor:'#8D2869',textShadowRadius:4},
   cpPartnerRow:{height:124,marginHorizontal:26,marginTop:10,marginBottom:0,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   cpPartnerItem:{width:92,alignItems:'center',justifyContent:'center'},
   cpAvatarCircle:{width:76,height:76,borderRadius:38,backgroundColor:'#FFFFFF',borderWidth:3,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',overflow:'hidden',elevation:4,shadowColor:'#9B4E86',shadowOpacity:.22,shadowRadius:5},
