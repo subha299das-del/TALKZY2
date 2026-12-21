@@ -5546,7 +5546,11 @@ async function ensureCPSpaceSchema() {
     "CREATE TABLE IF NOT EXISTS public.talkzy_cp_requests (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),sender_id uuid NOT NULL,recipient_id uuid NOT NULL,ring_id text NOT NULL,status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted','declined','cancelled','expired')),created_at timestamptz NOT NULL DEFAULT now(),responded_at timestamptz,expires_at timestamptz NOT NULL DEFAULT now()+interval '24 hours',CHECK(sender_id<>recipient_id));" +
     "CREATE INDEX IF NOT EXISTS talkzy_cp_requests_recipient_idx ON public.talkzy_cp_requests(recipient_id,status,created_at DESC);" +
     "CREATE UNIQUE INDEX IF NOT EXISTS talkzy_cp_one_pending_pair_idx ON public.talkzy_cp_requests(sender_id,recipient_id) WHERE status='pending';" +
-    "CREATE TABLE IF NOT EXISTS public.talkzy_cp_relationships (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_a uuid NOT NULL,user_b uuid NOT NULL,ring_id text NOT NULL,cp_value bigint NOT NULL DEFAULT 0 CHECK(cp_value>=0),level integer NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 6),bound_at timestamptz NOT NULL DEFAULT now(),UNIQUE(user_a),UNIQUE(user_b),CHECK(user_a<user_b));" +
+    "CREATE TABLE IF NOT EXISTS public.talkzy_cp_relationships (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_a uuid NOT NULL,user_b uuid NOT NULL,ring_id text NOT NULL,cp_value bigint NOT NULL DEFAULT 0 CHECK(cp_value>=0),level integer NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 6),bound_at timestamptz NOT NULL DEFAULT now(),level_started_at timestamptz NOT NULL DEFAULT now(),UNIQUE(user_a),UNIQUE(user_b),CHECK(user_a<user_b));" +
+    "ALTER TABLE public.talkzy_cp_relationships ADD COLUMN IF NOT EXISTS level_started_at timestamptz NOT NULL DEFAULT now();" +
+    "CREATE OR REPLACE FUNCTION public.talkzy_cp_reset_level_clock() RETURNS trigger LANGUAGE plpgsql AS $ BEGIN IF NEW.level IS DISTINCT FROM OLD.level THEN NEW.level_started_at=now(); END IF; RETURN NEW; END; $;" +
+    "DROP TRIGGER IF EXISTS talkzy_cp_level_clock_reset ON public.talkzy_cp_relationships;" +
+    "CREATE TRIGGER talkzy_cp_level_clock_reset BEFORE UPDATE OF level ON public.talkzy_cp_relationships FOR EACH ROW EXECUTE FUNCTION public.talkzy_cp_reset_level_clock();" +
     "CREATE TABLE IF NOT EXISTS public.talkzy_cp_ring_ownership (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),relationship_id uuid NOT NULL,ring_id text NOT NULL,purchased_by uuid NOT NULL,price_paid bigint NOT NULL DEFAULT 0 CHECK(price_paid>=0),purchased_at timestamptz NOT NULL DEFAULT now(),UNIQUE(relationship_id,ring_id));"
   ).catch(error=>{cpSpaceSchemaReady=null;throw error;});
   return cpSpaceSchemaReady;
@@ -5630,10 +5634,10 @@ app.get('/api/cp/contacts',userAuth,async(req,res)=>{
 });
 app.get('/api/cp/relationship',userAuth,async(req,res)=>{
   try{await ensureCPSpaceSchema();
-    const r=await pool.query("SELECT x.id,x.ring_id,x.cp_value,x.level,x.bound_at,p.id AS partner_id,p.display_name,p.avatar_url,p.talkzy_id FROM public.talkzy_cp_relationships x JOIN public.talkzy_profiles p ON p.id=CASE WHEN x.user_a=$1 THEN x.user_b ELSE x.user_a END WHERE x.user_a=$1 OR x.user_b=$1 LIMIT 1",[req.talkzyUser.id]);
+    const r=await pool.query("SELECT x.id,x.ring_id,x.cp_value,x.level,x.bound_at,x.level_started_at,p.id AS partner_id,p.display_name,p.avatar_url,p.talkzy_id FROM public.talkzy_cp_relationships x JOIN public.talkzy_profiles p ON p.id=CASE WHEN x.user_a=$1 THEN x.user_b ELSE x.user_a END WHERE x.user_a=$1 OR x.user_b=$1 LIMIT 1",[req.talkzyUser.id]);
     const incoming=await pool.query("SELECT q.id,q.sender_id,q.ring_id,q.created_at,p.display_name,p.avatar_url,p.talkzy_id FROM public.talkzy_cp_requests q JOIN public.talkzy_profiles p ON p.id=q.sender_id WHERE q.recipient_id=$1 AND q.status='pending' AND q.expires_at>now() ORDER BY q.created_at DESC LIMIT 20",[req.talkzyUser.id]);
     const outgoing=await pool.query("SELECT q.id,q.recipient_id,q.ring_id,q.created_at,p.display_name,p.avatar_url,p.talkzy_id FROM public.talkzy_cp_requests q JOIN public.talkzy_profiles p ON p.id=q.recipient_id WHERE q.sender_id=$1 AND q.status='pending' AND q.expires_at>now() ORDER BY q.created_at DESC LIMIT 20",[req.talkzyUser.id]);
-    const x=r.rows[0];res.set('Cache-Control','no-store').json({relationship:x?{id:x.id,ring_id:x.ring_id,cp_value:Number(x.cp_value),level:Number(x.level),bound_at:x.bound_at,partner:{user_id:x.partner_id,display_name:x.display_name,avatar_url:x.avatar_url,talkzy_id:x.talkzy_id}}:null,incoming_requests:incoming.rows,outgoing_requests:outgoing.rows});
+    const x=r.rows[0];res.set('Cache-Control','no-store').json({relationship:x?{id:x.id,ring_id:x.ring_id,cp_value:Number(x.cp_value),level:Number(x.level),bound_at:x.bound_at,level_started_at:x.level_started_at,partner:{user_id:x.partner_id,display_name:x.display_name,avatar_url:x.avatar_url,talkzy_id:x.talkzy_id}}:null,incoming_requests:incoming.rows,outgoing_requests:outgoing.rows});
   }catch(e){console.error('CP relationship:',e.message);res.status(503).json({error:'Could not load CP Space information.'});}
 });
 app.get('/api/cp/public/:userId',userAuth,async(req,res)=>{
@@ -5641,9 +5645,9 @@ app.get('/api/cp/public/:userId',userAuth,async(req,res)=>{
   if(!/^[0-9a-f-]{36}$/i.test(target)) return res.status(400).json({error:'Invalid profile.'});
   try{
     await ensureCPSpaceSchema();
-    const r=await pool.query("SELECT x.id,x.level,x.cp_value,x.bound_at,o.id AS owner_id,o.display_name AS owner_display_name,o.avatar_url AS owner_avatar_url,o.talkzy_id AS owner_talkzy_id,p.id AS partner_id,p.display_name AS partner_display_name,p.avatar_url AS partner_avatar_url,p.talkzy_id AS partner_talkzy_id FROM public.talkzy_cp_relationships x JOIN public.talkzy_profiles o ON o.id=$1 JOIN public.talkzy_profiles p ON p.id=CASE WHEN x.user_a=$1 THEN x.user_b ELSE x.user_a END WHERE x.user_a=$1 OR x.user_b=$1 LIMIT 1",[target]);
+    const r=await pool.query("SELECT x.id,x.level,x.cp_value,x.bound_at,x.level_started_at,o.id AS owner_id,o.display_name AS owner_display_name,o.avatar_url AS owner_avatar_url,o.talkzy_id AS owner_talkzy_id,p.id AS partner_id,p.display_name AS partner_display_name,p.avatar_url AS partner_avatar_url,p.talkzy_id AS partner_talkzy_id FROM public.talkzy_cp_relationships x JOIN public.talkzy_profiles o ON o.id=$1 JOIN public.talkzy_profiles p ON p.id=CASE WHEN x.user_a=$1 THEN x.user_b ELSE x.user_a END WHERE x.user_a=$1 OR x.user_b=$1 LIMIT 1",[target]);
     const x=r.rows[0];
-    res.set('Cache-Control','no-store').json({relationship:x?{id:x.id,level:Number(x.level),cp_value:Number(x.cp_value),bound_at:x.bound_at,owner:{user_id:x.owner_id,display_name:x.owner_display_name,avatar_url:x.owner_avatar_url,talkzy_id:x.owner_talkzy_id},partner:{user_id:x.partner_id,display_name:x.partner_display_name,avatar_url:x.partner_avatar_url,talkzy_id:x.partner_talkzy_id}}:null});
+    res.set('Cache-Control','no-store').json({relationship:x?{id:x.id,level:Number(x.level),cp_value:Number(x.cp_value),bound_at:x.bound_at,level_started_at:x.level_started_at,owner:{user_id:x.owner_id,display_name:x.owner_display_name,avatar_url:x.owner_avatar_url,talkzy_id:x.owner_talkzy_id},partner:{user_id:x.partner_id,display_name:x.partner_display_name,avatar_url:x.partner_avatar_url,talkzy_id:x.partner_talkzy_id}}:null});
   }catch(e){console.error('Public CP profile:',e.message);res.status(503).json({error:'CP certificate is temporarily unavailable.'});}
 });
 
