@@ -24,6 +24,11 @@ const cpSpaceBannerImages = [
   require('./assets/cp space level 6.png')
 ];
 
+const cpSpaceVideoHtml = (level) => {
+  const n = Math.max(1, Math.min(6, Number(level) || 1));
+  const src = 'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%20' + n + '%20space.webm';
+  return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;background:transparent}</style></head><body><video autoplay muted loop playsinline webkit-playsinline preload="auto"><source src="' + src + '" type="video/webm"></video></body></html>';
+};
 const cpSpaceHeartHtml = (level) => {
   const n = Math.max(1, Math.min(6, Number(level) || 1));
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
@@ -399,10 +404,18 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingBottom: 0 }}>
         <View style={s.cpBackground}>
         <View style={s.cpSpaceBanner}>
-          <Image
-            source={cpSpaceBannerImages[Math.max(0, Math.min(5, Number(relationship?.level || level || 1) - 1))]}
+          <WebView
+            originWhitelist={['*']}
+            source={{ html: cpSpaceVideoHtml(relationship?.level || level || 1) }}
             style={s.cpSpaceArtwork}
-            resizeMode="stretch"
+            containerStyle={{ backgroundColor: 'transparent' }}
+            javaScriptEnabled
+            domStorageEnabled
+            allowsInlineMediaPlayback
+            mediaPlaybackRequiresUserAction={false}
+            scrollEnabled={false}
+            bounces={false}
+            pointerEvents="none"
           />
           <WebView
             originWhitelist={['*']}
