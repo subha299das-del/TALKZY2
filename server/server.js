@@ -5609,9 +5609,9 @@ app.get('/api/cp/public/:userId',userAuth,async(req,res)=>{
   if(!/^[0-9a-f-]{36}$/i.test(target)) return res.status(400).json({error:'Invalid profile.'});
   try{
     await ensureCPSpaceSchema();
-    const r=await pool.query("SELECT x.id,x.level,x.cp_value,x.bound_at,p.id AS partner_id,p.display_name,p.avatar_url,p.talkzy_id FROM public.talkzy_cp_relationships x JOIN public.talkzy_profiles p ON p.id=CASE WHEN x.user_a=$1 THEN x.user_b ELSE x.user_a END WHERE x.user_a=$1 OR x.user_b=$1 LIMIT 1",[target]);
+    const r=await pool.query("SELECT x.id,x.level,x.cp_value,x.bound_at,o.id AS owner_id,o.display_name AS owner_display_name,o.avatar_url AS owner_avatar_url,o.talkzy_id AS owner_talkzy_id,p.id AS partner_id,p.display_name AS partner_display_name,p.avatar_url AS partner_avatar_url,p.talkzy_id AS partner_talkzy_id FROM public.talkzy_cp_relationships x JOIN public.talkzy_profiles o ON o.id=$1 JOIN public.talkzy_profiles p ON p.id=CASE WHEN x.user_a=$1 THEN x.user_b ELSE x.user_a END WHERE x.user_a=$1 OR x.user_b=$1 LIMIT 1",[target]);
     const x=r.rows[0];
-    res.set('Cache-Control','no-store').json({relationship:x?{id:x.id,level:Number(x.level),cp_value:Number(x.cp_value),bound_at:x.bound_at,partner:{user_id:x.partner_id,display_name:x.display_name,avatar_url:x.avatar_url,talkzy_id:x.talkzy_id}}:null});
+    res.set('Cache-Control','no-store').json({relationship:x?{id:x.id,level:Number(x.level),cp_value:Number(x.cp_value),bound_at:x.bound_at,owner:{user_id:x.owner_id,display_name:x.owner_display_name,avatar_url:x.owner_avatar_url,talkzy_id:x.owner_talkzy_id},partner:{user_id:x.partner_id,display_name:x.partner_display_name,avatar_url:x.partner_avatar_url,talkzy_id:x.partner_talkzy_id}}:null});
   }catch(e){console.error('Public CP profile:',e.message);res.status(503).json({error:'CP certificate is temporarily unavailable.'});}
 });
 
