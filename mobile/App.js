@@ -9939,7 +9939,25 @@ function renderEvents() {
               <Text style={{color:'#FFFFFF',fontSize:10,marginTop:5,textShadowColor:'#000000',textShadowRadius:4}}>🏅 {count(u.medal_count)} medals</Text>
             </View>
           </View>
-          {!!publicCpProfileRelationship?.partner && <TouchableOpacity activeOpacity={0.9} onPress={() => setPublicCpSpaceVisible(true)} style={{marginTop:8,marginHorizontal:2,height:154,width:'auto',overflow:'hidden',backgroundColor:'#28162D'}}>
+
+          <View style={{backgroundColor:'#FFFFFF',paddingVertical:13,flexDirection:'row',justifyContent:'space-around'}}>
+            {[[count(u.follow_count),'Follow'],[count(u.fans_count),'Fans'],[count(u.visitor_count),'Visitor']].map(([n,label])=><View key={label} style={{alignItems:'center',flex:1}}><Text style={{fontSize:18,fontWeight:'900',color:'#25292E'}}>{n}</Text><Text style={{fontSize:11,color:'#9299A1',marginTop:4}}>{label}</Text></View>)}
+          </View>
+          <View style={{paddingHorizontal:14,paddingVertical:12,backgroundColor:'#FFFFFF',marginTop:8}}>
+            <Text style={{fontSize:11,color:'#8A929A'}}>{u.bio || 'Add a personal signature'}</Text>
+            <Text style={{fontSize:10,color:'#A0A6AC',marginTop:8}}>◷ Joined TALKZY: {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}</Text>
+          </View>
+          <View style={{flexDirection:'row',marginTop:8,backgroundColor:'#FFFFFF',padding:12,gap:8}}>
+            <View style={{flex:1,backgroundColor:'#286BEA',borderRadius:8,padding:10}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>🏆 {u.game_level || 'Bronze'}</Text><Text style={{color:'#FFFFFF',fontSize:10}}>Game Level</Text></View>
+            <View style={{flex:1,backgroundColor:'#C75BE7',borderRadius:8,padding:10}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>◉ {u.ring_level || 1}</Text><Text style={{color:'#FFFFFF',fontSize:10}}>Ring collection</Text></View>
+          </View>
+          <View style={{flexDirection:'row',backgroundColor:'#FFFFFF',marginTop:8,paddingHorizontal:14}}>
+            {['Profile','Moment'].map(tab=><TouchableOpacity key={tab} onPress={()=>setPublicProfileTab(tab)} style={{paddingVertical:13,marginRight:28,borderBottomWidth:2,borderBottomColor:publicProfileTab===tab?'#20C9A0':'transparent'}}><Text style={{fontSize:14,fontWeight:'900',color:publicProfileTab===tab?'#25292E':'#9AA1A8'}}>{tab}</Text></TouchableOpacity>)}
+          </View>
+          {publicProfileTab==='Moment' ? <View style={{padding:28,alignItems:'center',backgroundColor:'#FFFFFF'}}><Text style={{color:'#A1A7AD',fontSize:12}}>No moments to display.</Text></View> : <View style={{marginTop:8,backgroundColor:'#FFFFFF'}}>
+            <View style={{padding:15,borderBottomWidth:1,borderBottomColor:'#F0F1F3'}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Family <Text style={{fontSize:11,fontWeight:'500',color:'#8E969E'}}>Family Center</Text></Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:13}}>No family information yet.</Text></View>
+            <View style={{paddingHorizontal:15,paddingTop:15,paddingBottom:8}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Relationship</Text></View>
+          {!!publicCpProfileRelationship?.partner && <TouchableOpacity activeOpacity={0.9} onPress={() => setPublicCpSpaceVisible(true)} style={{marginTop:8,marginHorizontal:0,width:'100%',height:154,overflow:'hidden',backgroundColor:'#28162D'}}>
             <Image source={cpSpaceProfileBannerImages[Math.max(0,Math.min(5,Number(publicCpProfileRelationship.level || 1)-1))]} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="stretch" />
             <View pointerEvents="none" style={{position:'absolute',left:'8%',top:18,width:'27%',alignItems:'center'}}>
               <View style={{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFE9A8',backgroundColor:'rgba(255,220,242,0.35)',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
@@ -9958,23 +9976,6 @@ function renderEvents() {
               <Text numberOfLines={1} style={{marginTop:2,paddingHorizontal:5,paddingVertical:3,borderRadius:10,overflow:'hidden',backgroundColor:'rgba(75,20,64,0.72)',color:'#FFFFFF',fontSize:9,fontWeight:'900',textAlign:'center',textShadowColor:'#8D2869',textShadowRadius:3}}>{cpContinuingDays === null ? 'CP' : (cpContinuingDays + (cpContinuingDays === 1 ? ' day' : ' days'))}</Text>
             </View>
           </TouchableOpacity>}
-          <View style={{backgroundColor:'#FFFFFF',paddingVertical:13,flexDirection:'row',justifyContent:'space-around'}}>
-            {[[count(u.follow_count),'Follow'],[count(u.fans_count),'Fans'],[count(u.visitor_count),'Visitor']].map(([n,label])=><View key={label} style={{alignItems:'center',flex:1}}><Text style={{fontSize:18,fontWeight:'900',color:'#25292E'}}>{n}</Text><Text style={{fontSize:11,color:'#9299A1',marginTop:4}}>{label}</Text></View>)}
-          </View>
-          <View style={{paddingHorizontal:14,paddingVertical:12,backgroundColor:'#FFFFFF',marginTop:8}}>
-            <Text style={{fontSize:11,color:'#8A929A'}}>{u.bio || 'Add a personal signature'}</Text>
-            <Text style={{fontSize:10,color:'#A0A6AC',marginTop:8}}>◷ Joined TALKZY: {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}</Text>
-          </View>
-          <View style={{flexDirection:'row',marginTop:8,backgroundColor:'#FFFFFF',padding:12,gap:8}}>
-            <View style={{flex:1,backgroundColor:'#286BEA',borderRadius:8,padding:10}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>🏆 {u.game_level || 'Bronze'}</Text><Text style={{color:'#FFFFFF',fontSize:10}}>Game Level</Text></View>
-            <View style={{flex:1,backgroundColor:'#C75BE7',borderRadius:8,padding:10}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>◉ {u.ring_level || 1}</Text><Text style={{color:'#FFFFFF',fontSize:10}}>Ring collection</Text></View>
-          </View>
-          <View style={{flexDirection:'row',backgroundColor:'#FFFFFF',marginTop:8,paddingHorizontal:14}}>
-            {['Profile','Moment'].map(tab=><TouchableOpacity key={tab} onPress={()=>setPublicProfileTab(tab)} style={{paddingVertical:13,marginRight:28,borderBottomWidth:2,borderBottomColor:publicProfileTab===tab?'#20C9A0':'transparent'}}><Text style={{fontSize:14,fontWeight:'900',color:publicProfileTab===tab?'#25292E':'#9AA1A8'}}>{tab}</Text></TouchableOpacity>)}
-          </View>
-          {publicProfileTab==='Moment' ? <View style={{padding:28,alignItems:'center',backgroundColor:'#FFFFFF'}}><Text style={{color:'#A1A7AD',fontSize:12}}>No moments to display.</Text></View> : <View style={{marginTop:8,backgroundColor:'#FFFFFF'}}>
-            <View style={{padding:15,borderBottomWidth:1,borderBottomColor:'#F0F1F3'}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Family <Text style={{fontSize:11,fontWeight:'500',color:'#8E969E'}}>Family Center</Text></Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:13}}>No family information yet.</Text></View>
-            <View style={{paddingHorizontal:15,paddingTop:15,paddingBottom:8}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Relationship</Text></View>
 
             {profileRow('Supporter','('+count(u.supporter_count)+')')}
             {profileRow('Room','('+count(u.room_count)+')')}
