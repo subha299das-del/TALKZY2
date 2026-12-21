@@ -366,7 +366,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
             {item.n <= cpLevelBadges.length
               ? <Image source={cpLevelBadges[item.n - 1]} style={s.levelTabMedalWeb} resizeMode="contain" />
               : <WebView originWhitelist={['*']} source={{ html: miniLevelMedalHtml(item.n) }} style={s.levelTabMedalWeb} scrollEnabled={false} javaScriptEnabled />}
-            <Text style={[s.levelTabLabel, level === item.n && s.levelTabLabelActive]}>{!isFounderPreview && item.n > availableLevel ? '🔒' : ''}Lv.{item.n}</Text>
+            {!isFounderPreview && item.n > availableLevel && <Text style={s.levelTabLock}>🔒</Text>}
             {level === item.n && <View style={s.levelTabUnderline} />}
           </TouchableOpacity>
         ))}
