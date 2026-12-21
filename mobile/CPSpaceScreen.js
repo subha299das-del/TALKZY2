@@ -386,6 +386,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingBottom: 0 }}>
         <View style={s.cpBackground}>
         <View style={s.cpSpaceBanner}>
+          <Image source={cpSpaceBannerImages[Math.max(0, Math.min(5, Number(relationship?.level || level || 1) - 1))]} resizeMode="stretch" style={s.cpSpaceArtwork} />
           <WebView
             originWhitelist={['*']}
             source={{ html: cpSpaceVideoHtml(relationship?.level || level || 1) }}
@@ -536,18 +537,18 @@ const s = StyleSheet.create({
   cpValueRibbon:{position:'absolute',right:12,bottom:8,paddingHorizontal:10,paddingVertical:4,borderRadius:14,backgroundColor:'#EF4BAF',borderWidth:1,borderColor:'#FFFFFF'},
   cpValueRibbonText:{fontSize:10,fontWeight:'900',color:'#FFFFFF'},
   cpBackground:{width:'100%',height:190,justifyContent:'center',overflow:'hidden'},
-  cpSpaceBanner:{height:170,width:'100%',marginHorizontal:0,marginTop:8,position:'relative',overflow:'hidden'},
+  cpSpaceBanner:{height:170,width:'100%',marginHorizontal:0,marginTop:8,position:'relative',overflow:'hidden',borderWidth:2,borderColor:'#F8D88A',borderRadius:16,backgroundColor:'#28162D',elevation:8,shadowColor:'#F05AB8',shadowOpacity:.32,shadowRadius:10,shadowOffset:{width:0,height:3}},
   cpSpaceArtwork:{width:'100%',height:'100%',position:'absolute'},
   cpSpaceHeartOverlay:{position:'absolute',left:'27%',right:'27%',top:'27%',height:64,backgroundColor:'transparent'},
-  cpSpaceAvatarLeft:{position:'absolute',left:'16%',top:'30%',width:58,height:58,alignItems:'center',justifyContent:'center'},
-  cpSpaceAvatarRight:{position:'absolute',right:'16%',top:'30%',width:58,height:58,alignItems:'center',justifyContent:'center'},
+  cpSpaceAvatarLeft:{position:'absolute',left:'16%',top:'30%',width:58,height:58,alignItems:'center',justifyContent:'center',borderRadius:29,backgroundColor:'rgba(255,220,242,0.28)',borderWidth:2,borderColor:'#FFE9A8',elevation:8,shadowColor:'#FF70C8',shadowOpacity:.55,shadowRadius:7},
+  cpSpaceAvatarRight:{position:'absolute',right:'16%',top:'30%',width:58,height:58,alignItems:'center',justifyContent:'center',borderRadius:29,backgroundColor:'rgba(255,220,242,0.28)',borderWidth:2,borderColor:'#FFE9A8',elevation:8,shadowColor:'#FF70C8',shadowOpacity:.55,shadowRadius:7},
   cpSpaceAvatarRing:{width:54,height:54,borderRadius:27,borderWidth:2,borderColor:'#FFF',backgroundColor:'#F7C9E5',overflow:'hidden',alignItems:'center',justifyContent:'center',elevation:3},
   cpSpaceAvatar:{width:'100%',height:'100%',borderRadius:27},
   cpSpaceAvatarFallback:{fontSize:28,color:'#D95AA8'},
   cpSpaceInviteOverlay:{position:'absolute',right:'16%',top:'30%',width:58,height:58,borderRadius:29,backgroundColor:'#F7C9E5',borderWidth:2,borderColor:'#FFF',alignItems:'center',justifyContent:'center'},
   cpSpaceInviteText:{fontSize:32,color:'#D95AA8',fontWeight:'700'},
-  cpSpaceNames:{position:'absolute',left:4,right:4,bottom:4,flexDirection:'row',justifyContent:'space-around'},
-  cpSpaceName:{width:'42%',textAlign:'center',fontSize:10,fontWeight:'900',color:'#FFF',textShadowColor:'#8D2869',textShadowRadius:4},
+  cpSpaceNames:{position:'absolute',left:4,right:4,bottom:5,flexDirection:'row',justifyContent:'space-around',alignItems:'center'},
+  cpSpaceName:{width:'42%',textAlign:'center',fontSize:10,fontWeight:'900',color:'#FFF',textShadowColor:'#8D2869',textShadowRadius:4,backgroundColor:'rgba(75,20,64,0.62)',paddingHorizontal:8,paddingVertical:4,borderRadius:12,overflow:'hidden',borderWidth:1,borderColor:'rgba(255,231,168,0.85)'},
   cpPartnerRow:{height:124,marginHorizontal:26,marginTop:10,marginBottom:0,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   cpPartnerItem:{width:92,alignItems:'center',justifyContent:'center'},
   cpAvatarCircle:{width:76,height:76,borderRadius:38,backgroundColor:'#FFFFFF',borderWidth:3,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',overflow:'hidden',elevation:4,shadowColor:'#9B4E86',shadowOpacity:.22,shadowRadius:5},
