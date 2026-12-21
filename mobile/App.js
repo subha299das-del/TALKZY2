@@ -1191,6 +1191,15 @@ const [bio, setBio] = useState('');
   const [avatarUri, setAvatarUri] = useState(null);
   const [backgroundUri, setBackgroundUri] = useState(null);
   const [mePage, setMePage] = useState('home');
+   const [isCoinSeller, setIsCoinSeller] = useState(false);
+   const isFounderAccount = String(profile?.talkzy_id || '') === '1357935';
+   useEffect(() => {
+     let active = true;
+     if (!session?.user?.id) { setIsCoinSeller(false); return () => { active = false; }; }
+     api('/api/coin-seller/status').then(result => { if (active) setIsCoinSeller(!!result?.is_coin_seller); })
+       .catch(() => { if (active) setIsCoinSeller(false); });
+     return () => { active = false; };
+   }, [session?.user?.id]);
   const [levelTab, setLevelTab] = useState('Wealth');
   const [publicProfileUser, setPublicProfileUser] = useState(null);
   const [publicCpSpaceVisible, setPublicCpSpaceVisible] = useState(false);
@@ -10360,8 +10369,8 @@ function renderEvents() {
               {['VIP','SVIP'].map((v,i)=><TouchableOpacity key={v} onPress={()=>openMeDestination(v)} style={{flex:1,height:67,borderRadius:10,backgroundColor:i===0?'#FFF0BD':'#F9D7C5',flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:14}}><Text style={{fontSize:16,fontWeight:'900',color:'#79501D'}}>{v}</Text><Text style={{fontSize:30}}>{i===0?'👑':'🏆'}</Text></TouchableOpacity>)}
             </View>
           </View>
-          <TouchableOpacity onPress={()=>setMePage('coinSeller')} style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:12,padding:15,marginBottom:12,flexDirection:'row',alignItems:'center'}}><Text style={{fontSize:14,color:'#202226',fontWeight:'700',flex:1}}>Coin Seller Panel</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>
-          {String(profile?.talkzy_id || '') === '1357935' && (
+          {isCoinSeller && <TouchableOpacity onPress={()=>setMePage('coinSeller')} style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:12,padding:15,marginBottom:12,flexDirection:'row',alignItems:'center'}}><Text style={{fontSize:14,color:'#202226',fontWeight:'700',flex:1}}>Coin Seller Panel</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>}
+          {isFounderAccount && (
             <TouchableOpacity onPress={() => setScreen('founderControl')} style={{marginHorizontal:16,backgroundColor:'#171225',borderRadius:12,padding:15,marginBottom:12,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:'#9366FF'}}>
               <View style={{width:38,height:38,borderRadius:12,backgroundColor:'#30224F',alignItems:'center',justifyContent:'center',marginRight:12}}><Text style={{fontSize:20}}>⚙️</Text></View>
               <View style={{flex:1}}><Text style={{fontSize:14,color:'#FFFFFF',fontWeight:'900'}}>Founder Control Center</Text><Text style={{fontSize:11,color:'#B9A7E8',marginTop:3}}>Manage live server settings</Text></View>
@@ -13575,7 +13584,7 @@ function renderEventDetail() {
 
 
 function renderMainContent() {
-    if (screen === 'founderControl') return <FounderControlCenter api={api} onBack={() => setScreen('main')} />;
+    if (screen === 'founderControl') return isFounderAccount ? <FounderControlCenter api={api} onBack={() => setScreen('main')} /> : null;
     if (screen === 'wallet') return renderWallet();
     if (screen === 'walletGold') return renderWalletBalance('gold');
     if (screen === 'walletDiamond') return renderWalletBalance('diamond');
