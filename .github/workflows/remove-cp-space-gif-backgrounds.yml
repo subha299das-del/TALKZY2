@@ -1,0 +1,101 @@
+name: Remove CP Space GIF backgrounds
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/remove-cp-space-gif-backgrounds.yml"
+      - "mobile/assets/cp level * space.gif"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  remove-backgrounds:
+    if: "!startsWith(github.event.head_commit.message, 'chore: make CP space GIF backgrounds transparent')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Pillow
+        run: python -m pip install Pillow
+      - name: Remove connected white canvas while preserving animation
+        run: |
+          cat > /tmp/process_gifs.py <<'PY'
+          from PIL import Image, ImageSequence
+          from collections import deque
+          from pathlib import Path
+
+          paths = sorted(Path("mobile/assets").glob("cp level * space.gif"))
+          if len(paths) != 6:
+              raise SystemExit(f"Expected 6 CP Space GIFs, found {len(paths)}")
+
+          def remove_canvas(frame):
+              im = frame.convert("RGBA")
+              px = im.load()
+              w, h = im.size
+              seen = bytearray(w * h)
+              q = deque()
+
+              def is_canvas(x, y):
+                  r, g, b, a = px[x, y]
+                  return a > 0 and r >= 238 and g >= 238 and b >= 238 and max(r,g,b)-min(r,g,b) <= 18
+
+              # Flood only near-white pixels connected to the outer image edge.
+              for x in range(w):
+                  for y in (0, h-1):
+                      i = y*w+x
+                      if not seen[i] and is_canvas(x,y):
+                          seen[i] = 1
+                          q.append((x,y))
+              for y in range(h):
+                  for x in (0, w-1):
+                      i = y*w+x
+                      if not seen[i] and is_canvas(x,y):
+                          seen[i] = 1
+                          q.append((x,y))
+
+              while q:
+                  x,y = q.popleft()
+                  px[x,y] = (0,0,0,0)
+                  for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
+                      if 0 <= nx < w and 0 <= ny < h:
+                          i = ny*w+nx
+                          if not seen[i] and is_canvas(nx,ny):
+                              seen[i] = 1
+                              q.append((nx,ny))
+              return im
+
+          for path in paths:
+              src = Image.open(path)
+              durations = []
+              frames = []
+              for frame in ImageSequence.Iterator(src):
+                  durations.append(frame.info.get("duration", src.info.get("duration", 100)))
+                  frames.append(remove_canvas(frame.copy()))
+              if not frames:
+                  raise RuntimeError(f"No frames in {path}")
+              # Pillow writes a transparent palette entry and retains each frame's timing/loop.
+              frames[0].save(
+                  path, save_all=True, append_images=frames[1:],
+                  duration=durations, loop=src.info.get("loop", 0),
+                  disposal=2, transparency=0, optimize=True
+              )
+              check = Image.open(path)
+              if not check.is_animated or check.n_frames != len(frames):
+                  raise RuntimeError(f"Animation verification failed for {path}")
+              print(f"Processed {path}: {len(frames)} frames, {frames[0].size}")
+          PY
+          python /tmp/process_gifs.py
+      - name: Commit transparent GIFs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "mobile/assets/cp level "* "space.gif"
+          git commit -m "chore: make CP space GIF backgrounds transparent" || exit 0
+          git push
