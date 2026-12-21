@@ -403,14 +403,12 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
                   <View style={s.publicCpAvatarFrame}>
                     {(relationship.owner?.avatar_url || relationship.owner?.photo_url || relationship.owner?.avatar) ? <Image source={{uri:relationship.owner.avatar_url || relationship.owner.photo_url || relationship.owner.avatar}} style={s.publicCpAvatar} resizeMode="cover" /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
                   </View>
-                  <Text numberOfLines={1} style={{color:'#8F286C',fontSize:12,fontWeight:'900',marginTop:6}}>{relationship.owner?.display_name || relationship.owner?.name || 'User'}</Text>
                 </View>
                 <Text style={{fontSize:36,color:'#EF4EAB'}}>♥</Text>
                 <View style={{alignItems:'center',width:'34%'}}>
                   <View style={s.publicCpAvatarFrame}>
                     {(relationship.partner?.avatar_url || relationship.partner?.photo_url || relationship.partner?.avatar) ? <Image source={{uri:relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar}} style={s.publicCpAvatar} resizeMode="cover" /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
                   </View>
-                  <Text numberOfLines={1} style={{color:'#8F286C',fontSize:12,fontWeight:'900',marginTop:6}}>{relationship.partner?.display_name || relationship.partner?.name || 'CP Partner'}</Text>
                 </View>
               </View>
               <Text style={{color:'#B52E83',fontSize:17,fontWeight:'900',marginTop:16}}>LV. {availableLevel || level} · {cpDaysTogether !== null ? cpDaysTogether.toLocaleString('en-IN')+' DAYS TOGETHER' : 'TOGETHER'}</Text>
