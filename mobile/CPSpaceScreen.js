@@ -108,6 +108,11 @@ const miniLevelMedalHtml = (level) => {
   return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}.medal{width:100%;height:100%;display:grid;place-items:center;animation:float 3s ease-in-out infinite}.medal svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px #0007)}.shine{animation:shine 2.8s ease-in-out infinite}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}@keyframes shine{0%,100%{opacity:.45}50%{opacity:1}}</style></head><body><div class="medal"><svg viewBox="0 0 100 100"><defs><linearGradient id="silver" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#cbd0d5"/><stop offset=".7" stop-color="#777d86"/><stop offset="1" stop-color="#f4f4f4"/></linearGradient></defs><g fill="url(#silver)" stroke="#f5f5f5" stroke-width="1.5"><path d="M35 52Q9 24 7 43Q13 66 36 69L28 86Q48 82 50 67Z"/><path d="M65 52Q91 24 93 43Q87 66 64 69L72 86Q52 82 50 67Z"/><path d="M35 53Q14 13 24 10Q43 24 45 48ZM65 53Q86 13 76 10Q57 24 55 48Z"/></g><path d="M50 9 56 19 68 17 66 30 78 37 67 45 69 58 50 64 31 58 33 45 22 37 34 30 32 17 44 19Z" fill="url(#silver)" stroke="#fff" stroke-width="2"/><circle cx="50" cy="39" r="20" fill="#8c929a" stroke="#f6f6f6" stroke-width="2"/><circle cx="50" cy="39" r="16" fill="none" stroke="#e9edf0" stroke-width="1.5"/><text x="50" y="44" text-anchor="middle" font-size="'+ (n===1?'10':n===2?'9':n===3?'8':n===4?'7':n===5?'6':n===6?'5':n===7?'4':'3') + '" font-weight="900" fill="#fff" stroke="#51565c" stroke-width=".6">Lv.'+n+'</text><path d="M32 61Q50 70 68 61L62 76Q50 82 38 76Z" fill="url(#silver)" stroke="#fff" stroke-width="1.5"/><path class="shine" d="M36 25Q41 16 49 18" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div></body></html>';
 };
 const announcementHtml = '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Arial,sans-serif}.track{height:100%;display:flex;align-items:center;white-space:nowrap;animation:slide 11s linear infinite;color:#fff6bd;font-size:12px;font-weight:900;text-shadow:0 1px 2px #9b342a}@keyframes slide{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}</style></head><body><div class="track">💗 CP Space · Send rings and gifts to increase CP value · 💗 CP Space · Send rings and gifts to increase CP value · 💗</div></body></html>';
+const cpHeartHtml = (level) => {
+  const n = Math.max(1, Math.min(6, Number(level) || 1));
+  return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}.wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}.heart{width:76%;height:72%;filter:drop-shadow(0 4px 8px #ff4ebbaa);animation:pulse 1.8s ease-in-out infinite}.heart svg{width:100%;height:100%;overflow:visible}.lv{font:bold 13px Arial;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#a31357;stroke-width:2px}.ecg{position:absolute;left:0;right:0;bottom:4%;height:23%;filter:drop-shadow(0 0 5px #ff4f9d)}.ecg svg{width:100%;height:100%;overflow:visible}.line{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:220;stroke-dashoffset:220;animation:beat 2s linear infinite}.bubble{position:absolute;color:#ffb6dc;text-shadow:0 0 7px #fff;animation:rise 3s ease-in infinite}.b1{left:8%;bottom:10%}.b2{right:8%;bottom:4%;animation-delay:1s}.b3{left:24%;top:10%;animation-delay:1.6s}@keyframes pulse{0%,100%{transform:scale(.94)}50%{transform:scale(1.04)}}@keyframes beat{to{stroke-dashoffset:0}}@keyframes rise{0%{transform:translateY(8px) scale(.7);opacity:0}35%{opacity:1}100%{transform:translateY(-24px) scale(1.1);opacity:0}}</style></head><body><div class="wrap"><div class="heart"><svg viewBox="0 0 120 110"><defs><linearGradient id="h" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4fb"/><stop offset=".35" stop-color="#ff82c7"/><stop offset="1" stop-color="#cf176e"/></linearGradient></defs><path d="M60 100C48 88 7 59 7 31 7 3 43 -5 60 25 77 -5 113 3 113 31 113 59 72 88 60 100Z" fill="url(#h)" stroke="#ffe9f6" stroke-width="4"/><path d="M27 29Q34 12 48 19" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/><text class="lv" x="60" y="57">LV.'+n+'</text></svg></div><div class="ecg"><svg viewBox="0 0 220 40" preserveAspectRatio="none"><path class="line" d="M0 22H54L67 22 77 7 88 34 99 14 108 22H220"/></svg></div><span class="bubble b1">♡</span><span class="bubble b2">♡</span><span class="bubble b3">✦</span></div></body></html>';
+};
+
 export default function CPSpaceScreen({ onClose, api, profile, userId, targetUserId, readOnly = false }) {
   const [page, setPage] = useState('home');
   const [activeSection, setActiveSection] = useState('Privileges');
@@ -131,6 +136,10 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
   const displayName = profile?.display_name || 'Me';
   const isFounderPreview = String(profile?.talkzy_id || '') === '1357935';
   const availableLevel = Math.max(0, Math.min(6, Number(relationship?.level || 0)));
+  const cpStartDate = relationship?.created_at || relationship?.started_at || relationship?.bound_at || relationship?.createdAt || relationship?.startedAt || relationship?.boundAt;
+  const cpDaysTogether = cpStartDate && Number.isFinite(new Date(cpStartDate).getTime())
+    ? Math.max(1, Math.floor((Date.now() - new Date(cpStartDate).getTime()) / 86400000) + 1)
+    : null;
 
   useEffect(() => {
     let live = true;
@@ -326,7 +335,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
           </TouchableOpacity>
         ))}
       </ScrollView>
-      <WebView originWhitelist={['*']} source={{ html: rewardGridHtml(level) }} style={{ width: '100%', height: Math.ceil(currentLevel.rewards.length / 3) * 145 + 8, backgroundColor: 'transparent' }} scrollEnabled={false} javaScriptEnabled />
+      <WebView originWhitelist={['*']} source={{ html: rewardGridHtml(level) }} style={{ width: '100%', flex: 1, minHeight: 120, backgroundColor: 'transparent' }} scrollEnabled javaScriptEnabled />
     </View>
   ));
 
@@ -337,33 +346,44 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
         <Text style={s.cpSpaceTitle}>CP Space</Text>
         <TouchableOpacity style={s.rulesButton} onPress={() => setShowIntro(true)}><Text style={s.rulesButtonText}>Rules</Text></TouchableOpacity>
       </View>
-      <View style={{flex:1}}>
-        <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:10}} showsVerticalScrollIndicator={false}>
-          {loading ? <ActivityIndicator color={PINK} style={{marginTop:24}} /> : relationship?.partner ? (
-            <View style={{margin:12,padding:18,borderRadius:16,backgroundColor:'rgba(255,240,249,0.9)',alignItems:'center',borderWidth:1,borderColor:'#FFFFFF'}}>
-              <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-around',width:'100%'}}>
-                <View style={{alignItems:'center',flex:1}}>
-                  {(profile?.avatar_url || profile?.photo_url || profile?.avatar) ? <Image source={{uri:profile.avatar_url || profile.photo_url || profile.avatar}} style={{width:66,height:66,borderRadius:33,borderWidth:2,borderColor:'#FFFFFF'}} /> : <Text style={{fontSize:48}}>👤</Text>}
-                  <Text numberOfLines={1} style={{color:'#71345B',fontWeight:'900',marginTop:5}}>{profile?.display_name || profile?.name || 'User'}</Text>
+      {loading ? <View style={s.cpLoading}><ActivityIndicator color={PINK} size="large" /><Text style={s.cpLoadingText}>Loading CP Space…</Text></View> : relationship?.partner ? (
+        <View style={s.publicCpLayout}>
+          <ScrollView style={s.publicCpOverview} contentContainerStyle={s.publicCpOverviewContent} showsVerticalScrollIndicator={false}>
+            <View style={s.publicCpHero}>
+              <View style={s.publicCpPerson}>
+                <View style={s.publicCpAvatarFrame}>
+                  {(profile?.avatar_url || profile?.photo_url || profile?.avatar) ? <Image source={{uri:profile.avatar_url || profile.photo_url || profile.avatar}} style={s.publicCpAvatar} /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
                 </View>
-                <Text style={{fontSize:34,color:'#E94CA8'}}>♥</Text>
-                <View style={{alignItems:'center',flex:1}}>
-                  {(relationship.partner?.avatar_url || relationship.partner?.photo_url || relationship.partner?.avatar) ? <Image source={{uri:relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar}} style={{width:66,height:66,borderRadius:33,borderWidth:2,borderColor:'#FFFFFF'}} /> : <Text style={{fontSize:48}}>👤</Text>}
-                  <Text numberOfLines={1} style={{color:'#71345B',fontWeight:'900',marginTop:5}}>{relationship.partner?.display_name || relationship.partner?.name || 'CP Partner'}</Text>
-                </View>
+                <Text numberOfLines={1} style={s.publicCpName}>{profile?.display_name || profile?.name || 'User'}</Text>
               </View>
-              <Text style={{marginTop:10,color:'#A12D79',fontSize:15,fontWeight:'900'}}>CP Level {availableLevel} · {Number(relationship.cp_value || relationship.value || 0).toLocaleString()} CP Value</Text>
+              <View style={s.publicCpCenter}>
+                <WebView originWhitelist={['*']} source={{html:cpHeartHtml(availableLevel || level)}} style={s.publicCpHeart} scrollEnabled={false} javaScriptEnabled backgroundColor="transparent" />
+                <Text style={s.publicCpDays}>{cpDaysTogether !== null ? cpDaysTogether.toLocaleString('en-IN')+' DAYS' : 'TOGETHER'}</Text>
+              </View>
+              <View style={s.publicCpPerson}>
+                <View style={s.publicCpAvatarFrame}>
+                  {(relationship.partner?.avatar_url || relationship.partner?.photo_url || relationship.partner?.avatar) ? <Image source={{uri:relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar}} style={s.publicCpAvatar} /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
+                </View>
+                <Text numberOfLines={1} style={s.publicCpName}>{relationship.partner?.display_name || relationship.partner?.name || 'CP Partner'}</Text>
+              </View>
             </View>
-          ) : <Text style={{color:'#9A287C',textAlign:'center',padding:24}}>CP details are not available.</Text>}
-        </ScrollView>
-        <View style={s.referenceBottomPanel}>
-          <View style={s.referenceSectionTabs}>
-            <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
+            <View style={s.publicCpStats}>
+              <View style={s.publicCpStat}><Text style={s.publicCpStatLabel}>CURRENT LEVEL</Text><Text style={s.publicCpStatValue}>LV. {availableLevel || level}</Text></View>
+              <View style={s.publicCpStatDivider} />
+              <View style={s.publicCpStat}><Text style={s.publicCpStatLabel}>CP VALUE</Text><Text style={s.publicCpStatValue}>{Number(relationship.cp_value || relationship.value || 0).toLocaleString('en-IN')}</Text></View>
+            </View>
+          </ScrollView>
+          <View style={s.referenceBottomPanel}>
+            <View style={s.referenceSectionTabs}>
+              <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
+            </View>
+            {activeSection === 'Privileges' ? renderLevel() : renderInlineRingGallery()}
           </View>
-          {activeSection === 'Privileges' ? renderLevel() : renderInlineRingGallery()}
         </View>
-      </View>
+      ) : (
+        <View style={s.cpUnavailable}><Text style={s.cpUnavailableIcon}>♡</Text><Text style={s.cpUnavailableTitle}>CP Space unavailable</Text><Text style={s.cpUnavailableText}>This user’s CP relationship details are not available right now.</Text></View>
+      )}
       <Modal visible={showIntro} transparent animationType="fade" onRequestClose={() => setShowIntro(false)}>
         <View style={s.overlay}><View style={s.modalCard}>
           <Text style={s.modalTitle}>CP Introduction</Text>
@@ -499,7 +519,7 @@ const s = StyleSheet.create({
   buttonText:{color:'#FFF',fontWeight:'900',fontSize:13},
   bottomAction:{paddingHorizontal:24,paddingVertical:9,backgroundColor:'#FFD5EC',borderTopWidth:1,borderColor:'#F4ACD3'},
   ringBoxButton:{marginHorizontal:24,marginTop:16,marginBottom:8,height:54,borderRadius:28,borderWidth:3,borderColor:'#FFE7A6',backgroundColor:'#F34BAF',alignItems:'center',justifyContent:'center',shadowColor:'#C62E88',shadowOpacity:.28,shadowRadius:7,elevation:4},ringBoxText:{color:'#FFF4B7',fontSize:19,fontWeight:'900',textShadowColor:'#A92D78',textShadowRadius:4},ringBoxArrow:{position:'absolute',right:22,color:'#FFF',fontSize:28,fontWeight:'900'},
-  levelCard:{marginHorizontal:8,marginTop:35,marginBottom:0,backgroundColor:'#F7B5DF',borderRadius:8,borderWidth:2,borderColor:'#F18BD7',padding:7},
+  levelCard:{flex:1,minHeight:0,marginHorizontal:8,marginTop:2,marginBottom:3,backgroundColor:'#F7B5DF',borderRadius:12,borderWidth:1.5,borderColor:'#F18BD7',padding:6},
   sectionTitle:{fontSize:15,fontWeight:'900',color:'#8C285F',textAlign:'center',marginBottom:8},
   levelAnimationFrame:{height:690,marginBottom:9,borderRadius:12,overflow:'hidden',borderWidth:1,borderColor:'#FFF'},privilegeOverlay:{position:'absolute',left:'18%',right:'18%',bottom:151,height:54,backgroundColor:'transparent'},levelAnimation:{flex:1,backgroundColor:'transparent'},levelPrev:{position:'absolute',left:8,top:210,width:46,height:46,borderRadius:23,backgroundColor:'#e94cae',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},levelNext:{position:'absolute',right:8,top:210,width:46,height:46,borderRadius:23,backgroundColor:'#e94cae',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},levelArrow:{fontSize:36,color:'#fff',lineHeight:40},
   levelHero:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#F9B6DE',borderRadius:12,padding:8},
@@ -517,6 +537,13 @@ const s = StyleSheet.create({
   storeTabTextActive:{color:'#FFF'},
   requestRow:{paddingVertical:8,borderTopWidth:1,borderColor:'#F8C6E1'},requestName:{fontSize:12,color:'#7A3158',fontWeight:'800'},requestActions:{flexDirection:'row',gap:8,marginTop:8},acceptButton:{backgroundColor:'#E948A6',paddingVertical:7,paddingHorizontal:16,borderRadius:16},declineButton:{backgroundColor:'#C18AA7',paddingVertical:7,paddingHorizontal:16,borderRadius:16},requestActionText:{color:'#FFF',fontWeight:'900',fontSize:11},
   bindCard:{margin:14,backgroundColor:'#FFF5FB',borderRadius:15,padding:16,borderWidth:1,borderColor:'#F6B8D9',alignItems:'center'},bindHeart:{fontSize:62,marginBottom:10},contactSelected:{alignItems:'center',padding:12},ringPreview:{fontSize:17,color:'#9A2B69',marginVertical:14,fontWeight:'800'},ringGrid:{padding:12,flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'},ringTile:{width:'48%',backgroundColor:'#FFF',borderRadius:13,borderWidth:1,borderColor:'#F4B9D8',padding:15,alignItems:'center',marginBottom:10},ringSelected:{borderWidth:2,borderColor:PINK},ringIcon:{fontSize:46},ringPrice:{fontSize:10,color:'#C65A97',marginTop:5},ringDetails:{fontSize:11,color:'#E948A6',fontWeight:'800',marginTop:8},
+  cpLoading:{flex:1,alignItems:'center',justifyContent:'center',gap:10},cpLoadingText:{color:'#FFFFFF',fontSize:12,fontWeight:'800'},
+  publicCpLayout:{flex:1},publicCpOverview:{flex:1},publicCpOverviewContent:{flexGrow:1,justifyContent:'center',paddingHorizontal:12,paddingVertical:12},
+  publicCpHero:{minHeight:190,borderRadius:20,paddingHorizontal:10,paddingVertical:12,backgroundColor:'rgba(45,15,48,0.66)',borderWidth:1.5,borderColor:'#F9D58C',flexDirection:'row',alignItems:'center',justifyContent:'space-between',shadowColor:'#FF62C7',shadowOpacity:.25,shadowRadius:12,elevation:7},
+  publicCpPerson:{width:'29%',alignItems:'center',justifyContent:'center'},publicCpAvatarFrame:{width:68,height:68,borderRadius:34,padding:3,backgroundColor:'#F7C9E5',borderWidth:2,borderColor:'#FFE6A3',alignItems:'center',justifyContent:'center',overflow:'hidden',elevation:6,shadowColor:'#FF5AB8',shadowOpacity:.5,shadowRadius:8},publicCpAvatar:{width:'100%',height:'100%',borderRadius:31},publicCpAvatarFallback:{fontSize:38,color:'#D95AA8'},publicCpName:{maxWidth:'100%',marginTop:8,paddingHorizontal:3,color:'#FFFFFF',fontSize:11,fontWeight:'900',textAlign:'center',textShadowColor:'#9A286D',textShadowRadius:5},
+  publicCpCenter:{width:'38%',height:145,alignItems:'center',justifyContent:'center'},publicCpHeart:{width:'100%',height:116,backgroundColor:'transparent'},publicCpDays:{marginTop:-1,paddingHorizontal:9,paddingVertical:4,borderRadius:12,overflow:'hidden',backgroundColor:'rgba(255,91,177,0.88)',borderWidth:1,borderColor:'#FFE8B0',color:'#FFFFFF',fontSize:10,fontWeight:'900',letterSpacing:1,textAlign:'center'},
+  publicCpStats:{marginTop:12,marginHorizontal:4,paddingVertical:12,paddingHorizontal:10,borderRadius:15,backgroundColor:'rgba(255,241,249,0.94)',borderWidth:1,borderColor:'#FFE0F0',flexDirection:'row',alignItems:'center',justifyContent:'space-evenly'},publicCpStat:{flex:1,alignItems:'center'},publicCpStatLabel:{fontSize:9,fontWeight:'900',letterSpacing:1,color:'#A34A79'},publicCpStatValue:{marginTop:4,fontSize:17,fontWeight:'900',color:'#7B2458'},publicCpStatDivider:{width:1,height:30,backgroundColor:'#E8A9CD'},
+  cpUnavailable:{flex:1,alignItems:'center',justifyContent:'center',padding:28},cpUnavailableIcon:{fontSize:62,color:'#FFFFFF'},cpUnavailableTitle:{marginTop:8,fontSize:17,fontWeight:'900',color:'#FFFFFF'},cpUnavailableText:{marginTop:6,fontSize:12,color:'#FFF0FA',textAlign:'center',lineHeight:18},
   cpTopbar:{height:48,backgroundColor:'#EBA6D8',flexDirection:'row',alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderColor:'#F8D8EE'},
   cpSpaceBack:{position:'absolute',left:9,top:5,width:38,height:38,alignItems:'center',justifyContent:'center'},
   cpSpaceTitle:{fontSize:18,fontWeight:'900',color:'#FFFFFF',textShadowColor:'#A64A91',textShadowRadius:3},
@@ -568,7 +595,7 @@ const s = StyleSheet.create({
   cpInviteCircle:{width:76,height:76,borderRadius:38,backgroundColor:'#F34DB8',borderWidth:3,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',elevation:5,shadowColor:'#A92D78',shadowOpacity:.3,shadowRadius:6},
   cpInvitePlus:{fontSize:43,color:'#FFFFFF',fontWeight:'300',lineHeight:49},
   cpInviteName:{marginTop:5,fontSize:12,fontWeight:'900',color:'#FFFFFF',textShadowColor:'#9B4E9C',textShadowRadius:4},
-  referenceBottomPanel:{height:'40%',minHeight:190,backgroundColor:'rgba(255,234,246,0.96)',borderTopWidth:2,borderColor:'#FFFFFF',paddingTop:2,overflow:'hidden'},
+  referenceBottomPanel:{height:'48%',minHeight:260,backgroundColor:'rgba(255,234,246,0.97)',borderTopWidth:2,borderColor:'#FFFFFF',paddingTop:3,overflow:'hidden'},
   referenceSectionTabs:{marginHorizontal:9,marginTop:2,marginBottom:3,height:34,borderRadius:22,backgroundColor:'#F7B5DF',flexDirection:'row',padding:3,borderWidth:1,borderColor:'#FFFFFF'},
   referenceSectionTab:{flex:1,borderRadius:19,alignItems:'center',justifyContent:'center'},
   referenceSectionTabActive:{backgroundColor:'#F34AA8',borderWidth:1,borderColor:'#FFDAEF'},
