@@ -1193,6 +1193,7 @@ const [bio, setBio] = useState('');
   const [mePage, setMePage] = useState('home');
   const [levelTab, setLevelTab] = useState('Wealth');
   const [publicProfileUser, setPublicProfileUser] = useState(null);
+  const [publicCpSpaceVisible, setPublicCpSpaceVisible] = useState(false);
   const [cpCertificateVisible, setCpCertificateVisible] = useState(false);
   const [publicCpRelationship, setPublicCpRelationship] = useState(null);
   const [publicCpProfileRelationship, setPublicCpProfileRelationship] = useState(null);
@@ -2005,6 +2006,10 @@ useEffect(() => {
     }
 
     // Profile navigation: Android Back mirrors the visible profile-page Back controls.
+    if (screen === 'main' && activeTab === 'Me' && publicCpSpaceVisible) {
+      setPublicCpSpaceVisible(false);
+      return true;
+    }
     if (screen === 'main' && activeTab === 'Me' && publicProfileUser) {
       setPublicProfileUser(null);
       return true;
@@ -2051,7 +2056,7 @@ useEffect(() => {
   });
   return () => subscription.remove();
 }, [
-  selectedRoom?.id, screen, eventFrontReturnScreen, roomSettingsReturnScreen, activeTab, greedyWalletReturnGame, walletReturnScreen,
+  selectedRoom?.id, screen, eventFrontReturnScreen, roomSettingsReturnScreen, activeTab, greedyWalletReturnGame, walletReturnScreen, publicCpSpaceVisible,
   roomSettingsReturnToRoomInfo, publicProfileUser, mePage, showRoomTools, showSpecialEffectSettings, showRocketRush, showRoomChatComposer, showRoomChatActionMenu,
   showMicCountPicker, showRoomMessageMenu, showRoomInfo, showRoomGiftQuantityOptions,
   showRoomGiftPanel, showRoomGamePanel, showRocketPanel,
@@ -9867,7 +9872,14 @@ function renderEvents() {
     } catch (error) { Alert.alert('Profile unavailable',error?.message || 'Could not load this profile.'); }
   }
 
+  const cpSpaceProfileBannerImages = [
+    require('./assets/cp space banner 01.png'), require('./assets/cp space banner 02.png'),
+    require('./assets/cp space banner 03.png'), require('./assets/cp space banner 04.png'),
+    require('./assets/cp space banner 05.png'), require('./assets/cp space banner 06.png')
+  ];
+
   function renderPublicProfile() {
+    if (publicCpSpaceVisible && publicProfileUser?.id) return <CPSpaceScreen onClose={() => setPublicCpSpaceVisible(false)} api={api} profile={publicProfileUser} userId={session?.user?.id} targetUserId={publicProfileUser.id} readOnly />;
     const u = publicProfileUser || profile || {};
     const isSelf = u.id === session?.user?.id;
     const avatar = u.avatar_url || u.photo_url || u.avatar || u.avatarUri;
@@ -9921,6 +9933,9 @@ function renderEvents() {
               <Text style={{color:'#FFFFFF',fontSize:10,marginTop:5,textShadowColor:'#000000',textShadowRadius:4}}>🏅 {count(u.medal_count)} medals</Text>
             </View>
           </View>
+          {!!publicCpProfileRelationship?.partner && <TouchableOpacity activeOpacity={0.9} onPress={() => setPublicCpSpaceVisible(true)} style={{marginTop:8,height:154,width:'100%',overflow:'hidden',backgroundColor:'#28162D'}}>
+            <Image source={cpSpaceProfileBannerImages[Math.max(0,Math.min(5,Number(publicCpProfileRelationship.level || 1)-1))]} style={{width:'100%',height:'100%'}} resizeMode="stretch" />
+          </TouchableOpacity>}
           <View style={{backgroundColor:'#FFFFFF',paddingVertical:13,flexDirection:'row',justifyContent:'space-around'}}>
             {[[count(u.follow_count),'Follow'],[count(u.fans_count),'Fans'],[count(u.visitor_count),'Visitor']].map(([n,label])=><View key={label} style={{alignItems:'center',flex:1}}><Text style={{fontSize:18,fontWeight:'900',color:'#25292E'}}>{n}</Text><Text style={{fontSize:11,color:'#9299A1',marginTop:4}}>{label}</Text></View>)}
           </View>
