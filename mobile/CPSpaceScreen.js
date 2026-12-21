@@ -16,12 +16,12 @@ const cpLevelBadges = [
   require('./assets/cp level 6 badge.png')
 ];
 const cpSpaceBannerImages = [
-  require('./assets/cp space level 1.png'),
-  require('./assets/cp space level 2.png'),
-  require('./assets/cp space level 3.png'),
-  require('./assets/cp space level 4.png'),
-  require('./assets/cp space level 5.png'),
-  require('./assets/cp space level 6.png')
+  require('./assets/cp space banner 01.png'),
+  require('./assets/cp space banner 02.png'),
+  require('./assets/cp space banner 03.png'),
+  require('./assets/cp space banner 04.png'),
+  require('./assets/cp space banner 05.png'),
+  require('./assets/cp space banner 06.png')
 ];
 
 const cpSpaceVideoHtml = (level) => {
@@ -108,7 +108,7 @@ const miniLevelMedalHtml = (level) => {
   return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}.medal{width:100%;height:100%;display:grid;place-items:center;animation:float 3s ease-in-out infinite}.medal svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px #0007)}.shine{animation:shine 2.8s ease-in-out infinite}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}@keyframes shine{0%,100%{opacity:.45}50%{opacity:1}}</style></head><body><div class="medal"><svg viewBox="0 0 100 100"><defs><linearGradient id="silver" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#cbd0d5"/><stop offset=".7" stop-color="#777d86"/><stop offset="1" stop-color="#f4f4f4"/></linearGradient></defs><g fill="url(#silver)" stroke="#f5f5f5" stroke-width="1.5"><path d="M35 52Q9 24 7 43Q13 66 36 69L28 86Q48 82 50 67Z"/><path d="M65 52Q91 24 93 43Q87 66 64 69L72 86Q52 82 50 67Z"/><path d="M35 53Q14 13 24 10Q43 24 45 48ZM65 53Q86 13 76 10Q57 24 55 48Z"/></g><path d="M50 9 56 19 68 17 66 30 78 37 67 45 69 58 50 64 31 58 33 45 22 37 34 30 32 17 44 19Z" fill="url(#silver)" stroke="#fff" stroke-width="2"/><circle cx="50" cy="39" r="20" fill="#8c929a" stroke="#f6f6f6" stroke-width="2"/><circle cx="50" cy="39" r="16" fill="none" stroke="#e9edf0" stroke-width="1.5"/><text x="50" y="44" text-anchor="middle" font-size="'+ (n===1?'10':n===2?'9':n===3?'8':n===4?'7':n===5?'6':n===6?'5':n===7?'4':'3') + '" font-weight="900" fill="#fff" stroke="#51565c" stroke-width=".6">Lv.'+n+'</text><path d="M32 61Q50 70 68 61L62 76Q50 82 38 76Z" fill="url(#silver)" stroke="#fff" stroke-width="1.5"/><path class="shine" d="M36 25Q41 16 49 18" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div></body></html>';
 };
 const announcementHtml = '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Arial,sans-serif}.track{height:100%;display:flex;align-items:center;white-space:nowrap;animation:slide 11s linear infinite;color:#fff6bd;font-size:12px;font-weight:900;text-shadow:0 1px 2px #9b342a}@keyframes slide{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}</style></head><body><div class="track">💗 CP Space · Send rings and gifts to increase CP value · 💗 CP Space · Send rings and gifts to increase CP value · 💗</div></body></html>';
-export default function CPSpaceScreen({ onClose, api, profile, userId }) {
+export default function CPSpaceScreen({ onClose, api, profile, userId, targetUserId, readOnly = false }) {
   const [page, setPage] = useState('home');
   const [activeSection, setActiveSection] = useState('Privileges');
   const [showIntro, setShowIntro] = useState(false);
@@ -136,18 +136,19 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
     let live = true;
     (async () => {
       setLoading(true);
-      const [relResult, ringResult] = await Promise.allSettled([
-        api('/api/cp/relationship'),
-        api('/api/cp/rings')
-      ]);
+      const relationshipRequest = readOnly && targetUserId
+        ? api('/api/cp/public/' + encodeURIComponent(String(targetUserId)))
+        : api('/api/cp/relationship');
+      const [relResult, ringResult] = await Promise.allSettled([relationshipRequest, api('/api/cp/rings')]);
       if (!live) return;
       if (relResult.status === 'fulfilled') {
         const rel = relResult.value;
-        setRelationship(rel?.relationship || null);
-        setIncomingRequests(Array.isArray(rel?.incoming_requests) ? rel.incoming_requests : []);
-        setOutgoingRequests(Array.isArray(rel?.outgoing_requests) ? rel.outgoing_requests : []);
-        setLevel(Math.max(1, Math.min(6, Number(rel?.relationship?.level || rel?.level || 1))));
-      }
+        const nextRelationship = rel?.relationship || null;
+        setRelationship(nextRelationship);
+        setIncomingRequests(readOnly ? [] : (Array.isArray(rel?.incoming_requests) ? rel.incoming_requests : []));
+        setOutgoingRequests(readOnly ? [] : (Array.isArray(rel?.outgoing_requests) ? rel.outgoing_requests : []));
+        setLevel(Math.max(1, Math.min(6, Number(nextRelationship?.level || rel?.level || 1))));
+      } else if (readOnly) setRelationship(null);
       if (ringResult.status === 'fulfilled') {
         const ringData = ringResult.value;
         setRings(Array.isArray(ringData?.rings) ? ringData.rings : []);
@@ -159,7 +160,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
       setLoading(false);
     })();
     return () => { live = false; };
-  }, [api]);
+  }, [api, readOnly, targetUserId]);
 
   const openContacts = async () => {
     setPage('contacts'); setQuery(''); setSelectedContact(null);
@@ -328,6 +329,50 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
       <WebView originWhitelist={['*']} source={{ html: rewardGridHtml(level) }} style={{ width: '100%', height: Math.ceil(currentLevel.rewards.length / 3) * 145 + 8, backgroundColor: 'transparent' }} scrollEnabled={false} javaScriptEnabled />
     </View>
   ));
+
+  if (readOnly) return (
+    <ImageBackground source={{ uri: "https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20background.png" }} resizeMode="cover" style={s.screen}>
+      <View style={s.cpTopbar}>
+        <TouchableOpacity onPress={onClose} style={s.cpSpaceBack}><Text style={{fontSize:28,color:'#FFFFFF'}}>‹</Text></TouchableOpacity>
+        <Text style={s.cpSpaceTitle}>CP Space</Text>
+        <TouchableOpacity style={s.rulesButton} onPress={() => setShowIntro(true)}><Text style={s.rulesButtonText}>Rules</Text></TouchableOpacity>
+      </View>
+      <View style={{flex:1}}>
+        <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:10}} showsVerticalScrollIndicator={false}>
+          {loading ? <ActivityIndicator color={PINK} style={{marginTop:24}} /> : relationship?.partner ? (
+            <View style={{margin:12,padding:18,borderRadius:16,backgroundColor:'rgba(255,240,249,0.9)',alignItems:'center',borderWidth:1,borderColor:'#FFFFFF'}}>
+              <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-around',width:'100%'}}>
+                <View style={{alignItems:'center',flex:1}}>
+                  {(profile?.avatar_url || profile?.photo_url || profile?.avatar) ? <Image source={{uri:profile.avatar_url || profile.photo_url || profile.avatar}} style={{width:66,height:66,borderRadius:33,borderWidth:2,borderColor:'#FFFFFF'}} /> : <Text style={{fontSize:48}}>👤</Text>}
+                  <Text numberOfLines={1} style={{color:'#71345B',fontWeight:'900',marginTop:5}}>{profile?.display_name || profile?.name || 'User'}</Text>
+                </View>
+                <Text style={{fontSize:34,color:'#E94CA8'}}>♥</Text>
+                <View style={{alignItems:'center',flex:1}}>
+                  {(relationship.partner?.avatar_url || relationship.partner?.photo_url || relationship.partner?.avatar) ? <Image source={{uri:relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar}} style={{width:66,height:66,borderRadius:33,borderWidth:2,borderColor:'#FFFFFF'}} /> : <Text style={{fontSize:48}}>👤</Text>}
+                  <Text numberOfLines={1} style={{color:'#71345B',fontWeight:'900',marginTop:5}}>{relationship.partner?.display_name || relationship.partner?.name || 'CP Partner'}</Text>
+                </View>
+              </View>
+              <Text style={{marginTop:10,color:'#A12D79',fontSize:15,fontWeight:'900'}}>CP Level {availableLevel} · {Number(relationship.cp_value || relationship.value || 0).toLocaleString()} CP Value</Text>
+            </View>
+          ) : <Text style={{color:'#9A287C',textAlign:'center',padding:24}}>CP details are not available.</Text>}
+        </ScrollView>
+        <View style={s.referenceBottomPanel}>
+          <View style={s.referenceSectionTabs}>
+            <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
+          </View>
+          {activeSection === 'Privileges' ? renderLevel() : renderInlineRingGallery()}
+        </View>
+      </View>
+      <Modal visible={showIntro} transparent animationType="fade" onRequestClose={() => setShowIntro(false)}>
+        <View style={s.overlay}><View style={s.modalCard}>
+          <Text style={s.modalTitle}>CP Introduction</Text>
+          <ScrollView style={{maxHeight:390}}><Text style={s.modalText}>CP privileges are displayed according to the current relationship level. This page is view-only.</Text></ScrollView>
+          {pinkButton('OK', () => setShowIntro(false))}
+        </View></View>
+      </Modal>
+    </ImageBackground>
+  );
 
   if (page === 'contacts') return (
     <View style={s.screen}>{header('Contacts')}
