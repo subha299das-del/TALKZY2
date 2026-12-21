@@ -9887,7 +9887,7 @@ function renderEvents() {
   function renderPublicProfile() {
     const u = publicProfileUser || profile || {};
     const isSelf = u.id === session?.user?.id;
-    const avatar = u.avatar_url || u.avatarUri;
+    const avatar = u.avatar_url || u.photo_url || u.avatar || u.avatarUri;
     const displayNameValue = u.display_name || u.name || 'TALKZY User';
     const count = value => Number(value || 0).toLocaleString();
     const openPublicCpCertificate = async () => {
@@ -9972,8 +9972,14 @@ function renderEvents() {
             {publicCpLoading ? <ActivityIndicator size="large" color="#FF78C8" /> : publicCpRelationship ? (
               <View style={{width:'100%',aspectRatio:413/512, maxHeight:'82%',position:'relative',alignSelf:'center'}}>
                 <Image source={cpCertificateImages[cpCertificateLevel-1]} resizeMode="stretch" style={{position:'absolute',width:'100%',height:'100%'}} />
-                {!!avatar && <Image source={{uri:avatar}} style={{position:'absolute',left:'25.5%',top:'26.8%',width:'23%',aspectRatio:1,borderRadius:999,borderWidth:2,borderColor:'#FFFFFF'}} />}
-                {!!(publicCpRelationship.partner?.avatar_url) && <Image source={{uri:publicCpRelationship.partner.avatar_url}} style={{position:'absolute',left:'55.5%',top:'26.8%',width:'23%',aspectRatio:1,borderRadius:999,borderWidth:2,borderColor:'#FFFFFF'}} />}
+                <View style={{position:'absolute',left:'25.5%',top:'26.8%',width:'23%',aspectRatio:1,borderRadius:999,borderWidth:2,borderColor:'#FFFFFF',backgroundColor:'#F4CDE2',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+                  {avatar ? <Image source={{uri:avatar}} style={{width:'100%',height:'100%'}} resizeMode="cover" /> : <Text style={{fontSize:28}}>👤</Text>}
+                </View>
+                <View style={{position:'absolute',left:'55.5%',top:'26.8%',width:'23%',aspectRatio:1,borderRadius:999,borderWidth:2,borderColor:'#FFFFFF',backgroundColor:'#F4CDE2',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+                  {(publicCpRelationship.partner?.avatar_url || publicCpRelationship.partner?.photo_url || publicCpRelationship.partner?.avatar)
+                    ? <Image source={{uri:publicCpRelationship.partner.avatar_url || publicCpRelationship.partner.photo_url || publicCpRelationship.partner.avatar}} style={{width:'100%',height:'100%'}} resizeMode="cover" />
+                    : <Text style={{fontSize:28}}>👤</Text>}
+                </View>
               </View>
             ) : <Text style={{color:'#FFFFFF',fontSize:14}}>No CP certificate available.</Text>}
           </View>
