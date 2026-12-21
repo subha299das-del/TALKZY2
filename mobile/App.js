@@ -9969,7 +9969,7 @@ function renderEvents() {
             <Image source={cpSpaceProfileBannerImages[Math.max(0,Math.min(5,Number(publicCpProfileRelationship.level || 1)-1))]} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="stretch" />
             <View pointerEvents="none" style={{position:'absolute',left:'8%',top:18,width:'27%',alignItems:'center'}}>
               <View style={{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFE9A8',backgroundColor:'rgba(255,220,242,0.35)',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
-                {avatar ? <Image source={{uri:avatar}} style={{width:'100%',height:'100%'}} resizeMode="cover" /> : <Text style={{fontSize:28}}>👤</Text>}
+                {avatar ? <Image source={{uri:avatar}} style={{position:'absolute',left:'-5%',top:'-5%',width:'110%',height:'110%',borderRadius:999}} resizeMode="cover" /> : <Text style={{fontSize:28}}>👤</Text>}
               </View>
               <Text numberOfLines={1} style={{width:'100%',textAlign:'center',marginTop:3,color:'#FFFFFF',fontSize:10,fontWeight:'900',textShadowColor:'#5B174B',textShadowRadius:4}}>{displayNameValue}</Text>
             </View>
@@ -9999,6 +9999,7 @@ function renderEvents() {
               <Text style={{color:'#FFFFFF',fontSize:25,fontWeight:'700'}}>×</Text>
             </TouchableOpacity>
             {publicCpLoading ? <ActivityIndicator size="large" color="#FF78C8" /> : publicCpRelationship ? (
+              <>
               <View style={{width:'100%',aspectRatio:429/512,maxHeight:'82%',position:'relative',alignSelf:'center',borderRadius:18,shadowColor:'#FFB7E2',shadowOpacity:.42,shadowRadius:18,shadowOffset:{width:0,height:0},elevation:12}}>
                 <Image source={cpCertificateImages[cpCertificateLevel-1]} resizeMode="stretch" style={{position:'absolute',width:'100%',height:'100%',borderRadius:18}} />
                 <View style={{position:'absolute',left:'25.5%',top:'27.5%',width:'20.5%',aspectRatio:1,borderRadius:999,borderWidth:2.5,borderColor:'#FFE7A5',backgroundColor:'#FFFFFF',overflow:'hidden',alignItems:'center',justifyContent:'center',elevation:5,shadowColor:'#D88A31',shadowOpacity:.35,shadowRadius:5}}>
@@ -10006,7 +10007,7 @@ function renderEvents() {
                 </View>
                 <View style={{position:'absolute',left:'54.5%',top:'27.5%',width:'20.5%',aspectRatio:1,borderRadius:999,borderWidth:2.5,borderColor:'#FFE7A5',backgroundColor:'#FFFFFF',overflow:'hidden',alignItems:'center',justifyContent:'center',elevation:5,shadowColor:'#D88A31',shadowOpacity:.35,shadowRadius:5}}>
                   {(publicCpRelationship.partner?.avatar_url || publicCpRelationship.partner?.photo_url || publicCpRelationship.partner?.avatar)
-                    ? <Image source={{uri:publicCpRelationship.partner.avatar_url || publicCpRelationship.partner.photo_url || publicCpRelationship.partner.avatar}} style={{width:'100%',height:'100%'}} resizeMode="cover" />
+                    ? <Image source={{uri:publicCpRelationship.partner.avatar_url || publicCpRelationship.partner.photo_url || publicCpRelationship.partner.avatar}} style={{position:'absolute',left:'-5%',top:'-5%',width:'110%',height:'110%',borderRadius:999}} resizeMode="cover" />
                     : <Text style={{fontSize:28}}>👤</Text>}
                 </View>
               </View>
@@ -10016,6 +10017,7 @@ function renderEvents() {
                 style={{marginTop:14,minWidth:190,paddingHorizontal:30,paddingVertical:13,borderRadius:26,borderWidth:1.5,borderColor:'#FFE6A0',backgroundColor:'#D83D91',alignItems:'center',justifyContent:'center',shadowColor:'#FF78C8',shadowOpacity:0.45,shadowRadius:10,elevation:8}}>
                 <Text style={{color:'#FFFFFF',fontSize:15,fontWeight:'900',letterSpacing:1}}>CP SPACE</Text>
               </TouchableOpacity>
+              </>
             ) : <Text style={{color:'#FFFFFF',fontSize:14}}>No CP certificate available.</Text>}
           </View>
         </Modal>
