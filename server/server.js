@@ -5560,6 +5560,8 @@ app.get('/api/cp/rings',userAuth,async(req,res)=>{
 app.get('/api/cp/owned-rings',userAuth,async(req,res)=>{
   try{
     await ensureCPSpaceSchema();
+    const requestedUserId=String(req.query.userId||'').trim();
+    const ownerId=requestedUserId && /^\\d+$/.test(requestedUserId) ? requestedUserId : req.talkzyUser.id;
     const result=await pool.query(
       `SELECT r.id,r.name,r.icon,r.price,o.purchased_by,o.purchased_at,o.price_paid
          FROM public.talkzy_cp_relationships x
@@ -5567,7 +5569,7 @@ app.get('/api/cp/owned-rings',userAuth,async(req,res)=>{
          JOIN public.talkzy_cp_rings r ON r.id=o.ring_id
         WHERE (x.user_a=$1 OR x.user_b=$1) AND r.active=true
         ORDER BY o.purchased_at,r.sort_order,r.name`,
-      [req.talkzyUser.id]
+      [ownerId]
     );
     res.set('Cache-Control','no-store').json({rings:result.rows.map(r=>({...r,price:Number(r.price),price_paid:Number(r.price_paid)}))});
   }catch(e){console.error('CP owned rings:',e.message);res.status(503).json({error:'Could not load shared CP rings.'});}
