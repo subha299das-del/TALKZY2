@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   View, Text, TouchableOpacity, ScrollView, TextInput, Modal,
-  ActivityIndicator, Alert, Image, ImageBackground, StyleSheet
+  ActivityIndicator, Alert, Image, ImageBackground, StyleSheet, Dimensions
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import HtmlCssIcon from './HtmlCssIcon';
 
 const PINK = '#F45AB5';
+const SCREEN_HEIGHT = Dimensions.get('window').height;
 const cpLevelBadges = [
   require('./assets/cp level 1 badge.png'),
   require('./assets/cp level 2 badge.png'),
@@ -394,7 +395,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
           </View>
         ) : (
           <View style={{flex:1,justifyContent:'center',paddingHorizontal:18}}>
-            <View style={{backgroundColor:'#FFF0FA',borderRadius:22,borderWidth:3,borderColor:'#F6D58A',padding:16,alignItems:'center',shadowColor:'#8B286C',shadowOpacity:.3,shadowRadius:12,elevation:8}}>
+            <View style={{height:SCREEN_HEIGHT*0.56,width:'100%',backgroundColor:'#FFF0FA',borderRadius:22,borderWidth:3,borderColor:'#F6D58A',paddingHorizontal:16,paddingVertical:12,alignItems:'center',justifyContent:'space-evenly',shadowColor:'#8B286C',shadowOpacity:.3,shadowRadius:12,elevation:8}}>
               <Text style={{fontSize:25,fontWeight:'900',color:'#B52E83',marginBottom:5}}>♡ CP CERTIFICATE ♡</Text>
               <Text style={{fontSize:12,fontWeight:'800',color:'#A84A8C',marginBottom:14}}>OFFICIAL CP PARTNERSHIP</Text>
               <View style={{width:'100%',flexDirection:'row',alignItems:'center',justifyContent:'space-around'}}>
