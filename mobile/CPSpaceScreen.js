@@ -185,7 +185,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
       const relationshipRequest = readOnly && targetUserId
         ? api('/api/cp/public/' + encodeURIComponent(String(targetUserId)))
         : api('/api/cp/relationship');
-      const [relResult, ringResult, ownedRingResult] = await Promise.allSettled([relationshipRequest, api('/api/cp/rings'), api('/api/cp/owned-rings')]);
+      const [relResult, ringResult, ownedRingResult] = await Promise.allSettled([relationshipRequest, api('/api/cp/rings'), api(readOnly && targetUserId ? '/api/cp/owned-rings?userId=' + encodeURIComponent(String(targetUserId)) : '/api/cp/owned-rings')]);
       if (!live) return;
       if (relResult.status === 'fulfilled') {
         const rel = relResult.value;
@@ -406,7 +406,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
     <ImageBackground source={require('./assets/cp background.png')} resizeMode="cover" style={s.screen}>
       <View style={s.cpTopbar}>
         <TouchableOpacity onPress={showPublicRingGallery ? () => setShowPublicRingGallery(false) : onClose} style={s.cpSpaceBack}><Text style={{fontSize:28,color:'#FFFFFF'}}>‹</Text></TouchableOpacity>
-        <Text style={s.cpSpaceTitle}>{showPublicRingGallery ? 'CP Section' : 'CP Certificate'}</Text>
+        <Text style={s.cpSpaceTitle}>{showPublicRingGallery ? 'CP Ring Gallery' : 'CP Certificate'}</Text>
         <View style={{width:44}} />
       </View>
       {loading ? <View style={s.cpLoading}><ActivityIndicator color={PINK} size="large" /><Text style={s.cpLoadingText}>Loading CP details…</Text></View> : relationship?.partner ? (
@@ -432,18 +432,16 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
             <View style={{flex:1,marginTop:4}}>
               <Text style={{color:'#FFFFFF',fontSize:19,fontWeight:'900',textAlign:'center',marginBottom:8}}>💍 CP Ring Gallery</Text>
               <View style={[s.referenceBottomPanel,{flex:1,height:undefined}]}>
-                <View style={s.referenceSectionTabs}>
-                  <TouchableOpacity onPress={() => setRingCategory('CP Ring')} style={[s.referenceSectionTab, ringCategory === 'CP Ring' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>CP Ring</Text></TouchableOpacity>
-                  <TouchableOpacity onPress={() => setRingCategory('Card')} style={[s.referenceSectionTab, ringCategory === 'Card' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Cards</Text></TouchableOpacity>
-                </View>
                 <ScrollView contentContainerStyle={s.ringGrid}>
-                  {filteredRings.length ? filteredRings.map(ring => (
+                  {ownedRings.length ? ownedRings.filter(ring => {
+                    const category = String(ring.category || ring.type || '').toLowerCase();
+                    return !category || category.includes('ring');
+                  }).map(ring => (
                     <View key={ring.id} style={s.ringTile}>
                       <Text style={s.ringIcon}>{ring.icon || '💍'}</Text>
                       <Text style={s.rewardLabel}>{ring.name}</Text>
-                      <Text style={s.ringPrice}>{Number(ring.price || 0) ? Number(ring.price).toLocaleString('en-IN') + ' coins' : 'Free'}</Text>
                     </View>
-                  )) : <Text style={s.empty}>{ringsError || 'No rings are currently available.'}</Text>}
+                  )) : <Text style={s.empty}>This couple has not purchased any CP rings yet.</Text>}
                 </ScrollView>
               </View>
             </View>
