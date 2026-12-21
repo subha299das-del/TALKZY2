@@ -464,8 +464,11 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
                 </View>
               </View>
             </ImageBackground>
-            <TouchableOpacity onPress={() => setShowPublicRingGallery(true)} style={{height:48,width:'100%',marginTop:14,borderRadius:24,backgroundColor:'#E94EAA',borderWidth:2,borderColor:'#FFE7A6',alignItems:'center',justifyContent:'center'}}>
-              <Text style={{color:'#FFFFFF',fontSize:17,fontWeight:'900'}}>CP Space  ›</Text>
+            <TouchableOpacity activeOpacity={0.86} onPress={() => setShowPublicRingGallery(true)} style={{height:54,width:'88%',marginTop:13,borderRadius:27,backgroundColor:'#35152F',borderWidth:1.8,borderColor:'#F8D88B',alignItems:'center',justifyContent:'center',flexDirection:'row',shadowColor:'#FF75C7',shadowOpacity:0.38,shadowRadius:12,shadowOffset:{width:0,height:4},elevation:9,overflow:'hidden'}}>
+              <View pointerEvents="none" style={{position:'absolute',top:2,left:18,right:18,height:1,borderRadius:2,backgroundColor:'rgba(255,255,255,0.42)'}} />
+              <Text style={{fontSize:19,marginRight:9,color:'#FFD98C',textShadowColor:'#FF8FCB',textShadowRadius:7}}>♥</Text>
+              <Text style={{color:'#FFF4D5',fontSize:16,fontWeight:'900',letterSpacing:1.1,textShadowColor:'#F06CB9',textShadowRadius:8}}>CP SPACE</Text>
+              <Text style={{color:'#F8D88B',fontSize:20,fontWeight:'900',marginLeft:10}}>›</Text>
             </TouchableOpacity>
           </View>
         )
