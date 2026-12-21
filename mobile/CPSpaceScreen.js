@@ -379,7 +379,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
     const raw = 'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/';
     const cert = '<img class="realPreview certificatePreview" src="'+raw+'cp%20level%20'+levelNo+'%20certificate.png" alt="Level '+levelNo+' CP certificate">';
     const space = '<img class="realPreview spacePreview" src="'+raw+'cp%20space%20banner%200'+levelNo+'.png" alt="Level '+levelNo+' CP Space">';
-    const micVideo = levelNo >= 4 ? '<video class="realPreview micVideo" autoplay muted loop playsinline webkit-playsinline><source src="'+raw+'cp%20level%20'+levelNo+'%20mic%20animation.webm" type="video/webm"></video>' : icons['Mic Effect'];
+    const micVideo = icons['Mic Effect'];
     const actual = {'CP Certificate':cert,'CP Space':space,'Mic Effect':micVideo};
     const rewards = selectedLevel.rewards;
     const tiles = rewards.map((name, index) => '<div class="tile" style="animation-delay:'+(index*70)+'ms"><div class="art">'+(actual[name] || icons[name] || icons['Badge'])+'</div><small>'+name+'</small></div>').join('');
