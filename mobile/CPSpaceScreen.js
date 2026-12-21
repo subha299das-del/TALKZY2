@@ -451,6 +451,23 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
       <View style={{ flex: 1 }}>
         <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 8 }}>
           {loading && <ActivityIndicator color={PINK} style={{ marginTop: 10 }}/>}
+          <View style={s.cpPartnerRow}>
+            <View style={s.cpPartnerItem}>
+              <View style={s.cpAvatarCircle}>
+                {(profile?.avatar_url || profile?.photo_url || profile?.avatar) ? <Image source={{ uri: profile.avatar_url || profile.photo_url || profile.avatar }} style={s.cpAvatarImage} resizeMode="cover" /> : <Text style={s.cpAvatarFallback}>👤</Text>}
+              </View>
+              <Text numberOfLines={1} style={s.cpPartnerName}>{displayName}</Text>
+            </View>
+            <View style={s.cpCenterHeart}>
+              <WebView source={{ html: cpHeartHtml(level) }} originWhitelist={['*']} javaScriptEnabled scrollEnabled={false} style={s.cpCenterHeartWeb} />
+            </View>
+            <View style={s.cpPartnerItem}>
+              <View style={s.cpAvatarCircle}>
+                {relationship?.partner ? ((relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar) ? <Image source={{ uri: relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar }} style={s.cpAvatarImage} resizeMode="cover" /> : <Text style={s.cpAvatarFallback}>👤</Text>) : null}
+              </View>
+              {relationship?.partner ? <Text numberOfLines={1} style={s.cpPartnerName}>{relationship.partner.display_name || relationship.partner.name || 'CP Partner'}</Text> : <Text style={s.cpPartnerName}> </Text>}
+            </View>
+          </View>
           {incomingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>CP invitations</Text>{incomingRequests.map(request => <View key={request.id} style={s.requestRow}><Text style={s.requestName}>{request.display_name || 'TALKZY User'} wants to bind CP with you</Text><View style={s.requestActions}><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, true)} style={s.acceptButton}><Text style={s.requestActionText}>Accept</Text></TouchableOpacity><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, false)} style={s.declineButton}><Text style={s.requestActionText}>Decline</Text></TouchableOpacity></View></View>)}</View>}
           {outgoingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>Waiting for response</Text>{outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}</View>}
           {relationship?.partner && <View style={s.referenceUnbind}>{pinkButton(busy ? 'PLEASE WAIT…' : 'Unbind CP', unbindCP, busy)}</View>}
@@ -584,6 +601,8 @@ const s = StyleSheet.create({
   cpSpaceName:{width:'42%',textAlign:'center',fontSize:10,fontWeight:'900',color:'#FFF',textShadowColor:'#8D2869',textShadowRadius:4,backgroundColor:'rgba(75,20,64,0.62)',paddingHorizontal:8,paddingVertical:4,borderRadius:12,overflow:'hidden',borderWidth:1,borderColor:'rgba(255,231,168,0.85)'},
   cpPartnerRow:{height:124,marginHorizontal:26,marginTop:10,marginBottom:0,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   cpPartnerItem:{width:92,alignItems:'center',justifyContent:'center'},
+  cpCenterHeart:{width:94,height:100,alignItems:'center',justifyContent:'center'},
+  cpCenterHeartWeb:{width:94,height:100,backgroundColor:'transparent'},
   cpAvatarCircle:{width:76,height:76,borderRadius:38,backgroundColor:'#FFFFFF',borderWidth:3,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',overflow:'hidden',elevation:4,shadowColor:'#9B4E86',shadowOpacity:.22,shadowRadius:5},
   cpAvatarImage:{width:'100%',height:'100%',borderRadius:38},
   cpAvatarFallback:{fontSize:36,color:'#D95AA8'},
