@@ -362,7 +362,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
       {isFounderPreview && !relationship?.partner && <Text style={{ color: '#9A287C', fontWeight: '800', textAlign: 'center', marginBottom: 6 }}>FOUNDER PREVIEW · All 6 CP levels available for inspection only</Text>}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.levelSelector}>
         {levels.map(item => (
-          <TouchableOpacity key={item.n} disabled={!isFounderPreview && item.n > availableLevel} onPress={() => { if (isFounderPreview || item.n <= availableLevel) setLevel(item.n); }} style={[s.levelTab, level === item.n && s.levelTabActive, !isFounderPreview && item.n > availableLevel && { opacity: 0.35 }]}>
+          <TouchableOpacity key={item.n} disabled={!isFounderPreview && item.n > availableLevel} onPress={() => { if (isFounderPreview || item.n <= availableLevel) setLevel(item.n); }} style={[s.levelTab, level === item.n && s.levelTabActive, level !== item.n && s.levelTabDimmed, !isFounderPreview && item.n > availableLevel && s.levelTabLocked]}>
             {item.n <= cpLevelBadges.length
               ? <Image source={cpLevelBadges[item.n - 1]} style={s.levelTabMedalWeb} resizeMode="contain" />
               : <WebView originWhitelist={['*']} source={{ html: miniLevelMedalHtml(item.n) }} style={s.levelTabMedalWeb} scrollEnabled={false} javaScriptEnabled />}
@@ -371,7 +371,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
           </TouchableOpacity>
         ))}
       </ScrollView>
-      <WebView originWhitelist={['*']} source={{ html: rewardGridHtml(level) }} style={{ width: '100%', flex: 1, minHeight: 120, backgroundColor: 'transparent' }} scrollEnabled javaScriptEnabled />
+      <View style={s.levelRewardsViewport}><WebView originWhitelist={['*']} source={{ html: rewardGridHtml(level) }} style={s.levelRewardsWebView} scrollEnabled javaScriptEnabled /></View>
     </View>
   ));
 
@@ -590,7 +590,7 @@ const s = StyleSheet.create({
   buttonText:{color:'#FFF',fontWeight:'900',fontSize:13},
   bottomAction:{paddingHorizontal:24,paddingVertical:9,backgroundColor:'#FFD5EC',borderTopWidth:1,borderColor:'#F4ACD3'},
   ringBoxButton:{marginHorizontal:24,marginTop:16,marginBottom:8,height:54,borderRadius:28,borderWidth:3,borderColor:'#FFE7A6',backgroundColor:'#F34BAF',alignItems:'center',justifyContent:'center',shadowColor:'#C62E88',shadowOpacity:.28,shadowRadius:7,elevation:4},ringBoxText:{color:'#FFF4B7',fontSize:19,fontWeight:'900',textShadowColor:'#A92D78',textShadowRadius:4},ringBoxArrow:{position:'absolute',right:22,color:'#FFF',fontSize:28,fontWeight:'900'},
-  levelCard:{flex:1,minHeight:0,marginHorizontal:8,marginTop:2,marginBottom:3,backgroundColor:'#F7B5DF',borderRadius:12,borderWidth:1.5,borderColor:'#F18BD7',padding:6},
+  levelCard:{flex:1,minHeight:0,marginHorizontal:8,marginTop:2,marginBottom:3,backgroundColor:'#F7B5DF',borderRadius:12,borderWidth:1.5,borderColor:'#F18BD7',padding:6,overflow:'hidden'},
   sectionTitle:{fontSize:15,fontWeight:'900',color:'#8C285F',textAlign:'center',marginBottom:8},
   levelAnimationFrame:{height:690,marginBottom:9,borderRadius:12,overflow:'hidden',borderWidth:1,borderColor:'#FFF'},privilegeOverlay:{position:'absolute',left:'18%',right:'18%',bottom:151,height:54,backgroundColor:'transparent'},levelAnimation:{flex:1,backgroundColor:'transparent'},levelPrev:{position:'absolute',left:8,top:210,width:46,height:46,borderRadius:23,backgroundColor:'#e94cae',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},levelNext:{position:'absolute',right:8,top:210,width:46,height:46,borderRadius:23,backgroundColor:'#e94cae',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},levelArrow:{fontSize:36,color:'#fff',lineHeight:40},
   levelHero:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#F9B6DE',borderRadius:12,padding:8},
@@ -676,9 +676,13 @@ const s = StyleSheet.create({
   referenceBindHint:{marginHorizontal:14,marginBottom:7,alignItems:'center',paddingVertical:8,borderRadius:15,backgroundColor:'#F5A6D7'},
   referenceBindHintText:{fontSize:11,fontWeight:'900',color:'#FFFFFF'},
   referenceUnbind:{alignItems:'center',paddingVertical:7},
-  levelSelector:{paddingHorizontal:5,alignItems:'center',gap:2,minHeight:65},
+  levelSelector:{paddingHorizontal:5,alignItems:'center',gap:2,minHeight:65,flexGrow:0},
   levelTab:{width:58,height:62,alignItems:'center',justifyContent:'center',borderRadius:7,backgroundColor:'transparent',borderWidth:1,borderColor:'transparent',paddingTop:2},
-  levelTabActive:{backgroundColor:'#302039',borderColor:'#5D4C62',borderWidth:1},
+  levelTabActive:{backgroundColor:'#302039',borderColor:'#FFD1F0',borderWidth:2,elevation:5},
+   levelTabDimmed:{opacity:0.32},
+   levelTabLocked:{opacity:0.22},
+   levelRewardsViewport:{flex:1,minHeight:0,width:'100%',overflow:'hidden',borderRadius:8},
+   levelRewardsWebView:{flex:1,minHeight:0,width:'100%',backgroundColor:'transparent'},
   levelTabMedalWeb:{width:42,height:42,backgroundColor:'transparent'},
   levelTabLabel:{fontSize:19,color:'#9B929F',fontWeight:'700',marginTop:0},
   levelTabLabelActive:{color:'#FF16B1',fontWeight:'900'},
