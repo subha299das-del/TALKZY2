@@ -59,31 +59,8 @@ import CPSpaceScreen from './CPSpaceScreen';
 
 WebBrowser.maybeCompleteAuthSession();
 const MIC_ON_ICON = require('./assets/mic_on.png');
-const CP_MIC_EFFECT_URLS = {
-  3: 'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%203%20animation.gif',
-  4: 'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%204%20mic%20animation.gif',
-  5: 'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%205%20mic%20animation.gif',
-  6: 'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%206%20mic%20animation.gif'
-};
-const cpMicEffectHtml = level => {
-  const src = CP_MIC_EFFECT_URLS[Math.max(3, Math.min(6, Number(level) || 3))];
-  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}canvas{width:100%;height:100%;display:block}</style></head><body><canvas id="fx" width="112" height="112"></canvas><img id="source" crossorigin="anonymous" src="${src}" style="display:none"><script>
-  const img=document.getElementById('source'),canvas=document.getElementById('fx'),ctx=canvas.getContext('2d',{willReadFrequently:true});
-  function paint(){if(img.complete&&img.naturalWidth){ctx.clearRect(0,0,112,112);const scale=Math.min(108/img.naturalWidth,108/img.naturalHeight),w=img.naturalWidth*scale,h=img.naturalHeight*scale;ctx.drawImage(img,(112-w)/2,(112-h)/2,w,h);
-  try{const frame=ctx.getImageData(0,0,112,112),d=frame.data,seen=new Uint8Array(112*112),queue=new Int32Array(112*112);let head=0,tail=0;
-  function add(i){if(i<0||i>=112*112||seen[i])return;const p=i*4,r=d[p],g=d[p+1],b=d[p+2];if(r>238&&g>238&&b>238&&Math.max(r,g,b)-Math.min(r,g,b)<22){seen[i]=1;queue[tail++]=i;}}
-  for(let x=0;x<112;x++){add(x);add(111*112+x)}for(let y=0;y<112;y++){add(y*112);add(y*112+111)}
-  while(head<tail){const i=queue[head++],p=i*4;d[p+3]=0;const x=i%112,y=(i/112)|0;if(x>0)add(i-1);if(x<111)add(i+1);if(y>0)add(i-112);if(y<111)add(i+112);}
-  ctx.putImageData(frame,0,0);}catch(e){}}
-  requestAnimationFrame(paint)}img.onload=paint;img.onerror=()=>{};if(img.complete)paint();
-  </script></body></html>`;
-};
-const CP_MIC_EFFECT_HTML = {
-  3: cpMicEffectHtml(3),
-  4: cpMicEffectHtml(4),
-  5: cpMicEffectHtml(5),
-  6: cpMicEffectHtml(6)
-};
+const CP_MIC_EFFECT_HTML = {};
+
 
 const TREASURE_ROCKET_IMAGES = [null, require('./assets/IMG_20261209_022709.png'), require('./assets/IMG_20261209_022731.png'), require('./assets/IMG_20261209_022753.png'), require('./assets/IMG_20261209_022811.png'), require('./assets/IMG_20261209_022831.png')];
 const ROCKET_RUNNING_BANNER_IMAGES = [null, require('./assets/level 1 rocket banner.png'), require('./assets/level 2 rocket banner.png'), require('./assets/level 3 rocket banner.png'), require('./assets/level 4 rocket banner.png'), require('./assets/level 5 rocket banner.png')];
