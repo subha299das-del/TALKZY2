@@ -511,6 +511,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
                 {(profile?.avatar_url || profile?.photo_url || profile?.avatar) ? <Image source={{ uri: profile.avatar_url || profile.photo_url || profile.avatar }} style={s.cpAvatarImage} resizeMode="cover" /> : <Text style={s.cpAvatarFallback}>👤</Text>}
               </View>
               <Text numberOfLines={1} style={s.cpPartnerName}>{displayName}</Text>
+              {!!profile?.talkzy_id && <Text style={s.cpPartnerId}>ID: {profile.talkzy_id}</Text>}
             </View>
             <View style={s.cpCenterHeart}>
               <WebView source={{ html: cpHeartHtml(level) }} originWhitelist={['*']} javaScriptEnabled scrollEnabled={false} style={s.cpCenterHeartWeb} />
@@ -519,7 +520,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
               <View style={s.cpAvatarCircle}>
                 {relationship?.partner ? ((relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar) ? <Image source={{ uri: relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar }} style={s.cpAvatarImage} resizeMode="cover" /> : <Text style={s.cpAvatarFallback}>👤</Text>) : null}
               </View>
-              {relationship?.partner ? <Text numberOfLines={1} style={s.cpPartnerName}>{relationship.partner.display_name || relationship.partner.name || 'CP Partner'}</Text> : <Text style={s.cpPartnerName}> </Text>}
+              {relationship?.partner ? <><Text numberOfLines={1} style={s.cpPartnerName}>{relationship.partner.display_name || relationship.partner.name || 'CP Partner'}</Text>{!!(relationship.partner.talkzy_id || relationship.partner.user_code) && <Text style={s.cpPartnerId}>ID: {relationship.partner.talkzy_id || relationship.partner.user_code}</Text>}</> : <Text style={s.cpPartnerName}> </Text>}
             </View>
           </View>
           {incomingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>CP invitations</Text>{incomingRequests.map(request => <View key={request.id} style={s.requestRow}><Text style={s.requestName}>{request.display_name || 'TALKZY User'} wants to bind CP with you</Text><View style={s.requestActions}><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, true)} style={s.acceptButton}><Text style={s.requestActionText}>Accept</Text></TouchableOpacity><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, false)} style={s.declineButton}><Text style={s.requestActionText}>Decline</Text></TouchableOpacity></View></View>)}</View>}
