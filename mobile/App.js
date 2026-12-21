@@ -9973,12 +9973,12 @@ function renderEvents() {
               <Text style={{color:'#FFFFFF',fontSize:25,fontWeight:'700'}}>×</Text>
             </TouchableOpacity>
             {publicCpLoading ? <ActivityIndicator size="large" color="#FF78C8" /> : publicCpRelationship ? (
-              <View style={{width:'100%',aspectRatio:429/512, maxHeight:'82%',position:'relative',alignSelf:'center'}}>
-                <Image source={cpCertificateImages[cpCertificateLevel-1]} resizeMode="stretch" style={{position:'absolute',width:'100%',height:'100%'}} />
-                <View style={{position:'absolute',left:'25.5%',top:'27.5%',width:'20.5%',aspectRatio:1,borderRadius:999,backgroundColor:'transparent',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+              <View style={{width:'100%',aspectRatio:429/512,maxHeight:'82%',position:'relative',alignSelf:'center',borderRadius:18,shadowColor:'#FFB7E2',shadowOpacity:.42,shadowRadius:18,shadowOffset:{width:0,height:0},elevation:12}}>
+                <Image source={cpCertificateImages[cpCertificateLevel-1]} resizeMode="stretch" style={{position:'absolute',width:'100%',height:'100%',borderRadius:18}} />
+                <View style={{position:'absolute',left:'25.5%',top:'27.5%',width:'20.5%',aspectRatio:1,borderRadius:999,borderWidth:2.5,borderColor:'#FFE7A5',backgroundColor:'#FFFFFF',overflow:'hidden',alignItems:'center',justifyContent:'center',elevation:5,shadowColor:'#D88A31',shadowOpacity:.35,shadowRadius:5}}>
                   {avatar ? <Image source={{uri:avatar}} style={{width:'100%',height:'100%'}} resizeMode="cover" /> : <Text style={{fontSize:28}}>👤</Text>}
                 </View>
-                <View style={{position:'absolute',left:'54.5%',top:'27.5%',width:'20.5%',aspectRatio:1,borderRadius:999,backgroundColor:'transparent',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+                <View style={{position:'absolute',left:'54.5%',top:'27.5%',width:'20.5%',aspectRatio:1,borderRadius:999,borderWidth:2.5,borderColor:'#FFE7A5',backgroundColor:'#FFFFFF',overflow:'hidden',alignItems:'center',justifyContent:'center',elevation:5,shadowColor:'#D88A31',shadowOpacity:.35,shadowRadius:5}}>
                   {(publicCpRelationship.partner?.avatar_url || publicCpRelationship.partner?.photo_url || publicCpRelationship.partner?.avatar)
                     ? <Image source={{uri:publicCpRelationship.partner.avatar_url || publicCpRelationship.partner.photo_url || publicCpRelationship.partner.avatar}} style={{width:'100%',height:'100%'}} resizeMode="cover" />
                     : <Text style={{fontSize:28}}>👤</Text>}
