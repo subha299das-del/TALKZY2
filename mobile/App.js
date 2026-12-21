@@ -10370,6 +10370,7 @@ function renderEvents() {
           </View>
           {isCoinSeller && <TouchableOpacity onPress={()=>setMePage('coinSeller')} style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:12,padding:15,marginBottom:12,flexDirection:'row',alignItems:'center'}}><Text style={{fontSize:14,color:'#202226',fontWeight:'700',flex:1}}>Coin Seller Panel</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>}
           {isFounderAccount && (
+          <>
           <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,paddingHorizontal:8,paddingVertical:14,marginBottom:12}}>
             <View style={{flexDirection:'row',flexWrap:'wrap'}}>
               {[
@@ -10390,6 +10391,8 @@ function renderEvents() {
             {row('▤','Ticket Center','View all tickets',()=>openMeDestination('Ticket Center'))}
             {row('⚙','Setting','',()=>setMePage('settings'))}
           </View>
+          </>
+          )}
         </ScrollView>
       </View>
     );
