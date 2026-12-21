@@ -352,7 +352,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
             <View style={s.publicCpHero}>
               <View style={s.publicCpPerson}>
                 <View style={s.publicCpAvatarFrame}>
-                  {(profile?.avatar_url || profile?.photo_url || profile?.avatar) ? <Image source={{uri:profile.avatar_url || profile.photo_url || profile.avatar}} style={s.publicCpAvatar} /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
+                  {(profile?.avatar_url || profile?.photo_url || profile?.avatar) ? <Image source={{uri:profile.avatar_url || profile.photo_url || profile.avatar}} style={s.publicCpAvatar} resizeMode="cover" /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
                 </View>
                 <Text numberOfLines={1} style={s.publicCpName}>{profile?.display_name || profile?.name || 'User'}</Text>
               </View>
@@ -362,7 +362,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
               </View>
               <View style={s.publicCpPerson}>
                 <View style={s.publicCpAvatarFrame}>
-                  {(relationship.partner?.avatar_url || relationship.partner?.photo_url || relationship.partner?.avatar) ? <Image source={{uri:relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar}} style={s.publicCpAvatar} /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
+                  {(relationship.partner?.avatar_url || relationship.partner?.photo_url || relationship.partner?.avatar) ? <Image source={{uri:relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar}} style={s.publicCpAvatar} resizeMode="cover" /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
                 </View>
                 <Text numberOfLines={1} style={s.publicCpName}>{relationship.partner?.display_name || relationship.partner?.name || 'CP Partner'}</Text>
               </View>
@@ -540,7 +540,7 @@ const s = StyleSheet.create({
   cpLoading:{flex:1,alignItems:'center',justifyContent:'center',gap:10},cpLoadingText:{color:'#FFFFFF',fontSize:12,fontWeight:'800'},
   publicCpLayout:{flex:1},publicCpOverview:{flex:1},publicCpOverviewContent:{flexGrow:1,justifyContent:'center',paddingHorizontal:12,paddingVertical:12},
   publicCpHero:{minHeight:190,borderRadius:20,paddingHorizontal:10,paddingVertical:12,backgroundColor:'rgba(45,15,48,0.66)',borderWidth:1.5,borderColor:'#F9D58C',flexDirection:'row',alignItems:'center',justifyContent:'space-between',shadowColor:'#FF62C7',shadowOpacity:.25,shadowRadius:12,elevation:7},
-  publicCpPerson:{width:'29%',alignItems:'center',justifyContent:'center'},publicCpAvatarFrame:{width:68,height:68,borderRadius:34,padding:3,backgroundColor:'#F7C9E5',borderWidth:2,borderColor:'#FFE6A3',alignItems:'center',justifyContent:'center',overflow:'hidden',elevation:6,shadowColor:'#FF5AB8',shadowOpacity:.5,shadowRadius:8},publicCpAvatar:{width:'100%',height:'100%',borderRadius:31},publicCpAvatarFallback:{fontSize:38,color:'#D95AA8'},publicCpName:{maxWidth:'100%',marginTop:8,paddingHorizontal:3,color:'#FFFFFF',fontSize:11,fontWeight:'900',textAlign:'center',textShadowColor:'#9A286D',textShadowRadius:5},
+  publicCpPerson:{width:'29%',alignItems:'center',justifyContent:'center'},publicCpAvatarFrame:{width:76,height:76,borderRadius:38,padding:2,backgroundColor:'#F7C9E5',borderWidth:2.5,borderColor:'#FFE6A3',alignItems:'center',justifyContent:'center',overflow:'hidden',elevation:6,shadowColor:'#FF5AB8',shadowOpacity:.5,shadowRadius:8},publicCpAvatar:{width:68,height:68,borderRadius:34,alignSelf:'center'},publicCpAvatarFallback:{fontSize:38,color:'#D95AA8'},publicCpName:{maxWidth:'100%',marginTop:8,paddingHorizontal:3,color:'#FFFFFF',fontSize:11,fontWeight:'900',textAlign:'center',textShadowColor:'#9A286D',textShadowRadius:5},
   publicCpCenter:{width:'38%',height:145,alignItems:'center',justifyContent:'center'},publicCpHeart:{width:'100%',height:116,backgroundColor:'transparent'},publicCpDays:{marginTop:-1,paddingHorizontal:9,paddingVertical:4,borderRadius:12,overflow:'hidden',backgroundColor:'rgba(255,91,177,0.88)',borderWidth:1,borderColor:'#FFE8B0',color:'#FFFFFF',fontSize:10,fontWeight:'900',letterSpacing:1,textAlign:'center'},
   publicCpStats:{marginTop:12,marginHorizontal:4,paddingVertical:12,paddingHorizontal:10,borderRadius:15,backgroundColor:'rgba(255,241,249,0.94)',borderWidth:1,borderColor:'#FFE0F0',flexDirection:'row',alignItems:'center',justifyContent:'space-evenly'},publicCpStat:{flex:1,alignItems:'center'},publicCpStatLabel:{fontSize:9,fontWeight:'900',letterSpacing:1,color:'#A34A79'},publicCpStatValue:{marginTop:4,fontSize:17,fontWeight:'900',color:'#7B2458'},publicCpStatDivider:{width:1,height:30,backgroundColor:'#E8A9CD'},
   cpUnavailable:{flex:1,alignItems:'center',justifyContent:'center',padding:28},cpUnavailableIcon:{fontSize:62,color:'#FFFFFF'},cpUnavailableTitle:{marginTop:8,fontSize:17,fontWeight:'900',color:'#FFFFFF'},cpUnavailableText:{marginTop:6,fontSize:12,color:'#FFF0FA',textAlign:'center',lineHeight:18},
