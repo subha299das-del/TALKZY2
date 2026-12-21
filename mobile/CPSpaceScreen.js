@@ -289,7 +289,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
 
   const buyRing = async (ring) => {
     if (busy) return;
-    Alert.alert('Buy CP ring', 'Purchase ' + ring.name + ' for ' + Number(ring.price || 0).toLocaleString('en-IN') + ' Gold Coins? The amount will be deducted from your account, and the ring will be shared by both CP partners.', [
+    Alert.alert('Buy CP ring', 'Purchase ' + ring.name + ' for ' + (Number(ring.price || 0) ? Number(ring.price).toLocaleString('en-IN') + ' Gold Coins' : 'Free') + '? Any price will be deducted from your account, and the ring will be shared by both CP partners.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Buy', onPress: async () => {
         setBusy(true);
@@ -514,7 +514,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
           return <View key={ring.id} style={s.ringTile}>
             <Text style={s.ringIcon}>{ring.icon || '💍'}</Text>
             <Text style={s.rewardLabel}>{ring.name}</Text>
-            <Text style={s.ringPrice}>{Number(ring.price || 0).toLocaleString('en-IN')} Gold Coins</Text>
+            <Text style={s.ringPrice}>{Number(ring.price || 0) ? Number(ring.price).toLocaleString('en-IN') + ' Gold Coins' : 'Free'}</Text>
             {owned
               ? <Text style={s.ringDetails}>Already owned by CP pair</Text>
               : <TouchableOpacity disabled={busy} onPress={() => buyRing(ring)} style={s.button}><Text style={s.buttonText}>{busy ? 'PLEASE WAIT…' : 'Buy Ring'}</Text></TouchableOpacity>}
