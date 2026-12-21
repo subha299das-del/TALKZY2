@@ -497,7 +497,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
   );
 
   return (
-    <ImageBackground source={{ uri: "https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20background.png" }} resizeMode="cover" style={s.screen}>
+    <ImageBackground source={require('./assets/cp background.png')} resizeMode="cover" style={s.screen}>
       <View style={s.cpTopbar}>
         <TouchableOpacity style={s.cpTopTabActive}><Text style={s.cpTopTabActiveText}>CP</Text></TouchableOpacity>
         <TouchableOpacity style={s.rulesButton} onPress={() => setShowIntro(true)}><Text style={s.rulesButtonText}>Rules</Text></TouchableOpacity>
