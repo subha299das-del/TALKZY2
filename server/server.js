@@ -368,6 +368,23 @@ async function userAuth(req, res, next) {
   }
 }
 
+async function founderAuth(req, res, next) {
+  try {
+    const result = await pool.query(
+      'SELECT id FROM public.talkzy_profiles WHERE talkzy_id=$1 LIMIT 1',
+      ['1357935']
+    );
+    if (!result.rowCount || result.rows[0].id !== req.talkzyUser?.id) {
+      return res.status(403).json({ error: 'Founder access only.' });
+    }
+    req.talkzyFounder = true;
+    next();
+  } catch (error) {
+    console.error('Founder identity verification failed:', error.message);
+    return res.status(503).json({ error: 'Founder access verification is temporarily unavailable.' });
+  }
+}
+
 app.get('/api/coin-seller/status', userAuth, async (req, res) => {
   try {
     const result = await pool.query(
@@ -2210,6 +2227,51 @@ app.delete('/api/admin/security/blocks/:blockId', ownerAuth, async (req, res) =>
   }
 });
 
+
+app.get('/api/founder/control', userAuth, founderAuth, async (req, res) => {
+  try {
+    const settings = await readConfig();
+    res.set('Cache-Control', 'no-store').json({
+      founder_id: '1357935',
+      settings,
+      sections: ['app_identity', 'home_banner', 'theme']
+    });
+  } catch (error) {
+    console.error('Founder control centre load failed:', error.message);
+    res.status(503).json({ error: 'Could not load Founder Control Center settings.' });
+  }
+});
+
+app.put('/api/founder/control', userAuth, founderAuth, async (req, res) => {
+  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+    return res.status(400).json({ error: 'Send settings as a JSON object.' });
+  }
+  try {
+    const next = await readConfig();
+    for (const key of Object.keys(fieldLimits)) {
+      if (req.body[key] === undefined) continue;
+      if (typeof req.body[key] !== 'string' || req.body[key].length > fieldLimits[key]) {
+        return res.status(400).json({ error: key + ' exceeds its allowed text length.' });
+      }
+      if (key === 'logoUrl' && req.body[key] !== '' && !/^https:\/\/\S+$/i.test(req.body[key])) {
+        return res.status(400).json({ error: 'Logo URL must start with https://.' });
+      }
+      next[key] = req.body[key];
+    }
+    for (const key of colourFields) {
+      if (req.body[key] === undefined) continue;
+      if (typeof req.body[key] !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(req.body[key])) {
+        return res.status(400).json({ error: key + ' must be a six-digit hex colour.' });
+      }
+      next[key] = req.body[key];
+    }
+    await writeConfig(next);
+    res.set('Cache-Control', 'no-store').json({ success: true, settings: next });
+  } catch (error) {
+    console.error('Founder control centre save failed:', error.message);
+    res.status(503).json({ error: 'Could not save Founder settings to Neon.' });
+  }
+});
 
 app.get('/api/config', async (req, res) => {
   try {
