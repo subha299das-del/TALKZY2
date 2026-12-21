@@ -59,7 +59,12 @@ import CPSpaceScreen from './CPSpaceScreen';
 
 WebBrowser.maybeCompleteAuthSession();
 const MIC_ON_ICON = require('./assets/mic_on.png');
-const CP_MIC_EFFECT_HTML = {};
+const CP_MIC_EFFECT_HTML = {
+  3: '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}img{width:100%;height:100%;object-fit:contain}</style></head><body><img src="https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%203%20animation-nobg.gif"></body></html>',
+  4: '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}video{width:100%;height:100%;object-fit:contain;background:transparent}</style></head><body><video src="https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%204%20mic%20animation.webm" autoplay loop muted playsinline></video></body></html>',
+  5: '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}video{width:100%;height:100%;object-fit:contain;background:transparent}</style></head><body><video src="https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%205%20mic%20animation.webm" autoplay loop muted playsinline></video></body></html>',
+  6: '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}video{width:100%;height:100%;object-fit:contain;background:transparent}</style></head><body><video src="https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%206%20mic%20animation.webm" autoplay loop muted playsinline></video></body></html>'
+};
 
 
 const TREASURE_ROCKET_IMAGES = [null, require('./assets/IMG_20261209_022709.png'), require('./assets/IMG_20261209_022731.png'), require('./assets/IMG_20261209_022753.png'), require('./assets/IMG_20261209_022811.png'), require('./assets/IMG_20261209_022831.png')];
