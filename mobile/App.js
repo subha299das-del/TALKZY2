@@ -9884,6 +9884,12 @@ function renderEvents() {
     const isSelf = u.id === session?.user?.id;
     const avatar = u.avatar_url || u.photo_url || u.avatar || u.avatarUri;
     const displayNameValue = u.display_name || u.name || 'TALKZY User';
+    const cpPartner = publicCpProfileRelationship?.partner || {};
+    const cpPartnerAvatar = cpPartner.avatar_url || cpPartner.photo_url || cpPartner.avatar || cpPartner.avatarUri;
+    const cpPartnerName = cpPartner.display_name || cpPartner.name || 'CP Partner';
+    const cpStartedAt = publicCpProfileRelationship?.created_at || publicCpProfileRelationship?.createdAt || publicCpProfileRelationship?.bound_at || publicCpProfileRelationship?.started_at || publicCpProfileRelationship?.since;
+    const cpStartedTime = cpStartedAt ? new Date(cpStartedAt).getTime() : NaN;
+    const cpContinuingDays = Number.isFinite(cpStartedTime) ? Math.max(1, Math.floor((Date.now() - cpStartedTime) / 86400000) + 1) : null;
     const count = value => Number(value || 0).toLocaleString();
     const openPublicCpCertificate = async () => {
       if (!u.id) return;
@@ -9934,7 +9940,23 @@ function renderEvents() {
             </View>
           </View>
           {!!publicCpProfileRelationship?.partner && <TouchableOpacity activeOpacity={0.9} onPress={() => setPublicCpSpaceVisible(true)} style={{marginTop:8,height:154,width:'100%',overflow:'hidden',backgroundColor:'#28162D'}}>
-            <Image source={cpSpaceProfileBannerImages[Math.max(0,Math.min(5,Number(publicCpProfileRelationship.level || 1)-1))]} style={{width:'100%',height:'100%'}} resizeMode="stretch" />
+            <Image source={cpSpaceProfileBannerImages[Math.max(0,Math.min(5,Number(publicCpProfileRelationship.level || 1)-1))]} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="stretch" />
+            <View pointerEvents="none" style={{position:'absolute',left:'8%',top:18,width:'27%',alignItems:'center'}}>
+              <View style={{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFE9A8',backgroundColor:'rgba(255,220,242,0.35)',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+                {avatar ? <Image source={{uri:avatar}} style={{width:'100%',height:'100%'}} resizeMode="cover" /> : <Text style={{fontSize:28}}>👤</Text>}
+              </View>
+              <Text numberOfLines={1} style={{width:'100%',textAlign:'center',marginTop:3,color:'#FFFFFF',fontSize:10,fontWeight:'900',textShadowColor:'#5B174B',textShadowRadius:4}}>{displayNameValue}</Text>
+            </View>
+            <View pointerEvents="none" style={{position:'absolute',right:'8%',top:18,width:'27%',alignItems:'center'}}>
+              <View style={{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFE9A8',backgroundColor:'rgba(255,220,242,0.35)',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+                {cpPartnerAvatar ? <Image source={{uri:cpPartnerAvatar}} style={{width:'100%',height:'100%'}} resizeMode="cover" /> : <Text style={{fontSize:28}}>👤</Text>}
+              </View>
+              <Text numberOfLines={1} style={{width:'100%',textAlign:'center',marginTop:3,color:'#FFFFFF',fontSize:10,fontWeight:'900',textShadowColor:'#5B174B',textShadowRadius:4}}>{cpPartnerName}</Text>
+            </View>
+            <View pointerEvents="none" style={{position:'absolute',left:'39%',right:'39%',top:23,alignItems:'center'}}>
+              <Text style={{fontSize:42,lineHeight:49,color:'#FF5DBA',textShadowColor:'#FFFFFF',textShadowRadius:8}}>♥</Text>
+              <Text numberOfLines={1} style={{marginTop:2,paddingHorizontal:5,paddingVertical:3,borderRadius:10,overflow:'hidden',backgroundColor:'rgba(75,20,64,0.72)',color:'#FFFFFF',fontSize:9,fontWeight:'900',textAlign:'center',textShadowColor:'#8D2869',textShadowRadius:3}}>{cpContinuingDays === null ? 'CP' : (cpContinuingDays + (cpContinuingDays === 1 ? ' day' : ' days'))}</Text>
+            </View>
           </TouchableOpacity>}
           <View style={{backgroundColor:'#FFFFFF',paddingVertical:13,flexDirection:'row',justifyContent:'space-around'}}>
             {[[count(u.follow_count),'Follow'],[count(u.fans_count),'Fans'],[count(u.visitor_count),'Visitor']].map(([n,label])=><View key={label} style={{alignItems:'center',flex:1}}><Text style={{fontSize:18,fontWeight:'900',color:'#25292E'}}>{n}</Text><Text style={{fontSize:11,color:'#9299A1',marginTop:4}}>{label}</Text></View>)}
