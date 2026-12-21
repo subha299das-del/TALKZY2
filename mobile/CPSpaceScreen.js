@@ -8,6 +8,15 @@ import HtmlCssIcon from './HtmlCssIcon';
 
 const PINK = '#F45AB5';
 const SCREEN_HEIGHT = Dimensions.get('window').height;
+
+const cpCertificateArtwork = {
+  1: require('./assets/cp level 1 certificate.png'),
+  2: require('./assets/cp level 2 certificate.png'),
+  3: require('./assets/cp level 3 certificate.png'),
+  4: require('./assets/cp level 4 certificate.png'),
+  5: require('./assets/cp level 5 certificate.png'),
+  6: require('./assets/cp level 6 certificate.png'),
+};
 const cpLevelBadges = [
   require('./assets/cp level 1 badge.png'),
   require('./assets/cp level 2 badge.png'),
@@ -414,8 +423,12 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
           </View>
         ) : (
           <View style={{flex:1,justifyContent:'center',alignItems:'center',paddingHorizontal:18}}>
-            <View style={{height:SCREEN_HEIGHT*0.56,width:'100%',backgroundColor:'#FFF0FA',borderRadius:22,borderWidth:3,borderColor:'#F6D58A',paddingHorizontal:16,paddingVertical:18,alignItems:'center',justifyContent:'center',shadowColor:'#8B286C',shadowOpacity:.3,shadowRadius:12,elevation:8}}>
-              <View style={{width:'100%',flexDirection:'row',alignItems:'center',justifyContent:'space-around'}}>
+            <ImageBackground
+              source={cpCertificateArtwork[Math.max(1, Math.min(6, Number(availableLevel || level || 1)))]}
+              resizeMode="contain"
+              style={{height:SCREEN_HEIGHT*0.56,width:'100%',backgroundColor:'transparent',alignItems:'center',justifyContent:'center'}}
+            >
+              <View style={{width:'100%',flexDirection:'row',alignItems:'center',justifyContent:'space-evenly',paddingHorizontal:12}}>
                 <View style={s.publicCpAvatarFrame}>
                   {(relationship.owner?.avatar_url || relationship.owner?.photo_url || relationship.owner?.avatar) ? <Image source={{uri:relationship.owner.avatar_url || relationship.owner.photo_url || relationship.owner.avatar}} style={s.publicCpAvatar} resizeMode="cover" /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
                 </View>
@@ -423,7 +436,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
                   {(relationship.partner?.avatar_url || relationship.partner?.photo_url || relationship.partner?.avatar) ? <Image source={{uri:relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar}} style={s.publicCpAvatar} resizeMode="cover" /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
                 </View>
               </View>
-            </View>
+            </ImageBackground>
             <TouchableOpacity onPress={() => setShowPublicRingGallery(true)} style={{height:48,width:'100%',marginTop:14,borderRadius:24,backgroundColor:'#E94EAA',borderWidth:2,borderColor:'#FFE7A6',alignItems:'center',justifyContent:'center'}}>
               <Text style={{color:'#FFFFFF',fontSize:17,fontWeight:'900'}}>CP Space  ›</Text>
             </TouchableOpacity>
