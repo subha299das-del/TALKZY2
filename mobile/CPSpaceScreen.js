@@ -416,7 +416,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
   ));
 
   if (readOnly) return (
-    <ImageBackground source={require('./assets/cp background.png')} resizeMode="cover" style={s.screen}>
+    <ImageBackground source={require('./assets/cp background.png')} resizeMode="cover" imageStyle={s.fullScreenBackgroundImage} style={s.fullScreenBackground}>
       <View style={s.cpTopbar}>
         <TouchableOpacity onPress={showPublicRingGallery ? () => setShowPublicRingGallery(false) : onClose} style={s.cpSpaceBack}><Text style={{fontSize:28,color:'#FFFFFF'}}>‹</Text></TouchableOpacity>
         <Text style={s.cpSpaceTitle}>{showPublicRingGallery ? 'CP Ring Gallery' : 'CP Certificate'}</Text>
@@ -556,7 +556,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
   );
 
   return (
-    <ImageBackground source={require('./assets/cp background.png')} resizeMode="cover" style={s.screen}>
+    <ImageBackground source={require('./assets/cp background.png')} resizeMode="cover" imageStyle={s.fullScreenBackgroundImage} style={s.fullScreenBackground}>
       <View style={s.cpTopbar}>
         <TouchableOpacity style={s.cpTopTabActive}><Text style={s.cpTopTabActiveText}>CP</Text></TouchableOpacity>
         <TouchableOpacity style={s.rulesButton} onPress={() => setShowIntro(true)}><Text style={s.rulesButtonText}>Rules</Text></TouchableOpacity>
@@ -655,6 +655,8 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
 
 const s = StyleSheet.create({
   screen:{flex:1,backgroundColor:'#FFEAF6'},
+  fullScreenBackground:{flex:1,width:'100%',height:'100%',alignSelf:'stretch',backgroundColor:'#FFEAF6'},
+  fullScreenBackgroundImage:{width:'100%',height:'100%',resizeMode:'cover'},
   header:{height:50,backgroundColor:'#FFF5FB',alignItems:'center',justifyContent:'center',flexDirection:'row',borderBottomWidth:1,borderBottomColor:'#F9C7E4'},
   back:{position:'absolute',left:12,padding:6},backText:{fontSize:28,color:'#4A263B',lineHeight:30},
   headerTitle:{fontSize:17,fontWeight:'800',color:'#402136'},help:{position:'absolute',right:15,fontSize:20,color:'#A43A79'},
