@@ -29,25 +29,7 @@ const cpSpaceVideoHtml = (level) => {
   const src = 'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%20' + n + '%20space.webm';
   return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;background:transparent}</style></head><body><video autoplay muted loop playsinline webkit-playsinline preload="auto"><source src="' + src + '" type="video/webm"></video></body></html>';
 };
-const cpSpaceHeartHtml = (level) => {
-  const n = Math.max(1, Math.min(6, Number(level) || 1));
-  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
-  *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
-  .wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
-  .heart{position:relative;width:48px;height:46px;filter:drop-shadow(0 0 5px #ff174d);animation:beat 1.15s ease-in-out infinite}
-  .heart svg{width:100%;height:100%;overflow:visible}
-  .lv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:4px;color:#fff;font:bold 11px Arial,sans-serif;text-shadow:0 1px 3px #850018,0 0 5px #ff174d}
-  .ecg{position:absolute;left:0;right:0;top:50%;height:30px;transform:translateY(-50%);overflow:visible}
-  .ecg path{fill:none;stroke:#ff294f;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #ff174d);stroke-dasharray:180;stroke-dashoffset:180;animation:trace 2s linear infinite}
-  .ring{position:absolute;width:58px;height:58px;border:1.5px solid #ff4269;border-radius:50%;opacity:0;animation:ring 2.2s ease-out infinite}
-  .ring.r2{animation-delay:1.1s}
-  @keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.1)}30%{transform:scale(1)}45%{transform:scale(1.06)}60%{transform:scale(1)}}
-  @keyframes trace{to{stroke-dashoffset:0}}
-  @keyframes ring{0%{transform:scale(.55);opacity:.7}100%{transform:scale(1.65);opacity:0}}
-  </style></head><body><div class="wrap"><div class="ring"></div><div class="ring r2"></div>
-  <svg class="ecg" viewBox="0 0 320 30" preserveAspectRatio="none"><path d="M0 15 H104 L113 15 L121 5 L130 26 L140 1 L150 15 H170 L180 15 L190 15 H320"/></svg>
-  <div class="heart"><svg viewBox="0 0 100 92"><defs><linearGradient id="h" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0f4"/><stop offset=".32" stop-color="#ff627d"/><stop offset=".7" stop-color="#e90036"/><stop offset="1" stop-color="#8f001f"/></linearGradient></defs><path d="M50 86 C40 75 5 51 5 27 C5 3 34 -5 50 22 C66 -5 95 3 95 27 C95 51 60 75 50 86Z" fill="url(#h)" stroke="#ffd4de" stroke-width="3"/><path d="M19 27 Q23 10 39 15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/></svg><div class="lv">LV ${n}</div></div></div></body></html>`;
-};
+
 const levels = [
   { n: 1, name: 'Love CP', title: 'LV.1 Love CP', medal: '🌹', rewards: ['CP Ring', 'CP Space', 'CP Certificate'] },
   { n: 2, name: 'Sweet CP', title: 'LV.2 Sweet CP', medal: '💗', rewards: ['CP Ring', 'CP Space', 'CP Certificate', 'Room Theme'] },
@@ -413,16 +395,6 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
             domStorageEnabled
             allowsInlineMediaPlayback
             mediaPlaybackRequiresUserAction={false}
-            scrollEnabled={false}
-            bounces={false}
-            pointerEvents="none"
-          />
-          <WebView
-            originWhitelist={['*']}
-            source={{ html: cpSpaceHeartHtml(relationship?.level || level || 1) }}
-            style={s.cpSpaceHeartOverlay}
-            containerStyle={{ backgroundColor: 'transparent' }}
-            javaScriptEnabled
             scrollEnabled={false}
             bounces={false}
             pointerEvents="none"
