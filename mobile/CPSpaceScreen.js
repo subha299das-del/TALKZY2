@@ -586,7 +586,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
           {incomingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>CP invitations</Text>{incomingRequests.map(request => <View key={request.id} style={s.requestRow}><Text style={s.requestName}>{request.display_name || 'TALKZY User'} wants to bind CP with you</Text><View style={s.requestActions}><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, true)} style={s.acceptButton}><Text style={s.requestActionText}>Accept</Text></TouchableOpacity><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, false)} style={s.declineButton}><Text style={s.requestActionText}>Decline</Text></TouchableOpacity></View></View>)}</View>}
           {outgoingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>Waiting for response</Text>{outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}</View>}
         </ScrollView>
-        <View style={[s.referenceBottomPanel,{marginTop:80}]}>
+        <View style={[s.referenceBottomPanel,{marginTop:65}]}>
           <View style={s.cpProgressStrip}>
             <View style={s.cpCountdownBlock}>
               <Text style={s.cpProgressEyebrow}>TIME LEFT</Text>
@@ -753,7 +753,7 @@ const s = StyleSheet.create({
   cpInvitePlus:{fontSize:43,color:'#FFFFFF',fontWeight:'300',lineHeight:49},
   cpInviteName:{marginTop:5,fontSize:12,fontWeight:'900',color:'#FFFFFF',textShadowColor:'#9B4E9C',textShadowRadius:4},
   referenceBottomPanel:{height:'48%',minHeight:260,backgroundColor:'rgba(255,234,246,0.97)',borderTopWidth:2,borderColor:'#FFFFFF',paddingTop:3,overflow:'hidden'},
-  cpProgressStrip:{height:48,marginHorizontal:9,marginTop:1,marginBottom:2,flexDirection:'row',alignItems:'center',backgroundColor:'transparent'},
+  cpProgressStrip:{height:48,width:'100%',marginHorizontal:0,marginTop:1,marginBottom:2,flexDirection:'row',alignItems:'center',backgroundColor:'transparent'},
   cpCountdownBlock:{width:88,justifyContent:'center',paddingRight:5,borderRightWidth:1,borderRightColor:'rgba(204,85,157,0.35)'},
   cpProgressEyebrow:{fontSize:6,fontWeight:'900',letterSpacing:0.35,color:'#A13B7A'},
   cpCountdownValues:{flexDirection:'row',alignItems:'center',marginTop:1},
@@ -764,7 +764,7 @@ const s = StyleSheet.create({
   cpProgressDetails:{flex:1,minWidth:0,paddingLeft:8,justifyContent:'center'},
   cpProgressTopLine:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   cpProgressTotal:{fontSize:10,fontWeight:'900',color:'#762451'},
-  cpProgressTrack:{height:5,marginTop:4,borderRadius:5,backgroundColor:'rgba(194,90,151,0.22)',borderWidth:0.5,borderColor:'rgba(177,65,127,0.35)',justifyContent:'center'},
+  cpProgressTrack:{width:'100%',height:5,marginTop:4,borderRadius:5,backgroundColor:'rgba(194,90,151,0.22)',borderWidth:0.5,borderColor:'rgba(177,65,127,0.35)',justifyContent:'center'},
   cpProgressPointer:{position:'absolute',left:0,width:9,height:9,borderRadius:5,backgroundColor:'#E93D9C',borderWidth:1.5,borderColor:'#FFFFFF',elevation:2},
   cpPointsRemaining:{fontSize:7,fontWeight:'800',color:'#A13B7A',marginTop:3},
   referenceSectionTabs:{marginHorizontal:9,marginTop:2,marginBottom:3,height:34,borderRadius:22,backgroundColor:'#F7B5DF',flexDirection:'row',padding:3,borderWidth:1,borderColor:'#FFFFFF'},
