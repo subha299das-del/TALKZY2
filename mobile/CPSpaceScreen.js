@@ -383,19 +383,21 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
         <TouchableOpacity style={s.cpTopTabActive}><Text style={s.cpTopTabActiveText}>CP</Text></TouchableOpacity>
         <TouchableOpacity style={s.rulesButton} onPress={() => setShowIntro(true)}><Text style={s.rulesButtonText}>Rules</Text></TouchableOpacity>
       </View>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingBottom: 0 }}>
-        <View style={s.cpBackground}>
-        <View style={s.referenceSectionTabs}>
-          <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
+      <View style={{ flex: 1 }}>
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 8 }}>
+          {loading && <ActivityIndicator color={PINK} style={{ marginTop: 10 }}/>}
+          {incomingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>CP invitations</Text>{incomingRequests.map(request => <View key={request.id} style={s.requestRow}><Text style={s.requestName}>{request.display_name || 'TALKZY User'} wants to bind CP with you</Text><View style={s.requestActions}><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, true)} style={s.acceptButton}><Text style={s.requestActionText}>Accept</Text></TouchableOpacity><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, false)} style={s.declineButton}><Text style={s.requestActionText}>Decline</Text></TouchableOpacity></View></View>)}</View>}
+          {outgoingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>Waiting for response</Text>{outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}</View>}
+          {relationship?.partner && <View style={s.referenceUnbind}>{pinkButton(busy ? 'PLEASE WAIT…' : 'Unbind CP', unbindCP, busy)}</View>}
+        </ScrollView>
+        <View style={s.referenceBottomPanel}>
+          <View style={s.referenceSectionTabs}>
+            <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
+          </View>
+          {activeSection === 'Privileges' ? renderLevel() : renderInlineRingGallery()}
         </View>
-        {loading && <ActivityIndicator color={PINK} style={{ marginTop: 10 }}/>}
-        {incomingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>CP invitations</Text>{incomingRequests.map(request => <View key={request.id} style={s.requestRow}><Text style={s.requestName}>{request.display_name || 'TALKZY User'} wants to bind CP with you</Text><View style={s.requestActions}><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, true)} style={s.acceptButton}><Text style={s.requestActionText}>Accept</Text></TouchableOpacity><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, false)} style={s.declineButton}><Text style={s.requestActionText}>Decline</Text></TouchableOpacity></View></View>)}</View>}
-        {outgoingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>Waiting for response</Text>{outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}</View>}
-        {relationship?.partner && <View style={s.referenceUnbind}>{pinkButton(busy ? 'PLEASE WAIT…' : 'Unbind CP', unbindCP, busy)}</View>}
-        {activeSection === 'Privileges' ? renderLevel() : renderInlineRingGallery()}
-        </View>
-      </ScrollView>
+      </View>
             <Modal visible={showIntro} transparent animationType="fade" onRequestClose={() => setShowIntro(false)}>
         <View style={s.overlay}><View style={s.modalCard}>
           <Text style={s.modalTitle}>CP Introduction</Text>
@@ -521,17 +523,18 @@ const s = StyleSheet.create({
   cpInviteCircle:{width:76,height:76,borderRadius:38,backgroundColor:'#F34DB8',borderWidth:3,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',elevation:5,shadowColor:'#A92D78',shadowOpacity:.3,shadowRadius:6},
   cpInvitePlus:{fontSize:43,color:'#FFFFFF',fontWeight:'300',lineHeight:49},
   cpInviteName:{marginTop:5,fontSize:12,fontWeight:'900',color:'#FFFFFF',textShadowColor:'#9B4E9C',textShadowRadius:4},
-  referenceSectionTabs:{marginHorizontal:9,marginTop:8,marginBottom:7,height:40,borderRadius:22,backgroundColor:'#F7B5DF',flexDirection:'row',padding:3,borderWidth:1,borderColor:'#FFFFFF'},
+  referenceBottomPanel:{height:'40%',minHeight:190,backgroundColor:'rgba(255,234,246,0.96)',borderTopWidth:2,borderColor:'#FFFFFF',paddingTop:2,overflow:'hidden'},
+  referenceSectionTabs:{marginHorizontal:9,marginTop:2,marginBottom:3,height:34,borderRadius:22,backgroundColor:'#F7B5DF',flexDirection:'row',padding:3,borderWidth:1,borderColor:'#FFFFFF'},
   referenceSectionTab:{flex:1,borderRadius:19,alignItems:'center',justifyContent:'center'},
   referenceSectionTabActive:{backgroundColor:'#F34AA8',borderWidth:1,borderColor:'#FFDAEF'},
   referenceSectionText:{fontSize:12,fontWeight:'900',color:'#FFFFFF'},
   referenceBindHint:{marginHorizontal:14,marginBottom:7,alignItems:'center',paddingVertical:8,borderRadius:15,backgroundColor:'#F5A6D7'},
   referenceBindHintText:{fontSize:11,fontWeight:'900',color:'#FFFFFF'},
   referenceUnbind:{alignItems:'center',paddingVertical:7},
-  levelSelector:{paddingHorizontal:5,alignItems:'center',gap:2,minHeight:94},
-  levelTab:{width:58,height:88,alignItems:'center',justifyContent:'center',borderRadius:7,backgroundColor:'transparent',borderWidth:1,borderColor:'transparent',paddingTop:2},
+  levelSelector:{paddingHorizontal:5,alignItems:'center',gap:2,minHeight:65},
+  levelTab:{width:58,height:62,alignItems:'center',justifyContent:'center',borderRadius:7,backgroundColor:'transparent',borderWidth:1,borderColor:'transparent',paddingTop:2},
   levelTabActive:{backgroundColor:'#302039',borderColor:'#5D4C62',borderWidth:1},
-  levelTabMedalWeb:{width:49,height:54,backgroundColor:'transparent'},
+  levelTabMedalWeb:{width:42,height:42,backgroundColor:'transparent'},
   levelTabLabel:{fontSize:19,color:'#9B929F',fontWeight:'700',marginTop:0},
   levelTabLabelActive:{color:'#FF16B1',fontWeight:'900'},
   levelTabUnderline:{width:10,height:4,borderRadius:3,backgroundColor:'#FF16B1',marginTop:3},
@@ -541,7 +544,7 @@ const s = StyleSheet.create({
   referenceRewardEmoji:{fontSize:29,textShadowColor:'#9C3A8B',textShadowRadius:4},
   referenceRewardLabel:{fontSize:9,fontWeight:'800',color:'#FFFFFF',textAlign:'center',lineHeight:11},
   selectedLevelMedalWeb:{width:42,height:42,backgroundColor:'transparent'},
-  inlineRingPanel:{marginHorizontal:8,marginTop:35,marginBottom:0,minHeight:265,backgroundColor:'#F7B5DF',borderRadius:8,borderWidth:2,borderColor:'#E7B9D8',justifyContent:'center',padding:10},
+  inlineRingPanel:{flex:1,marginHorizontal:8,marginTop:2,marginBottom:2,minHeight:0,backgroundColor:'#F7B5DF',borderRadius:8,borderWidth:2,borderColor:'#E7B9D8',justifyContent:'center',padding:10},
   inlineRingEmpty:{flex:1,minHeight:245,alignItems:'center',justifyContent:'center'},
   inlineRingEmptyIcon:{fontSize:48,color:'#D9E6EF',opacity:.9,marginBottom:12},
   inlineRingEmptyText:{fontSize:13,color:'#F45AB5',fontWeight:'800'},
