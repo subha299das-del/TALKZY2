@@ -503,9 +503,9 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
         <TouchableOpacity style={s.rulesButton} onPress={() => setShowIntro(true)}><Text style={s.rulesButtonText}>Rules</Text></TouchableOpacity>
       </View>
       <View style={{ flex: 1 }}>
-        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 8 }}>
-          {loading && <ActivityIndicator color={PINK} style={{ marginTop: 10 }}/>}
-          <View style={s.cpPartnerRow}>
+        {loading && <ActivityIndicator color={PINK} style={{ marginTop: 4 }}/>}
+        <View style={{ flex: 1, minHeight: 132, justifyContent: 'center' }}>
+          <View style={[s.cpPartnerRow, { marginTop: 0, marginBottom: 0 }]}>
             <View style={s.cpPartnerItem}>
               <View style={s.cpAvatarCircle}>
                 {(profile?.avatar_url || profile?.photo_url || profile?.avatar) ? <Image source={{ uri: profile.avatar_url || profile.photo_url || profile.avatar }} style={s.cpAvatarImage} resizeMode="cover" /> : <Text style={s.cpAvatarFallback}>👤</Text>}
@@ -523,6 +523,8 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
               {relationship?.partner ? <><Text numberOfLines={1} style={s.cpPartnerName}>{relationship.partner.display_name || relationship.partner.name || 'CP Partner'}</Text>{!!(relationship.partner.talkzy_id || relationship.partner.user_code) && <Text style={s.cpPartnerId}>ID: {relationship.partner.talkzy_id || relationship.partner.user_code}</Text>}</> : <Text style={s.cpPartnerName}> </Text>}
             </View>
           </View>
+        </View>
+        <ScrollView style={{ maxHeight: 110, flexGrow: 0 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 4 }}>
           {incomingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>CP invitations</Text>{incomingRequests.map(request => <View key={request.id} style={s.requestRow}><Text style={s.requestName}>{request.display_name || 'TALKZY User'} wants to bind CP with you</Text><View style={s.requestActions}><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, true)} style={s.acceptButton}><Text style={s.requestActionText}>Accept</Text></TouchableOpacity><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, false)} style={s.declineButton}><Text style={s.requestActionText}>Decline</Text></TouchableOpacity></View></View>)}</View>}
           {outgoingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>Waiting for response</Text>{outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}</View>}
           {relationship?.partner && <View style={s.referenceUnbind}>{pinkButton(busy ? 'PLEASE WAIT…' : 'Unbind CP', unbindCP, busy)}</View>}
