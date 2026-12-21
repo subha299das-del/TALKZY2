@@ -9939,7 +9939,7 @@ function renderEvents() {
               <Text style={{color:'#FFFFFF',fontSize:10,marginTop:5,textShadowColor:'#000000',textShadowRadius:4}}>🏅 {count(u.medal_count)} medals</Text>
             </View>
           </View>
-          {!!publicCpProfileRelationship?.partner && <TouchableOpacity activeOpacity={0.9} onPress={() => setPublicCpSpaceVisible(true)} style={{marginTop:8,height:154,width:'100%',overflow:'hidden',backgroundColor:'#28162D'}}>
+          {!!publicCpProfileRelationship?.partner && <TouchableOpacity activeOpacity={0.9} onPress={() => setPublicCpSpaceVisible(true)} style={{marginTop:8,marginHorizontal:2,height:154,width:'auto',overflow:'hidden',backgroundColor:'#28162D'}}>
             <Image source={cpSpaceProfileBannerImages[Math.max(0,Math.min(5,Number(publicCpProfileRelationship.level || 1)-1))]} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="stretch" />
             <View pointerEvents="none" style={{position:'absolute',left:'8%',top:18,width:'27%',alignItems:'center'}}>
               <View style={{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFE9A8',backgroundColor:'rgba(255,220,242,0.35)',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
