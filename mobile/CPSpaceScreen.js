@@ -570,7 +570,6 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
                 {(profile?.avatar_url || profile?.photo_url || profile?.avatar) ? <Image source={{ uri: profile.avatar_url || profile.photo_url || profile.avatar }} style={s.cpAvatarImage} resizeMode="cover" /> : <Text style={s.cpAvatarFallback}>👤</Text>}
               </View>
               <Text numberOfLines={1} style={s.cpPartnerName}>{displayName}</Text>
-              {!!profile?.talkzy_id && <Text style={s.cpPartnerId}>ID: {profile.talkzy_id}</Text>}
             </View>
             <View style={s.cpCenterHeart}>
               <WebView source={{ html: cpHeartHtml(level) }} originWhitelist={['*']} javaScriptEnabled scrollEnabled={false} style={s.cpCenterHeartWeb} />
@@ -579,7 +578,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
               <View style={s.cpAvatarCircle}>
                 {relationship?.partner ? ((relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar) ? <Image source={{ uri: relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar }} style={s.cpAvatarImage} resizeMode="cover" /> : <Text style={s.cpAvatarFallback}>👤</Text>) : null}
               </View>
-              {relationship?.partner ? <><Text numberOfLines={1} style={s.cpPartnerName}>{relationship.partner.display_name || relationship.partner.name || 'CP Partner'}</Text>{!!(relationship.partner.talkzy_id || relationship.partner.user_code) && <Text style={s.cpPartnerId}>ID: {relationship.partner.talkzy_id || relationship.partner.user_code}</Text>}</> : <Text style={s.cpPartnerName}> </Text>}
+              {relationship?.partner ? <Text numberOfLines={1} style={s.cpPartnerName}>{relationship.partner.display_name || relationship.partner.name || 'CP Partner'}</Text> : <Text style={s.cpPartnerName}> </Text>}
             </View>
           </View>
         </View>
@@ -738,7 +737,7 @@ const s = StyleSheet.create({
   cpSpaceInviteText:{fontSize:32,color:'#D95AA8',fontWeight:'700'},
   cpSpaceNames:{position:'absolute',left:4,right:4,bottom:5,flexDirection:'row',justifyContent:'space-around',alignItems:'center'},
   cpSpaceName:{width:'42%',textAlign:'center',fontSize:10,fontWeight:'900',color:'#FFF',textShadowColor:'#8D2869',textShadowRadius:4,backgroundColor:'rgba(75,20,64,0.62)',paddingHorizontal:8,paddingVertical:4,borderRadius:12,overflow:'hidden',borderWidth:1,borderColor:'rgba(255,231,168,0.85)'},
-  cpPartnerRow:{height:124,marginHorizontal:26,marginTop:10,marginBottom:0,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  cpPartnerRow:{height:124,marginHorizontal:26,marginTop:10,marginBottom:0,flexDirection:'row',alignItems:'center',justifyContent:'space-between',transform:[{translateY:8}]},
   cpPartnerItem:{width:92,alignItems:'center',justifyContent:'center'},
   cpCenterHeart:{width:94,height:100,alignItems:'center',justifyContent:'center'},
   cpCenterHeartWeb:{width:94,height:100,backgroundColor:'transparent'},
