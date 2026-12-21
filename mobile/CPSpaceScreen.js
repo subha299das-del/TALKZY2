@@ -429,6 +429,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId }) {
         {outgoingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>Waiting for response</Text>{outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}</View>}
         {relationship?.partner && <View style={s.referenceUnbind}>{pinkButton(busy ? 'PLEASE WAIT…' : 'Unbind CP', unbindCP, busy)}</View>}
         {activeSection === 'Privileges' ? renderLevel() : renderInlineRingGallery()}
+        </View>
       </ScrollView>
             <Modal visible={showIntro} transparent animationType="fade" onRequestClose={() => setShowIntro(false)}>
         <View style={s.overlay}><View style={s.modalCard}>
