@@ -168,6 +168,12 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
   const [busy, setBusy] = useState(false);
   const [showPublicCertificate, setShowPublicCertificate] = useState(readOnly);
   const [showPublicRingGallery, setShowPublicRingGallery] = useState(false);
+  const [cpClockNow, setCpClockNow] = useState(Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setCpClockNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const currentLevel = levels[Math.max(0, Math.min(5, level - 1))];
   const displayName = profile?.display_name || 'Me';
@@ -177,6 +183,13 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
   const cpDaysTogether = cpStartDate && Number.isFinite(new Date(cpStartDate).getTime())
     ? Math.max(1, Math.floor((Date.now() - new Date(cpStartDate).getTime()) / 86400000) + 1)
     : null;
+  const cpStartTimestamp = cpStartDate && Number.isFinite(new Date(cpStartDate).getTime()) ? new Date(cpStartDate).getTime() : null;
+  const cpCountdownMs = cpStartTimestamp === null ? null : Math.max(0, 30 * 86400000 - (cpClockNow - cpStartTimestamp));
+  const cpCountdownDays = cpCountdownMs === null ? '--' : String(Math.floor(cpCountdownMs / 86400000)).padStart(2, '0');
+  const cpCountdownHours = cpCountdownMs === null ? '--' : String(Math.floor((cpCountdownMs % 86400000) / 3600000)).padStart(2, '0');
+  const cpCountdownMinutes = cpCountdownMs === null ? '--' : String(Math.floor((cpCountdownMs % 3600000) / 60000)).padStart(2, '0');
+  const cpCountdownSeconds = cpCountdownMs === null ? '--' : String(Math.floor((cpCountdownMs % 60000) / 1000)).padStart(2, '0');
+  const cpTotalPoints = Math.max(0, Number(relationship?.cp_value || 0));
 
   useEffect(() => {
     let live = true;
@@ -575,6 +588,28 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
           {outgoingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>Waiting for response</Text>{outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}</View>}
         </ScrollView>
         <View style={[s.referenceBottomPanel,{marginTop:80}]}>
+          <View style={s.cpProgressStrip}>
+            <View style={s.cpCountdownBlock}>
+              <Text style={s.cpProgressEyebrow}>TIME LEFT</Text>
+              <View style={s.cpCountdownValues}>
+                <View style={s.cpCountdownUnit}><Text style={s.cpCountdownNumber}>{cpCountdownDays}</Text><Text style={s.cpCountdownLabel}>D</Text></View>
+                <Text style={s.cpCountdownColon}>:</Text>
+                <View style={s.cpCountdownUnit}><Text style={s.cpCountdownNumber}>{cpCountdownHours}</Text><Text style={s.cpCountdownLabel}>H</Text></View>
+                <Text style={s.cpCountdownColon}>:</Text>
+                <View style={s.cpCountdownUnit}><Text style={s.cpCountdownNumber}>{cpCountdownMinutes}</Text><Text style={s.cpCountdownLabel}>M</Text></View>
+                <Text style={s.cpCountdownColon}>:</Text>
+                <View style={s.cpCountdownUnit}><Text style={s.cpCountdownNumber}>{cpCountdownSeconds}</Text><Text style={s.cpCountdownLabel}>S</Text></View>
+              </View>
+            </View>
+            <View style={s.cpProgressDetails}>
+              <View style={s.cpProgressTopLine}>
+                <Text style={s.cpProgressEyebrow}>TOTAL CP POINTS</Text>
+                <Text style={s.cpProgressTotal}>{cpTotalPoints.toLocaleString('en-IN')}</Text>
+              </View>
+              <View style={s.cpProgressTrack}><View style={s.cpProgressPointer} /></View>
+              <Text style={s.cpPointsRemaining}>Points to next level: Set later</Text>
+            </View>
+          </View>
           <View style={s.referenceSectionTabs}>
             <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
             <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
@@ -717,6 +752,20 @@ const s = StyleSheet.create({
   cpInvitePlus:{fontSize:43,color:'#FFFFFF',fontWeight:'300',lineHeight:49},
   cpInviteName:{marginTop:5,fontSize:12,fontWeight:'900',color:'#FFFFFF',textShadowColor:'#9B4E9C',textShadowRadius:4},
   referenceBottomPanel:{height:'48%',minHeight:260,backgroundColor:'rgba(255,234,246,0.97)',borderTopWidth:2,borderColor:'#FFFFFF',paddingTop:3,overflow:'hidden'},
+  cpProgressStrip:{height:48,marginHorizontal:9,marginTop:1,marginBottom:2,flexDirection:'row',alignItems:'center',backgroundColor:'transparent'},
+  cpCountdownBlock:{width:104,justifyContent:'center',paddingRight:6,borderRightWidth:1,borderRightColor:'rgba(204,85,157,0.35)'},
+  cpProgressEyebrow:{fontSize:7,fontWeight:'900',letterSpacing:0.5,color:'#A13B7A'},
+  cpCountdownValues:{flexDirection:'row',alignItems:'center',marginTop:2},
+  cpCountdownUnit:{flexDirection:'row',alignItems:'baseline'},
+  cpCountdownNumber:{fontSize:12,fontWeight:'900',color:'#762451',fontVariant:['tabular-nums']},
+  cpCountdownLabel:{fontSize:7,fontWeight:'800',color:'#A13B7A',marginLeft:1},
+  cpCountdownColon:{fontSize:10,fontWeight:'900',color:'#C65A9C',marginHorizontal:1},
+  cpProgressDetails:{flex:1,minWidth:0,paddingLeft:8,justifyContent:'center'},
+  cpProgressTopLine:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  cpProgressTotal:{fontSize:10,fontWeight:'900',color:'#762451'},
+  cpProgressTrack:{height:5,marginTop:4,borderRadius:5,backgroundColor:'rgba(194,90,151,0.22)',borderWidth:0.5,borderColor:'rgba(177,65,127,0.35)',justifyContent:'center'},
+  cpProgressPointer:{position:'absolute',left:0,width:9,height:9,borderRadius:5,backgroundColor:'#E93D9C',borderWidth:1.5,borderColor:'#FFFFFF',elevation:2},
+  cpPointsRemaining:{fontSize:7,fontWeight:'800',color:'#A13B7A',marginTop:3},
   referenceSectionTabs:{marginHorizontal:9,marginTop:2,marginBottom:3,height:34,borderRadius:22,backgroundColor:'#F7B5DF',flexDirection:'row',padding:3,borderWidth:1,borderColor:'#FFFFFF'},
   referenceSectionTab:{flex:1,borderRadius:19,alignItems:'center',justifyContent:'center'},
   referenceSectionTabActive:{backgroundColor:'#F34AA8',borderWidth:1,borderColor:'#FFDAEF'},
