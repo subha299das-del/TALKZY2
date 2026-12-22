@@ -8,6 +8,7 @@ import { TALKZY_API_URL } from './appwrite';
 const CACHE_KEY = 'talkzy.dynamic-assets.v1';
 const FILE_CACHE_KEY = 'talkzy.dynamic-asset-files.v1';
 let currentAssets = {};
+let currentVersion = '';
 let lastRefresh = 0;
 let inFlight = null;
 const listeners = new Set();
@@ -88,17 +89,23 @@ export async function refreshDynamicAssets(force = false) {
       if (cached && !Object.keys(currentAssets).length) {
         const parsed = JSON.parse(cached);
         currentAssets = parsed.assets || {};
+        currentVersion = parsed.version || '';
         notify();
       }
-      const response = await fetch(`${TALKZY_API_URL}/api/assets/manifest`, {
-        headers: { Accept: 'application/json' }
-      });
+      const headers = { Accept: 'application/json' };
+      if (currentVersion) headers['If-None-Match'] = '"' + currentVersion + '"';
+      const response = await fetch(`${TALKZY_API_URL}/api/assets/manifest`, { headers });
+      if (response.status === 304) {
+        lastRefresh = Date.now();
+        return currentAssets;
+      }
       if (!response.ok) throw new Error('Dynamic asset manifest request failed.');
       const manifest = await response.json();
       if (!manifest || typeof manifest.assets !== 'object' || Array.isArray(manifest.assets)) {
         throw new Error('Invalid dynamic asset manifest.');
       }
       currentAssets = manifest.assets;
+      currentVersion = manifest.version || '';
       lastRefresh = Date.now();
       await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(manifest));
       notify();
