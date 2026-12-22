@@ -502,7 +502,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
       ) : (
         <View style={s.cpUnavailable}><Text style={s.cpUnavailableIcon}>♡</Text><Text style={s.cpUnavailableTitle}>CP Certificate unavailable</Text><Text style={s.cpUnavailableText}>This user’s CP relationship details are not available right now.</Text></View>
       )}
-    </ImageBackground>
+    </DynamicAssetImageBackground>
   );
 
   if (page === 'contacts') return (
