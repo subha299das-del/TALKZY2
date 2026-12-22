@@ -50,7 +50,8 @@ const initial = {
   bannerTitle: 'Your voice. Your community.',
   bannerText: 'Join conversations and meet new people.',
   announcement: 'Welcome to TALKZY!',
-  logoUrl: ''
+  logoUrl: '',
+  dynamicAssets: {}
 };
 
 const fieldLimits = {
@@ -2228,6 +2229,19 @@ app.delete('/api/admin/security/blocks/:blockId', ownerAuth, async (req, res) =>
 });
 
 
+app.get('/api/assets/manifest', async (req, res) => {
+  try {
+    const config = await readConfig();
+    const assets = config.dynamicAssets && typeof config.dynamicAssets === 'object' ? config.dynamicAssets : {};
+    const version = crypto.createHash('sha256').update(JSON.stringify(assets)).digest('hex').slice(0, 16);
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=300')
+      .json({ version, assets });
+  } catch (error) {
+    console.error('Dynamic asset manifest load failed:', error.message);
+    res.status(503).json({ error: 'Dynamic assets are temporarily unavailable.' });
+  }
+});
+
 app.get('/api/founder/control', userAuth, founderAuth, async (req, res) => {
   try {
     const settings = await readConfig();
@@ -2264,6 +2278,30 @@ app.put('/api/founder/control', userAuth, founderAuth, async (req, res) => {
         return res.status(400).json({ error: key + ' must be a six-digit hex colour.' });
       }
       next[key] = req.body[key];
+    }
+    if (req.body.dynamicAssets !== undefined) {
+      const incoming = req.body.dynamicAssets;
+      if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming) || Object.keys(incoming).length > 120) {
+        return res.status(400).json({ error: 'Dynamic asset manifest must be an object with at most 120 entries.' });
+      }
+      const assets = { ...(next.dynamicAssets || {}) };
+      for (const [key, value] of Object.entries(incoming)) {
+        if (!/^[a-zA-Z0-9._-]{1,90}$/.test(key)) {
+          return res.status(400).json({ error: 'Invalid dynamic asset key.' });
+        }
+        if (value === null) { delete assets[key]; continue; }
+        if (!value || typeof value !== 'object' || typeof value.url !== 'string' ||
+            value.url.length > 1400 || !['image', 'gif', 'lottie', 'video', 'webp', 'json'].includes(value.type)) {
+          return res.status(400).json({ error: 'Each asset needs a valid HTTPS URL and supported media type.' });
+        }
+        let parsed;
+        try { parsed = new URL(value.url); } catch { parsed = null; }
+        if (!parsed || parsed.protocol !== 'https:' || parsed.hostname !== 'sgp.cloud.appwrite.io') {
+          return res.status(400).json({ error: 'Assets must be hosted in TALKZY Appwrite Storage.' });
+        }
+        assets[key] = { url: value.url, type: value.type, updatedAt: new Date().toISOString() };
+      }
+      next.dynamicAssets = assets;
     }
     await writeConfig(next);
     res.set('Cache-Control', 'no-store').json({ success: true, settings: next });
