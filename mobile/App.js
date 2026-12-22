@@ -9967,7 +9967,7 @@ function renderEvents() {
             <View style={{padding:15,borderBottomWidth:1,borderBottomColor:'#F0F1F3'}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Family <Text style={{fontSize:11,fontWeight:'500',color:'#8E969E'}}>Family Center</Text></Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:13}}>No family information yet.</Text></View>
             <View style={{paddingHorizontal:15,paddingTop:15,paddingBottom:8}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Relationship</Text></View>
           {!!publicCpProfileRelationship?.partner && <TouchableOpacity activeOpacity={0.9} onPress={openPublicCpCertificate} style={{marginTop:8,marginHorizontal:2,width:'auto',height:154,overflow:'hidden',backgroundColor:'#28162D'}}>
-            <Image source={cpSpaceProfileBannerImages[Math.max(0,Math.min(5,Number(publicCpProfileRelationship.level || 1)-1))]} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="stretch" />
+            <DynamicAssetImage assetKey={"cp.banner.level" + Math.max(1,Math.min(6,Number(publicCpProfileRelationship.level || 1)))} fallback={cpSpaceProfileBannerImages[Math.max(0,Math.min(5,Number(publicCpProfileRelationship.level || 1)-1))]} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="stretch" />
             <View pointerEvents="none" style={{position:'absolute',left:'8%',top:18,width:'27%',alignItems:'center'}}>
               <View style={{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFE9A8',backgroundColor:'rgba(255,220,242,0.35)',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
                 {avatar ? <Image source={{uri:avatar}} style={{position:'absolute',left:'-5%',top:'-5%',width:'110%',height:'110%',borderRadius:999}} resizeMode="cover" /> : <Text style={{fontSize:28}}>👤</Text>}
@@ -10002,7 +10002,7 @@ function renderEvents() {
             {publicCpLoading ? <ActivityIndicator size="large" color="#FF78C8" /> : publicCpRelationship ? (
               <>
               <View style={{width:'100%',aspectRatio:429/512,maxHeight:'82%',position:'relative',alignSelf:'center',borderRadius:18,shadowColor:'#FFB7E2',shadowOpacity:.42,shadowRadius:18,shadowOffset:{width:0,height:0},elevation:12}}>
-                <Image source={cpCertificateImages[cpCertificateLevel-1]} resizeMode="stretch" style={{position:'absolute',width:'100%',height:'100%',borderRadius:18}} />
+                <DynamicAssetImage assetKey={"cp.certificate.level" + cpCertificateLevel} fallback={cpCertificateImages[cpCertificateLevel-1]} resizeMode="stretch" style={{position:'absolute',width:'100%',height:'100%',borderRadius:18}} />
                 <View style={{position:'absolute',left:'25.5%',top:'27.5%',width:'20.5%',aspectRatio:1,borderRadius:999,borderWidth:2.5,borderColor:'#FFE7A5',backgroundColor:'#FFFFFF',overflow:'hidden',alignItems:'center',justifyContent:'center',elevation:5,shadowColor:'#D88A31',shadowOpacity:.35,shadowRadius:5}}>
                   {avatar ? <Image source={{uri:avatar}} style={{width:'100%',height:'100%'}} resizeMode="cover" /> : <Text style={{fontSize:28}}>👤</Text>}
                 </View>
