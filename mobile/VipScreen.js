@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, SafeAreaView, Image, Dimensions } from 'react-native';
 import Svg, { Path, Circle, Rect, Polygon } from 'react-native-svg';
+import { DynamicAssetImage, useDynamicAsset } from './DynamicAssets';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 const VIP_BACKGROUND = require('./assets/vip page background.png');
@@ -172,7 +173,11 @@ const ICONS = {
  privacy:<><Path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5-9.5-6.5-9.5-6.5z"/><Circle cx="12" cy="12" r="3"/><Path d="M4 4l16 16"/></>
 };
 
-function OptionIcon({name}) { return <Svg width={27} height={27} viewBox="0 0 24 24" fill="none" stroke="#F5EFE6" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">{ICONS[name] || ICONS.medal}</Svg>; }
+function OptionIcon({name}) {
+ const remote = useDynamicAsset('vip.privilege.' + name);
+ if (remote?.url) return <Image source={{uri:remote.url}} style={{width:27,height:27}} resizeMode="contain"/>;
+ return <Svg width={27} height={27} viewBox="0 0 24 24" fill="none" stroke="#F5EFE6" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">{ICONS[name] || ICONS.medal}</Svg>;
+}
 
 export default function VipScreen({ onClose, profile }) {
  const [tier,setTier]=useState(0);
@@ -187,7 +192,7 @@ export default function VipScreen({ onClose, profile }) {
  const price=useMemo(()=>`${VIP_PRICES_MILLIONS[tier].toLocaleString('en-IN',{maximumFractionDigits:2})}M`,[tier]);
  const renewalPrice=useMemo(()=>`${(VIP_PRICES_MILLIONS[tier]*0.75).toLocaleString('en-IN',{maximumFractionDigits:3})}M`,[tier]);
  const header=page==='bag'?'VIP Bag':page==='records'?'VIP Records':'VIP';
- return <SafeAreaView style={styles.root}><Image source={VIP_BACKGROUND} style={styles.backgroundImage} resizeMode="cover"/>
+ return <SafeAreaView style={styles.root}><DynamicAssetImage assetKey="vip.background" fallback={VIP_BACKGROUND} style={styles.backgroundImage} resizeMode="cover"/>
   <View style={styles.header}>
    <TouchableOpacity onPress={page==='main'?onClose:()=>setPage('main')} style={styles.back}><Text style={styles.backText}>‹</Text></TouchableOpacity>
    <Text style={styles.headerTitle}>{header}</Text>
@@ -197,13 +202,13 @@ export default function VipScreen({ onClose, profile }) {
   {page==='main' ? <>
    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tierRow}>
     {TIERS.map((name,i)=><TouchableOpacity key={name} onPress={()=>setTier(i)} style={styles.tierButton}>
-      <Image source={VIP_EMBLEMS[name]} style={styles.tierEmblem} resizeMode="contain"/>
+      <DynamicAssetImage assetKey={"vip.badge." + name.toLowerCase()} fallback={VIP_EMBLEMS[name]} style={styles.tierEmblem} resizeMode="contain"/>
       <Text style={[styles.tierText,tier===i&&styles.tierSelected]}>{name}</Text>
       {tier===i&&<View style={styles.underline}/>}
     </TouchableOpacity>)}
    </ScrollView>
    <View style={styles.hero}>
-    <Image source={VIP_EMBLEMS[current]} style={styles.heroEmblem} resizeMode="contain"/>
+    <DynamicAssetImage assetKey={"vip.badge." + current.toLowerCase()} fallback={VIP_EMBLEMS[current]} style={styles.heroEmblem} resizeMode="contain"/>
    </View>
    <ScrollView style={styles.privilegeScroll} contentContainerStyle={styles.privilegeScrollContent} showsVerticalScrollIndicator={true}>
     <View style={styles.privilegePanel}>
