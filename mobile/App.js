@@ -56,6 +56,7 @@ import RocketRushPanel from './RocketRushPanel';
 import ThreePattiPanel from './ThreePattiPanel';
 import WalletScreens from './WalletScreens';
 import CPSpaceScreen from './CPSpaceScreen';
+import VipScreen from './VipScreen';
 
 WebBrowser.maybeCompleteAuthSession();
 const MIC_ON_ICON = require('./assets/mic_on.png');
@@ -10086,6 +10087,7 @@ function renderEvents() {
       if (label === 'Props store' || label === 'Prop Store' || label === 'My Props') { setMePage('propStore'); return; }
       if (label === 'Special ID' || label === 'Unique ID') { setMePage('uniqueId'); return; }
       if (label === 'Level') { setMePage('level'); return; }
+      if (label === 'VIP') { setMePage('vip'); return; }
       if (label === 'CP' || label === 'CP space') { setMePage('cp'); return; }
       setMeDetail(label);
       setMePage('detail');
@@ -10095,6 +10097,7 @@ function renderEvents() {
     if (mePage === 'cp' || mePage === 'cpSpace') return <CPSpaceScreen onClose={() => setMePage('home')} userId={session?.user?.id} api={api} profile={profile} />;
     if (mePage === 'uniqueId') return <UniqueIdScreen onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'coinSeller') return <CoinSellerPanel onClose={() => setMePage('home')} api={api} />;
+    if (mePage === 'vip') return <VipScreen onClose={() => setMePage('home')} profile={profile} />;
     if (mePage === 'level') {
       const experience = profile?.experience || profile || {};
       const isWealth = levelTab === 'Wealth';
