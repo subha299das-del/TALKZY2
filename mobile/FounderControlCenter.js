@@ -314,6 +314,146 @@ const ASSET_SLOTS = [
     "key": "game.threepatti.icon",
     "label": "Game icon: threepatti",
     "type": "image"
+  },
+  {
+    "key": "cp.certificate.level1",
+    "label": "CP certificate Level 1",
+    "type": "image"
+  },
+  {
+    "key": "cp.certificate.level2",
+    "label": "CP certificate Level 2",
+    "type": "image"
+  },
+  {
+    "key": "cp.certificate.level3",
+    "label": "CP certificate Level 3",
+    "type": "image"
+  },
+  {
+    "key": "cp.certificate.level4",
+    "label": "CP certificate Level 4",
+    "type": "image"
+  },
+  {
+    "key": "cp.certificate.level5",
+    "label": "CP certificate Level 5",
+    "type": "image"
+  },
+  {
+    "key": "cp.certificate.level6",
+    "label": "CP certificate Level 6",
+    "type": "image"
+  },
+  {
+    "key": "cp.space.level1",
+    "label": "CP Space animation Level 1",
+    "type": "video"
+  },
+  {
+    "key": "cp.space.level2",
+    "label": "CP Space animation Level 2",
+    "type": "video"
+  },
+  {
+    "key": "cp.space.level3",
+    "label": "CP Space animation Level 3",
+    "type": "video"
+  },
+  {
+    "key": "cp.space.level4",
+    "label": "CP Space animation Level 4",
+    "type": "video"
+  },
+  {
+    "key": "cp.space.level5",
+    "label": "CP Space animation Level 5",
+    "type": "video"
+  },
+  {
+    "key": "cp.space.level6",
+    "label": "CP Space animation Level 6",
+    "type": "video"
+  },
+  {
+    "key": "home.banner",
+    "label": "Home promotional banner",
+    "type": "image"
+  },
+  {
+    "key": "home.background",
+    "label": "Home page background",
+    "type": "image"
+  },
+  {
+    "key": "profile.background",
+    "label": "Profile page background",
+    "type": "image"
+  },
+  {
+    "key": "moment.banner",
+    "label": "Moment page banner",
+    "type": "image"
+  },
+  {
+    "key": "room.background",
+    "label": "Room background artwork",
+    "type": "image"
+  },
+  {
+    "key": "room.entrance",
+    "label": "Room entrance animation",
+    "type": "lottie"
+  },
+  {
+    "key": "room.gift.effect",
+    "label": "Room gift animation",
+    "type": "lottie"
+  },
+  {
+    "key": "room.chat.background",
+    "label": "Room chat background",
+    "type": "image"
+  },
+  {
+    "key": "wallet.background",
+    "label": "Wallet page background",
+    "type": "image"
+  },
+  {
+    "key": "message.background",
+    "label": "Message page background",
+    "type": "image"
+  },
+  {
+    "key": "propstore.banner",
+    "label": "Prop Store banner",
+    "type": "image"
+  },
+  {
+    "key": "event.banner",
+    "label": "Events banner",
+    "type": "image"
+  },
+  {
+    "key": "game.background",
+    "label": "Games lobby background",
+    "type": "image"
+  },
+  {
+    "key": "app.loading",
+    "label": "App loading animation",
+    "type": "lottie"
+  },
+  {
+    "key": "app.default.avatar",
+    "label": "Default profile avatar",
+    "type": "image"
+  },
+  {
+    "key": "room.mic.effect",
+    "label": "Room microphone animation",
+    "type": "lottie"
   }
 ];
 
@@ -410,7 +550,7 @@ export default function FounderControlCenter({ api, onBack }) {
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+      mediaTypes: ['images', 'videos'],
       allowsEditing: false,
       quality: 1
     });
@@ -573,7 +713,7 @@ export default function FounderControlCenter({ api, onBack }) {
                 <Text style={{ color: palette.muted, fontSize: 10, marginTop: 2 }}>{settings?.dynamicAssets?.[slot.key] ? 'Custom asset published' : 'Using built-in default'}</Text>
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 7 }}>
                   <TouchableOpacity disabled={!!assetBusy} onPress={() => chooseImageOrVideo(slot)} style={{ flex: 1, minHeight: 36, borderRadius: 8, backgroundColor: '#30264D', alignItems: 'center', justifyContent: 'center', opacity: assetBusy === slot.key ? 0.5 : 1 }}>
-                    {assetBusy === slot.key ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Upload image</Text>}
+                    {assetBusy === slot.key ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Upload image / video</Text>}
                   </TouchableOpacity>
                   <TouchableOpacity disabled={!!assetBusy} onPress={() => chooseAnimationFile(slot)} style={{ flex: 1, minHeight: 36, borderRadius: 8, borderWidth: 1, borderColor: '#66518F', alignItems: 'center', justifyContent: 'center', opacity: assetBusy ? 0.5 : 1 }}>
                     <Text style={{ color: '#D9C8FF', fontSize: 11, fontWeight: '800' }}>GIF / Lottie file</Text>
