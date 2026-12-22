@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, SafeAreaView, Image, Dimensions } from 'react-native';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, SafeAreaView, Image, Dimensions, Animated } from 'react-native';
 import Svg, { Path, Circle, Ellipse, Rect, Polygon } from 'react-native-svg';
 import { DynamicAssetImage, useDynamicAsset } from './DynamicAssets';
 
@@ -179,6 +179,27 @@ function OptionIcon({name}) {
  return <Svg width={27} height={27} viewBox="0 0 24 24" fill="none" stroke="#F5EFE6" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">{ICONS[name] || ICONS.medal}</Svg>;
 }
 
+function MovingPrivilegeGlow({children}) {
+ const progress = useRef(new Animated.Value(0)).current;
+ useEffect(() => {
+  const animation = Animated.loop(Animated.sequence([
+   Animated.timing(progress,{toValue:1,duration:1500,useNativeDriver:true}),
+   Animated.timing(progress,{toValue:0,duration:1500,useNativeDriver:true})
+  ]));
+  animation.start();
+  return () => animation.stop();
+ },[progress]);
+ const translateX = progress.interpolate({inputRange:[0,1],outputRange:[-12,12]});
+ const translateY = progress.interpolate({inputRange:[0,1],outputRange:[8,-8]});
+ const reverseX = progress.interpolate({inputRange:[0,1],outputRange:[12,-12]});
+ const reverseY = progress.interpolate({inputRange:[0,1],outputRange:[-8,8]});
+ return <View style={styles.privilegeIconGlow}>
+  {children}
+  <Animated.View pointerEvents="none" style={[styles.movingLight,{opacity:progress.interpolate({inputRange:[0,.2,.8,1],outputRange:[0,.95,.95,0]}),transform:[{translateX},{translateY}]}]}/>
+  <Animated.View pointerEvents="none" style={[styles.movingLightSmall,{opacity:progress.interpolate({inputRange:[0,.2,.8,1],outputRange:[0,.8,.8,0]}),transform:[{translateX:reverseX},{translateY:reverseY}]}]}/>
+ </View>;
+}
+
 export default function VipScreen({ onClose, profile, api }) {
  const [tier,setTier]=useState(0);
  const [page,setPage]=useState('main');
@@ -216,7 +237,7 @@ export default function VipScreen({ onClose, profile, api }) {
     <ScrollView style={styles.privilegeScroll} contentContainerStyle={styles.privilegeScrollContent} showsVerticalScrollIndicator={true}>
      <View style={styles.grid}>
       {allPrivileges.map(([label,icon])=>{const activeItem=unlocked.find(item=>item[0]===label);const active=!!activeItem;const unlockTier=VIP_PRIVILEGES.findIndex(list=>list.some(item=>item[0]===label));return <View key={label} style={[styles.privilege,!active&&styles.privilegeLocked]}>
-       <View style={styles.privilegeIconGlow}><OptionIcon name={icon}/></View><Text style={[styles.privilegeText,active?styles.privilegeTextActive:styles.privilegeTextLocked]}>{label}</Text>{active&&!!activeItem[2]&&<Text style={styles.privilegeDetail}>{activeItem[2]}</Text>}{!active&&<Text style={styles.privilegeLockedDetail}>Unlock at {TIERS[unlockTier]}</Text>}
+       <MovingPrivilegeGlow><OptionIcon name={icon}/></MovingPrivilegeGlow><Text style={[styles.privilegeText,active?styles.privilegeTextActive:styles.privilegeTextLocked]}>{label}</Text>{active&&!!activeItem[2]&&<Text style={styles.privilegeDetail}>{activeItem[2]}</Text>}{!active&&<Text style={styles.privilegeLockedDetail}>Unlock at {TIERS[unlockTier]}</Text>}
       </View>;})}
      </View>
     </ScrollView>
@@ -246,7 +267,7 @@ const styles=StyleSheet.create({
  back:{position:'absolute',left:10,width:42,height:42,justifyContent:'center'},backText:{fontSize:31,color:'#F5D19A'},headerTitle:{fontSize:16,fontWeight:'800',color:'#FFF'},headerAction:{position:'absolute',right:14,padding:8,zIndex:10},headerActionText:{fontSize:23,color:'#F6C47B'},headerMenu:{position:'absolute',right:10,top:48,zIndex:20,minWidth:135,backgroundColor:'#211827',borderWidth:1,borderColor:'#C18A4F',borderRadius:10,padding:5},headerMenuItem:{paddingVertical:11,paddingHorizontal:12},headerMenuText:{fontSize:12,color:'#FFE0A6',fontWeight:'800'},
  tierRow:{paddingHorizontal:12,alignItems:'center',gap:15,height:70,backgroundColor:'#100B1A55'},tierButton:{height:62,justifyContent:'center',alignItems:'center',minWidth:48,backgroundColor:'transparent'},tierEmblem:{width:42,height:42,marginBottom:1,backgroundColor:'transparent'},tierText:{fontSize:12,color:'#B7AEBE'},tierSelected:{color:'#FFE0AA',fontWeight:'900'},underline:{height:2,width:22,backgroundColor:'#F6C47B',position:'absolute',bottom:0,borderRadius:2},
  hero:{height:Math.min(350,SCREEN_HEIGHT*0.405),alignItems:'center',justifyContent:'flex-end',overflow:'visible',paddingBottom:152},heroEmblem:{width:Math.min(245,SCREEN_HEIGHT*.30),height:Math.min(245,SCREEN_HEIGHT*.30),backgroundColor:'transparent',zIndex:2},orbit:{position:'absolute',width:260,height:220,borderRadius:130,borderWidth:1,borderColor:'#D5A15B66',top:12,backgroundColor:'#2A173322'},emblem:{width:130,height:130,borderRadius:65,borderWidth:2,borderColor:'#C18A4F',backgroundColor:'#302331',alignItems:'center',justifyContent:'center',elevation:9,shadowColor:'#E9A75C',shadowOpacity:.55,shadowRadius:18},emblemText:{fontSize:17,fontWeight:'900',letterSpacing:1,color:'#FFE0A6',textAlign:'center'},emblemSub:{fontSize:11,color:'#E9B878',marginTop:4,letterSpacing:3},pedestal:{width:190,height:12,borderRadius:20,marginTop:7,backgroundColor:'#4A342B',borderWidth:1,borderColor:'#A97A49'},duration:{fontSize:11,color:'#FFE0A6',marginTop:0,fontWeight:'800'},durationPill:{position:'absolute',bottom:5,paddingHorizontal:18,paddingVertical:6,borderRadius:18,borderWidth:1,borderColor:'#D9A45D',backgroundColor:'#100B18DD'},
- privilegeScroll:{flex:1,minHeight:0},privilegeScrollContent:{paddingBottom:12},privilegePanel:{flex:1,minHeight:0,marginHorizontal:10,marginTop:2,backgroundColor:'#171322E8',borderRadius:18,borderWidth:1,borderColor:'#A7794355',paddingHorizontal:8,paddingBottom:4,overflow:'hidden'},panelHeading:{alignSelf:'center',backgroundColor:'#F1C17D',paddingHorizontal:22,paddingVertical:8,borderBottomLeftRadius:20,borderBottomRightRadius:20,marginTop:0,marginBottom:17},panelHeadingText:{fontSize:12,fontWeight:'900',color:'#382316'},grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around',rowGap:10},privilege:{width:'32%',minHeight:78,alignItems:'center',justifyContent:'flex-start',paddingTop:2,gap:5},privilegeIconGlow:{width:43,height:43,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:'#F6C47B12',borderWidth:1,borderColor:'#F6C47B55',shadowColor:'#FFD58C',shadowOffset:{width:0,height:0},shadowOpacity:0.85,shadowRadius:9,elevation:8},privilegeLocked:{opacity:0.48},privilegeText:{fontSize:10,color:'#D8C9C1',textAlign:'center'},privilegeTextActive:{color:'#FFE0A6',fontWeight:'800'},privilegeTextLocked:{color:'#827987'},privilegeLockedDetail:{fontSize:8,color:'#817783',textAlign:'center',lineHeight:11,marginTop:1},privilegeDetail:{fontSize:8,color:'#AFA0AE',textAlign:'center',lineHeight:11,marginTop:1},
+ privilegeScroll:{flex:1,minHeight:0},privilegeScrollContent:{paddingBottom:12},privilegePanel:{flex:1,minHeight:0,marginHorizontal:10,marginTop:2,backgroundColor:'#171322E8',borderRadius:18,borderWidth:1,borderColor:'#A7794355',paddingHorizontal:8,paddingBottom:4,overflow:'hidden'},panelHeading:{alignSelf:'center',backgroundColor:'#F1C17D',paddingHorizontal:22,paddingVertical:8,borderBottomLeftRadius:20,borderBottomRightRadius:20,marginTop:0,marginBottom:17},panelHeadingText:{fontSize:12,fontWeight:'900',color:'#382316'},grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around',rowGap:10},privilege:{width:'32%',minHeight:78,alignItems:'center',justifyContent:'flex-start',paddingTop:2,gap:5},privilegeIconGlow:{width:43,height:43,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:'#F6C47B12',borderWidth:1,borderColor:'#F6C47B55',shadowColor:'#FFD58C',shadowOffset:{width:0,height:0},shadowOpacity:0.85,shadowRadius:9,elevation:8},movingLight:{position:'absolute',left:17,top:17,width:8,height:8,borderRadius:4,backgroundColor:'#FFF3C4',shadowColor:'#FFE08A',shadowOpacity:1,shadowRadius:7,elevation:7},movingLightSmall:{position:'absolute',left:17,top:17,width:5,height:5,borderRadius:3,backgroundColor:'#FFFFFF',shadowColor:'#FFF0B0',shadowOpacity:1,shadowRadius:5,elevation:6},privilegeLocked:{opacity:0.48},privilegeText:{fontSize:10,color:'#D8C9C1',textAlign:'center'},privilegeTextActive:{color:'#FFE0A6',fontWeight:'800'},privilegeTextLocked:{color:'#827987'},privilegeLockedDetail:{fontSize:8,color:'#817783',textAlign:'center',lineHeight:11,marginTop:1},privilegeDetail:{fontSize:8,color:'#AFA0AE',textAlign:'center',lineHeight:11,marginTop:1},
  purchaseBar:{flexShrink:0,marginHorizontal:10,marginTop:6,marginBottom:5,padding:12,borderRadius:10,backgroundColor:'#211D29',borderWidth:1,borderColor:'#413342',flexDirection:'row',alignItems:'center'},price:{fontSize:14,fontWeight:'900',color:'#FFD08C'},priceSub:{fontSize:10,color:'#A99BA9',marginTop:3},buy:{backgroundColor:'#F5C783',paddingHorizontal:30,paddingVertical:10,borderRadius:22},buyText:{fontSize:13,fontWeight:'900',color:'#392416'},
  pageBody:{flex:1,padding:14},bagRules:{backgroundColor:'#211D29',borderWidth:1,borderColor:'#594332',borderRadius:12,padding:13,marginTop:14,gap:8},bagRulesTitle:{fontSize:11,fontWeight:'900',letterSpacing:1,color:'#FFD08C'},bagRulesText:{fontSize:11,lineHeight:16,color:'#C9BBC9'},segment:{flexDirection:'row',backgroundColor:'#211D29',borderRadius:22,padding:4},segmentItem:{flex:1,paddingVertical:10,alignItems:'center',borderRadius:18},segmentActive:{backgroundColor:'#E8B977'},segmentText:{fontSize:11,color:'#C8B9C7'},segmentTextActive:{color:'#302116',fontWeight:'900'},empty:{flex:1,alignItems:'center',justifyContent:'center',gap:10},emptyIcon:{fontSize:35,color:'#D5A76D'},emptyText:{fontSize:12,color:'#A99FAC'}
 });
