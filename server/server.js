@@ -2234,8 +2234,10 @@ app.get('/api/assets/manifest', async (req, res) => {
     const config = await readConfig();
     const assets = config.dynamicAssets && typeof config.dynamicAssets === 'object' ? config.dynamicAssets : {};
     const version = crypto.createHash('sha256').update(JSON.stringify(assets)).digest('hex').slice(0, 16);
-    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=300')
-      .json({ version, assets });
+    const etag = '"' + version + '"';
+    res.set('ETag', etag).set('Cache-Control', 'public, max-age=30, stale-while-revalidate=300');
+    if (req.get('If-None-Match') === etag) return res.status(304).end();
+    res.json({ version, assets });
   } catch (error) {
     console.error('Dynamic asset manifest load failed:', error.message);
     res.status(503).json({ error: 'Dynamic assets are temporarily unavailable.' });
