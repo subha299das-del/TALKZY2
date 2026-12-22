@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, SafeAreaView, Image, Dimensions } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, SafeAreaView, Image, Dimensions, Animated, Easing } from 'react-native';
 import Svg, { Path, Circle, Ellipse, Rect, Polygon } from 'react-native-svg';
 import { DynamicAssetImage, useDynamicAsset } from './DynamicAssets';
 
@@ -180,6 +180,23 @@ function OptionIcon({name}) {
 }
 
 
+function MainVipLight({children,size}) {
+ const sweep = useRef(new Animated.Value(-1)).current;
+ useEffect(()=>{
+  const animation = Animated.loop(Animated.sequence([
+   Animated.timing(sweep,{toValue:1,duration:1700,easing:Easing.inOut(Easing.quad),useNativeDriver:true}),
+   Animated.delay(650)
+  ]));
+  animation.start();
+  return ()=>animation.stop();
+ },[sweep]);
+ return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center',overflow:'hidden',backgroundColor:'transparent'}}>
+  {children}
+  <Animated.View pointerEvents="none" style={{position:'absolute',top:-size*.25,bottom:-size*.25,width:size*.2,backgroundColor:'#FFFFFF66',transform:[{translateX:sweep.interpolate({inputRange:[-1,1],outputRange:[-size,size]})},{rotate:'24deg'}],shadowColor:'#FFF4D6',shadowOpacity:.9,shadowRadius:size*.08,elevation:5}}/>
+ </View>;
+}
+
+
 export default function VipScreen({ onClose, profile, api }) {
  const [tier,setTier]=useState(0);
  const [page,setPage]=useState('main');
@@ -204,13 +221,13 @@ export default function VipScreen({ onClose, profile, api }) {
   {page==='main' ? <>
    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tierRow}>
     {TIERS.map((name,i)=><TouchableOpacity key={name} onPress={()=>setTier(i)} style={styles.tierButton}>
-      <DynamicAssetImage assetKey={"vip.badge." + name.toLowerCase()} fallback={VIP_EMBLEMS[name]} style={styles.tierEmblem} resizeMode="contain"/>
+      <MainVipLight size={42}><DynamicAssetImage assetKey={"vip.badge." + name.toLowerCase()} fallback={VIP_EMBLEMS[name]} style={styles.tierEmblem} resizeMode="contain"/></MainVipLight>
       <Text style={[styles.tierText,tier===i&&styles.tierSelected]}>{name}</Text>
       {tier===i&&<View style={styles.underline}/>}
     </TouchableOpacity>)}
    </ScrollView>
    <View style={styles.hero}>
-    <DynamicAssetImage assetKey={"vip.badge." + current.toLowerCase()} fallback={VIP_EMBLEMS[current]} style={styles.heroEmblem} resizeMode="contain"/>
+    <MainVipLight size={Math.min(245,SCREEN_HEIGHT*.30)}><DynamicAssetImage assetKey={"vip.badge." + current.toLowerCase()} fallback={VIP_EMBLEMS[current]} style={styles.heroEmblem} resizeMode="contain"/></MainVipLight>
    </View>
    <View style={styles.privilegePanel}>
     <View style={styles.panelHeading}><Text style={styles.panelHeadingText}>✦  VIP PRIVILEGES  ✦</Text></View>
