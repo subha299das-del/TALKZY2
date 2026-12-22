@@ -233,8 +233,8 @@ export default function VipScreen({ onClose, profile, api }) {
     <View style={styles.panelHeading}><Text style={styles.panelHeadingText}>✦  VIP PRIVILEGES  ✦</Text></View>
     <ScrollView style={styles.privilegeScroll} contentContainerStyle={styles.privilegeScrollContent} showsVerticalScrollIndicator={true}>
      <View style={styles.grid}>
-      {allPrivileges.map(([label,icon])=>{const activeItem=unlocked.find(item=>item[0]===label);const active=!!activeItem;const unlockTier=VIP_PRIVILEGES.findIndex(list=>list.some(item=>item[0]===label));return <View key={label} style={[styles.privilege,!active&&styles.privilegeLocked]}>
-       <View style={styles.privilegeIconGlow}><OptionIcon name={icon}/></View><Text style={[styles.privilegeText,active?styles.privilegeTextActive:styles.privilegeTextLocked]}>{label}</Text>{active&&!!activeItem[2]&&<Text style={styles.privilegeDetail}>{activeItem[2]}</Text>}{!active&&<Text style={styles.privilegeLockedDetail}>Unlock at {TIERS[unlockTier]}</Text>}
+      {allPrivileges.map(([label,icon])=>{const activeItem=unlocked.find(item=>item[0]===label);const active=!!activeItem;return <View key={label} style={[styles.privilege,!active&&styles.privilegeLocked]}>
+       <View style={styles.privilegeIconGlow}><OptionIcon name={icon}/></View><Text style={[styles.privilegeText,active?styles.privilegeTextActive:styles.privilegeTextLocked]}>{label}</Text>{active&&!!activeItem[2]&&<Text style={styles.privilegeDetail}>{activeItem[2]}</Text>}
       </View>;})}
      </View>
     </ScrollView>
