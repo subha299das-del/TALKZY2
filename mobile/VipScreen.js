@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, SafeAreaView, Image, Dimensions, Animated, Easing } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, SafeAreaView, Modal, Image, Dimensions, Animated, Easing } from 'react-native';
 import Svg, { Path, Circle, Ellipse, Rect, Polygon } from 'react-native-svg';
 import { DynamicAssetImage, useDynamicAsset } from './DynamicAssets';
 
@@ -150,6 +150,28 @@ const VIP_PRIVILEGES = [
     ['Hide Personal Information','privacy','Other users cannot see your personal information']
   ]
 ];
+const PRIVILEGE_DESCRIPTIONS = {
+ medal:'Your VIP level icon serves as both your exclusive medal and badge.',
+ coin:'Collect your daily Gold coin reward.',
+ admin:'Increase the maximum number of admins allowed in your room.',
+ nickname:'Show your profile name in an exclusive VIP colour.',
+ entrance:'Show a special VIP effect when you enter a room.',
+ profile:'Display an exclusive VIP profile card.',
+ mount:'Unlock and use an exclusive VIP mount.',
+ messageBg:'Give your room messages a unique custom background.',
+ headwear:'Wear exclusive VIP headwear on your avatar.',
+ level:'Receive benefits that help accelerate your level progress.',
+ speak:'Send messages freely while using guest mode.',
+ takeMic:'Take the microphone freely while using guest mode.',
+ gifAvatar:'Set an animated GIF as your profile avatar.',
+ support:'Get direct one-to-one assistance from customer support.',
+ animatedId:'Display your profile ID with a special animated effect.',
+ antiMute:'Ordinary users cannot mute or block you; official moderation still applies.',
+ roomAvatar:'Set an animated GIF as your room avatar.',
+ roomTheme:'Personalize your room with an animated custom theme.',
+ antiKick:'Ordinary users cannot kick you; official moderation still applies.',
+ privacy:'Hide your personal information from other users.'
+};
 const ICONS = {
  medal:<><Circle cx="12" cy="9" r="6"/><Path d="M8.5 14l-2 8 5.5-3 5.5 3-2-8"/><Path d="M12 5l1.2 2.1 2.4.4-1.7 1.7.4 2.4-2.3-1.1-2.2 1.1.4-2.4-1.8-1.7 2.5-.4z"/></>,
  coin:<><Ellipse cx="12" cy="6" rx="8" ry="3"/><Path d="M4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/><Path d="M12 8v8m-2-5c0-2 4-2 4 0s-4 1-4 3 4 2 4 0"/></>,
@@ -202,7 +224,7 @@ export default function VipScreen({ onClose, profile, api }) {
  const [page,setPage]=useState('main');
  const [bagTab,setBagTab]=useState('Received');
  const [recordsTab,setRecordsTab]=useState('Purchase');
- const [bagOptions,setBagOptions]=useState(false);
+ const [bagOptions,setBagOptions]=useState(false);\n const [privilegePopup,setPrivilegePopup]=useState(null);
  const [vipPrices,setVipPrices]=useState([0.63,1.8,6.75,18,45,90,180,360,720,1440]);
  useEffect(()=>{ let active=true; if(api) api('/api/config').then(config=>{ if(active&&Array.isArray(config.vipPrices)&&config.vipPrices.length===10) setVipPrices(config.vipPrices.map(Number)); }).catch(()=>{}); return ()=>{active=false;}; },[api]);
  const current=TIERS[tier];
@@ -233,7 +255,7 @@ export default function VipScreen({ onClose, profile, api }) {
     <View style={styles.panelHeading}><Text style={styles.panelHeadingText}>✦  VIP PRIVILEGES  ✦</Text></View>
     <ScrollView style={styles.privilegeScroll} contentContainerStyle={styles.privilegeScrollContent} showsVerticalScrollIndicator={true}>
      <View style={styles.grid}>
-      {allPrivileges.map(([label,icon])=>{const activeItem=unlocked.find(item=>item[0]===label);const active=!!activeItem;return <TouchableOpacity key={label} activeOpacity={0.8} onPress={()=>Alert.alert(label, (activeItem?.[2] || VIP_PRIVILEGES.flat().find(item=>item[0]===label)?.[2] || 'Details for this VIP privilege will be available soon.') + (active ? '' : '\\n\\nThis privilege is locked at the selected VIP level.'))} style={[styles.privilege,!active&&styles.privilegeLocked]}>
+      {allPrivileges.map(([label,icon])=>{const activeItem=unlocked.find(item=>item[0]===label);const active=!!activeItem;return <TouchableOpacity key={label} activeOpacity={0.8} onPress={()=>setPrivilegePopup({label,icon,description:activeItem?.[2] || PRIVILEGE_DESCRIPTIONS[label] || 'VIP privilege details.'})} style={[styles.privilege,!active&&styles.privilegeLocked]}>
        <View style={styles.privilegeIconGlow}><OptionIcon name={icon}/></View><Text style={[styles.privilegeText,active?styles.privilegeTextActive:styles.privilegeTextLocked]}>{label}</Text>{active&&!!activeItem[2]&&<Text style={styles.privilegeDetail}>{activeItem[2]}</Text>}
       </TouchableOpacity>;})}
      </View>
@@ -257,6 +279,22 @@ export default function VipScreen({ onClose, profile, api }) {
     <View style={styles.segment}>{['Purchase','Renewal','Send','Use'].map(t=><TouchableOpacity key={t} onPress={()=>setRecordsTab(t)} style={[styles.segmentItem,recordsTab===t&&styles.segmentActive]}><Text style={[styles.segmentText,recordsTab===t&&styles.segmentTextActive]}>{t}</Text></TouchableOpacity>)}</View>
     <View style={styles.empty}><Text style={styles.emptyIcon}>▤</Text><Text style={styles.emptyText}>No {recordsTab.toLowerCase()} records yet.</Text></View>
    </View>}
+  <Modal transparent visible={!!privilegePopup} animationType="fade" onRequestClose={()=>setPrivilegePopup(null)}>
+   <View style={styles.privilegeModalOverlay}>
+    <View style={styles.privilegeModal}>
+     <View style={styles.privilegeModalHeader}>
+      <Text style={styles.privilegeModalEyebrow}>✦ VIP PRIVILEGE</Text>
+      <TouchableOpacity onPress={()=>setPrivilegePopup(null)} hitSlop={{top:10,bottom:10,left:10,right:10}}><Text style={styles.privilegeModalClose}>×</Text></TouchableOpacity>
+     </View>
+     {privilegePopup&&<View style={styles.privilegeModalContent}>
+      <View style={styles.privilegeModalIcon}><OptionIcon name={privilegePopup.icon}/></View>
+      <Text style={styles.privilegeModalTitle}>{privilegePopup.label}</Text>
+      <Text style={styles.privilegeModalDescription}>{privilegePopup.description}</Text>
+     </View>}
+     <TouchableOpacity style={styles.privilegeModalButton} onPress={()=>setPrivilegePopup(null)}><Text style={styles.privilegeModalButtonText}>GOT IT</Text></TouchableOpacity>
+    </View>
+   </View>
+  </Modal>
  </SafeAreaView>;
 }
 const styles=StyleSheet.create({
@@ -266,5 +304,6 @@ const styles=StyleSheet.create({
  hero:{height:Math.min(350,SCREEN_HEIGHT*0.405),alignItems:'center',justifyContent:'flex-end',overflow:'visible',paddingBottom:152},heroEmblem:{width:Math.min(245,SCREEN_HEIGHT*.30),height:Math.min(245,SCREEN_HEIGHT*.30),backgroundColor:'transparent',zIndex:2},orbit:{position:'absolute',width:260,height:220,borderRadius:130,borderWidth:1,borderColor:'#D5A15B66',top:12,backgroundColor:'#2A173322'},emblem:{width:130,height:130,borderRadius:65,borderWidth:2,borderColor:'#C18A4F',backgroundColor:'#302331',alignItems:'center',justifyContent:'center',elevation:9,shadowColor:'#E9A75C',shadowOpacity:.55,shadowRadius:18},emblemText:{fontSize:17,fontWeight:'900',letterSpacing:1,color:'#FFE0A6',textAlign:'center'},emblemSub:{fontSize:11,color:'#E9B878',marginTop:4,letterSpacing:3},pedestal:{width:190,height:12,borderRadius:20,marginTop:7,backgroundColor:'#4A342B',borderWidth:1,borderColor:'#A97A49'},duration:{fontSize:11,color:'#FFE0A6',marginTop:0,fontWeight:'800'},durationPill:{position:'absolute',bottom:5,paddingHorizontal:18,paddingVertical:6,borderRadius:18,borderWidth:1,borderColor:'#D9A45D',backgroundColor:'#100B18DD'},
  privilegeScroll:{flex:1,minHeight:0},privilegeScrollContent:{paddingBottom:12},privilegePanel:{flex:1,minHeight:0,marginHorizontal:10,marginTop:2,backgroundColor:'#171322E8',borderRadius:18,borderWidth:1,borderColor:'#A7794355',paddingHorizontal:8,paddingBottom:4,overflow:'hidden'},panelHeading:{alignSelf:'center',backgroundColor:'#F1C17D',paddingHorizontal:22,paddingVertical:8,borderBottomLeftRadius:20,borderBottomRightRadius:20,marginTop:0,marginBottom:17},panelHeadingText:{fontSize:12,fontWeight:'900',color:'#382316'},grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around',rowGap:10},privilege:{width:'32%',minHeight:78,alignItems:'center',justifyContent:'flex-start',paddingTop:2,gap:5},privilegeIconGlow:{width:43,height:43,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:'#F6C47B12',borderWidth:1,borderColor:'#F6C47B55',shadowColor:'#FFD58C',shadowOffset:{width:0,height:0},shadowOpacity:0.85,shadowRadius:9,elevation:8},privilegeLocked:{opacity:0.48},privilegeText:{fontSize:10,color:'#D8C9C1',textAlign:'center'},privilegeTextActive:{color:'#FFE0A6',fontWeight:'800'},privilegeTextLocked:{color:'#827987'},privilegeLockedDetail:{fontSize:8,color:'#817783',textAlign:'center',lineHeight:11,marginTop:1},privilegeDetail:{fontSize:8,color:'#AFA0AE',textAlign:'center',lineHeight:11,marginTop:1},
  purchaseBar:{flexShrink:0,marginHorizontal:10,marginTop:6,marginBottom:5,padding:12,borderRadius:10,backgroundColor:'#211D29',borderWidth:1,borderColor:'#413342',flexDirection:'row',alignItems:'center'},price:{fontSize:14,fontWeight:'900',color:'#FFD08C'},priceSub:{fontSize:10,color:'#A99BA9',marginTop:3},buy:{backgroundColor:'#F5C783',paddingHorizontal:30,paddingVertical:10,borderRadius:22},buyText:{fontSize:13,fontWeight:'900',color:'#392416'},
+ privilegeModalOverlay:{flex:1,backgroundColor:'#000000A8',alignItems:'center',justifyContent:'center',paddingHorizontal:28},privilegeModal:{width:'100%',maxWidth:360,backgroundColor:'#171322',borderRadius:22,borderWidth:1,borderColor:'#B8874D',padding:16},privilegeModalHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},privilegeModalEyebrow:{fontSize:12,fontWeight:'900',letterSpacing:.7,color:'#F7D49A'},privilegeModalClose:{fontSize:27,lineHeight:29,color:'#D8C3A7',paddingHorizontal:3},privilegeModalContent:{alignItems:'center',paddingTop:12,paddingBottom:15,gap:9},privilegeModalIcon:{width:76,height:76,borderRadius:20,backgroundColor:'#35243A',borderWidth:1,borderColor:'#D5A45F',alignItems:'center',justifyContent:'center'},privilegeModalTitle:{fontSize:17,fontWeight:'900',color:'#FFE0A6',textAlign:'center'},privilegeModalDescription:{fontSize:12,lineHeight:17,color:'#CDB9A8',textAlign:'center'},privilegeModalButton:{backgroundColor:'#E9BD7B',borderRadius:22,paddingVertical:11,alignItems:'center'},privilegeModalButtonText:{fontSize:12,fontWeight:'900',letterSpacing:.5,color:'#382416'},
  pageBody:{flex:1,padding:14},bagRules:{backgroundColor:'#211D29',borderWidth:1,borderColor:'#594332',borderRadius:12,padding:13,marginTop:14,gap:8},bagRulesTitle:{fontSize:11,fontWeight:'900',letterSpacing:1,color:'#FFD08C'},bagRulesText:{fontSize:11,lineHeight:16,color:'#C9BBC9'},segment:{flexDirection:'row',backgroundColor:'#211D29',borderRadius:22,padding:4},segmentItem:{flex:1,paddingVertical:10,alignItems:'center',borderRadius:18},segmentActive:{backgroundColor:'#E8B977'},segmentText:{fontSize:11,color:'#C8B9C7'},segmentTextActive:{color:'#302116',fontWeight:'900'},empty:{flex:1,alignItems:'center',justifyContent:'center',gap:10},emptyIcon:{fontSize:35,color:'#D5A76D'},emptyText:{fontSize:12,color:'#A99FAC'}
 });
