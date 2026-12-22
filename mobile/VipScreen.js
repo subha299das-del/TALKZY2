@@ -40,6 +40,7 @@ const PRIVILEGES = [
   ['Anti-Kick','shield'],
   ['Hide Personal Information','mask']
 ];
+const VIP_PRIVILEGE_COUNTS = [2,4,6,8,10,12,15,18,20,22];
 const ICONS = {
  medal:<><Path d="M12 2l3 4 5 1-3 4 1 5-6-2-6 2 1-5-3-4 5-1z"/><Path d="M9 16l-1 6 4-2 4 2-1-6"/></>,
  letter:<><Circle cx="12" cy="12" r="9"/><Path d="M8 16V8h4a2 2 0 010 4H8m4 0 4 4"/></>,
@@ -95,7 +96,7 @@ export default function VipScreen({ onClose, profile }) {
     <View style={styles.privilegePanel}>
       <View style={styles.panelHeading}><Text style={styles.panelHeadingText}>✦  VIP PRIVILEGES  ✦</Text></View>
       <View style={styles.grid}>
-       {PRIVILEGES.map(([label,icon])=><View key={label} style={styles.privilege}>
+       {PRIVILEGES.slice(0, VIP_PRIVILEGE_COUNTS[tier]).map(([label,icon])=><View key={label} style={styles.privilege}>
         <OptionIcon name={icon}/><Text style={styles.privilegeText}>{label}</Text>
        </View>)}
       </View>
