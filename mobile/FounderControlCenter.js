@@ -465,6 +465,8 @@ export default function FounderControlCenter({ api, onBack }) {
   const [saving, setSaving] = useState(false);
   const [assetBusy, setAssetBusy] = useState('');
   const [propItems, setPropItems] = useState([]);
+  const [giftItems, setGiftItems] = useState([]);
+  const [giftSaving, setGiftSaving] = useState(false);
   const [propDraft, setPropDraft] = useState(null);
   const [propSaving, setPropSaving] = useState(false);
   const [events, setEvents] = useState([]);
@@ -475,10 +477,11 @@ export default function FounderControlCenter({ api, onBack }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [result, propsResult, eventResult] = await Promise.all([api('/api/founder/control'), api('/api/owner/props/catalog'), api('/api/owner/events')]);
+      const [result, propsResult, eventResult, giftsResult] = await Promise.all([api('/api/founder/control'), api('/api/owner/props/catalog'), api('/api/owner/events'), api('/api/owner/gifts/catalog')]);
       setSettings(result.settings || {});
       setPropItems(Array.isArray(propsResult.items) ? propsResult.items : []);
       setEvents(Array.isArray(eventResult.events) ? eventResult.events : []);
+      setGiftItems(Array.isArray(giftsResult.gifts) ? giftsResult.gifts : []);
     } catch (error) {
       Alert.alert('Founder access', error.message || 'Could not load Founder settings.');
       onBack?.();
@@ -617,6 +620,35 @@ export default function FounderControlCenter({ api, onBack }) {
     } finally { setPropSaving(false); }
   };
 
+
+  const saveGiftCatalog = async () => {
+    if (!giftItems.length) {
+      Alert.alert('Gift catalogue unavailable', 'Load the existing gift catalogue before saving.');
+      return;
+    }
+    const invalid = giftItems.find(g => !Number.isSafeInteger(Number(g.room_price)) || Number(g.room_price) < 0 ||
+      !Number.isSafeInteger(Number(g.moment_price)) || Number(g.moment_price) < 0 ||
+      (g.image_url && !/^https:\/\//i.test(String(g.image_url))));
+    if (invalid) {
+      Alert.alert('Invalid gift details', 'Gift prices must be whole non-negative Gold amounts and image URLs must use HTTPS.');
+      return;
+    }
+    setGiftSaving(true);
+    try {
+      const result = await api('/api/owner/gifts/catalog', {
+        method: 'PUT',
+        body: JSON.stringify({ gifts: giftItems.map((g, index) => ({
+          gift_name: g.gift_name, category: g.category, image_url: g.image_url || '',
+          room_price: Number(g.room_price), moment_price: Number(g.moment_price),
+          active: !!g.active, sort_order: Number(g.sort_order ?? index)
+        })) })
+      });
+      setGiftItems(Array.isArray(result.gifts) ? result.gifts : giftItems);
+      Alert.alert('Gift catalogue published', 'Gift images, availability and Room / Moment prices are now live.');
+    } catch (error) {
+      Alert.alert('Gift update failed', error.message || 'Could not publish gift changes.');
+    } finally { setGiftSaving(false); }
+  };
 
   const emptyEventDraft = () => {
     setEventDraft({
@@ -769,6 +801,29 @@ export default function FounderControlCenter({ api, onBack }) {
               <TouchableOpacity onPress={()=>setPropItems(current=>current.map(row=>row.id===item.id?{...row,active:!row.active}:row))} style={{ padding: 8, borderRadius: 7, borderWidth: 1, borderColor: palette.line }}><Text style={{ color: palette.text, fontSize: 11 }}>{item.active?'Hide':'Show'}</Text></TouchableOpacity>
             </View>)}
             <TouchableOpacity disabled={propSaving} onPress={publishPropCatalog} style={{ marginTop: 10, padding: 11, alignItems: 'center', borderRadius: 9, borderWidth: 1, borderColor: '#66518F' }}><Text style={{ color: '#D9C8FF', fontWeight: '900' }}>{propSaving?'SAVING...':'SAVE CATALOGUE CHANGES'}</Text></TouchableOpacity>
+          </View>
+
+          <View style={{ backgroundColor: palette.panel, borderRadius: 14, borderWidth: 1, borderColor: palette.line, padding: 14, marginBottom: 18 }}>
+            <Text style={{ color: '#E9D6FF', fontSize: 16, fontWeight: '900' }}>LIVE GIFT CATALOGUE</Text>
+            <Text style={{ color: palette.muted, fontSize: 12, marginTop: 5, marginBottom: 10 }}>Control the existing gifts used in Rooms and Moments, including both prices and artwork.</Text>
+            {giftItems.map((gift, index) => (
+              <View key={gift.gift_key || gift.gift_name} style={{ borderTopWidth: 1, borderTopColor: palette.line, paddingVertical: 10, gap: 7 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text style={{ color: palette.text, fontWeight: '900', fontSize: 13 }}>{gift.gift_name}</Text>
+                  <TouchableOpacity onPress={() => setGiftItems(current => current.map((item, i) => i === index ? { ...item, active: !item.active } : item))} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 7, backgroundColor: gift.active ? '#175642' : '#513333' }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>{gift.active ? 'LIVE' : 'HIDDEN'}</Text>
+                  </TouchableOpacity>
+                </View>
+                <View style={{ flexDirection: 'row', gap: 7 }}>
+                  <TextInput value={String(gift.room_price ?? 0)} onChangeText={value => setGiftItems(current => current.map((item, i) => i === index ? { ...item, room_price: value } : item))} keyboardType="numeric" placeholder="Room price" placeholderTextColor="#77809A" style={{ flex: 1, color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 8 }} />
+                  <TextInput value={String(gift.moment_price ?? 0)} onChangeText={value => setGiftItems(current => current.map((item, i) => i === index ? { ...item, moment_price: value } : item))} keyboardType="numeric" placeholder="Moment price" placeholderTextColor="#77809A" style={{ flex: 1, color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 8 }} />
+                </View>
+                <TextInput value={gift.image_url || ''} onChangeText={value => setGiftItems(current => current.map((item, i) => i === index ? { ...item, image_url: value } : item))} placeholder="Gift artwork HTTPS URL" placeholderTextColor="#77809A" autoCapitalize="none" style={{ color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 8 }} />
+              </View>
+            ))}
+            <TouchableOpacity disabled={giftSaving || !giftItems.length} onPress={saveGiftCatalog} style={{ marginTop: 8, padding: 11, alignItems: 'center', borderRadius: 9, backgroundColor: palette.accent, opacity: giftSaving || !giftItems.length ? 0.5 : 1 }}>
+              <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{giftSaving ? 'PUBLISHING...' : 'PUBLISH GIFT CATALOGUE'}</Text>
+            </TouchableOpacity>
           </View>
 
           <View style={{ backgroundColor: palette.panel, borderRadius: 14, borderWidth: 1, borderColor: palette.line, padding: 14, marginBottom: 18 }}>
