@@ -427,9 +427,10 @@ export default function FounderControlCenter({ api, onBack }) {
   const save = async () => {
     setSaving(true);
     try {
+      const { dynamicAssets, ...settingsToSave } = settings || {};
       const result = await api('/api/founder/control', {
         method: 'PUT',
-        body: JSON.stringify(settings || {})
+        body: JSON.stringify(settingsToSave)
       });
       setSettings(result.settings || settings);
       Alert.alert('Saved', 'These server settings are now live. No APK rebuild is required for these fields.');
