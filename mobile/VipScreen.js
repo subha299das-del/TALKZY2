@@ -215,7 +215,7 @@ function MainVipLight({children,size}) {
   return ()=>animation.stop();
  },[sweep]);
  const translateX = sweep.interpolate({inputRange:[-1,1],outputRange:[-size,size]});
- return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center',overflow:'hidden',backgroundColor:'transparent'}}>
+ return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center',overflow:'hidden',backgroundColor:'transparent',borderRadius:0}}>
   <View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center'}}>
    {children}
   </View>
@@ -256,7 +256,7 @@ export default function VipScreen({ onClose, profile, api }) {
   {page==='main' ? <>
    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tierRow}>
     {TIERS.map((name,i)=><TouchableOpacity key={name} onPress={()=>setTier(i)} style={styles.tierButton}>
-      <MainVipLight size={42}><DynamicAssetImage assetKey={"vip.badge." + name.toLowerCase()} fallback={VIP_EMBLEMS[name]} style={styles.tierEmblem} resizeMode="contain"/></MainVipLight>
+      <DynamicAssetImage assetKey={"vip.badge." + name.toLowerCase()} fallback={VIP_EMBLEMS[name]} style={styles.tierEmblem} resizeMode="contain"/>
       <Text style={[styles.tierText,tier===i&&styles.tierSelected]}>{name}</Text>
       {tier===i&&<View style={styles.underline}/>}
     </TouchableOpacity>)}
