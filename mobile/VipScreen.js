@@ -203,20 +203,30 @@ function OptionIcon({name}) {
 
 
 function MainVipLight({children,size}) {
- const light = useRef(new Animated.Value(0.92)).current;
+ const sweep = useRef(new Animated.Value(-1)).current;
  useEffect(()=>{
   const animation = Animated.loop(Animated.sequence([
-   Animated.timing(light,{toValue:1,duration:900,easing:Easing.inOut(Easing.quad),useNativeDriver:true}),
-   Animated.timing(light,{toValue:0.92,duration:900,easing:Easing.inOut(Easing.quad),useNativeDriver:true}),
-   Animated.delay(450)
+   Animated.timing(sweep,{toValue:1,duration:1900,easing:Easing.inOut(Easing.quad),useNativeDriver:true}),
+   Animated.delay(650),
+   Animated.timing(sweep,{toValue:-1,duration:0,useNativeDriver:true}),
+   Animated.delay(250)
   ]));
   animation.start();
   return ()=>animation.stop();
- },[light]);
- return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center',overflow:'visible',backgroundColor:'transparent'}}>
-  <Animated.View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center',opacity:light}}>
+ },[sweep]);
+ const translateX = sweep.interpolate({inputRange:[-1,1],outputRange:[-size,size]});
+ return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center',overflow:'hidden',backgroundColor:'transparent'}}>
+  <View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center'}}>
    {children}
-  </Animated.View>
+  </View>
+  <Animated.View pointerEvents="none" style={{
+   position:'absolute',top:-size*.18,bottom:-size*.18,width:Math.max(12,size*.19),
+   backgroundColor:'rgba(255,255,255,0.28)',
+   opacity:0.9,
+   transform:[{translateX},{rotate:'22deg'}],
+   shadowColor:'#FFF4D6',shadowOpacity:0.9,shadowRadius:Math.max(5,size*.035),
+   elevation:5
+  }}/>
  </View>;
 }
 
