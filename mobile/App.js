@@ -718,6 +718,15 @@ function RocketLaunchTicker({ notification, onPress }) {
 
 function Brand({ small = false }) {
   const size = small ? 48 : 92;
+  const [brandConfig, setBrandConfig] = useState(null);
+  useEffect(() => {
+    let active = true;
+    api('/api/config').then(config => { if (active) setBrandConfig(config || {}); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+  const logoSource = brandConfig?.logoUrl
+    ? { uri: brandConfig.logoUrl }
+    : require('./assets/talkzy-icon.png');
   return (
     <View style={{ alignItems: 'center', marginBottom: small ? 8 : 24 }}>
       {!small && <View style={{
@@ -730,26 +739,22 @@ function Brand({ small = false }) {
           borderRadius: 61, borderWidth: 1, borderColor: 'rgba(67,220,197,0.34)' }} />
         <View style={{ position: 'absolute', width: 106, height: 106,
           borderRadius: 53, backgroundColor: 'rgba(147,102,255,0.16)' }} />
-        <DynamicAssetImage assetKey="app.logo" fallback={require('./assets/talkzy-icon.png')} style={{
-          width: size, height: size, resizeMode: 'contain'
-        }} />
+        <Image source={logoSource} style={{ width: size, height: size, resizeMode: 'contain' }} />
         <View style={{ position: 'absolute', right: 12, top: 23, width: 10,
           height: 10, borderRadius: 5, backgroundColor: C.teal }} />
         <View style={{ position: 'absolute', left: 13, bottom: 25, width: 7,
           height: 7, borderRadius: 4, backgroundColor: C.pink }} />
       </View>}
-      {small && <Image source={require('./assets/talkzy-icon.png')} style={{
-        width: size, height: size, resizeMode: 'contain'
-      }} />}
+      {small && <Image source={logoSource} style={{ width: size, height: size, resizeMode: 'contain' }} />}
       <Text style={{ color: C.text, fontSize: small ? 21 : 32,
         fontWeight: '900', letterSpacing: small ? 3 : 5, marginTop: small ? 5 : 0 }}>
-        TALKZY
+        {brandConfig?.appName || 'TALKZY'}
       </Text>
       {!small && <>
         <Text style={{ color: C.teal, marginTop: 8, fontSize: 10,
-          fontWeight: '900', letterSpacing: 2.4 }}>YOUR VOICE. YOUR PEOPLE.</Text>
+          fontWeight: '900', letterSpacing: 2.4 }}>{brandConfig?.tagline || 'YOUR VOICE. YOUR PEOPLE.'}</Text>
         <Text style={{ color: C.muted, marginTop: 7, fontSize: 13 }}>
-          Talk. Connect. Belong.
+          {brandConfig?.bannerText || 'Talk. Connect. Belong.'}
         </Text>
       </>}
     </View>
