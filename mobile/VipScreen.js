@@ -169,7 +169,7 @@ const ICONS = {
  badge:<Path d="M12 2l3 3 4 1-1 4 1 4-4 1-3 3-3-3-4-1 1-4-1-4 4-1z"/>,
  star:<Polygon points="12,2 15,8 22,9 17,14 18,21 12,18 6,21 7,14 2,9 9,8"/>
 };
-function OptionIcon({name}) { return <Svg width={31} height={31} viewBox="0 0 24 24" fill="none" stroke="#F6C47B" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">{ICONS[name] || ICONS.star}</Svg>; }
+function OptionIcon({name, active}) { return <Svg width={31} height={31} viewBox="0 0 24 24" fill="none" stroke={active ? '#FFE09A' : '#655D69'} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">{ICONS[name] || ICONS.star}</Svg>; }
 
 export default function VipScreen({ onClose, profile }) {
  const [tier,setTier]=useState(0);
@@ -177,6 +177,8 @@ export default function VipScreen({ onClose, profile }) {
  const [bagTab,setBagTab]=useState('Received');
  const [recordsTab,setRecordsTab]=useState('Purchase');
  const current=TIERS[tier];
+ const allPrivileges=useMemo(()=>Array.from(new Map(VIP_PRIVILEGES.flat().map(item=>[item[0],item])).values()),[]);
+ const unlocked=VIP_PRIVILEGES[tier];
  const price=useMemo(()=>((tier+1)*10000).toLocaleString('en-IN'),[tier]);
  const header=page==='bag'?'VIP Bag':page==='records'?'VIP Records':'VIP';
  return <SafeAreaView style={styles.root}>
@@ -203,9 +205,9 @@ export default function VipScreen({ onClose, profile }) {
     <View style={styles.privilegePanel}>
       <View style={styles.panelHeading}><Text style={styles.panelHeadingText}>✦  VIP PRIVILEGES  ✦</Text></View>
       <View style={styles.grid}>
-       {VIP_PRIVILEGES[tier].map(([label,icon,detail])=><View key={label} style={styles.privilege}>
-        <OptionIcon name={icon}/><Text style={styles.privilegeText}>{label}</Text>{!!detail&&<Text style={styles.privilegeDetail}>{detail}</Text>}
-       </View>)}
+       {allPrivileges.map(([label,icon])=>{const activeItem=unlocked.find(item=>item[0]===label);const active=!!activeItem;const unlockTier=VIP_PRIVILEGES.findIndex(list=>list.some(item=>item[0]===label));return <View key={label} style={[styles.privilege,!active&&styles.privilegeLocked]}>
+        <OptionIcon name={icon} active={active}/><Text style={[styles.privilegeText,active?styles.privilegeTextActive:styles.privilegeTextLocked]}>{label}</Text>{active&&!!activeItem[2]&&<Text style={styles.privilegeDetail}>{activeItem[2]}</Text>}{!active&&<Text style={styles.privilegeLockedDetail}>Unlock at {TIERS[unlockTier]}</Text>}
+       </View>;})}
       </View>
     </View>
     <View style={styles.purchaseBar}>
@@ -228,7 +230,7 @@ const styles=StyleSheet.create({
  back:{position:'absolute',left:10,width:42,height:42,justifyContent:'center'},backText:{fontSize:31,color:'#F5D19A'},headerTitle:{fontSize:16,fontWeight:'800',color:'#FFF'},headerAction:{position:'absolute',right:14,padding:8},headerActionText:{fontSize:21,color:'#F6C47B'},
  tierRow:{paddingHorizontal:12,alignItems:'center',gap:15,height:67},tierButton:{height:62,justifyContent:'center',alignItems:'center',minWidth:48,backgroundColor:'transparent'},tierEmblem:{width:42,height:42,marginBottom:1,backgroundColor:'transparent'},tierText:{fontSize:12,color:'#B7AEBE'},tierSelected:{color:'#FFE0AA',fontWeight:'900'},underline:{height:2,width:22,backgroundColor:'#F6C47B',position:'absolute',bottom:0,borderRadius:2},
  hero:{height:SCREEN_HEIGHT*0.4,alignItems:'center',justifyContent:'center',overflow:'hidden'},heroEmblem:{width:176,height:176,backgroundColor:'transparent'},orbit:{position:'absolute',width:220,height:170,borderRadius:110,borderWidth:1,borderColor:'#A8784B55'},emblem:{width:130,height:130,borderRadius:65,borderWidth:2,borderColor:'#C18A4F',backgroundColor:'#302331',alignItems:'center',justifyContent:'center',elevation:9,shadowColor:'#E9A75C',shadowOpacity:.55,shadowRadius:18},emblemText:{fontSize:17,fontWeight:'900',letterSpacing:1,color:'#FFE0A6',textAlign:'center'},emblemSub:{fontSize:11,color:'#E9B878',marginTop:4,letterSpacing:3},pedestal:{width:190,height:12,borderRadius:20,marginTop:7,backgroundColor:'#4A342B',borderWidth:1,borderColor:'#A97A49'},duration:{fontSize:11,color:'#E7C08E',marginTop:8},
- privilegePanel:{marginHorizontal:10,backgroundColor:'#211C2A',borderRadius:12,borderWidth:1,borderColor:'#453647',paddingHorizontal:8,paddingBottom:12},panelHeading:{alignSelf:'center',backgroundColor:'#DCA15C',paddingHorizontal:20,paddingVertical:7,borderRadius:5,marginTop:12,marginBottom:17},panelHeadingText:{fontSize:12,fontWeight:'900',color:'#382316'},grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around'},privilege:{width:'32%',minHeight:72,alignItems:'center',justifyContent:'flex-start',paddingTop:2,gap:5},privilegeText:{fontSize:10,color:'#D8C9C1',textAlign:'center'},privilegeDetail:{fontSize:8,color:'#AFA0AE',textAlign:'center',lineHeight:11,marginTop:1},
+ privilegePanel:{marginHorizontal:10,backgroundColor:'#211C2A',borderRadius:12,borderWidth:1,borderColor:'#453647',paddingHorizontal:8,paddingBottom:12},panelHeading:{alignSelf:'center',backgroundColor:'#DCA15C',paddingHorizontal:20,paddingVertical:7,borderRadius:5,marginTop:12,marginBottom:17},panelHeadingText:{fontSize:12,fontWeight:'900',color:'#382316'},grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around'},privilege:{width:'32%',minHeight:78,alignItems:'center',justifyContent:'flex-start',paddingTop:2,gap:5},privilegeLocked:{opacity:0.48},privilegeText:{fontSize:10,color:'#D8C9C1',textAlign:'center'},privilegeTextActive:{color:'#FFE0A6',fontWeight:'800'},privilegeTextLocked:{color:'#827987'},privilegeLockedDetail:{fontSize:8,color:'#817783',textAlign:'center',lineHeight:11,marginTop:1},privilegeDetail:{fontSize:8,color:'#AFA0AE',textAlign:'center',lineHeight:11,marginTop:1},
  purchaseBar:{marginHorizontal:10,marginTop:12,padding:12,borderRadius:10,backgroundColor:'#211D29',borderWidth:1,borderColor:'#413342',flexDirection:'row',alignItems:'center'},price:{fontSize:14,fontWeight:'900',color:'#FFD08C'},priceSub:{fontSize:10,color:'#A99BA9',marginTop:3},buy:{backgroundColor:'#F5C783',paddingHorizontal:30,paddingVertical:10,borderRadius:22},buyText:{fontSize:13,fontWeight:'900',color:'#392416'},recordsLink:{alignSelf:'center',padding:16},recordsText:{fontSize:12,color:'#D8B77E'},
  pageBody:{flex:1,padding:14},segment:{flexDirection:'row',backgroundColor:'#211D29',borderRadius:22,padding:4},segmentItem:{flex:1,paddingVertical:10,alignItems:'center',borderRadius:18},segmentActive:{backgroundColor:'#E8B977'},segmentText:{fontSize:11,color:'#C8B9C7'},segmentTextActive:{color:'#302116',fontWeight:'900'},empty:{flex:1,alignItems:'center',justifyContent:'center',gap:10},emptyIcon:{fontSize:35,color:'#D5A76D'},emptyText:{fontSize:12,color:'#A99FAC'}
 });
