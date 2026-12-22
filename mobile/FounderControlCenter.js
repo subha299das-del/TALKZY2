@@ -311,12 +311,12 @@ const ASSET_SLOTS = [
     "type": "image"
   },
   {
-    "key": "game.junglekingdom.icon",
+    "key": "game.jungle.icon",
     "label": "Game icon: junglekingdom",
     "type": "image"
   },
   {
-    "key": "game.luckyelephant.icon",
+    "key": "game.elephant.icon",
     "label": "Game icon: luckyelephant",
     "type": "image"
   },
