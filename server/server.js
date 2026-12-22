@@ -662,6 +662,101 @@ app.post('/api/unique-id/applications', userAuth, async (req, res) => {
   }
 });
 
+
+// VIP membership: activation and expiry are authoritative in PostgreSQL.
+let vipMembershipTableReady;
+async function ensureVipMembershipTable() {
+  if (!vipMembershipTableReady) {
+    vipMembershipTableReady = pool.query(`
+      CREATE TABLE IF NOT EXISTS public.talkzy_vip_memberships (
+        user_id uuid PRIMARY KEY REFERENCES public.talkzy_profiles(id) ON DELETE CASCADE,
+        tier integer NOT NULL CHECK (tier BETWEEN 0 AND 9),
+        activated_at timestamptz NOT NULL,
+        expires_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
+      )
+    `).catch(error => { vipMembershipTableReady = null; throw error; });
+  }
+  await vipMembershipTableReady;
+}
+app.get('/api/vip/state', userAuth, async (req, res) => {
+  try {
+    await ensureVipMembershipTable();
+    const result = await pool.query(
+      `SELECT tier, activated_at, expires_at,
+              GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (expires_at - clock_timestamp())) / 86400))::integer AS full_days_remaining
+         FROM public.talkzy_vip_memberships
+        WHERE user_id=$1 AND expires_at > clock_timestamp()
+        LIMIT 1`,
+      [req.talkzyUser.id]
+    );
+    res.set('Cache-Control','no-store').json({ membership: result.rows[0] || null });
+  } catch (error) {
+    console.error('VIP membership state failed:', error.message);
+    res.status(503).json({ error:'VIP membership is temporarily unavailable.' });
+  }
+});
+app.post('/api/vip/purchase', userAuth, async (req, res) => {
+  const tier = Number(req.body?.tier);
+  if (!Number.isInteger(tier) || tier < 0 || tier > 9) {
+    return res.status(400).json({ error:'Choose a valid VIP tier.' });
+  }
+  let client;
+  try {
+    const config = await readConfig();
+    const prices = Array.isArray(config.vipPrices) && config.vipPrices.length === 10
+      ? config.vipPrices.map(Number) : initial.vipPrices;
+    const basePrice = Number(prices[tier]);
+    if (!Number.isFinite(basePrice) || basePrice <= 0) {
+      return res.status(503).json({ error:'This VIP price is currently unavailable.' });
+    }
+    await ensureVipMembershipTable();
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const active = await client.query(
+      `SELECT tier FROM public.talkzy_vip_memberships
+        WHERE user_id=$1 AND expires_at > clock_timestamp()
+        FOR UPDATE`,
+      [req.talkzyUser.id]
+    );
+    const isRenewal = Number(active.rows[0]?.tier) === tier;
+    const payableCoins = Math.round(basePrice * (isRenewal ? 0.75 : 1) * 1000000);
+    const debit = await client.query(
+      `UPDATE public.talkzy_wallets
+          SET balance=balance-$2, updated_at=clock_timestamp()
+        WHERE user_id=$1 AND balance >= $2
+        RETURNING balance`,
+      [req.talkzyUser.id, payableCoins]
+    );
+    if (!debit.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error:'Insufficient Gold Coins. Please recharge through a Coin Seller.' });
+    }
+    const activated = await client.query(
+      `INSERT INTO public.talkzy_vip_memberships(user_id,tier,activated_at,expires_at,updated_at)
+       VALUES($1,$2,clock_timestamp(),clock_timestamp()+interval '720 hours',clock_timestamp())
+       ON CONFLICT(user_id) DO UPDATE SET
+         tier=EXCLUDED.tier, activated_at=EXCLUDED.activated_at,
+         expires_at=EXCLUDED.expires_at, updated_at=clock_timestamp()
+       RETURNING tier,activated_at,expires_at`,
+      [req.talkzyUser.id,tier]
+    );
+    await client.query('COMMIT');
+    res.set('Cache-Control','no-store').json({
+      membership: activated.rows[0],
+      charged_coins: payableCoins,
+      coin_balance: Number(debit.rows[0].balance),
+      renewal_discount_applied: isRenewal
+    });
+  } catch (error) {
+    if (client) await client.query('ROLLBACK').catch(()=>{});
+    console.error('VIP purchase/activation failed:', error.message);
+    res.status(503).json({ error:'VIP purchase could not be completed. Your wallet was not charged.' });
+  } finally {
+    client?.release();
+  }
+});
+
 app.get('/api/wallet/balances', userAuth, async (req, res) => {
   try {
     const result = await pool.query(
