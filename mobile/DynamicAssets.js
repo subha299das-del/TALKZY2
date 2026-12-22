@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image, ImageBackground } from 'react-native';
+import { Image, ImageBackground, AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import LottieView from 'lottie-react-native';
 import { TALKZY_API_URL } from './appwrite';
@@ -9,6 +9,23 @@ let currentAssets = {};
 let lastRefresh = 0;
 let inFlight = null;
 const listeners = new Set();
+let pollingTimer = null;
+let appStateSubscription = null;
+
+function startAssetPolling() {
+  if (appStateSubscription) return;
+  const sync = state => {
+    if (state === 'active') {
+      refreshDynamicAssets(true);
+      if (!pollingTimer) pollingTimer = setInterval(() => refreshDynamicAssets(true), 5 * 60 * 1000);
+    } else if (pollingTimer) {
+      clearInterval(pollingTimer);
+      pollingTimer = null;
+    }
+  };
+  appStateSubscription = AppState.addEventListener('change', sync);
+  if (AppState.currentState === 'active') sync('active');
+}
 
 function notify() {
   listeners.forEach(listener => {
@@ -57,6 +74,7 @@ export function useDynamicAsset(assetKey) {
     const update = assets => setAsset(assets[assetKey] || null);
     listeners.add(update);
     update(currentAssets);
+    startAssetPolling();
     refreshDynamicAssets();
     return () => listeners.delete(update);
   }, [assetKey]);
