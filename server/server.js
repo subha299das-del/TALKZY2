@@ -682,6 +682,8 @@ async function ensureVipMembershipTable() {
       // Migrate the previous one-row-per-user layout without discarding existing VIP time.
       await pool.query(`ALTER TABLE public.talkzy_vip_memberships
         ADD COLUMN IF NOT EXISTS membership_id bigserial`);
+      await pool.query(`ALTER TABLE public.talkzy_vip_memberships
+        ADD COLUMN IF NOT EXISTS days_bonus integer NOT NULL DEFAULT 0`);
       await pool.query(`
         DO $$
         DECLARE pk_name text;
@@ -724,7 +726,7 @@ app.get('/api/vip/state', userAuth, async (req, res) => {
       `SELECT membership_id, tier, activated_at, expires_at,
               CASE WHEN activated_at <= clock_timestamp() THEN 'active' ELSE 'queued' END AS status,
               CASE WHEN activated_at > clock_timestamp() THEN 30
-                   ELSE GREATEST(0, 29 - FLOOR(EXTRACT(EPOCH FROM (clock_timestamp()-activated_at))/86400))::integer
+                   ELSE GREATEST(0, 29 - FLOOR(EXTRACT(EPOCH FROM (clock_timestamp()-activated_at))/86400))::integer + days_bonus
               END AS days_left
          FROM public.talkzy_vip_memberships
         WHERE user_id=$1 AND expires_at > clock_timestamp()
@@ -791,7 +793,7 @@ app.post('/api/vip/purchase', userAuth, async (req, res) => {
       // Same active VIP: add 720 hours to its expiry and push every queued VIP forward.
       purchased = await client.query(
         `UPDATE public.talkzy_vip_memberships
-            SET expires_at=expires_at+interval '720 hours',updated_at=clock_timestamp()
+            SET expires_at=expires_at+interval '720 hours',days_bonus=days_bonus+30,updated_at=clock_timestamp()
           WHERE membership_id=$1
           RETURNING membership_id,tier,activated_at,expires_at`,
         [active.membership_id]
@@ -822,7 +824,7 @@ app.post('/api/vip/purchase', userAuth, async (req, res) => {
       `SELECT membership_id,tier,activated_at,expires_at,
               CASE WHEN activated_at <= clock_timestamp() THEN 'active' ELSE 'queued' END AS status,
               CASE WHEN activated_at > clock_timestamp() THEN 30
-                   ELSE GREATEST(0,29-FLOOR(EXTRACT(EPOCH FROM (clock_timestamp()-activated_at))/86400))::integer
+                   ELSE GREATEST(0,29-FLOOR(EXTRACT(EPOCH FROM (clock_timestamp()-activated_at))/86400))::integer + days_bonus
               END AS days_left
          FROM public.talkzy_vip_memberships
         WHERE user_id=$1 AND expires_at > clock_timestamp()
