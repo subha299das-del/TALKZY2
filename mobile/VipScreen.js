@@ -179,7 +179,8 @@ export default function VipScreen({ onClose, profile }) {
  const current=TIERS[tier];
  const allPrivileges=useMemo(()=>Array.from(new Map(VIP_PRIVILEGES.flat().map(item=>[item[0],item])).values()),[]);
  const unlocked=VIP_PRIVILEGES[tier];
- const price=useMemo(()=>((tier+1)*10000).toLocaleString('en-IN'),[tier]);
+ const VIP_PRICES_MILLIONS=[0.63,1.8,6.75,18,45,90,180,360,720,1440];
+ const price=useMemo(()=>`${VIP_PRICES_MILLIONS[tier].toLocaleString('en-IN',{maximumFractionDigits:2})}M`,[tier]);
  const header=page==='bag'?'VIP Bag':page==='records'?'VIP Records':'VIP';
  return <SafeAreaView style={styles.root}>
   <View style={styles.header}>
