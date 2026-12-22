@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image } from 'react-native';
+import { Image, ImageBackground } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import LottieView from 'lottie-react-native';
 import { TALKZY_API_URL } from './appwrite';
@@ -66,6 +66,15 @@ export function useDynamicAsset(assetKey) {
 export function DynamicAssetImage({ assetKey, fallback, style, resizeMode = 'contain', ...props }) {
   const asset = useDynamicAsset(assetKey);
   return <Image source={asset?.url ? { uri: asset.url } : fallback} style={style} resizeMode={resizeMode} {...props} />;
+}
+
+export function DynamicAssetImageBackground({ assetKey, fallback, children, imageStyle, style, resizeMode = 'cover', ...props }) {
+  const asset = useDynamicAsset(assetKey);
+  return (
+    <ImageBackground source={asset?.url ? { uri: asset.url } : fallback} style={style} imageStyle={imageStyle} resizeMode={resizeMode} {...props}>
+      {children}
+    </ImageBackground>
+  );
 }
 
 export function DynamicAssetLottie({ assetKey, fallbackSource, style, autoPlay = true, loop = true }) {
