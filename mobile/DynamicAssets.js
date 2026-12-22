@@ -63,6 +63,7 @@ async function resolveLocalAsset(assetKey, asset) {
       if (match && ['png','jpg','jpeg','webp','gif','json'].includes(match[1].toLowerCase())) extension = match[1].toLowerCase();
     } catch {}
     const target = baseDirectory + encodeURIComponent(assetKey) + '.' + extension;
+    await FileSystem.deleteAsync(target, { idempotent: true }).catch(() => {});
     const downloaded = await FileSystem.downloadAsync(asset.url, target);
     localAssetFiles[assetKey] = { url: asset.url, uri: downloaded.uri };
     await AsyncStorage.setItem(FILE_CACHE_KEY, JSON.stringify(localAssetFiles));
