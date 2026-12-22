@@ -630,6 +630,47 @@ export default function FounderControlCenter({ api, onBack }) {
             </View>)}
             <TouchableOpacity disabled={propSaving} onPress={publishPropCatalog} style={{ marginTop: 10, padding: 11, alignItems: 'center', borderRadius: 9, borderWidth: 1, borderColor: '#66518F' }}><Text style={{ color: '#D9C8FF', fontWeight: '900' }}>{propSaving?'SAVING...':'SAVE CATALOGUE CHANGES'}</Text></TouchableOpacity>
           </View>
+
+          <View style={{ backgroundColor: palette.panel, borderRadius: 14, borderWidth: 1, borderColor: palette.line, padding: 14, marginBottom: 18 }}>
+            <Text style={{ color: '#E9D6FF', fontSize: 16, fontWeight: '900' }}>OFFICIAL EVENTS</Text>
+            <Text style={{ color: palette.muted, fontSize: 12, marginTop: 5, marginBottom: 10 }}>Create, edit, publish or cancel official events. Event content and rewards are managed live without an APK rebuild.</Text>
+            <TouchableOpacity onPress={emptyEventDraft} style={{ backgroundColor: '#30264D', borderRadius: 9, padding: 11, alignItems: 'center', marginBottom: 10 }}>
+              <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>+ CREATE EVENT</Text>
+            </TouchableOpacity>
+            {eventDraft && <View style={{ borderWidth: 1, borderColor: '#66518F', borderRadius: 10, padding: 10, marginBottom: 12, gap: 8 }}>
+              <Text style={{ color: '#E9D6FF', fontWeight: '900' }}>{eventDraft.id ? 'EDIT EVENT' : 'NEW EVENT'}</Text>
+              {[
+                ['event_name','Event name'],['poster_url','Poster image HTTPS URL'],['background_url','Background image HTTPS URL'],['border_url','Border image HTTPS URL'],['start_at','Start date/time (ISO 8601)'],['end_at','End date/time (ISO 8601)']
+              ].map(([key,label])=><TextInput key={key} value={String(eventDraft[key] || '')} onChangeText={value=>setEventDraft(current=>({...current,[key]:value}))} placeholder={label} placeholderTextColor="#77809A" autoCapitalize={key.endsWith('_url')?'none':'sentences'} style={{ color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 9 }} />)}
+              <TextInput value={eventDraft.rules || ''} onChangeText={value=>setEventDraft(current=>({...current,rules:value}))} placeholder="Event rules / description" placeholderTextColor="#77809A" multiline style={{ minHeight: 70, textAlignVertical: 'top', color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 9 }} />
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {['7_days','1_month'].map(value=><TouchableOpacity key={value} onPress={()=>setEventDraft(current=>({...current,duration:value}))} style={{ flex: 1, padding: 9, borderRadius: 8, backgroundColor: eventDraft.duration===value?'#6D4BA6':'#080B18' }}><Text style={{ color: '#FFFFFF', textAlign: 'center', fontSize: 11 }}>{value==='7_days'?'7 Days':'1 Month'}</Text></TouchableOpacity>)}
+                {['draft','published'].map(value=><TouchableOpacity key={value} onPress={()=>setEventDraft(current=>({...current,status:value}))} style={{ flex: 1, padding: 9, borderRadius: 8, backgroundColor: eventDraft.status===value?'#175642':'#080B18' }}><Text style={{ color: '#FFFFFF', textAlign: 'center', fontSize: 11 }}>{value.toUpperCase()}</Text></TouchableOpacity>)}
+              </View>
+              <Text style={{ color: '#E9D6FF', fontWeight: '800', marginTop: 5 }}>Three event gifts (name, coin value, image URL)</Text>
+              {(eventDraft.gifts || []).map((gift,index)=><View key={index} style={{ borderTopWidth: 1, borderTopColor: palette.line, paddingTop: 7, gap: 6 }}>
+                <Text style={{ color: palette.muted, fontSize: 11 }}>Gift {index+1}</Text>
+                {['name','coin_value','image_url'].map(key=><TextInput key={key} value={String(gift[key] ?? '')} onChangeText={value=>setEventDraft(current=>({...current,gifts:current.gifts.map((row,i)=>i===index?{...row,[key]:key==='coin_value'?value:value}:row)}))} placeholder={key==='name'?'Gift name':key==='coin_value'?'Coin value':'Gift image HTTPS URL'} placeholderTextColor="#77809A" keyboardType={key==='coin_value'?'numeric':'default'} autoCapitalize={key==='image_url'?'none':'sentences'} style={{ color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 8 }} />)}
+              </View>)}
+              <Text style={{ color: '#E9D6FF', fontWeight: '800', marginTop: 5 }}>Three winner rewards</Text>
+              {(eventDraft.top_rewards || []).map((reward,index)=><TextInput key={index} value={reward.description || ''} onChangeText={value=>setEventDraft(current=>({...current,top_rewards:current.top_rewards.map((row,i)=>i===index?{description:value}:row)}))} placeholder={'Winner reward '+(index+1)} placeholderTextColor="#77809A" style={{ color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 8 }} />)}
+              <Text style={{ color: '#E9D6FF', fontWeight: '800', marginTop: 5 }}>Milestones (JSON array)</Text>
+              <TextInput value={eventMilestonesText} onChangeText={setEventMilestonesText} multiline autoCapitalize="none" placeholder='[{"target":1000,"reward_type":"gift","reward_description":"Reward"}]' placeholderTextColor="#77809A" style={{ minHeight: 90, textAlignVertical: 'top', color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 9, fontSize: 11 }} />
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TouchableOpacity disabled={eventSaving} onPress={saveEvent} style={{ flex: 1, borderRadius: 8, backgroundColor: palette.accent, padding: 11, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{eventSaving?'SAVING...':'SAVE EVENT'}</Text></TouchableOpacity>
+                <TouchableOpacity onPress={()=>setEventDraft(null)} style={{ borderRadius: 8, borderWidth: 1, borderColor: palette.line, padding: 11 }}><Text style={{ color: palette.text }}>Cancel</Text></TouchableOpacity>
+              </View>
+            </View>}
+            {events.map(event=><View key={event.id} style={{ borderTopWidth: 1, borderTopColor: palette.line, paddingVertical: 9, gap: 6 }}>
+              <Text style={{ color: palette.text, fontWeight: '800', fontSize: 13 }}>{event.event_name}</Text>
+              <Text style={{ color: palette.muted, fontSize: 10 }}>{String(event.status || '').toUpperCase()} · {event.start_at || ''}</Text>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TouchableOpacity onPress={()=>editEvent(event)} style={{ padding: 8, borderRadius: 7, backgroundColor: '#30264D' }}><Text style={{ color: '#FFFFFF', fontSize: 11 }}>Edit</Text></TouchableOpacity>
+                <TouchableOpacity onPress={()=>changeEventStatus(event,event.status==='published'?'draft':'published')} style={{ padding: 8, borderRadius: 7, borderWidth: 1, borderColor: palette.line }}><Text style={{ color: palette.text, fontSize: 11 }}>{event.status==='published'?'Unpublish':'Publish'}</Text></TouchableOpacity>
+                <TouchableOpacity onPress={()=>changeEventStatus(event,'cancelled')} style={{ padding: 8, borderRadius: 7, borderWidth: 1, borderColor: '#8A5B5B' }}><Text style={{ color: '#FFC3C3', fontSize: 11 }}>Cancel event</Text></TouchableOpacity>
+              </View>
+            </View>)}
+          </View>
           <Text style={{ color: palette.text, fontSize: 16, fontWeight: '900', marginBottom: 5 }}>Live app settings</Text>
           <Text style={{ color: palette.muted, fontSize: 12, marginBottom: 14 }}>These values are stored in Neon and read by the app through the API. Asset files are stored in Appwrite.</Text>
           {fields.map(field => (
