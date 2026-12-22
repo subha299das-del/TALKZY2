@@ -2427,7 +2427,7 @@ app.get('/api/gifts/catalog', userAuth, async (req, res) => {
   }
 });
 
-app.get('/api/owner/gifts/catalog', ownerAuth, async (req, res) => {
+app.get('/api/owner/gifts/catalog', userAuth, founderAuth, async (req, res) => {
   try {
     const { data, error } = await db.from('talkzy_gift_catalog')
       .select('*').order('sort_order', { ascending: true });
@@ -2439,13 +2439,15 @@ app.get('/api/owner/gifts/catalog', ownerAuth, async (req, res) => {
   }
 });
 
-app.put('/api/owner/gifts/catalog', ownerAuth, async (req, res) => {
+app.put('/api/owner/gifts/catalog', userAuth, founderAuth, async (req, res) => {
   const items = Array.isArray(req.body?.gifts) ? req.body.gifts : [];
   const allowed = new Set(['Rose','Heart','Diamond','Cake','Guitar','Crown','Car','Gift Box']);
   if (!items.length || items.length > 8 || items.some((g, i) =>
     !g || !allowed.has(String(g.gift_name || '')) ||
     !['Popular','Luxury','Love','Special'].includes(String(g.category || '')) ||
     (g.image_url && !/^https:\/\//i.test(String(g.image_url))) ||
+    !Number.isSafeInteger(Number(g.room_price)) || Number(g.room_price) < 0 || Number(g.room_price) > 1000000000000 ||
+    !Number.isSafeInteger(Number(g.moment_price)) || Number(g.moment_price) < 0 || Number(g.moment_price) > 1000000000000 ||
     !Number.isInteger(Number(g.sort_order ?? i)) ||
     typeof g.active !== 'boolean'
   ) || new Set(items.map(g => String(g.gift_name))).size !== items.length) {
@@ -2457,6 +2459,8 @@ app.put('/api/owner/gifts/catalog', ownerAuth, async (req, res) => {
       gift_name: String(g.gift_name),
       category: String(g.category),
       image_url: g.image_url ? String(g.image_url) : null,
+      room_price: Number(g.room_price),
+      moment_price: Number(g.moment_price),
       active: g.active,
       sort_order: Number(g.sort_order ?? i)
     }));
