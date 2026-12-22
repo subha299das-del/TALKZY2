@@ -57,7 +57,7 @@ import ThreePattiPanel from './ThreePattiPanel';
 import WalletScreens from './WalletScreens';
 import CPSpaceScreen from './CPSpaceScreen';
 import VipScreen from './VipScreen';
-import { DynamicAssetImage } from './DynamicAssets';
+import { DynamicAssetImage, DynamicAssetLottie, useDynamicAsset } from './DynamicAssets';
 
 WebBrowser.maybeCompleteAuthSession();
 const MIC_ON_ICON = require('./assets/mic_on.png');
@@ -68,6 +68,17 @@ const CP_MIC_EFFECT_HTML = {
   6: "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1\"><style>\nhtml,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}*{box-sizing:border-box}\n.wrap{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden}\n.heart{position:relative;z-index:2;width:76%;height:76%;overflow:visible;filter:drop-shadow(0 0 2px #ff174f);transform-origin:50% 55%;animation:pulse 1.5s ease-in-out infinite}\n@keyframes pulse{0%,100%{transform:scale(1)}15%{transform:scale(1.12)}30%{transform:scale(1)}45%{transform:scale(1.07)}60%{transform:scale(1)}}\n.ecg{position:relative;z-index:2;width:100%;height:20%;overflow:visible;filter:drop-shadow(0 0 2px #ff174f)}\n.line{fill:none;stroke:#ff174f;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:400;stroke-dashoffset:400;animation:trace 1.8s linear infinite}\n@keyframes trace{0%{stroke-dashoffset:400;opacity:.35}12%{opacity:1}82%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}\n.bubbles{position:absolute;inset:0;z-index:1;pointer-events:none}\n.bubble{position:absolute;bottom:-12%;left:var(--x);width:var(--s);height:var(--s);border:1px solid #ff9bb8aa;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff9 0 9%,#ff8eae88 28%,#ff174f22 72%,#ff174f08 100%);box-shadow:inset -2px -2px 4px #ff174f33,0 0 5px #ff477855;opacity:0;animation:rise var(--t) ease-in infinite;animation-delay:var(--d)}\n.bubble:after{content:\"\";position:absolute;left:25%;top:17%;width:23%;height:13%;border-radius:50%;background:#fff9;transform:rotate(-35deg)}\n@keyframes rise{0%{transform:translate3d(0,0,0) scale(.55);opacity:0}12%{opacity:.85}55%{transform:translate3d(var(--drift),-55%,0) scale(1);opacity:.75}88%{opacity:.55}100%{transform:translate3d(calc(var(--drift)*-.5),-125%,0) scale(.7);opacity:0}}\n.little-hearts{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}\n.little-heart{position:absolute;left:var(--x);bottom:-20px;font-size:var(--s);line-height:1;color:#ff6b98;text-shadow:0 0 4px #ffb2ca,0 0 9px #ff174f;opacity:0;animation:heartRise var(--t) ease-in-out infinite;animation-delay:var(--d)}\n@keyframes heartRise{0%{transform:translate(0,0) scale(.45) rotate(-15deg);opacity:0}15%{opacity:.75}50%{transform:translate(var(--drift),-125px) scale(1) rotate(12deg);opacity:.8}100%{transform:translate(calc(var(--drift)*-1),-285px) scale(.55) rotate(-15deg);opacity:0}}\n.running-light{fill:none;stroke:#fff4fa;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:34 600;stroke-dashoffset:0;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px #ff72a5) drop-shadow(0 0 12px #ff174f);animation:runningLight 2.2s linear infinite;pointer-events:none}\n@keyframes runningLight{to{stroke-dashoffset:-634}}\n</style></head><body><div class=\"wrap\">\n<div class=\"bubbles\">\n<i class=\"bubble\" style=\"--x:8%;--s:5px;--t:3.8s;--d:-1.2s;--drift:7px\"></i><i class=\"bubble\" style=\"--x:22%;--s:4px;--t:4.4s;--d:-3s;--drift:-6px\"></i><i class=\"bubble\" style=\"--x:38%;--s:6px;--t:3.5s;--d:-.5s;--drift:5px\"></i><i class=\"bubble\" style=\"--x:59%;--s:4px;--t:4.1s;--d:-2.4s;--drift:-7px\"></i><i class=\"bubble\" style=\"--x:76%;--s:6px;--t:3.7s;--d:-1.8s;--drift:6px\"></i><i class=\"bubble\" style=\"--x:91%;--s:4px;--t:4.5s;--d:-3.5s;--drift:-5px\"></i>\n</div>\n<div class=\"little-hearts\"><span class=\"little-heart\" style=\"--x:12%;--s:12px;--t:5s;--d:-1s;--drift:15px\">&#9829;</span><span class=\"little-heart\" style=\"--x:27%;--s:9px;--t:4.2s;--d:-2.5s;--drift:-12px\">&#9829;</span><span class=\"little-heart\" style=\"--x:43%;--s:11px;--t:5.5s;--d:-.5s;--drift:10px\">&#9829;</span><span class=\"little-heart\" style=\"--x:65%;--s:8px;--t:4.5s;--d:-3s;--drift:-14px\">&#9829;</span><span class=\"little-heart\" style=\"--x:82%;--s:13px;--t:5.2s;--d:-1.8s;--drift:12px\">&#9829;</span><span class=\"little-heart\" style=\"--x:94%;--s:9px;--t:4.8s;--d:-3.5s;--drift:-10px\">&#9829;</span></div>\n<svg class=\"heart\" viewBox=\"0 0 200 190\"><defs><linearGradient id=\"g6\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffb3c8\"/><stop offset=\".32\" stop-color=\"#ff4778\"/><stop offset=\".68\" stop-color=\"#ed003f\"/><stop offset=\"1\" stop-color=\"#79001f\"/></linearGradient></defs>\n<path d=\"M100 177C83 160 15 105 15 58 15 5 80-8 100 43 120-8 185 5 185 58c0 47-68 102-85 119Z\" fill=\"url(#g6)\" stroke=\"#ff9bb8\" stroke-width=\"3\"/>\n<path d=\"M37 51C39 21 70 19 84 43\" fill=\"none\" stroke=\"#fff\" stroke-width=\"11\" opacity=\".7\" stroke-linecap=\"round\"/>\n<path class=\"running-light\" d=\"M100 177C83 160 15 105 15 58 15 5 80-8 100 43 120-8 185 5 185 58c0 47-68 102-85 119Z\"/>\n</svg>\n<svg class=\"ecg\" viewBox=\"0 0 400 70\" preserveAspectRatio=\"none\"><path class=\"line\" d=\"M0 36H105L130 36 148 12 165 59 185 3 207 36H400\"/></svg>\n</div></body></html>"
 };
 
+
+function DynamicCpMicEffect({ level, effectSize }) {
+  const asset = useDynamicAsset('cp.mic.level' + level);
+  if (asset?.type === 'lottie' || asset?.type === 'json') {
+    return <DynamicAssetLottie assetKey={'cp.mic.level' + level} style={{ width: effectSize, height: effectSize }} />;
+  }
+  if (asset?.url) {
+    return <DynamicAssetImage assetKey={'cp.mic.level' + level} style={{ width: effectSize, height: effectSize }} resizeMode="contain" />;
+  }
+  return <WebView originWhitelist={['*']} source={{ html: CP_MIC_EFFECT_HTML[level] }} style={{ width: effectSize, height: effectSize, backgroundColor: 'transparent' }} containerStyle={{ backgroundColor: 'transparent' }} javaScriptEnabled scrollEnabled={false} bounces={false} showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} overScrollMode="never" pointerEvents="none" />;
+}
 
 const TREASURE_ROCKET_IMAGES = [null, require('./assets/IMG_20261209_022709.png'), require('./assets/IMG_20261209_022731.png'), require('./assets/IMG_20261209_022753.png'), require('./assets/IMG_20261209_022811.png'), require('./assets/IMG_20261209_022831.png')];
 const ROCKET_RUNNING_BANNER_IMAGES = [null, require('./assets/level 1 rocket banner.png'), require('./assets/level 2 rocket banner.png'), require('./assets/level 3 rocket banner.png'), require('./assets/level 4 rocket banner.png'), require('./assets/level 5 rocket banner.png')];
@@ -5972,19 +5983,7 @@ function renderRoomInterior() {
             elevation: 20,
             backgroundColor: 'transparent'
           }}>
-            <WebView
-              originWhitelist={['*']}
-              source={{ html: CP_MIC_EFFECT_HTML[pair.level] }}
-              style={{ width: effectSize, height: effectSize, backgroundColor: 'transparent' }}
-              containerStyle={{ backgroundColor: 'transparent' }}
-              javaScriptEnabled
-              scrollEnabled={false}
-              bounces={false}
-              showsHorizontalScrollIndicator={false}
-              showsVerticalScrollIndicator={false}
-              overScrollMode="never"
-              pointerEvents="none"
-            />
+            <DynamicCpMicEffect level={pair.level} effectSize={effectSize} />
           </View>
         );
       })}
