@@ -57,6 +57,7 @@ import ThreePattiPanel from './ThreePattiPanel';
 import WalletScreens from './WalletScreens';
 import CPSpaceScreen from './CPSpaceScreen';
 import VipScreen from './VipScreen';
+import FounderControlCenter from './FounderControlCenter';
 import { DynamicAssetImage, DynamicAssetLottie, useDynamicAsset } from './DynamicAssets';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -10098,6 +10099,7 @@ function renderEvents() {
     if (mePage === 'uniqueId') return <UniqueIdScreen onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'coinSeller') return <CoinSellerPanel onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'vip') return <VipScreen onClose={() => setMePage('home')} profile={profile} />;
+  if (mePage === 'assetStudio' && isFounderAccount) return <FounderControlCenter api={api} onBack={() => setMePage('home')} />;
     if (mePage === 'level') {
       const experience = profile?.experience || profile || {};
       const isWealth = levelTab === 'Wealth';
@@ -10401,6 +10403,7 @@ function renderEvents() {
             {row('?','Help and feedback','',()=>openMeDestination('Help and feedback'))}
             {row('▤','Ticket Center','View all tickets',()=>openMeDestination('Ticket Center'))}
             {row('⚙','Setting','',()=>setMePage('settings'))}
+            {row('🎨','Live Asset Studio','Replace icons and animations without an APK rebuild',()=>setMePage('assetStudio'))}
           </View>
           </>
           )}
