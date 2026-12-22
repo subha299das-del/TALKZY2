@@ -26,11 +26,6 @@ const ASSET_SLOTS = [
     "type": "image"
   },
   {
-    "key": "home.banner",
-    "label": "Home banner",
-    "type": "image"
-  },
-  {
     "key": "vip.background",
     "label": "VIP page background",
     "type": "image"
@@ -239,11 +234,6 @@ const ASSET_SLOTS = [
     "key": "cp.mic.level6",
     "label": "CP mic animation Level 6",
     "type": "lottie"
-  },
-  {
-    "key": "rooms.background",
-    "label": "Room background",
-    "type": "image"
   },
   {
     "key": "room.badge.level1",
