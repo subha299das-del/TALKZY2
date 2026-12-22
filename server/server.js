@@ -663,19 +663,57 @@ app.post('/api/unique-id/applications', userAuth, async (req, res) => {
 });
 
 
-// VIP membership: activation and expiry are authoritative in PostgreSQL.
+// VIP memberships support one active tier followed by queued tiers.
+// PostgreSQL timestamps are authoritative; every membership lasts exactly 720 hours.
 let vipMembershipTableReady;
 async function ensureVipMembershipTable() {
   if (!vipMembershipTableReady) {
-    vipMembershipTableReady = pool.query(`
-      CREATE TABLE IF NOT EXISTS public.talkzy_vip_memberships (
-        user_id uuid PRIMARY KEY REFERENCES public.talkzy_profiles(id) ON DELETE CASCADE,
-        tier integer NOT NULL CHECK (tier BETWEEN 0 AND 9),
-        activated_at timestamptz NOT NULL,
-        expires_at timestamptz NOT NULL,
-        updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
-      )
-    `).catch(error => { vipMembershipTableReady = null; throw error; });
+    vipMembershipTableReady = (async () => {
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS public.talkzy_vip_memberships (
+          membership_id bigserial PRIMARY KEY,
+          user_id uuid NOT NULL REFERENCES public.talkzy_profiles(id) ON DELETE CASCADE,
+          tier integer NOT NULL CHECK (tier BETWEEN 0 AND 9),
+          activated_at timestamptz NOT NULL,
+          expires_at timestamptz NOT NULL,
+          updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
+        )
+      `);
+      // Migrate the previous one-row-per-user layout without discarding existing VIP time.
+      await pool.query(`ALTER TABLE public.talkzy_vip_memberships
+        ADD COLUMN IF NOT EXISTS membership_id bigserial`);
+      await pool.query(`
+        DO $$
+        DECLARE pk_name text;
+        BEGIN
+          SELECT conname INTO pk_name
+            FROM pg_constraint
+           WHERE conrelid='public.talkzy_vip_memberships'::regclass AND contype='p'
+           LIMIT 1;
+          IF pk_name IS NOT NULL AND pk_name <> 'talkzy_vip_memberships_pkey' THEN
+            EXECUTE format('ALTER TABLE public.talkzy_vip_memberships DROP CONSTRAINT %I',pk_name);
+          END IF;
+          IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint
+             WHERE conrelid='public.talkzy_vip_memberships'::regclass AND contype='p'
+          ) THEN
+            ALTER TABLE public.talkzy_vip_memberships
+              ADD CONSTRAINT talkzy_vip_memberships_pkey PRIMARY KEY (membership_id);
+          ELSIF EXISTS (
+            SELECT 1 FROM pg_constraint c
+             JOIN pg_attribute a ON a.attrelid=c.conrelid AND a.attnum=ANY(c.conkey)
+             WHERE c.conrelid='public.talkzy_vip_memberships'::regclass
+               AND c.contype='p' AND a.attname='user_id'
+          ) THEN
+            ALTER TABLE public.talkzy_vip_memberships
+              DROP CONSTRAINT talkzy_vip_memberships_pkey;
+            ALTER TABLE public.talkzy_vip_memberships
+              ADD CONSTRAINT talkzy_vip_memberships_pkey PRIMARY KEY (membership_id);
+          END IF;
+        END $$`);
+      await pool.query(`CREATE INDEX IF NOT EXISTS talkzy_vip_memberships_user_expiry_idx
+        ON public.talkzy_vip_memberships(user_id, activated_at, expires_at)`);
+    })().catch(error => { vipMembershipTableReady = null; throw error; });
   }
   await vipMembershipTableReady;
 }
@@ -683,14 +721,21 @@ app.get('/api/vip/state', userAuth, async (req, res) => {
   try {
     await ensureVipMembershipTable();
     const result = await pool.query(
-      `SELECT tier, activated_at, expires_at,
-              GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (expires_at - clock_timestamp())) / 86400))::integer AS full_days_remaining
+      `SELECT membership_id, tier, activated_at, expires_at,
+              CASE WHEN activated_at <= clock_timestamp() THEN 'active' ELSE 'queued' END AS status,
+              CASE WHEN activated_at > clock_timestamp() THEN 30
+                   ELSE GREATEST(0, 29 - FLOOR(EXTRACT(EPOCH FROM (clock_timestamp()-activated_at))/86400))::integer
+              END AS days_left
          FROM public.talkzy_vip_memberships
         WHERE user_id=$1 AND expires_at > clock_timestamp()
-        LIMIT 1`,
+        ORDER BY activated_at ASC, membership_id ASC`,
       [req.talkzyUser.id]
     );
-    res.set('Cache-Control','no-store').json({ membership: result.rows[0] || null });
+    const memberships = result.rows;
+    res.set('Cache-Control','no-store').json({
+      membership: memberships.find(item => item.status === 'active') || null,
+      memberships
+    });
   } catch (error) {
     console.error('VIP membership state failed:', error.message);
     res.status(503).json({ error:'VIP membership is temporarily unavailable.' });
@@ -713,13 +758,21 @@ app.post('/api/vip/purchase', userAuth, async (req, res) => {
     await ensureVipMembershipTable();
     client = await pool.connect();
     await client.query('BEGIN');
-    const active = await client.query(
-      `SELECT tier FROM public.talkzy_vip_memberships
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['vip:' + req.talkzyUser.id]);
+    const membershipsResult = await client.query(
+      `SELECT membership_id,tier,activated_at,expires_at
+         FROM public.talkzy_vip_memberships
         WHERE user_id=$1 AND expires_at > clock_timestamp()
+        ORDER BY activated_at ASC,membership_id ASC
         FOR UPDATE`,
       [req.talkzyUser.id]
     );
-    const isRenewal = Number(active.rows[0]?.tier) === tier;
+    const memberships = membershipsResult.rows;
+    const nowResult = await client.query('SELECT clock_timestamp() AS now');
+    const now = new Date(nowResult.rows[0].now);
+    const active = memberships.find(item => new Date(item.activated_at) <= now && new Date(item.expires_at) > now);
+    const queued = memberships.filter(item => new Date(item.activated_at) > now);
+    const isRenewal = Number(active?.tier) === tier;
     const payableCoins = Math.round(basePrice * (isRenewal ? 0.75 : 1) * 1000000);
     const debit = await client.query(
       `UPDATE public.talkzy_wallets
@@ -732,21 +785,60 @@ app.post('/api/vip/purchase', userAuth, async (req, res) => {
       await client.query('ROLLBACK');
       return res.status(409).json({ error:'Insufficient Gold Coins. Please recharge through a Coin Seller.' });
     }
-    const activated = await client.query(
-      `INSERT INTO public.talkzy_vip_memberships(user_id,tier,activated_at,expires_at,updated_at)
-       VALUES($1,$2,clock_timestamp(),clock_timestamp()+interval '720 hours',clock_timestamp())
-       ON CONFLICT(user_id) DO UPDATE SET
-         tier=EXCLUDED.tier, activated_at=EXCLUDED.activated_at,
-         expires_at=EXCLUDED.expires_at, updated_at=clock_timestamp()
-       RETURNING tier,activated_at,expires_at`,
-      [req.talkzyUser.id,tier]
+
+    let purchased;
+    if (isRenewal) {
+      // Same active VIP: add 720 hours to its expiry and push every queued VIP forward.
+      purchased = await client.query(
+        `UPDATE public.talkzy_vip_memberships
+            SET expires_at=expires_at+interval '720 hours',updated_at=clock_timestamp()
+          WHERE membership_id=$1
+          RETURNING membership_id,tier,activated_at,expires_at`,
+        [active.membership_id]
+      );
+      await client.query(
+        `UPDATE public.talkzy_vip_memberships
+            SET activated_at=activated_at+interval '720 hours',
+                expires_at=expires_at+interval '720 hours',
+                updated_at=clock_timestamp()
+          WHERE user_id=$1 AND membership_id<>$2 AND activated_at >= $3`,
+        [req.talkzyUser.id, active.membership_id, active.expires_at]
+      );
+    } else {
+      // Different VIP: queue it after the last existing membership; its 720-hour clock
+      // starts only when its scheduled activation time arrives.
+      const queueAnchor = memberships.reduce((latest,item) =>
+        !latest || new Date(item.expires_at) > new Date(latest.expires_at) ? item : latest, null);
+      const scheduledStart = queueAnchor ? queueAnchor.expires_at : now;
+      purchased = await client.query(
+        `INSERT INTO public.talkzy_vip_memberships
+          (user_id,tier,activated_at,expires_at,updated_at)
+         VALUES($1,$2,$3::timestamptz,$3::timestamptz+interval '720 hours',clock_timestamp())
+         RETURNING membership_id,tier,activated_at,expires_at`,
+        [req.talkzyUser.id,tier,scheduledStart]
+      );
+    }
+    const state = await client.query(
+      `SELECT membership_id,tier,activated_at,expires_at,
+              CASE WHEN activated_at <= clock_timestamp() THEN 'active' ELSE 'queued' END AS status,
+              CASE WHEN activated_at > clock_timestamp() THEN 30
+                   ELSE GREATEST(0,29-FLOOR(EXTRACT(EPOCH FROM (clock_timestamp()-activated_at))/86400))::integer
+              END AS days_left
+         FROM public.talkzy_vip_memberships
+        WHERE user_id=$1 AND expires_at > clock_timestamp()
+        ORDER BY activated_at ASC,membership_id ASC`,
+      [req.talkzyUser.id]
     );
     await client.query('COMMIT');
+    const membershipsAfter = state.rows;
     res.set('Cache-Control','no-store').json({
-      membership: activated.rows[0],
+      membership: membershipsAfter.find(item => item.status === 'active') || null,
+      memberships: membershipsAfter,
+      purchased_membership: purchased.rows[0],
       charged_coins: payableCoins,
       coin_balance: Number(debit.rows[0].balance),
-      renewal_discount_applied: isRenewal
+      renewal_discount_applied: isRenewal,
+      queued: purchased.rows[0] && new Date(purchased.rows[0].activated_at) > now
     });
   } catch (error) {
     if (client) await client.query('ROLLBACK').catch(()=>{});
