@@ -525,6 +525,51 @@ export default function FounderControlCenter({ api, onBack }) {
               </View>
             ))}
           </View>
+
+          <View style={{ backgroundColor: palette.panel, borderRadius: 14, borderWidth: 1, borderColor: palette.line, padding: 14, marginBottom: 18 }}>
+            <Text style={{ color: '#E9D6FF', fontSize: 16, fontWeight: '900' }}>VIP PRICING</Text>
+            <Text style={{ color: palette.muted, fontSize: 12, marginTop: 5, marginBottom: 10 }}>Change tier prices in millions of Gold. Renewal remains automatically 25% off.</Text>
+            {['Knight','Baron','Viscount','Eral','Marquis','Duke','King','Emperor','Sultan','Legend'].map((name,index)=>(
+              <View key={name} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 5 }}>
+                <Text style={{ color: palette.text, fontSize: 13, width: '38%' }}>{name}</Text>
+                <TextInput keyboardType="decimal-pad" value={String(settings?.vipPrices?.[index] ?? [0.63,1.8,6.75,18,45,90,180,360,720,1440][index])}
+                  onChangeText={value=>setSettings(current=>{const prices=[...(current?.vipPrices || [0.63,1.8,6.75,18,45,90,180,360,720,1440])];prices[index]=value;return {...(current||{}),vipPrices:prices};})}
+                  style={{ width: '55%', color: palette.text, backgroundColor: '#080B18', borderWidth: 1, borderColor: palette.line, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, textAlign: 'right' }} />
+              </View>
+            ))}
+          </View>
+          <View style={{ backgroundColor: palette.panel, borderRadius: 14, borderWidth: 1, borderColor: palette.line, padding: 14, marginBottom: 18 }}>
+            <Text style={{ color: '#E9D6FF', fontSize: 16, fontWeight: '900' }}>PROP STORE CATALOGUE</Text>
+            <Text style={{ color: palette.muted, fontSize: 12, marginTop: 5, marginBottom: 10 }}>Add products to existing Prop Store categories, set prices, images and availability. Existing purchases remain in Backpacks.</Text>
+            <TouchableOpacity onPress={newPropDraft} style={{ backgroundColor: '#30264D', borderRadius: 9, padding: 11, alignItems: 'center', marginBottom: 10 }}>
+              <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>+ ADD NEW PROP</Text>
+            </TouchableOpacity>
+            {propDraft && <View style={{ borderWidth: 1, borderColor: '#66518F', borderRadius: 10, padding: 10, marginBottom: 12, gap: 8 }}>
+              <Text style={{ color: '#E9D6FF', fontWeight: '900' }}>{propDraft.id ? 'EDIT PROP' : 'NEW PROP'}</Text>
+              <TextInput value={propDraft.name} onChangeText={value=>setPropDraft(current=>({...current,name:value}))} placeholder="Product name" placeholderTextColor="#77809A" style={{ color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 9 }} />
+              <Text style={{ color: palette.muted, fontSize: 11 }}>Category</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {['Headwear','Mount','LUDO','Relationships','Room Chat'].map(value=><TouchableOpacity key={value} onPress={()=>setPropDraft(current=>({...current,category:value}))} style={{ paddingHorizontal: 9, paddingVertical: 7, borderRadius: 7, backgroundColor: propDraft.category===value?'#6D4BA6':'#080B18', borderWidth: 1, borderColor: palette.line }}><Text style={{ color: '#FFFFFF', fontSize: 10 }}>{value}</Text></TouchableOpacity>)}
+              </View>
+              <TextInput value={propDraft.sub_category || ''} onChangeText={value=>setPropDraft(current=>({...current,sub_category:value}))} placeholder="Sub-category (optional)" placeholderTextColor="#77809A" style={{ color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 9 }} />
+              <TextInput value={String(propDraft.price ?? '')} onChangeText={value=>setPropDraft(current=>({...current,price:value}))} keyboardType="numeric" placeholder="Price in Gold coins" placeholderTextColor="#77809A" style={{ color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 9 }} />
+              <TextInput value={propDraft.image_url || ''} onChangeText={value=>setPropDraft(current=>({...current,image_url:value}))} placeholder="Image HTTPS URL" placeholderTextColor="#77809A" autoCapitalize="none" style={{ color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 9 }} />
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TouchableOpacity onPress={()=>setPropDraft(current=>({...current,active:!current.active}))} style={{ flex: 1, borderRadius: 8, backgroundColor: propDraft.active?'#175642':'#513333', padding: 10, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{propDraft.active?'AVAILABLE':'HIDDEN'}</Text></TouchableOpacity>
+                <TouchableOpacity disabled={propSaving} onPress={savePropDraft} style={{ flex: 1, borderRadius: 8, backgroundColor: palette.accent, padding: 10, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{propSaving?'PUBLISHING...':'PUBLISH PROP'}</Text></TouchableOpacity>
+                <TouchableOpacity onPress={()=>setPropDraft(null)} style={{ borderRadius: 8, borderWidth: 1, borderColor: palette.line, padding: 10 }}><Text style={{ color: palette.text }}>Cancel</Text></TouchableOpacity>
+              </View>
+            </View>}
+            {propItems.map(item=><View key={item.id} style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: palette.line, paddingVertical: 8, gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: palette.text, fontSize: 12, fontWeight: '800' }}>{item.name}</Text>
+                <Text style={{ color: palette.muted, fontSize: 10 }}>{item.category} · {item.price == null ? 'Exclusive' : Number(item.price).toLocaleString('en-IN') + ' Gold'} · {item.active ? 'Live' : 'Hidden'}</Text>
+              </View>
+              <TouchableOpacity onPress={()=>setPropDraft({...item,price:String(item.price ?? '')})} style={{ padding: 8, borderRadius: 7, backgroundColor: '#30264D' }}><Text style={{ color: '#FFFFFF', fontSize: 11 }}>Edit</Text></TouchableOpacity>
+              <TouchableOpacity onPress={()=>setPropItems(current=>current.map(row=>row.id===item.id?{...row,active:!row.active}:row))} style={{ padding: 8, borderRadius: 7, borderWidth: 1, borderColor: palette.line }}><Text style={{ color: palette.text, fontSize: 11 }}>{item.active?'Hide':'Show'}</Text></TouchableOpacity>
+            </View>)}
+            <TouchableOpacity disabled={propSaving} onPress={publishPropCatalog} style={{ marginTop: 10, padding: 11, alignItems: 'center', borderRadius: 9, borderWidth: 1, borderColor: '#66518F' }}><Text style={{ color: '#D9C8FF', fontWeight: '900' }}>{propSaving?'SAVING...':'SAVE CATALOGUE CHANGES'}</Text></TouchableOpacity>
+          </View>
           <Text style={{ color: palette.text, fontSize: 16, fontWeight: '900', marginBottom: 5 }}>Live app settings</Text>
           <Text style={{ color: palette.muted, fontSize: 12, marginBottom: 14 }}>These values are stored in Neon and read by the app through the API. Asset files are stored in Appwrite.</Text>
           {fields.map(field => (
