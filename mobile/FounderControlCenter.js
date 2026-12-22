@@ -364,7 +364,8 @@ export default function FounderControlCenter({ api, onBack }) {
       const type = mime === 'application/json' ? 'lottie' :
         mime === 'image/gif' ? 'gif' :
         mime === 'image/webp' ? 'webp' :
-        mime.startsWith('video/') ? 'video' : slot.type;
+        mime.startsWith('video/') ? 'video' :
+        mime.startsWith('image/') ? 'image' : slot.type;
       const url = await appwriteUploadMedia(file.uri, name, mime, 20 * 1024 * 1024);
       const dynamicAssets = { ...(settings?.dynamicAssets || {}), [slot.key]: { url, type } };
       const result = await api('/api/founder/control', {
