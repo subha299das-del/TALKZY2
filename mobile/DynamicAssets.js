@@ -1,16 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { Image, ImageBackground, AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system/legacy';
 import LottieView from 'lottie-react-native';
 import { TALKZY_API_URL } from './appwrite';
 
 const CACHE_KEY = 'talkzy.dynamic-assets.v1';
+const FILE_CACHE_KEY = 'talkzy.dynamic-asset-files.v1';
 let currentAssets = {};
 let lastRefresh = 0;
 let inFlight = null;
 const listeners = new Set();
 let pollingTimer = null;
 let appStateSubscription = null;
+let localAssetFiles = {};
+let localAssetFilesLoaded = false;
+const assetDownloads = new Map();
 
 function startAssetPolling() {
   if (appStateSubscription) return;
@@ -25,6 +30,46 @@ function startAssetPolling() {
   };
   appStateSubscription = AppState.addEventListener('change', sync);
   if (AppState.currentState === 'active') sync('active');
+}
+
+async function loadLocalAssetFiles() {
+  if (localAssetFilesLoaded) return;
+  try {
+    const raw = await AsyncStorage.getItem(FILE_CACHE_KEY);
+    localAssetFiles = raw ? JSON.parse(raw) : {};
+  } catch {
+    localAssetFiles = {};
+  }
+  localAssetFilesLoaded = true;
+}
+
+async function resolveLocalAsset(assetKey, asset) {
+  if (!asset?.url) return asset;
+  if (assetDownloads.has(assetKey)) return assetDownloads.get(assetKey);
+  const task = (async () => {
+    await loadLocalAssetFiles();
+    const saved = localAssetFiles[assetKey];
+    if (saved?.url === asset.url && saved?.uri) {
+      const info = await FileSystem.getInfoAsync(saved.uri).catch(() => ({ exists: false }));
+      if (info.exists) return { ...asset, localUri: saved.uri };
+    }
+    const baseDirectory = (FileSystem.cacheDirectory || '') + 'talkzy-assets/';
+    await FileSystem.makeDirectoryAsync(baseDirectory, { intermediates: true }).catch(() => {});
+    let extension = asset.type === 'lottie' || asset.type === 'json' ? 'json' :
+      asset.type === 'gif' ? 'gif' : asset.type === 'webp' ? 'webp' : 'png';
+    try {
+      const pathname = new URL(asset.url).pathname;
+      const match = pathname.match(/\.([a-z0-9]{2,5})$/i);
+      if (match && ['png','jpg','jpeg','webp','gif','json'].includes(match[1].toLowerCase())) extension = match[1].toLowerCase();
+    } catch {}
+    const target = baseDirectory + encodeURIComponent(assetKey) + '.' + extension;
+    const downloaded = await FileSystem.downloadAsync(asset.url, target);
+    localAssetFiles[assetKey] = { url: asset.url, uri: downloaded.uri };
+    await AsyncStorage.setItem(FILE_CACHE_KEY, JSON.stringify(localAssetFiles));
+    return { ...asset, localUri: downloaded.uri };
+  })().finally(() => assetDownloads.delete(assetKey));
+  assetDownloads.set(assetKey, task);
+  return task;
 }
 
 function notify() {
@@ -71,19 +116,26 @@ export async function refreshDynamicAssets(force = false) {
 export function useDynamicAsset(assetKey) {
   const [asset, setAsset] = useState(currentAssets[assetKey] || null);
   useEffect(() => {
-    const update = assets => setAsset(assets[assetKey] || null);
+    let active = true;
+    const update = assets => {
+      const next = assets[assetKey] || null;
+      setAsset(next);
+      if (next?.url) resolveLocalAsset(assetKey, next).then(local => {
+        if (active) setAsset(local);
+      }).catch(() => {});
+    };
     listeners.add(update);
     update(currentAssets);
     startAssetPolling();
     refreshDynamicAssets();
-    return () => listeners.delete(update);
+    return () => { active = false; listeners.delete(update); };
   }, [assetKey]);
   return asset;
 }
 
 export function DynamicAssetImage({ assetKey, fallback, style, resizeMode = 'contain', ...props }) {
   const asset = useDynamicAsset(assetKey);
-  return <Image source={asset?.url ? { uri: asset.url } : fallback} style={style} resizeMode={resizeMode} {...props} />;
+  return <Image source={asset?.localUri || asset?.url ? { uri: asset.localUri || asset.url } : fallback} style={style} resizeMode={resizeMode} {...props} />;
 }
 
 export function DynamicAssetImageBackground({ assetKey, fallback, children, imageStyle, style, resizeMode = 'cover', ...props }) {
