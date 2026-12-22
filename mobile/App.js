@@ -10403,7 +10403,7 @@ function renderEvents() {
             {row('?','Help and feedback','',()=>openMeDestination('Help and feedback'))}
             {row('▤','Ticket Center','View all tickets',()=>openMeDestination('Ticket Center'))}
             {row('⚙','Setting','',()=>setMePage('settings'))}
-            {row('🎨','Live Asset Studio','Replace icons and animations without an APK rebuild',()=>setMePage('assetStudio'))}
+            {row('🎨','Founder Control Center','Manage prices, Prop Store, events, artwork and live content',()=>setMePage('assetStudio'))}
           </View>
           </>
           )}
