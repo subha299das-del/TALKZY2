@@ -324,12 +324,16 @@ export default function FounderControlCenter({ api, onBack }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [assetBusy, setAssetBusy] = useState('');
+  const [propItems, setPropItems] = useState([]);
+  const [propDraft, setPropDraft] = useState(null);
+  const [propSaving, setPropSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await api('/api/founder/control');
+      const [result, propsResult] = await Promise.all([api('/api/founder/control'), api('/api/owner/props/catalog')]);
       setSettings(result.settings || {});
+      setPropItems(Array.isArray(propsResult.items) ? propsResult.items : []);
     } catch (error) {
       Alert.alert('Founder access', error.message || 'Could not load Founder settings.');
       onBack?.();
@@ -422,6 +426,50 @@ export default function FounderControlCenter({ api, onBack }) {
     });
     if (result.canceled || !result.assets?.[0]) return;
     await publishAsset(slot, result.assets[0]);
+  };
+
+
+  const newPropDraft = () => setPropDraft({
+    id: '', category: 'Headwear', sub_category: '', name: '', image_url: '', price: '0', active: true, sort_order: propItems.length
+  });
+
+  const savePropDraft = async () => {
+    if (!propDraft || !String(propDraft.name || '').trim()) {
+      Alert.alert('Product name required', 'Enter a name for this Prop Store item.');
+      return;
+    }
+    const id = String(propDraft.id || (String(propDraft.category).toLowerCase() + '-' + String(propDraft.name).toLowerCase()))
+      .trim().replace(/[^a-z0-9._:-]+/g, '-').replace(/^-|-$/g, '').slice(0,100);
+    const price = propDraft.price === '' ? null : Number(propDraft.price);
+    if (!id || (price !== null && (!Number.isSafeInteger(price) || price < 0))) {
+      Alert.alert('Invalid product', 'Use a unique product ID and a whole-number coin price.');
+      return;
+    }
+    if (propDraft.image_url && !String(propDraft.image_url).startsWith('https://')) {
+      Alert.alert('Invalid image URL', 'Product images must use an HTTPS URL.');
+      return;
+    }
+    const item = { ...propDraft, id, name: String(propDraft.name).trim(), price, sort_order: Number(propDraft.sort_order) || 0 };
+    const next = [...propItems.filter(row => row.id !== id), item];
+    setPropSaving(true);
+    try {
+      await api('/api/owner/props/catalog', { method: 'PUT', body: JSON.stringify({ items: next }) });
+      setPropItems(next);
+      setPropDraft(null);
+      Alert.alert('Published', 'The Prop Store item and its price are now live for users.');
+    } catch (error) {
+      Alert.alert('Could not publish product', error.message || 'Try again.');
+    } finally { setPropSaving(false); }
+  };
+
+  const publishPropCatalog = async () => {
+    setPropSaving(true);
+    try {
+      await api('/api/owner/props/catalog', { method: 'PUT', body: JSON.stringify({ items: propItems }) });
+      Alert.alert('Prop Store updated', 'The catalogue is live for all users.');
+    } catch (error) {
+      Alert.alert('Save failed', error.message || 'Could not update the catalogue.');
+    } finally { setPropSaving(false); }
   };
 
   const save = async () => {
