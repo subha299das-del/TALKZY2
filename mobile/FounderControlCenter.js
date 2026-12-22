@@ -327,13 +327,18 @@ export default function FounderControlCenter({ api, onBack }) {
   const [propItems, setPropItems] = useState([]);
   const [propDraft, setPropDraft] = useState(null);
   const [propSaving, setPropSaving] = useState(false);
+  const [events, setEvents] = useState([]);
+  const [eventDraft, setEventDraft] = useState(null);
+  const [eventMilestonesText, setEventMilestonesText] = useState('[]');
+  const [eventSaving, setEventSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [result, propsResult] = await Promise.all([api('/api/founder/control'), api('/api/owner/props/catalog')]);
+      const [result, propsResult, eventResult] = await Promise.all([api('/api/founder/control'), api('/api/owner/props/catalog'), api('/api/owner/events')]);
       setSettings(result.settings || {});
       setPropItems(Array.isArray(propsResult.items) ? propsResult.items : []);
+      setEvents(Array.isArray(eventResult.events) ? eventResult.events : []);
     } catch (error) {
       Alert.alert('Founder access', error.message || 'Could not load Founder settings.');
       onBack?.();
@@ -470,6 +475,61 @@ export default function FounderControlCenter({ api, onBack }) {
     } catch (error) {
       Alert.alert('Save failed', error.message || 'Could not update the catalogue.');
     } finally { setPropSaving(false); }
+  };
+
+
+  const emptyEventDraft = () => {
+    setEventDraft({
+      event_name: '', poster_url: '', background_url: '', border_url: '',
+      start_at: '', end_at: '', duration: '7_days', status: 'draft', rules: '',
+      gifts: [{name:'',coin_value:'1',image_url:''},{name:'',coin_value:'1',image_url:''},{name:'',coin_value:'1',image_url:''}],
+      top_rewards: [{description:''},{description:''},{description:''}]
+    });
+    setEventMilestonesText('[]');
+  };
+
+  const editEvent = event => {
+    setEventDraft({
+      ...event,
+      start_at: event.start_at || '',
+      end_at: event.end_at || '',
+      gifts: Array.isArray(event.gifts) ? event.gifts : [],
+      top_rewards: Array.isArray(event.top_rewards) ? event.top_rewards : []
+    });
+    setEventMilestonesText(JSON.stringify(event.milestones || [], null, 2));
+  };
+
+  const saveEvent = async () => {
+    if (!eventDraft) return;
+    let milestones;
+    try { milestones = JSON.parse(eventMilestonesText || '[]'); }
+    catch { Alert.alert('Invalid milestones', 'Milestones must be a valid JSON array.'); return; }
+    const payload = {
+      event_name: eventDraft.event_name, poster_url: eventDraft.poster_url,
+      background_url: eventDraft.background_url || null, border_url: eventDraft.border_url || null,
+      start_at: eventDraft.start_at, end_at: eventDraft.end_at,
+      duration: eventDraft.duration, status: eventDraft.status, rules: eventDraft.rules,
+      gifts: eventDraft.gifts, top_rewards: eventDraft.top_rewards, milestones
+    };
+    setEventSaving(true);
+    try {
+      const result = await api(eventDraft.id ? '/api/owner/events/' + eventDraft.id : '/api/owner/events', {
+        method: eventDraft.id ? 'PUT' : 'POST', body: JSON.stringify(payload)
+      });
+      const saved = result.event;
+      setEvents(current => [saved, ...current.filter(item => item.id !== saved.id)]);
+      setEventDraft(null);
+      Alert.alert('Event saved', 'The event details have been saved. Published events are visible to users.');
+    } catch (error) {
+      Alert.alert('Could not save event', error.message || 'Check the event details and try again.');
+    } finally { setEventSaving(false); }
+  };
+
+  const changeEventStatus = async (event, status) => {
+    try {
+      await api('/api/owner/events/' + event.id + '/status', { method: 'PATCH', body: JSON.stringify({ status }) });
+      setEvents(current => current.map(item => item.id === event.id ? { ...item, status } : item));
+    } catch (error) { Alert.alert('Event update failed', error.message || 'Could not change event status.'); }
   };
 
   const save = async () => {
