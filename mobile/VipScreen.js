@@ -223,7 +223,7 @@ export default function VipScreen({ onClose, profile, api }) {
    </View>
    <View style={styles.purchaseBar}>
     <View style={{flex:1}}><Text style={styles.price}>New: {price} Gold</Text><Text style={styles.priceSub}>30 days · {current}</Text></View>
-    <TouchableOpacity style={styles.buy} onPress={()=>Alert.alert('VIP purchase','VIP purchase for your own membership will be enabled after the TALKZY wallet and membership service are connected. Event-earned VIP cards can be gifted only from your VIP Bag.')}><Text style={styles.buyText}>Buy for Me</Text></TouchableOpacity>
+    <TouchableOpacity style={styles.buy} onPress={()=>Alert.alert('VIP purchase','VIP purchase for your own membership will be enabled after the TALKZY wallet and membership service are connected. Event-earned VIP cards can be gifted only from your VIP Bag.')}><Text style={styles.buyText}>Buy</Text></TouchableOpacity>
    </View>
   </> : page==='bag' ? <View style={styles.pageBody}>
     <View style={styles.segment}>{['Received','Sent'].map(t=><TouchableOpacity key={t} onPress={()=>setBagTab(t)} style={[styles.segmentItem,bagTab===t&&styles.segmentActive]}><Text style={[styles.segmentText,bagTab===t&&styles.segmentTextActive]}>{t}</Text></TouchableOpacity>)}</View>
