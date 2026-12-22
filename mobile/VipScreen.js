@@ -3,18 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, SafeAreaVi
 import Svg, { Path, Circle, Rect, Polygon } from 'react-native-svg';
 
 const TIERS = ['Knight','Baron','Viscount','Eral','Marquis','Duke','King','Emperor','Sultan','Legend'];
-const VIP_EMBLEMS = {
- Knight: require('./assets/vip knight.png'),
- Baron: require('./assets/vip baron.png'),
- Viscount: require('./assets/vip viscount.png'),
- Eral: require('./assets/vip egrl.png'),
- Marquis: require('./assets/vip marquis.png'),
- Duke: require('./assets/vip duke.png'),
- King: require('./assets/vip king.png'),
- Emperor: require('./assets/vip emperor.png'),
- Sultan: require('./assets/vip sultan.png'),
- Legend: require('./assets/vip legend.png')
-};
+const VIP_EMBLEMS = {};
 const PRIVILEGES = [
   ['VIP medal','medal'],['Exclusive nickname','letter'],['Daily coins','coin'],
   ['Entrance effect','spark'],['Exclusive headwear','crown'],['Exclusive mount','mount'],
@@ -63,7 +52,7 @@ export default function VipScreen({ onClose, profile }) {
   {page==='main' ? <>
    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tierRow}>
     {TIERS.map((name,i)=><TouchableOpacity key={name} onPress={()=>setTier(i)} style={styles.tierButton}>
-      <Image source={VIP_EMBLEMS[name]} style={styles.tierEmblem} resizeMode="contain"/>
+      <View style={styles.tierEmblemPlaceholder}><Text style={styles.tierEmblemLetter}>{name.slice(0,1)}</Text></View>
       <Text style={[styles.tierText,tier===i&&styles.tierSelected]}>{name}</Text>
       {tier===i&&<View style={styles.underline}/>}
     </TouchableOpacity>)}
@@ -71,7 +60,7 @@ export default function VipScreen({ onClose, profile }) {
    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:26}}>
     <View style={styles.hero}>
       <View style={styles.orbit}/>
-      <Image source={VIP_EMBLEMS[current]} style={styles.heroEmblem} resizeMode="contain"/>
+      <View style={styles.emblem}><Text style={styles.emblemText}>{current.toUpperCase()}</Text><Text style={styles.emblemSub}>VIP</Text></View>
       <View style={styles.pedestal}/>
       <Text style={styles.duration}>VIP validity · 30 days</Text>
     </View>
@@ -101,7 +90,7 @@ export default function VipScreen({ onClose, profile }) {
 const styles=StyleSheet.create({
  root:{flex:1,backgroundColor:'#100E16'},header:{height:52,flexDirection:'row',alignItems:'center',justifyContent:'center',backgroundColor:'#191620',borderBottomWidth:1,borderBottomColor:'#332B3A'},
  back:{position:'absolute',left:10,width:42,height:42,justifyContent:'center'},backText:{fontSize:31,color:'#F5D19A'},headerTitle:{fontSize:16,fontWeight:'800',color:'#FFF'},headerAction:{position:'absolute',right:14,padding:8},headerActionText:{fontSize:21,color:'#F6C47B'},
- tierRow:{paddingHorizontal:12,alignItems:'center',gap:15,height:67},tierButton:{height:62,justifyContent:'center',alignItems:'center',minWidth:48,backgroundColor:'transparent'},tierEmblem:{width:34,height:34,marginBottom:1,backgroundColor:'transparent'},tierText:{fontSize:12,color:'#B7AEBE'},tierSelected:{color:'#FFE0AA',fontWeight:'900'},underline:{height:2,width:22,backgroundColor:'#F6C47B',position:'absolute',bottom:0,borderRadius:2},
+ tierRow:{paddingHorizontal:12,alignItems:'center',gap:15,height:67},tierButton:{height:62,justifyContent:'center',alignItems:'center',minWidth:48,backgroundColor:'transparent'},tierEmblem:{width:34,height:34,marginBottom:1,backgroundColor:'transparent'},tierEmblemPlaceholder:{width:34,height:34,marginBottom:1,borderRadius:17,borderWidth:1,borderColor:'#A8784B',alignItems:'center',justifyContent:'center'},tierEmblemLetter:{fontSize:17,fontWeight:'900',color:'#F6C47B'},tierText:{fontSize:12,color:'#B7AEBE'},tierSelected:{color:'#FFE0AA',fontWeight:'900'},underline:{height:2,width:22,backgroundColor:'#F6C47B',position:'absolute',bottom:0,borderRadius:2},
  hero:{height:225,alignItems:'center',justifyContent:'center',overflow:'hidden'},heroEmblem:{width:176,height:176,backgroundColor:'transparent'},orbit:{position:'absolute',width:220,height:170,borderRadius:110,borderWidth:1,borderColor:'#A8784B55'},emblem:{width:130,height:130,borderRadius:65,borderWidth:2,borderColor:'#C18A4F',backgroundColor:'#302331',alignItems:'center',justifyContent:'center',elevation:9,shadowColor:'#E9A75C',shadowOpacity:.55,shadowRadius:18},emblemText:{fontSize:17,fontWeight:'900',letterSpacing:1,color:'#FFE0A6',textAlign:'center'},emblemSub:{fontSize:11,color:'#E9B878',marginTop:4,letterSpacing:3},pedestal:{width:190,height:12,borderRadius:20,marginTop:7,backgroundColor:'#4A342B',borderWidth:1,borderColor:'#A97A49'},duration:{fontSize:11,color:'#E7C08E',marginTop:8},
  privilegePanel:{marginHorizontal:10,backgroundColor:'#211C2A',borderRadius:12,borderWidth:1,borderColor:'#453647',paddingHorizontal:8,paddingBottom:12},panelHeading:{alignSelf:'center',backgroundColor:'#DCA15C',paddingHorizontal:20,paddingVertical:7,borderRadius:5,marginTop:12,marginBottom:17},panelHeadingText:{fontSize:12,fontWeight:'900',color:'#382316'},grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around'},privilege:{width:'32%',minHeight:72,alignItems:'center',justifyContent:'flex-start',paddingTop:2,gap:5},privilegeText:{fontSize:10,color:'#D8C9C1',textAlign:'center'},
  purchaseBar:{marginHorizontal:10,marginTop:12,padding:12,borderRadius:10,backgroundColor:'#211D29',borderWidth:1,borderColor:'#413342',flexDirection:'row',alignItems:'center'},price:{fontSize:14,fontWeight:'900',color:'#FFD08C'},priceSub:{fontSize:10,color:'#A99BA9',marginTop:3},buy:{backgroundColor:'#F5C783',paddingHorizontal:30,paddingVertical:10,borderRadius:22},buyText:{fontSize:13,fontWeight:'900',color:'#392416'},recordsLink:{alignSelf:'center',padding:16},recordsText:{fontSize:12,color:'#D8B77E'},
