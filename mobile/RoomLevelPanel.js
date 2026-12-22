@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal, View, Text, TouchableOpacity, ScrollView, StatusBar, Dimensions, Image } from 'react-native';
 import Svg, { Defs, LinearGradient, Stop, Path, Polygon, Circle, Rect, G, Text as SvgText } from 'react-native-svg';
 import HtmlCssIcon from './HtmlCssIcon';
+import { DynamicAssetImage } from './DynamicAssets';
 
 const LEVELS = [
   { level: 0, name: 'Room Level 0', color: '#777777', glow: '#D0D0D0', mark: '0' },
@@ -47,7 +48,7 @@ function RoomLevelCrest({ level }) {
   const badge = ROOM_LEVEL_BADGES[Math.max(1, Math.min(6, Number(level ?? 1) || 1))];
   return (
     <View style={{ width: 116, height: 116 }} accessibilityLabel={`Room Level ${level} badge`} accessible>
-      <Image source={badge} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+      <DynamicAssetImage assetKey={"room.badge.level" + Math.max(1, Math.min(6, Number(level ?? 1) || 1))} fallback={badge} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
     </View>
   );
 }
