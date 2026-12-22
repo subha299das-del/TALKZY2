@@ -10098,7 +10098,7 @@ function renderEvents() {
     if (mePage === 'cp' || mePage === 'cpSpace') return <CPSpaceScreen onClose={() => setMePage('home')} userId={session?.user?.id} api={api} profile={profile} />;
     if (mePage === 'uniqueId') return <UniqueIdScreen onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'coinSeller') return <CoinSellerPanel onClose={() => setMePage('home')} api={api} />;
-    if (mePage === 'vip') return <VipScreen onClose={() => setMePage('home')} profile={profile} />;
+    if (mePage === 'vip') return <VipScreen onClose={() => setMePage('home')} profile={profile} api={api} />;
   if (mePage === 'assetStudio' && isFounderAccount) return <FounderControlCenter api={api} onBack={() => setMePage('home')} />;
     if (mePage === 'level') {
       const experience = profile?.experience || profile || {};
