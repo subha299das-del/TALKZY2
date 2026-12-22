@@ -57,6 +57,7 @@ import ThreePattiPanel from './ThreePattiPanel';
 import WalletScreens from './WalletScreens';
 import CPSpaceScreen from './CPSpaceScreen';
 import VipScreen from './VipScreen';
+import { DynamicAssetImage } from './DynamicAssets';
 
 WebBrowser.maybeCompleteAuthSession();
 const MIC_ON_ICON = require('./assets/mic_on.png');
@@ -692,7 +693,7 @@ function RocketLaunchTicker({ notification, onPress }) {
               { scale: rocketMotion.interpolate({ inputRange: [0, 1, 2], outputRange: [0.96, 1.04, 0.96] }) }
             ]
           }}>
-            <Image source={ROCKET_RUNNING_BANNER_IMAGES[level]} resizeMode="contain" style={{ width: 76, height: 46 }} />
+            <DynamicAssetImage assetKey={"room.rocket.banner.level" + level} fallback={ROCKET_RUNNING_BANNER_IMAGES[level]} resizeMode="contain" style={{ width: 76, height: 46 }} />
           </Animated.View>
         </View>
         <TouchableOpacity onPress={onPress} activeOpacity={0.8} style={{ width: 45, height: 34, borderRadius: 10, backgroundColor: '#1D805F', borderWidth: 1, borderColor: '#75E0B5', alignItems: 'center', justifyContent: 'center' }}>
@@ -717,7 +718,7 @@ function Brand({ small = false }) {
           borderRadius: 61, borderWidth: 1, borderColor: 'rgba(67,220,197,0.34)' }} />
         <View style={{ position: 'absolute', width: 106, height: 106,
           borderRadius: 53, backgroundColor: 'rgba(147,102,255,0.16)' }} />
-        <Image source={require('./assets/talkzy-icon.png')} style={{
+        <DynamicAssetImage assetKey="app.logo" fallback={require('./assets/talkzy-icon.png')} style={{
           width: size, height: size, resizeMode: 'contain'
         }} />
         <View style={{ position: 'absolute', right: 12, top: 23, width: 10,
@@ -6489,7 +6490,7 @@ function renderRoomInterior() {
       {roomTreasureLaunch && screen === 'roomInterior' && selectedRoom && (
         <View pointerEvents="none" style={{ position:'absolute',left:0,right:0,top:0,bottom:0,zIndex:120,elevation:120,alignItems:'center',justifyContent:'center',backgroundColor:'rgba(4,5,14,0.34)' }}>
           <Animated.View style={{ position:'absolute',width:'82%',height:'60%',alignItems:'center',justifyContent:'center',transform:[{translateY:roomTreasureFlight.interpolate({inputRange:[0,0.12,0.29,0.47,0.65,0.88,1],outputRange:[Dimensions.get('window').height*0.55,Dimensions.get('window').height*0.55,Dimensions.get('window').height*0.25,0,-Dimensions.get('window').height*0.25,-Dimensions.get('window').height*0.75,-Dimensions.get('window').height*1.1]})},{scale:roomTreasureFlight.interpolate({inputRange:[0,0.12,0.29,0.47,0.65,0.88,1],outputRange:[0.48,0.48,1,1.08,1.08,0.98,0.92]})}],opacity:roomTreasureFlight.interpolate({inputRange:[0,0.88,1],outputRange:[1,1,0]}) }}>
-            <Image source={TREASURE_ROCKET_IMAGES[roomTreasureLaunch.level]} resizeMode="contain" style={{ width:'100%',height:'100%' }} />
+            <DynamicAssetImage assetKey={"room.rocket.art.level" + roomTreasureLaunch.level} fallback={TREASURE_ROCKET_IMAGES[roomTreasureLaunch.level]} resizeMode="contain" style={{ width:'100%',height:'100%' }} />
           </Animated.View>
           <Animated.View style={{ position:'absolute',bottom:20,width:180,height:90,borderRadius:90,backgroundColor:'rgba(205,213,228,0.22)',opacity:roomTreasureFlight.interpolate({inputRange:[0,0.2,0.8,1],outputRange:[0,0.8,0.35,0] }),transform:[{scale:roomTreasureFlight.interpolate({inputRange:[0,1],outputRange:[0.4,2.8]})}] }} />
         </View>
@@ -6519,7 +6520,7 @@ function renderRoomInterior() {
                 <View style={{position:'absolute',width:300,height:300,borderRadius:150,borderWidth:1,borderColor:'rgba(150,195,255,0.16)'}} />
                 <View style={{position:'absolute',width:252,height:252,borderRadius:126,borderWidth:1,borderColor:'rgba(150,195,255,0.12)'}} />
                 <Animated.View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center',transform:[{translateY:treasureRocketFlight.interpolate({inputRange:[0,1],outputRange:[6,-6]})}]}}>
-                  <Image source={TREASURE_ROCKET_IMAGES[treasureLevel]} resizeMode="contain" style={{width:'115%',height:390}} />
+                  <DynamicAssetImage assetKey={"room.rocket.art.level" + treasureLevel} fallback={TREASURE_ROCKET_IMAGES[treasureLevel]} resizeMode="contain" style={{width:'115%',height:390}} />
                 </Animated.View>
                 <View style={{position:'absolute',bottom:7,width:112,height:11,borderRadius:20,backgroundColor:'#77C9FF',opacity:0.18}} />
               </View>
@@ -6651,7 +6652,7 @@ function renderRoomInterior() {
               {GREEDY_GAMES.map(game => (
                 <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => openGreedyGame(game, true)} style={{ width: '31.5%', minHeight: 116, marginBottom: 8, paddingVertical: 5, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'flex-start', backgroundColor: 'transparent', borderWidth: 0, opacity: game.available ? 1 : 0.58 }}>
                   <View style={{ width: 84, height: 84, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 5, backgroundColor: 'transparent' }}>
-                    <Image source={game.dp} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+                    <DynamicAssetImage assetKey={"game." + game.key + ".icon"} fallback={game.dp} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
                   </View>
                   <Text numberOfLines={2} style={{ width: '100%', minHeight: 26, color: game.available ? '#F7EBD1' : '#A89B89', fontSize: 10, lineHeight: 12, fontWeight: '900', textAlign: 'center' }}>{game.name}</Text>
                   {!game.available && <Text style={{ color: '#A89B89', fontSize: 7, marginTop: 2 }}>COMING SOON</Text>}
@@ -6994,7 +6995,7 @@ function renderRoomInterior() {
     }}
     style={{ width: 56, height: 56, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Image source={require('./assets/greedy icon.png')} resizeMode="contain" style={{ width: 56, height: 56 }} />
+    <DynamicAssetImage assetKey="home.greedy.icon" fallback={require('./assets/greedy icon.png')} resizeMode="contain" style={{ width: 56, height: 56 }} />
   </TouchableOpacity>
 
   <TouchableOpacity
@@ -7006,7 +7007,7 @@ function renderRoomInterior() {
     }}
     style={{ width: 56, height: 56, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <Image source={require('./assets/game.png')} resizeMode="contain" style={{ width: 56, height: 56 }} />
+    <DynamicAssetImage assetKey="home.games.icon" fallback={require('./assets/game.png')} resizeMode="contain" style={{ width: 56, height: 56 }} />
   </TouchableOpacity>
 
   <TouchableOpacity
@@ -8759,7 +8760,7 @@ function renderDiscover() {
         {GREEDY_GAMES.filter(game=>game.available).map(game=>(
           <Pressable key={game.key} onPress={()=>openGreedyGame(game)} accessibilityRole="button" accessibilityLabel={'Open '+game.name} style={{width:100,marginRight:8,alignItems:'center',justifyContent:'flex-start',backgroundColor:'transparent'}}>
             <View style={{width:94,height:94,alignItems:'center',justifyContent:'center',marginBottom:5,backgroundColor:'transparent'}}>
-              <Image source={game.dp} resizeMode="contain" style={{width:'100%',height:'100%',backgroundColor:'transparent'}}/>
+              <DynamicAssetImage assetKey={"game." + game.key + ".icon"} fallback={game.dp} resizeMode="contain" style={{width:'100%',height:'100%',backgroundColor:'transparent'}}/>
             </View>
             <Text numberOfLines={2} style={{width:100,minHeight:26,color:'#000000',fontSize:10,fontWeight:'900',textAlign:'center',lineHeight:12}}>{game.name}</Text>
           </Pressable>
