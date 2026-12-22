@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, SafeAreaView, Image, Dimensions } from 'react-native';
 import Svg, { Path, Circle, Rect, Polygon } from 'react-native-svg';
 import { DynamicAssetImage, useDynamicAsset } from './DynamicAssets';
@@ -179,18 +179,19 @@ function OptionIcon({name}) {
  return <Svg width={27} height={27} viewBox="0 0 24 24" fill="none" stroke="#F5EFE6" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">{ICONS[name] || ICONS.medal}</Svg>;
 }
 
-export default function VipScreen({ onClose, profile }) {
+export default function VipScreen({ onClose, profile, api }) {
  const [tier,setTier]=useState(0);
  const [page,setPage]=useState('main');
  const [bagTab,setBagTab]=useState('Received');
  const [recordsTab,setRecordsTab]=useState('Purchase');
  const [bagOptions,setBagOptions]=useState(false);
+ const [vipPrices,setVipPrices]=useState([0.63,1.8,6.75,18,45,90,180,360,720,1440]);
+ useEffect(()=>{ let active=true; if(api) api('/api/config').then(config=>{ if(active&&Array.isArray(config.vipPrices)&&config.vipPrices.length===10) setVipPrices(config.vipPrices.map(Number)); }).catch(()=>{}); return ()=>{active=false;}; },[api]);
  const current=TIERS[tier];
  const allPrivileges=useMemo(()=>Array.from(new Map(VIP_PRIVILEGES.flat().map(item=>[item[0],item])).values()),[]);
  const unlocked=VIP_PRIVILEGES[tier];
- const VIP_PRICES_MILLIONS=[0.63,1.8,6.75,18,45,90,180,360,720,1440];
- const price=useMemo(()=>`${VIP_PRICES_MILLIONS[tier].toLocaleString('en-IN',{maximumFractionDigits:2})}M`,[tier]);
- const renewalPrice=useMemo(()=>`${(VIP_PRICES_MILLIONS[tier]*0.75).toLocaleString('en-IN',{maximumFractionDigits:3})}M`,[tier]);
+ const price=useMemo(()=>`${Number(vipPrices[tier]||0).toLocaleString('en-IN',{maximumFractionDigits:3})}M`,[tier,vipPrices]);
+ const renewalPrice=useMemo(()=>`${(Number(vipPrices[tier]||0)*0.75).toLocaleString('en-IN',{maximumFractionDigits:3})}M`,[tier,vipPrices]);
  const header=page==='bag'?'VIP Bag':page==='records'?'VIP Records':'VIP';
  return <SafeAreaView style={styles.root}><DynamicAssetImage assetKey="vip.background" fallback={VIP_BACKGROUND} style={styles.backgroundImage} resizeMode="cover"/>
   <View style={styles.header}>
