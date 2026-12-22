@@ -233,9 +233,9 @@ export default function VipScreen({ onClose, profile, api }) {
     <View style={styles.panelHeading}><Text style={styles.panelHeadingText}>✦  VIP PRIVILEGES  ✦</Text></View>
     <ScrollView style={styles.privilegeScroll} contentContainerStyle={styles.privilegeScrollContent} showsVerticalScrollIndicator={true}>
      <View style={styles.grid}>
-      {allPrivileges.map(([label,icon])=>{const activeItem=unlocked.find(item=>item[0]===label);const active=!!activeItem;return <View key={label} style={[styles.privilege,!active&&styles.privilegeLocked]}>
+      {allPrivileges.map(([label,icon])=>{const activeItem=unlocked.find(item=>item[0]===label);const active=!!activeItem;return <TouchableOpacity key={label} activeOpacity={0.8} onPress={()=>Alert.alert(label, (activeItem?.[2] || VIP_PRIVILEGES.flat().find(item=>item[0]===label)?.[2] || 'Details for this VIP privilege will be available soon.') + (active ? '' : '\\n\\nThis privilege is locked at the selected VIP level.'))} style={[styles.privilege,!active&&styles.privilegeLocked]}>
        <View style={styles.privilegeIconGlow}><OptionIcon name={icon}/></View><Text style={[styles.privilegeText,active?styles.privilegeTextActive:styles.privilegeTextLocked]}>{label}</Text>{active&&!!activeItem[2]&&<Text style={styles.privilegeDetail}>{activeItem[2]}</Text>}
-      </View>;})}
+      </TouchableOpacity>;})}
      </View>
     </ScrollView>
    </View>
