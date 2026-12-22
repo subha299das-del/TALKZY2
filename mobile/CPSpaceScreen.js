@@ -505,6 +505,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
     </DynamicAssetImageBackground>
   );
 
+  // The CP certificate preview uses the remotely replaceable background wrapper above.
   if (page === 'contacts') return (
     <View style={s.screen}>{header('Contacts')}
       <View style={s.search}><HtmlCssIcon name="search" size={20} color="#B6A0B0" /><TextInput value={query} onChangeText={setQuery} placeholder="Search username/ID" placeholderTextColor="#B9AAB4" style={s.searchInput}/></View>
