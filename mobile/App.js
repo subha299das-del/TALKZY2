@@ -739,7 +739,7 @@ function Brand({ small = false }) {
           borderRadius: 61, borderWidth: 1, borderColor: 'rgba(67,220,197,0.34)' }} />
         <View style={{ position: 'absolute', width: 106, height: 106,
           borderRadius: 53, backgroundColor: 'rgba(147,102,255,0.16)' }} />
-        <Image source={logoSource} style={{ width: size, height: size, resizeMode: 'contain' }} />
+        <DynamicAssetImage assetKey="app.logo" fallback={logoSource} style={{ width: size, height: size, resizeMode: 'contain' }} />
         <View style={{ position: 'absolute', right: 12, top: 23, width: 10,
           height: 10, borderRadius: 5, backgroundColor: C.teal }} />
         <View style={{ position: 'absolute', left: 13, bottom: 25, width: 7,
