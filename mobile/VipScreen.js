@@ -200,6 +200,42 @@ function MovingPrivilegeGlow({children}) {
  </View>;
 }
 
+function VipTierEffects({tier}) {
+ const motion = useRef(new Animated.Value(0)).current;
+ useEffect(() => {
+  const loop = Animated.loop(Animated.sequence([
+   Animated.timing(motion,{toValue:1,duration:1100,useNativeDriver:true}),
+   Animated.timing(motion,{toValue:0,duration:1100,useNativeDriver:true})
+  ]));
+  loop.start();
+  return () => loop.stop();
+ },[motion]);
+ const thunder = tier <= 5 || tier === 9;
+ const fire = (tier >= 5 && tier <= 8) || tier === 9;
+ const smoke = tier === 9;
+ const flicker = motion.interpolate({inputRange:[0,1],outputRange:[0.45,1]});
+ const rise = motion.interpolate({inputRange:[0,1],outputRange:[9,-12]});
+ const pulse = motion.interpolate({inputRange:[0,1],outputRange:[0.82,1.12]});
+ return <View pointerEvents="none" style={styles.vipEffects}>
+  {thunder && <>
+   <Animated.View style={[styles.lightningLeft,{opacity:flicker,transform:[{translateY:rise},{rotate:'-12deg'}]}]}>
+    <Svg width="48" height="92" viewBox="0 0 48 92"><Path d="M29 2L8 48h15l-5 42 23-54H26z" fill="#BDEBFF" stroke="#F4FCFF" strokeWidth="2.5" strokeLinejoin="round"/></Svg>
+   </Animated.View>
+   <Animated.View style={[styles.lightningRight,{opacity:flicker,transform:[{translateY:Animated.multiply(rise,-1)},{rotate:'12deg'}]}]}>
+    <Svg width="42" height="82" viewBox="0 0 48 92"><Path d="M29 2L8 48h15l-5 42 23-54H26z" fill="#A8DFFF" stroke="#F4FCFF" strokeWidth="2" strokeLinejoin="round"/></Svg>
+   </Animated.View>
+  </>}
+  {fire && <>
+   {[0,1,2,3,4].map((n)=><Animated.View key={'flame'+n} style={[styles.flameParticle,{left:42+n*38,opacity:flicker,transform:[{translateY:rise},{scale:pulse},{rotate:(n%2?'10deg':'-10deg')}]}]}>
+    <Svg width="34" height="58" viewBox="0 0 34 58"><Path d="M17 1C20 15 33 20 30 38C28 52 21 57 15 56C3 54 0 43 5 31C8 24 13 19 12 10C17 17 18 22 17 27C25 19 21 10 17 1Z" fill="#FF6A20" stroke="#FFC36B" strokeWidth="1.5"/><Path d="M17 28C23 36 22 43 17 49C11 47 10 41 13 35Z" fill="#FFE7A1"/></Svg>
+   </Animated.View>)}
+  </>}
+  {smoke && <>
+   {[0,1,2,3].map((n)=><Animated.View key={'smoke'+n} style={[styles.smokeParticle,{left:65+n*39,opacity:motion.interpolate({inputRange:[0,1],outputRange:[0.25,0.65]}),transform:[{translateY:Animated.multiply(rise,-1)},{scale:pulse}]}]}/>)}
+  </>}
+ </View>;
+}
+
 export default function VipScreen({ onClose, profile, api }) {
  const [tier,setTier]=useState(0);
  const [page,setPage]=useState('main');
@@ -230,6 +266,7 @@ export default function VipScreen({ onClose, profile, api }) {
     </TouchableOpacity>)}
    </ScrollView>
    <View style={styles.hero}>
+    <VipTierEffects tier={tier}/>
     <DynamicAssetImage assetKey={"vip.badge." + current.toLowerCase()} fallback={VIP_EMBLEMS[current]} style={styles.heroEmblem} resizeMode="contain"/>
    </View>
    <View style={styles.privilegePanel}>
@@ -266,7 +303,7 @@ const styles=StyleSheet.create({
  root:{flex:1,backgroundColor:'#0B0917'},backgroundImage:{...StyleSheet.absoluteFillObject,width:'100%',height:'100%'},header:{height:52,flexDirection:'row',alignItems:'center',justifyContent:'center',backgroundColor:'#100D1BCC',borderBottomWidth:1,borderBottomColor:'#8A603955'},
  back:{position:'absolute',left:10,width:42,height:42,justifyContent:'center'},backText:{fontSize:31,color:'#F5D19A'},headerTitle:{fontSize:16,fontWeight:'800',color:'#FFF'},headerAction:{position:'absolute',right:14,padding:8,zIndex:10},headerActionText:{fontSize:23,color:'#F6C47B'},headerMenu:{position:'absolute',right:10,top:48,zIndex:20,minWidth:135,backgroundColor:'#211827',borderWidth:1,borderColor:'#C18A4F',borderRadius:10,padding:5},headerMenuItem:{paddingVertical:11,paddingHorizontal:12},headerMenuText:{fontSize:12,color:'#FFE0A6',fontWeight:'800'},
  tierRow:{paddingHorizontal:12,alignItems:'center',gap:15,height:70,backgroundColor:'#100B1A55'},tierButton:{height:62,justifyContent:'center',alignItems:'center',minWidth:48,backgroundColor:'transparent'},tierEmblem:{width:42,height:42,marginBottom:1,backgroundColor:'transparent'},tierText:{fontSize:12,color:'#B7AEBE'},tierSelected:{color:'#FFE0AA',fontWeight:'900'},underline:{height:2,width:22,backgroundColor:'#F6C47B',position:'absolute',bottom:0,borderRadius:2},
- hero:{height:Math.min(350,SCREEN_HEIGHT*0.405),alignItems:'center',justifyContent:'flex-end',overflow:'visible',paddingBottom:152},heroEmblem:{width:Math.min(245,SCREEN_HEIGHT*.30),height:Math.min(245,SCREEN_HEIGHT*.30),backgroundColor:'transparent',zIndex:2},orbit:{position:'absolute',width:260,height:220,borderRadius:130,borderWidth:1,borderColor:'#D5A15B66',top:12,backgroundColor:'#2A173322'},emblem:{width:130,height:130,borderRadius:65,borderWidth:2,borderColor:'#C18A4F',backgroundColor:'#302331',alignItems:'center',justifyContent:'center',elevation:9,shadowColor:'#E9A75C',shadowOpacity:.55,shadowRadius:18},emblemText:{fontSize:17,fontWeight:'900',letterSpacing:1,color:'#FFE0A6',textAlign:'center'},emblemSub:{fontSize:11,color:'#E9B878',marginTop:4,letterSpacing:3},pedestal:{width:190,height:12,borderRadius:20,marginTop:7,backgroundColor:'#4A342B',borderWidth:1,borderColor:'#A97A49'},duration:{fontSize:11,color:'#FFE0A6',marginTop:0,fontWeight:'800'},durationPill:{position:'absolute',bottom:5,paddingHorizontal:18,paddingVertical:6,borderRadius:18,borderWidth:1,borderColor:'#D9A45D',backgroundColor:'#100B18DD'},
+ hero:{height:Math.min(350,SCREEN_HEIGHT*0.405),alignItems:'center',justifyContent:'flex-end',overflow:'visible',paddingBottom:152},vipEffects:{position:'absolute',width:300,height:245,bottom:148,alignSelf:'center',zIndex:3},lightningLeft:{position:'absolute',left:5,top:62,shadowColor:'#9BDFFF',shadowOpacity:1,shadowRadius:12,elevation:12},lightningRight:{position:'absolute',right:8,top:76,shadowColor:'#9BDFFF',shadowOpacity:1,shadowRadius:12,elevation:12},flameParticle:{position:'absolute',bottom:10,shadowColor:'#FF6A20',shadowOpacity:0.95,shadowRadius:12,elevation:12},smokeParticle:{position:'absolute',top:18,width:30,height:30,borderRadius:18,backgroundColor:'#A7A7B0',shadowColor:'#D8D8E0',shadowOpacity:0.7,shadowRadius:10,elevation:8},heroEmblem:{width:Math.min(245,SCREEN_HEIGHT*.30),height:Math.min(245,SCREEN_HEIGHT*.30),backgroundColor:'transparent',zIndex:2},orbit:{position:'absolute',width:260,height:220,borderRadius:130,borderWidth:1,borderColor:'#D5A15B66',top:12,backgroundColor:'#2A173322'},emblem:{width:130,height:130,borderRadius:65,borderWidth:2,borderColor:'#C18A4F',backgroundColor:'#302331',alignItems:'center',justifyContent:'center',elevation:9,shadowColor:'#E9A75C',shadowOpacity:.55,shadowRadius:18},emblemText:{fontSize:17,fontWeight:'900',letterSpacing:1,color:'#FFE0A6',textAlign:'center'},emblemSub:{fontSize:11,color:'#E9B878',marginTop:4,letterSpacing:3},pedestal:{width:190,height:12,borderRadius:20,marginTop:7,backgroundColor:'#4A342B',borderWidth:1,borderColor:'#A97A49'},duration:{fontSize:11,color:'#FFE0A6',marginTop:0,fontWeight:'800'},durationPill:{position:'absolute',bottom:5,paddingHorizontal:18,paddingVertical:6,borderRadius:18,borderWidth:1,borderColor:'#D9A45D',backgroundColor:'#100B18DD'},
  privilegeScroll:{flex:1,minHeight:0},privilegeScrollContent:{paddingBottom:12},privilegePanel:{flex:1,minHeight:0,marginHorizontal:10,marginTop:2,backgroundColor:'#171322E8',borderRadius:18,borderWidth:1,borderColor:'#A7794355',paddingHorizontal:8,paddingBottom:4,overflow:'hidden'},panelHeading:{alignSelf:'center',backgroundColor:'#F1C17D',paddingHorizontal:22,paddingVertical:8,borderBottomLeftRadius:20,borderBottomRightRadius:20,marginTop:0,marginBottom:17},panelHeadingText:{fontSize:12,fontWeight:'900',color:'#382316'},grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around',rowGap:10},privilege:{width:'32%',minHeight:78,alignItems:'center',justifyContent:'flex-start',paddingTop:2,gap:5},privilegeIconGlow:{width:43,height:43,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:'#F6C47B12',borderWidth:1,borderColor:'#F6C47B55',shadowColor:'#FFD58C',shadowOffset:{width:0,height:0},shadowOpacity:0.85,shadowRadius:9,elevation:8},movingLight:{position:'absolute',left:17,top:17,width:8,height:8,borderRadius:4,backgroundColor:'#FFF3C4',shadowColor:'#FFE08A',shadowOpacity:1,shadowRadius:7,elevation:7},movingLightSmall:{position:'absolute',left:17,top:17,width:5,height:5,borderRadius:3,backgroundColor:'#FFFFFF',shadowColor:'#FFF0B0',shadowOpacity:1,shadowRadius:5,elevation:6},privilegeLocked:{opacity:0.48},privilegeText:{fontSize:10,color:'#D8C9C1',textAlign:'center'},privilegeTextActive:{color:'#FFE0A6',fontWeight:'800'},privilegeTextLocked:{color:'#827987'},privilegeLockedDetail:{fontSize:8,color:'#817783',textAlign:'center',lineHeight:11,marginTop:1},privilegeDetail:{fontSize:8,color:'#AFA0AE',textAlign:'center',lineHeight:11,marginTop:1},
  purchaseBar:{flexShrink:0,marginHorizontal:10,marginTop:6,marginBottom:5,padding:12,borderRadius:10,backgroundColor:'#211D29',borderWidth:1,borderColor:'#413342',flexDirection:'row',alignItems:'center'},price:{fontSize:14,fontWeight:'900',color:'#FFD08C'},priceSub:{fontSize:10,color:'#A99BA9',marginTop:3},buy:{backgroundColor:'#F5C783',paddingHorizontal:30,paddingVertical:10,borderRadius:22},buyText:{fontSize:13,fontWeight:'900',color:'#392416'},
  pageBody:{flex:1,padding:14},bagRules:{backgroundColor:'#211D29',borderWidth:1,borderColor:'#594332',borderRadius:12,padding:13,marginTop:14,gap:8},bagRulesTitle:{fontSize:11,fontWeight:'900',letterSpacing:1,color:'#FFD08C'},bagRulesText:{fontSize:11,lineHeight:16,color:'#C9BBC9'},segment:{flexDirection:'row',backgroundColor:'#211D29',borderRadius:22,padding:4},segmentItem:{flex:1,paddingVertical:10,alignItems:'center',borderRadius:18},segmentActive:{backgroundColor:'#E8B977'},segmentText:{fontSize:11,color:'#C8B9C7'},segmentTextActive:{color:'#302116',fontWeight:'900'},empty:{flex:1,alignItems:'center',justifyContent:'center',gap:10},emptyIcon:{fontSize:35,color:'#D5A76D'},emptyText:{fontSize:12,color:'#A99FAC'}
