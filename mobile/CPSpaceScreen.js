@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import HtmlCssIcon from './HtmlCssIcon';
+import { DynamicAssetImage, DynamicAssetImageBackground } from './DynamicAssets';
 
 const PINK = '#F45AB5';
 const SCREEN_HEIGHT = Dimensions.get('window').height;
@@ -418,7 +419,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
         {levels.map(item => (
           <TouchableOpacity key={item.n} disabled={!isFounderPreview && item.n > availableLevel} onPress={() => { if (isFounderPreview || item.n <= availableLevel) setLevel(item.n); }} style={[s.levelTab, level === item.n && s.levelTabActive, level !== item.n && s.levelTabDimmed, !isFounderPreview && item.n > availableLevel && s.levelTabLocked]}>
             {item.n <= cpLevelBadges.length
-              ? <Image source={cpLevelBadges[item.n - 1]} style={s.levelTabMedalWeb} resizeMode="contain" />
+              ? <DynamicAssetImage assetKey={"cp.badge.level" + item.n} fallback={cpLevelBadges[item.n - 1]} style={s.levelTabMedalWeb} resizeMode="contain" />
               : <WebView originWhitelist={['*']} source={{ html: miniLevelMedalHtml(item.n) }} style={s.levelTabMedalWeb} scrollEnabled={false} javaScriptEnabled />}
             {!isFounderPreview && item.n > availableLevel && <Text style={s.levelTabLock}>🔒</Text>}
             {level === item.n && <View style={s.levelTabUnderline} />}
@@ -430,7 +431,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
   ));
 
   if (readOnly) return (
-    <ImageBackground source={require('./assets/cp background.png')} resizeMode="cover" imageStyle={s.fullScreenBackgroundImage} style={s.fullScreenBackground}>
+    <DynamicAssetImageBackground assetKey="cp.background" fallback={require('./assets/cp background.png')} resizeMode="cover" imageStyle={s.fullScreenBackgroundImage} style={s.fullScreenBackground}>
       <View style={s.cpTopbar}>
         <TouchableOpacity onPress={showPublicRingGallery ? () => setShowPublicRingGallery(false) : onClose} style={s.cpSpaceBack}><Text style={{fontSize:28,color:'#FFFFFF'}}>‹</Text></TouchableOpacity>
         <Text style={s.cpSpaceTitle}>{showPublicRingGallery ? 'CP Ring Gallery' : 'CP Certificate'}</Text>
@@ -488,7 +489,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
                   {(relationship.partner?.avatar_url || relationship.partner?.photo_url || relationship.partner?.avatar) ? <Image source={{uri:relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar}} style={s.publicCpAvatar} resizeMode="cover" /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
                 </View>
               </View>
-            </ImageBackground>
+            </DynamicAssetImageBackground>
             <TouchableOpacity activeOpacity={0.86} onPress={() => setShowPublicRingGallery(true)} style={{height:54,width:'88%',marginTop:13,borderRadius:27,backgroundColor:'#35152F',borderWidth:1.8,borderColor:'#F8D88B',alignItems:'center',justifyContent:'center',flexDirection:'row',shadowColor:'#FF75C7',shadowOpacity:0.38,shadowRadius:12,shadowOffset:{width:0,height:4},elevation:9,overflow:'hidden'}}>
               <View pointerEvents="none" style={{position:'absolute',top:2,left:18,right:18,height:1,borderRadius:2,backgroundColor:'rgba(255,255,255,0.42)'}} />
               <Text style={{fontSize:19,marginRight:9,color:'#FFD98C',textShadowColor:'#FF8FCB',textShadowRadius:7}}>♥</Text>
