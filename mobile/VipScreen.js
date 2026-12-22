@@ -252,7 +252,7 @@ export default function VipScreen({ onClose, profile, api }) {
  const activeTierDiscount=membershipActive&&activeTier===tier;
  const selectedMembership=vipMemberships.find(item=>Number(item.tier)===tier&&new Date(item.expires_at).getTime()>vipNow);
  const selectedIsQueued=!!selectedMembership&&selectedMembership.status==='queued';
- const selectedDaysLeft=selectedMembership?(selectedIsQueued?30:Math.max(0,29-Math.floor((vipNow-new Date(selectedMembership.activated_at).getTime())/86400000))):0;
+ const selectedDaysLeft=selectedMembership?(selectedIsQueued?30:Number(selectedMembership.days_left??Math.max(0,29-Math.floor((vipNow-new Date(selectedMembership.activated_at).getTime())/86400000)))):0;
  const purchaseVip=async()=>{if(vipBusy)return;if(!api){Alert.alert('VIP unavailable','Please sign in and reconnect to the TALKZY server.');return;}setVipBusy(true);try{const result=await api('/api/vip/purchase',{method:'POST',body:JSON.stringify({tier})});if(Array.isArray(result?.memberships)){setVipMemberships(result.memberships);setActiveMembership(result.memberships.find(item=>item.status==='active')||null);setVipNow(Date.now());Alert.alert(result.queued?'VIP purchase successful':'VIP purchase successful',result.queued?'Your new VIP is queued. It will activate automatically when the current VIP expires.':'Your VIP membership has been renewed or activated for 720 hours.');}else{throw new Error('The server did not confirm the VIP purchase.');}}catch(error){Alert.alert('VIP purchase failed',error?.message||'Please try again.');}finally{setVipBusy(false);}};
  const current=TIERS[tier];
  const allPrivileges=useMemo(()=>Array.from(new Map(VIP_PRIVILEGES.flat().map(item=>[item[0],item])).values()),[]);
