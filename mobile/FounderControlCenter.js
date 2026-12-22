@@ -382,6 +382,28 @@ export default function FounderControlCenter({ api, onBack }) {
     }
   };
 
+  const restoreAssetDefault = async slot => {
+    Alert.alert('Restore default asset', 'Replace the custom ' + slot.label + ' with the built-in TALKZY asset?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Restore', style: 'destructive', onPress: async () => {
+        setAssetBusy(slot.key);
+        try {
+          const result = await api('/api/founder/control', {
+            method: 'PUT',
+            body: JSON.stringify({ dynamicAssets: { [slot.key]: null } })
+          });
+          setSettings(current => ({ ...(current || {}), ...(result.settings || {}) }));
+          await refreshDynamicAssets(true);
+          Alert.alert('Restored', 'The built-in asset is active again.');
+        } catch (error) {
+          Alert.alert('Restore failed', error.message || 'Could not restore the built-in asset.');
+        } finally {
+          setAssetBusy('');
+        }
+      }}
+    ]);
+  };
+
   const chooseImageOrVideo = async slot => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
@@ -389,7 +411,7 @@ export default function FounderControlCenter({ api, onBack }) {
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images', 'videos'],
+      mediaTypes: ['images'],
       allowsEditing: false,
       quality: 1
     });
@@ -398,7 +420,7 @@ export default function FounderControlCenter({ api, onBack }) {
     await publishAsset(slot, {
       uri: asset.uri,
       name: asset.fileName || (slot.key.replace(/[^a-z0-9]+/gi, '-') + (asset.mimeType?.startsWith('video/') ? '.mp4' : '.png')),
-      mimeType: asset.mimeType || (asset.type === 'video' ? 'video/mp4' : 'image/png')
+      mimeType: asset.mimeType || 'image/png'
     });
   };
 
@@ -452,11 +474,14 @@ export default function FounderControlCenter({ api, onBack }) {
                 <Text style={{ color: palette.muted, fontSize: 10, marginTop: 2 }}>{settings?.dynamicAssets?.[slot.key] ? 'Custom asset published' : 'Using built-in default'}</Text>
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 7 }}>
                   <TouchableOpacity disabled={!!assetBusy} onPress={() => chooseImageOrVideo(slot)} style={{ flex: 1, minHeight: 36, borderRadius: 8, backgroundColor: '#30264D', alignItems: 'center', justifyContent: 'center', opacity: assetBusy === slot.key ? 0.5 : 1 }}>
-                    {assetBusy === slot.key ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Upload image / video</Text>}
+                    {assetBusy === slot.key ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Upload image</Text>}
                   </TouchableOpacity>
                   <TouchableOpacity disabled={!!assetBusy} onPress={() => chooseAnimationFile(slot)} style={{ flex: 1, minHeight: 36, borderRadius: 8, borderWidth: 1, borderColor: '#66518F', alignItems: 'center', justifyContent: 'center', opacity: assetBusy ? 0.5 : 1 }}>
                     <Text style={{ color: '#D9C8FF', fontSize: 11, fontWeight: '800' }}>GIF / Lottie file</Text>
                   </TouchableOpacity>
+                  {settings?.dynamicAssets?.[slot.key] ? <TouchableOpacity disabled={!!assetBusy} onPress={() => restoreAssetDefault(slot)} style={{ minHeight: 36, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: '#8A5B5B', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#FFC3C3', fontSize: 11, fontWeight: '800' }}>Default</Text>
+                  </TouchableOpacity> : null}
                 </View>
               </View>
             ))}
