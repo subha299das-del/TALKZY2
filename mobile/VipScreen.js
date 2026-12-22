@@ -245,7 +245,7 @@ export default function VipScreen({ onClose, profile, api }) {
  const [vipBusy,setVipBusy]=useState(false);
  useEffect(()=>{ let active=true; if(api) api('/api/config').then(config=>{ if(active&&Array.isArray(config.vipPrices)&&config.vipPrices.length===10) setVipPrices(config.vipPrices.map(Number)); }).catch(()=>{}); return ()=>{active=false;}; },[api]);
  const loadVipMembership=React.useCallback(async()=>{ if(!api)return; try{ const result=await api('/api/vip/state'); const list=Array.isArray(result?.memberships)?result.memberships:(result?.membership?[result.membership]:[]); setVipMemberships(list); setActiveMembership(list.find(item=>item.status==='active')||result?.membership||null); }catch(error){ console.warn('VIP membership state unavailable:',error?.message||error); } },[api]);
- useEffect(()=>{loadVipMembership();},[loadVipMembership]);
+ useEffect(()=>{loadVipMembership();const refresh=setInterval(loadVipMembership,60000);return()=>clearInterval(refresh);},[loadVipMembership]);
  useEffect(()=>{const timer=setInterval(()=>setVipNow(Date.now()),60000);return()=>clearInterval(timer);},[]);
  const membershipActive=!!activeMembership&&new Date(activeMembership.expires_at).getTime()>vipNow;
  const activeTier=membershipActive?Number(activeMembership.tier):-1;
