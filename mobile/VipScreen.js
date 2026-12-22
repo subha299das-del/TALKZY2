@@ -16,31 +16,138 @@ const VIP_EMBLEMS = {
  Sultan: require('./assets/vip sultan badge icon.png'),
  Legend: require('./assets/vip legend badge icon.png')
 };
-const PRIVILEGES = [
-  ['Medal','medal'],
-  ['Exclusive Nice Name','letter'],
-  ['Animated Nickname','spark'],
-  ['Animated ID','badge'],
-  ['VIP Profile Card','card'],
-  ['GIF Avatar','gif'],
-  ['GIF Room Avatar','gif'],
-  ['GIF Room Theme','frame'],
-  ['Room Message Background','chat'],
-  ['Entrance Effect','door'],
-  ['Exclusive Headwear','crown'],
-  ['Exclusive Mount','mount'],
-  ['Daily Coins','coin'],
-  ['Level Acceleration','diamond'],
-  ['Admin Increase','users'],
-  ['Speak Freely','mic'],
-  ['Take Mic Freely','hand'],
-  ['Talk to Strangers','users'],
-  ['Anonymous Visitor','mask'],
-  ['Anti-Mute','shield'],
-  ['Anti-Kick','shield'],
-  ['Hide Personal Information','mask']
+const VIP_PRIVILEGES = [
+  [
+    ['Medal','medal',''],
+    ['Daily Coins','coin','']
+  ],
+  [
+    ['Medal','medal',''],
+    ['Daily Coins','coin',''],
+    ['Admin Increase','users','9 admins total in your room'],
+    ['Exclusive Nickname','letter','Profile name shown in green']
+  ],
+  [
+    ['Medal','medal',''],
+    ['Daily Coins','coin',''],
+    ['Admin Increase','users','11 admins total in your room'],
+    ['Exclusive Nickname','letter','Profile name shown in blue'],
+    ['Entrance Effect','door',''],
+    ['VIP Profile Card','card','']
+  ],
+  [
+    ['Medal','medal',''],
+    ['Daily Coins','coin',''],
+    ['Admin Increase','users','13 admins total in your room'],
+    ['Exclusive Nickname','letter','Profile name shown in purple'],
+    ['Exclusive Mount','mount',''],
+    ['VIP Profile Card','card',''],
+    ['Room Message Background','chat','Custom chat bar design to be added later'],
+    ['Entrance Effect','door','']
+  ],
+  [
+    ['Medal','medal',''],
+    ['Daily Coins','coin',''],
+    ['Admin Increase','users','15 admins total in your room'],
+    ['Exclusive Nickname','letter','Profile name shown in golden colour'],
+    ['Exclusive Mount','mount',''],
+    ['VIP Profile Card','card',''],
+    ['Room Message Background','chat','Custom chat bar design to be added later'],
+    ['Entrance Effect','door',''],
+    ['Exclusive Headwear','crown',''],
+    ['Level Acceleration','diamond','']
+  ],
+  [
+    ['Medal','medal',''],
+    ['Daily Coins','coin',''],
+    ['Admin Increase','users','17 admins total in your room'],
+    ['Exclusive Nickname','letter','Profile name shown in blue'],
+    ['Exclusive Mount','mount',''],
+    ['VIP Profile Card','card',''],
+    ['Room Message Background','chat','Custom chat bar design to be added later'],
+    ['Entrance Effect','door',''],
+    ['Exclusive Headwear','crown',''],
+    ['Level Acceleration','diamond',''],
+    ['Speak Freely','chat','Unrestricted messaging in guest mode'],
+    ['Take Mic Freely','mic','Unrestricted mic access in guest mode']
+  ],
+  [
+    ['Medal','medal',''],
+    ['Daily Coins','coin',''],
+    ['Admin Increase','users','19 admins total in your room'],
+    ['Exclusive Nickname','letter','Profile name shown in red'],
+    ['Exclusive Mount','mount',''],
+    ['VIP Profile Card','card',''],
+    ['Room Message Background','chat','Custom chat bar design to be added later'],
+    ['Entrance Effect','door',''],
+    ['Exclusive Headwear','crown',''],
+    ['Level Acceleration','diamond',''],
+    ['Speak Freely','chat','Unrestricted messaging in guest mode'],
+    ['Take Mic Freely','mic','Unrestricted mic access in guest mode'],
+    ['GIF Avatar','gif',''],
+    ['1-to-1 Customer Service','users','Direct communication with a supervisor or manager']
+  ],
+  [
+    ['Medal','medal',''],
+    ['Daily Coins','coin',''],
+    ['Admin Increase','users','21 admins total in your room'],
+    ['Exclusive Nickname','letter','Profile name shown in purple'],
+    ['Exclusive Mount','mount',''],
+    ['VIP Profile Card','card',''],
+    ['Room Message Background','chat','Custom chat bar design to be added later'],
+    ['Entrance Effect','door',''],
+    ['Exclusive Headwear','crown',''],
+    ['Level Acceleration','diamond',''],
+    ['Speak Freely','chat','Unrestricted messaging in guest mode'],
+    ['Take Mic Freely','mic','Unrestricted mic access in guest mode'],
+    ['GIF Avatar','gif',''],
+    ['1-to-1 Customer Service','users','Direct communication with a supervisor or manager'],
+    ['Animated ID','badge','Profile ID number in purple with a moving light effect'],
+    ['Anti-Mute','shield','No one can mute or block you except in an official room']
+  ],
+  [
+    ['Medal','medal',''],
+    ['Daily Coins','coin',''],
+    ['Admin Increase','users','22 admins total in your room'],
+    ['Exclusive Nickname','letter','Golden profile name with star-sprinkler effect'],
+    ['Exclusive Mount','mount',''],
+    ['VIP Profile Card','card',''],
+    ['Room Message Background','chat','Custom chat bar design to be added later'],
+    ['Entrance Effect','door',''],
+    ['Exclusive Headwear','crown',''],
+    ['Level Acceleration','diamond',''],
+    ['Speak Freely','chat','Unrestricted messaging in guest mode'],
+    ['Take Mic Freely','mic','Unrestricted mic access in guest mode'],
+    ['GIF Avatar','gif',''],
+    ['1-to-1 Customer Service','users','Direct communication with a supervisor or manager'],
+    ['Animated ID','badge','Golden profile ID with moving light and star-sprinkle effects'],
+    ['Anti-Mute','shield','No one can mute or block you except in an official room'],
+    ['GIF Room Avatar','gif',''],
+    ['GIF Custom Room Theme','frame','']
+  ],
+  [
+    ['Medal','medal',''],
+    ['Daily Coins','coin',''],
+    ['Admin Increase','users','23 admins total in your room'],
+    ['Exclusive Nickname','letter','Rainbow profile name with star-sprinkler effect'],
+    ['Exclusive Mount','mount',''],
+    ['VIP Profile Card','card',''],
+    ['Room Message Background','chat','Custom chat bar design to be added later'],
+    ['Entrance Effect','door',''],
+    ['Exclusive Headwear','crown',''],
+    ['Level Acceleration','diamond',''],
+    ['Speak Freely','chat','Unrestricted messaging in guest mode'],
+    ['Take Mic Freely','mic','Unrestricted mic access in guest mode'],
+    ['GIF Avatar','gif',''],
+    ['1-to-1 Customer Service','users','Direct communication with a supervisor or manager'],
+    ['Animated ID','badge','Rainbow profile ID with moving light effect'],
+    ['Anti-Mute','shield','No one can mute or block you except in an official room'],
+    ['GIF Room Avatar','gif',''],
+    ['GIF Custom Room Theme','frame',''],
+    ['Anti-Kick','shield','No one can kick you except an official supervisor or higher authority'],
+    ['Hide Personal Information','mask','Other users cannot see your personal information']
+  ]
 ];
-const VIP_PRIVILEGE_COUNTS = [2,4,6,8,10,12,15,18,20,22];
 const ICONS = {
  medal:<><Path d="M12 2l3 4 5 1-3 4 1 5-6-2-6 2 1-5-3-4 5-1z"/><Path d="M9 16l-1 6 4-2 4 2-1-6"/></>,
  letter:<><Circle cx="12" cy="12" r="9"/><Path d="M8 16V8h4a2 2 0 010 4H8m4 0 4 4"/></>,
@@ -96,8 +203,8 @@ export default function VipScreen({ onClose, profile }) {
     <View style={styles.privilegePanel}>
       <View style={styles.panelHeading}><Text style={styles.panelHeadingText}>✦  VIP PRIVILEGES  ✦</Text></View>
       <View style={styles.grid}>
-       {PRIVILEGES.slice(0, VIP_PRIVILEGE_COUNTS[tier]).map(([label,icon])=><View key={label} style={styles.privilege}>
-        <OptionIcon name={icon}/><Text style={styles.privilegeText}>{label}</Text>
+       {VIP_PRIVILEGES[tier].map(([label,icon,detail])=><View key={label} style={styles.privilege}>
+        <OptionIcon name={icon}/><Text style={styles.privilegeText}>{label}</Text>{!!detail&&<Text style={styles.privilegeDetail}>{detail}</Text>}
        </View>)}
       </View>
     </View>
@@ -121,7 +228,7 @@ const styles=StyleSheet.create({
  back:{position:'absolute',left:10,width:42,height:42,justifyContent:'center'},backText:{fontSize:31,color:'#F5D19A'},headerTitle:{fontSize:16,fontWeight:'800',color:'#FFF'},headerAction:{position:'absolute',right:14,padding:8},headerActionText:{fontSize:21,color:'#F6C47B'},
  tierRow:{paddingHorizontal:12,alignItems:'center',gap:15,height:67},tierButton:{height:62,justifyContent:'center',alignItems:'center',minWidth:48,backgroundColor:'transparent'},tierEmblem:{width:42,height:42,marginBottom:1,backgroundColor:'transparent'},tierText:{fontSize:12,color:'#B7AEBE'},tierSelected:{color:'#FFE0AA',fontWeight:'900'},underline:{height:2,width:22,backgroundColor:'#F6C47B',position:'absolute',bottom:0,borderRadius:2},
  hero:{height:SCREEN_HEIGHT*0.4,alignItems:'center',justifyContent:'center',overflow:'hidden'},heroEmblem:{width:176,height:176,backgroundColor:'transparent'},orbit:{position:'absolute',width:220,height:170,borderRadius:110,borderWidth:1,borderColor:'#A8784B55'},emblem:{width:130,height:130,borderRadius:65,borderWidth:2,borderColor:'#C18A4F',backgroundColor:'#302331',alignItems:'center',justifyContent:'center',elevation:9,shadowColor:'#E9A75C',shadowOpacity:.55,shadowRadius:18},emblemText:{fontSize:17,fontWeight:'900',letterSpacing:1,color:'#FFE0A6',textAlign:'center'},emblemSub:{fontSize:11,color:'#E9B878',marginTop:4,letterSpacing:3},pedestal:{width:190,height:12,borderRadius:20,marginTop:7,backgroundColor:'#4A342B',borderWidth:1,borderColor:'#A97A49'},duration:{fontSize:11,color:'#E7C08E',marginTop:8},
- privilegePanel:{marginHorizontal:10,backgroundColor:'#211C2A',borderRadius:12,borderWidth:1,borderColor:'#453647',paddingHorizontal:8,paddingBottom:12},panelHeading:{alignSelf:'center',backgroundColor:'#DCA15C',paddingHorizontal:20,paddingVertical:7,borderRadius:5,marginTop:12,marginBottom:17},panelHeadingText:{fontSize:12,fontWeight:'900',color:'#382316'},grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around'},privilege:{width:'32%',minHeight:72,alignItems:'center',justifyContent:'flex-start',paddingTop:2,gap:5},privilegeText:{fontSize:10,color:'#D8C9C1',textAlign:'center'},
+ privilegePanel:{marginHorizontal:10,backgroundColor:'#211C2A',borderRadius:12,borderWidth:1,borderColor:'#453647',paddingHorizontal:8,paddingBottom:12},panelHeading:{alignSelf:'center',backgroundColor:'#DCA15C',paddingHorizontal:20,paddingVertical:7,borderRadius:5,marginTop:12,marginBottom:17},panelHeadingText:{fontSize:12,fontWeight:'900',color:'#382316'},grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around'},privilege:{width:'32%',minHeight:72,alignItems:'center',justifyContent:'flex-start',paddingTop:2,gap:5},privilegeText:{fontSize:10,color:'#D8C9C1',textAlign:'center'},privilegeDetail:{fontSize:8,color:'#AFA0AE',textAlign:'center',lineHeight:11,marginTop:1},
  purchaseBar:{marginHorizontal:10,marginTop:12,padding:12,borderRadius:10,backgroundColor:'#211D29',borderWidth:1,borderColor:'#413342',flexDirection:'row',alignItems:'center'},price:{fontSize:14,fontWeight:'900',color:'#FFD08C'},priceSub:{fontSize:10,color:'#A99BA9',marginTop:3},buy:{backgroundColor:'#F5C783',paddingHorizontal:30,paddingVertical:10,borderRadius:22},buyText:{fontSize:13,fontWeight:'900',color:'#392416'},recordsLink:{alignSelf:'center',padding:16},recordsText:{fontSize:12,color:'#D8B77E'},
  pageBody:{flex:1,padding:14},segment:{flexDirection:'row',backgroundColor:'#211D29',borderRadius:22,padding:4},segmentItem:{flex:1,paddingVertical:10,alignItems:'center',borderRadius:18},segmentActive:{backgroundColor:'#E8B977'},segmentText:{fontSize:11,color:'#C8B9C7'},segmentTextActive:{color:'#302116',fontWeight:'900'},empty:{flex:1,alignItems:'center',justifyContent:'center',gap:10},emptyIcon:{fontSize:35,color:'#D5A76D'},emptyText:{fontSize:12,color:'#A99FAC'}
 });
