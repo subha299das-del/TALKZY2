@@ -17,12 +17,28 @@ const VIP_EMBLEMS = {
  Legend: require('./assets/vip legend badge icon.png')
 };
 const PRIVILEGES = [
-  ['VIP medal','medal'],['Exclusive nickname','letter'],['Daily coins','coin'],
-  ['Entrance effect','spark'],['Exclusive headwear','crown'],['Exclusive mount','mount'],
-  ['Admin increase','users'],['Chat background','chat'],['Level acceleration','diamond'],
-  ['Profile card','card'],['Mic effect','mic'],['Free mic access','hand'],
-  ['Anti-mute','shield'],['GIF avatar','gif'],['Anonymous visit','mask'],
-  ['Exclusive frame','frame'],['Special entrance','door'],['VIP badge','badge'],['VIP benefits','star']
+  ['Medal','medal'],
+  ['Exclusive Nice Name','letter'],
+  ['Animated Nickname','spark'],
+  ['Animated ID','badge'],
+  ['VIP Profile Card','card'],
+  ['GIF Avatar','gif'],
+  ['GIF Room Avatar','gif'],
+  ['GIF Room Theme','frame'],
+  ['Room Message Background','chat'],
+  ['Entrance Effect','door'],
+  ['Exclusive Headwear','crown'],
+  ['Exclusive Mount','mount'],
+  ['Daily Coins','coin'],
+  ['Level Acceleration','diamond'],
+  ['Admin Increase','users'],
+  ['Speak Freely','mic'],
+  ['Take Mic Freely','hand'],
+  ['Talk to Strangers','users'],
+  ['Anonymous Visitor','mask'],
+  ['Anti-Mute','shield'],
+  ['Anti-Kick','shield'],
+  ['Hide Personal Information','mask']
 ];
 const ICONS = {
  medal:<><Path d="M12 2l3 4 5 1-3 4 1 5-6-2-6 2 1-5-3-4 5-1z"/><Path d="M9 16l-1 6 4-2 4 2-1-6"/></>,
