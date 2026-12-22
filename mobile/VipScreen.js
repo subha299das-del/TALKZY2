@@ -224,7 +224,8 @@ export default function VipScreen({ onClose, profile, api }) {
  const [page,setPage]=useState('main');
  const [bagTab,setBagTab]=useState('Received');
  const [recordsTab,setRecordsTab]=useState('Purchase');
- const [bagOptions,setBagOptions]=useState(false);\n const [privilegePopup,setPrivilegePopup]=useState(null);
+ const [bagOptions,setBagOptions]=useState(false);
+ const [privilegePopup,setPrivilegePopup]=useState(null);
  const [vipPrices,setVipPrices]=useState([0.63,1.8,6.75,18,45,90,180,360,720,1440]);
  useEffect(()=>{ let active=true; if(api) api('/api/config').then(config=>{ if(active&&Array.isArray(config.vipPrices)&&config.vipPrices.length===10) setVipPrices(config.vipPrices.map(Number)); }).catch(()=>{}); return ()=>{active=false;}; },[api]);
  const current=TIERS[tier];
