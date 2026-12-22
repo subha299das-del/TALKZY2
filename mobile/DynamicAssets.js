@@ -17,7 +17,7 @@ function startAssetPolling() {
   const sync = state => {
     if (state === 'active') {
       refreshDynamicAssets(true);
-      if (!pollingTimer) pollingTimer = setInterval(() => refreshDynamicAssets(true), 5 * 60 * 1000);
+      if (!pollingTimer) pollingTimer = setInterval(() => refreshDynamicAssets(true), 60 * 1000);
     } else if (pollingTimer) {
       clearInterval(pollingTimer);
       pollingTimer = null;
