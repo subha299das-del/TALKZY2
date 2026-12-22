@@ -239,12 +239,22 @@ export default function VipScreen({ onClose, profile, api }) {
  const [bagOptions,setBagOptions]=useState(false);
  const [privilegePopup,setPrivilegePopup]=useState(null);
  const [vipPrices,setVipPrices]=useState([0.63,1.8,6.75,18,45,90,180,360,720,1440]);
+ const [activeMembership,setActiveMembership]=useState(null);
+ const [vipNow,setVipNow]=useState(Date.now());
+ const [vipBusy,setVipBusy]=useState(false);
  useEffect(()=>{ let active=true; if(api) api('/api/config').then(config=>{ if(active&&Array.isArray(config.vipPrices)&&config.vipPrices.length===10) setVipPrices(config.vipPrices.map(Number)); }).catch(()=>{}); return ()=>{active=false;}; },[api]);
+ const loadVipMembership=React.useCallback(async()=>{ if(!api)return; try{ const result=await api('/api/vip/state'); if(result?.membership)setActiveMembership(result.membership); else setActiveMembership(null); }catch(error){ console.warn('VIP membership state unavailable:',error?.message||error); } },[api]);
+ useEffect(()=>{loadVipMembership();},[loadVipMembership]);
+ useEffect(()=>{const timer=setInterval(()=>setVipNow(Date.now()),60000);return()=>clearInterval(timer);},[]);
+ const membershipActive=!!activeMembership&&new Date(activeMembership.expires_at).getTime()>vipNow;
+ const activeTier=membershipActive?Number(activeMembership.tier):-1;
+ const activeTierDiscount=membershipActive&&activeTier===tier;
+ const daysLeft=membershipActive?Math.max(0,29-Math.floor((vipNow-new Date(activeMembership.activated_at).getTime())/86400000)):0;
+ const purchaseVip=async()=>{if(vipBusy)return;if(!api){Alert.alert('VIP unavailable','Please sign in and reconnect to the TALKZY server.');return;}setVipBusy(true);try{const result=await api('/api/vip/purchase',{method:'POST',body:JSON.stringify({tier})});if(result?.membership){setActiveMembership(result.membership);setVipNow(Date.now());Alert.alert('VIP activated',activeTierDiscount?'Your VIP membership has been renewed with the 25% tier discount.':'Your VIP membership is now active for 720 hours.');}else{throw new Error('The server did not confirm VIP activation.');}}catch(error){Alert.alert('VIP purchase failed',error?.message||'Please try again.');}finally{setVipBusy(false);}};
  const current=TIERS[tier];
  const allPrivileges=useMemo(()=>Array.from(new Map(VIP_PRIVILEGES.flat().map(item=>[item[0],item])).values()),[]);
  const unlocked=VIP_PRIVILEGES[tier];
- const price=useMemo(()=>`${Number(vipPrices[tier]||0).toLocaleString('en-IN',{maximumFractionDigits:3})}M`,[tier,vipPrices]);
- const renewalPrice=useMemo(()=>`${(Number(vipPrices[tier]||0)*0.75).toLocaleString('en-IN',{maximumFractionDigits:3})}M`,[tier,vipPrices]);
+ const price=useMemo(()=>`${(Number(vipPrices[tier]||0)*(activeTierDiscount?0.75:1)).toLocaleString('en-IN',{maximumFractionDigits:3})}M`,[tier,vipPrices,activeTierDiscount]);
  const header=page==='bag'?'VIP Bag':page==='records'?'VIP Records':'VIP';
  return <SafeAreaView style={styles.root}><DynamicAssetImage assetKey="vip.background" fallback={VIP_BACKGROUND} style={styles.backgroundImage} resizeMode="cover"/>
   <View style={styles.header}>
@@ -264,6 +274,7 @@ export default function VipScreen({ onClose, profile, api }) {
    <View style={styles.hero}>
     <MainVipLight size={Math.min(245,SCREEN_HEIGHT*.30)}><DynamicAssetImage assetKey={"vip.badge." + current.toLowerCase()} fallback={VIP_EMBLEMS[current]} style={styles.heroEmblem} resizeMode="contain"/></MainVipLight>
    </View>
+   {activeTierDiscount&&<View style={styles.durationPill}><Text style={styles.duration}> {daysLeft} Days Left </Text></View>}
    <View style={styles.privilegePanel}>
     <View style={styles.panelHeading}><Text style={styles.panelHeadingText}>✦  VIP PRIVILEGES  ✦</Text></View>
     <ScrollView style={styles.privilegeScroll} contentContainerStyle={styles.privilegeScrollContent} showsVerticalScrollIndicator={true}>
@@ -275,8 +286,8 @@ export default function VipScreen({ onClose, profile, api }) {
     </ScrollView>
    </View>
    <View style={styles.purchaseBar}>
-    <View style={{flex:1}}><Text style={styles.price}>New: {price} Gold</Text><Text style={styles.priceSub}>30 days · {current}</Text></View>
-    <TouchableOpacity style={styles.buy} onPress={()=>Alert.alert('VIP purchase','VIP purchase for your own membership will be enabled after the TALKZY wallet and membership service are connected. Event-earned VIP cards can be gifted only from your VIP Bag.')}><Text style={styles.buyText}>Buy</Text></TouchableOpacity>
+    <View style={{flex:1}}><Text style={styles.price}>New: {price} Gold</Text><Text style={styles.priceSub}>{activeTierDiscount?'25% active-tier renewal discount · ':''}30 days · {current}</Text></View>
+    <TouchableOpacity style={[styles.buy,vipBusy&&{opacity:0.6}]} disabled={vipBusy} onPress={purchaseVip}><Text style={styles.buyText}>{vipBusy?'Please wait…':activeTierDiscount?'Renew':'Buy'}</Text></TouchableOpacity>
    </View>
   </> : page==='bag' ? <View style={styles.pageBody}>
     <View style={styles.segment}>{['Received','Sent'].map(t=><TouchableOpacity key={t} onPress={()=>setBagTab(t)} style={[styles.segmentItem,bagTab===t&&styles.segmentActive]}><Text style={[styles.segmentText,bagTab===t&&styles.segmentTextActive]}>{t}</Text></TouchableOpacity>)}</View>
