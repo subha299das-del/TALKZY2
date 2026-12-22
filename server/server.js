@@ -51,7 +51,8 @@ const initial = {
   bannerText: 'Join conversations and meet new people.',
   announcement: 'Welcome to TALKZY!',
   logoUrl: '',
-  dynamicAssets: {}
+  dynamicAssets: {},
+  vipPrices: [0.63,1.8,6.75,18,45,90,180,360,720,1440]
 };
 
 const fieldLimits = {
@@ -2281,6 +2282,14 @@ app.put('/api/founder/control', userAuth, founderAuth, async (req, res) => {
       }
       next[key] = req.body[key];
     }
+    if (req.body.vipPrices !== undefined) {
+      const prices = req.body.vipPrices;
+      if (!Array.isArray(prices) || prices.length !== 10 ||
+          prices.some(value => !Number.isFinite(Number(value)) || Number(value) < 0 || Number(value) > 1000000000)) {
+        return res.status(400).json({ error: 'VIP prices must contain ten non-negative prices, one for each tier.' });
+      }
+      next.vipPrices = prices.map(Number);
+    }
     if (req.body.dynamicAssets !== undefined) {
       const incoming = req.body.dynamicAssets;
       if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming) || Object.keys(incoming).length > 120) {
@@ -2485,7 +2494,7 @@ app.get('/api/events/live', userAuth, async (req, res) => {
   }
 });
 
-app.get('/api/owner/events', ownerAuth, async (req, res) => {
+app.get('/api/owner/events', userAuth, founderAuth, async (req, res) => {
   try {
     const { data, error } = await db
       .from('talkzy_official_events')
@@ -2500,7 +2509,7 @@ app.get('/api/owner/events', ownerAuth, async (req, res) => {
   }
 });
 
-app.post('/api/owner/events', ownerAuth, async (req, res) => {
+app.post('/api/owner/events', userAuth, founderAuth, async (req, res) => {
   const body = req.body || {};
   const eventName = String(body.event_name || '').trim();
   const posterUrl = String(body.poster_url || '').trim();
@@ -2551,7 +2560,7 @@ app.post('/api/owner/events', ownerAuth, async (req, res) => {
   }
 });
 
-app.put('/api/owner/events/:eventId', ownerAuth, async (req, res) => {
+app.put('/api/owner/events/:eventId', userAuth, founderAuth, async (req, res) => {
   const id = String(req.params.eventId || '');
   const body = req.body || {};
   const eventName = String(body.event_name || '').trim();
@@ -2597,7 +2606,7 @@ app.put('/api/owner/events/:eventId', ownerAuth, async (req, res) => {
   }
 });
 
-app.patch('/api/owner/events/:eventId/status', ownerAuth, async (req, res) => {
+app.patch('/api/owner/events/:eventId/status', userAuth, founderAuth, async (req, res) => {
   const status = ['draft','published','cancelled'].includes(req.body?.status) ? req.body.status : null;
   if (!status || !/^[0-9a-f-]{36}$/i.test(String(req.params.eventId || ''))) {
     return res.status(400).json({ error: 'Choose a valid event and status.' });
@@ -5933,7 +5942,7 @@ app.post('/api/props/equip', userAuth, async (req, res) => {
   } finally { client.release(); }
 });
 
-app.get('/api/owner/props/catalog', ownerAuth, async (req, res) => {
+app.get('/api/owner/props/catalog', userAuth, founderAuth, async (req, res) => {
   try {
     await ensurePropStoreSchema();
     const result = await pool.query(
@@ -5949,7 +5958,7 @@ app.get('/api/owner/props/catalog', ownerAuth, async (req, res) => {
 });
 
 /* Founder Panel writes the shared catalogue; changes are live for all clients. */
-app.put('/api/owner/props/catalog', ownerAuth, async (req, res) => {
+app.put('/api/owner/props/catalog', userAuth, founderAuth, async (req, res) => {
   const items = req.body?.items;
   if (!Array.isArray(items) || items.length > 300) {
     return res.status(400).json({ error: 'Send a catalogue items array (maximum 300 props).' });
