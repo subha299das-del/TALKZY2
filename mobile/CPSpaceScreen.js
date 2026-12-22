@@ -476,8 +476,9 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
           </View>
         ) : (
           <View style={{flex:1,justifyContent:'center',alignItems:'center',paddingHorizontal:18}}>
-            <ImageBackground
-              source={cpCertificateArtwork[Math.max(1, Math.min(6, Number(availableLevel || level || 1)))]}
+            <DynamicAssetImageBackground
+              assetKey={"cp.certificate.level" + Math.max(1, Math.min(6, Number(availableLevel || level || 1)))}
+              fallback={cpCertificateArtwork[Math.max(1, Math.min(6, Number(availableLevel || level || 1)))]}
               resizeMode="contain"
               style={{height:SCREEN_HEIGHT*0.56,width:'100%',backgroundColor:'transparent',alignItems:'center',justifyContent:'center'}}
             >
