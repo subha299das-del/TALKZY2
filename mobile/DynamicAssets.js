@@ -141,7 +141,7 @@ export function DynamicAssetImage({ assetKey, fallback, style, resizeMode = 'con
 export function DynamicAssetImageBackground({ assetKey, fallback, children, imageStyle, style, resizeMode = 'cover', ...props }) {
   const asset = useDynamicAsset(assetKey);
   return (
-    <ImageBackground source={asset?.url ? { uri: asset.url } : fallback} style={style} imageStyle={imageStyle} resizeMode={resizeMode} {...props}>
+    <ImageBackground source={asset?.localUri || asset?.url ? { uri: asset.localUri || asset.url } : fallback} style={style} imageStyle={imageStyle} resizeMode={resizeMode} {...props}>
       {children}
     </ImageBackground>
   );
@@ -150,7 +150,7 @@ export function DynamicAssetImageBackground({ assetKey, fallback, children, imag
 export function DynamicAssetLottie({ assetKey, fallbackSource, style, autoPlay = true, loop = true }) {
   const asset = useDynamicAsset(assetKey);
   const source = asset?.type === 'lottie' || asset?.type === 'json'
-    ? { uri: asset.url }
+    ? { uri: asset.localUri || asset.url }
     : fallbackSource;
   return <LottieView source={source} style={style} autoPlay={autoPlay} loop={loop} />;
 }
