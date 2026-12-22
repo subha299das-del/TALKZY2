@@ -745,7 +745,7 @@ function Brand({ small = false }) {
         <View style={{ position: 'absolute', left: 13, bottom: 25, width: 7,
           height: 7, borderRadius: 4, backgroundColor: C.pink }} />
       </View>}
-      {small && <Image source={logoSource} style={{ width: size, height: size, resizeMode: 'contain' }} />}
+      {small && <DynamicAssetImage assetKey="app.logo" fallback={logoSource} style={{ width: size, height: size, resizeMode: 'contain' }} />}
       <Text style={{ color: C.text, fontSize: small ? 21 : 32,
         fontWeight: '900', letterSpacing: small ? 3 : 5, marginTop: small ? 5 : 0 }}>
         {brandConfig?.appName || 'TALKZY'}
