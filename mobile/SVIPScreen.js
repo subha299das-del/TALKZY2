@@ -130,7 +130,7 @@ export default function SVIPScreen({ onClose, profile }) {
           </View>
         </View>
       </ScrollView>
-      <View style={[s.bottomBar, { borderTopColor: theme.edge + '88', backgroundColor: theme.dark }]}>
+      <View style={[s.bottomBar, { borderTopColor: theme.edge + '88', backgroundColor: 'transparent' }]}>
         <View style={{ flex: 1 }}>
           <Text style={[s.pointsCaption, { color: theme.edge }]}>SVIP POINTS</Text>
           <Text style={[s.pointsValue, { color: theme.accent }]}>{points.toLocaleString('en-IN')}</Text>
