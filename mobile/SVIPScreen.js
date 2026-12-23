@@ -95,7 +95,8 @@ export default function SVIPScreen({ onClose, profile }) {
   if (showRules) return <RulesPage onBack={() => setShowRules(false)} />;
 
   return (
-    <SafeAreaView style={[s.root, { backgroundColor: theme.dark }]}>
+    <ImageBackground source={require('./assets/svip background dp.png')} resizeMode="cover" imageStyle={s.pageBackgroundImage} style={s.pageBackground}>
+      <SafeAreaView style={[s.root, { backgroundColor: 'transparent' }]}>
       <View style={[s.top, { borderBottomColor: theme.edge + '66' }]}>
         <TouchableOpacity onPress={onClose} style={s.back}><Text style={[s.backText, { color: theme.accent }]}>‹</Text></TouchableOpacity>
         <Image source={LOGOS[selected]} resizeMode="contain" style={s.headerLogo} />
@@ -111,11 +112,11 @@ export default function SVIPScreen({ onClose, profile }) {
             </TouchableOpacity>
           ))}
         </ScrollView>
-        <ImageBackground source={require('./assets/svip background dp.png')} resizeMode="cover" imageStyle={s.heroBackgroundImage} style={s.hero}>
+        <View style={s.hero}>
           <Animated.View style={[svipIconMotion, s.heroIconPosition]}>
             <Image source={ICONS[selected]} resizeMode="contain" style={s.heroIcon} />
           </Animated.View>
-        </ImageBackground>
+        </View>
         <View style={[s.section, { borderColor: theme.edge + '88', backgroundColor: theme.dark + 'DD' }]}>
           <View style={s.identityRow}>
             <View style={[s.identityCard, { borderColor: theme.edge + '88', backgroundColor: theme.color + '18' }]}>
@@ -133,16 +134,22 @@ export default function SVIPScreen({ onClose, profile }) {
         <View style={{ flex: 1 }}>
           <Text style={[s.pointsCaption, { color: theme.edge }]}>SVIP POINTS</Text>
           <Text style={[s.pointsValue, { color: theme.accent }]}>{points.toLocaleString('en-IN')}</Text>
+          <View style={s.svipPointsPointer}>
+            <View style={[s.svipPointsPointerTip, { borderBottomColor: theme.edge }]} />
+          </View>
         </View>
         <View style={[s.recharge, { backgroundColor: theme.color, borderColor: theme.edge }]}>
           <Text style={[s.rechargeText, { color: '#171018' }]}>RECHARGE</Text>
         </View>
       </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </ImageBackground>
   );
 }
 
 const s = StyleSheet.create({
+  pageBackground: { flex: 1, width: '100%' },
+  pageBackgroundImage: { width: '100%', height: '100%' },
   root: { flex: 1 },
   top: { height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, borderBottomWidth: 1, backgroundColor: '#08070B55' },
   back: { width: 38, height: 42, justifyContent: 'center' },
@@ -160,7 +167,6 @@ const s = StyleSheet.create({
   maintenancePointerLine: { width: 20, height: 3, borderRadius: 2, backgroundColor: '#FFD400', marginBottom: 1 },
   pointerTip: { width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderTopWidth: 6, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
   hero: { marginHorizontal: 0, marginTop: 0, width: '100%', height: Math.min(340, width * .86), alignItems: 'center', justifyContent: 'flex-end', overflow: 'visible' },
-  heroBackgroundImage: { width: '100%', height: '100%' },
   heroIconPosition: { position: 'absolute', bottom: 148, alignItems: 'center', justifyContent: 'center' },
   heroIcon: { width: Math.min(210, width * .55), height: Math.min(210, width * .55) },
   section: { marginHorizontal: 12, marginTop: 13, borderWidth: 1, borderRadius: 15, padding: 12 },
@@ -172,6 +178,8 @@ const s = StyleSheet.create({
   bottomBar: { minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1 },
   pointsCaption: { fontSize: 9, fontWeight: '900', letterSpacing: 1.5 },
   pointsValue: { fontSize: 17, fontWeight: '900', marginTop: 2 },
+  svipPointsPointer: { alignItems: 'center', alignSelf: 'flex-start', marginTop: 3, marginLeft: 20, height: 9, justifyContent: 'flex-start' },
+  svipPointsPointerTip: { width: 0, height: 0, borderLeftWidth: 6, borderRightWidth: 6, borderBottomWidth: 7, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
   recharge: { minWidth: 124, alignItems: 'center', justifyContent: 'center', paddingVertical: 12, borderRadius: 22, borderWidth: 1 },
   rechargeText: { fontSize: 12, fontWeight: '900', letterSpacing: 1 },
 });
