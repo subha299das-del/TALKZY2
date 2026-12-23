@@ -29,9 +29,7 @@ const RULE_ROWS = [
   ['SVIP1', 50000, null], ['SVIP2', 300000, null],
   ['SVIP3', 1300000, 800000], ['SVIP4', 5300000, 3200000],
   ['SVIP5', 15300000, 7000000], ['SVIP6', 40300000, 17500000],
-  ['SVIP7', 90300000, 30000000], ['SVIP8', 190300000, 60000000],
-  ['SVIP9', 340300000, 90000000], ['SVIP10', 540300000, 120000000],
-  ['SVIP11', 790300000, 150000000],
+  ['SVIP7', 90300000, 30000000],
 ];
 const fmt = value => value == null ? '—' : Number(value).toLocaleString('en-IN');
 
@@ -45,7 +43,7 @@ function RulesPage({ onBack }) {
       </View>
       <ScrollView contentContainerStyle={r.content} showsVerticalScrollIndicator={false}>
         <Text style={r.heading}>1. SVIP level</Text>
-        <Text style={r.paragraph}>The SVIP level is divided into 11 levels. SVIP level is determined by SVIP points within the validity period of 90 days. SVIP points can be obtained by recharging coins (1$ = 5000 SVIP Point).</Text>
+        <Text style={r.paragraph}>The SVIP level is divided into 7 levels. SVIP level is determined by SVIP points within the validity period of 90 days. SVIP points can be obtained by recharging coins (1$ = 5000 SVIP Point).</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator>
           <View style={r.table}>
             <View style={[r.tableRow, r.tableHead]}>
@@ -73,7 +71,6 @@ function RulesPage({ onBack }) {
         <Text style={r.paragraph}>You can earn SVIP points by recharging coins. There is no upper limit on the number of SVIP points you can earn every day. If you refund, all SVIP points earned in this purchase will be deducted.</Text>
         <Text style={r.heading}>4. SVIP freeze</Text>
         <Text style={r.paragraph}>If you do not have enough SVIP scores to deduct for the refund, your SVIP will be frozen until you pay off SVIP scores owed.</Text>
-        <Text style={r.note}>The table and wording above follow the supplied SVIP rules recording. Medal artwork for SVIP8–SVIP11 was not included in the seven uploaded icon files.</Text>
       </ScrollView>
     </SafeAreaView>
   );
