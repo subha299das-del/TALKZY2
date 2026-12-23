@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SafeAreaView, View, Text, ScrollView, TouchableOpacity, Image, StyleSheet, Dimensions, Animated, Easing } from 'react-native';
+import { SafeAreaView, View, Text, ScrollView, TouchableOpacity, Image, ImageBackground, StyleSheet, Dimensions, Animated, Easing } from 'react-native';
 
 const { width } = Dimensions.get('window');
 const LEVELS = [
@@ -111,14 +111,13 @@ export default function SVIPScreen({ onClose, profile }) {
             </TouchableOpacity>
           ))}
         </ScrollView>
-        <View style={[s.hero, { borderColor: theme.edge + '99', backgroundColor: theme.color + '18' }]}>
-          <View style={[s.heroGlow, { backgroundColor: theme.color + '30' }]} />
-          <Animated.View style={svipIconMotion}>
+        <ImageBackground source={require('./assets/svip background dp.png')} resizeMode="cover" imageStyle={s.heroBackgroundImage} style={s.hero}>
+          <Animated.View style={[svipIconMotion, s.heroIconPosition]}>
             <Image source={ICONS[selected]} resizeMode="contain" style={s.heroIcon} />
           </Animated.View>
-        </View>
+        </ImageBackground>
         <View style={[s.section, { borderColor: theme.edge + '88', backgroundColor: theme.dark + 'DD' }]}>
-          <Text style={[s.sectionTitle, { color: theme.accent }]}>SVIP IDENTITY</Text>
+          <Text style={[s.sectionTitle, { color: theme.accent }]}>SVIP PRIVILEGES</Text>
           <View style={s.identityRow}>
             <View style={[s.identityCard, { borderColor: theme.edge + '88', backgroundColor: theme.color + '18' }]}>
               <Image source={LOGOS[selected]} resizeMode="contain" style={s.identityLogo} />
@@ -130,14 +129,6 @@ export default function SVIPScreen({ onClose, profile }) {
             </View>
           </View>
         </View>
-        <TouchableOpacity onPress={() => setShowRules(true)} style={[s.rulesCard, { borderColor: theme.edge + '88', backgroundColor: theme.color + '16' }]}>
-          <Animated.View style={svipIconMotion}><Image source={ICONS[selected]} resizeMode="contain" style={s.rulesIcon} /></Animated.View>
-          <View style={{ flex: 1 }}>
-            <Text style={[s.rulesCardTitle, { color: theme.accent }]}>SVIP RULES</Text>
-            <Text style={s.rulesCardSub}>View level points, 90-day validity, maintenance and freeze rules.</Text>
-          </View>
-          <Text style={[s.arrow, { color: theme.accent }]}>›</Text>
-        </TouchableOpacity>
       </ScrollView>
       <View style={[s.bottomBar, { borderTopColor: theme.edge + '88', backgroundColor: theme.dark }]}>
         <View style={{ flex: 1 }}>
@@ -162,13 +153,14 @@ const s = StyleSheet.create({
   rulesText: { fontSize: 10, fontWeight: '900', letterSpacing: 1 },
   scroll: { paddingBottom: 14 },
   levelRail: { paddingHorizontal: 10, height: 82, alignItems: 'center', gap: 8 },
-  levelTab: { width: 72, height: 70, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#FFFFFF18', borderRadius: 10 },
+  levelTab: { width: 72, height: 70, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent', borderWidth: 0 },
   tabIcon: { width: 39, height: 39 },
   levelLabel: { fontSize: 10, fontWeight: '900', marginTop: 1 },
   activeLine: { position: 'absolute', bottom: 0, width: 34, height: 3, borderRadius: 3 },
-  hero: { marginHorizontal: 12, marginTop: 4, minHeight: Math.min(310, width * .72), borderWidth: 1.5, borderRadius: 18, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', paddingVertical: 15 },
-  heroGlow: { position: 'absolute', width: 220, height: 220, borderRadius: 110 },
-  heroIcon: { width: Math.min(190, width * .48), height: Math.min(190, width * .48) },
+  hero: { marginHorizontal: 0, marginTop: 0, width: '100%', height: Math.min(340, width * .86), alignItems: 'center', justifyContent: 'flex-end', overflow: 'visible' },
+  heroBackgroundImage: { width: '100%', height: '100%' },
+  heroIconPosition: { position: 'absolute', bottom: 48, alignItems: 'center', justifyContent: 'center' },
+  heroIcon: { width: Math.min(150, width * .38), height: Math.min(150, width * .38) },
   section: { marginHorizontal: 12, marginTop: 13, borderWidth: 1, borderRadius: 15, padding: 12 },
   sectionTitle: { fontSize: 13, fontWeight: '900', letterSpacing: 1.5, textAlign: 'center', marginBottom: 12 },
   identityRow: { flexDirection: 'row', gap: 7 },
@@ -176,11 +168,6 @@ const s = StyleSheet.create({
   identityIcon: { width: 48, height: 48, marginBottom: 4 },
   identityLogo: { width: 92, height: 48, marginBottom: 4 },
   identityTitle: { fontSize: 12, fontWeight: '900' },
-  rulesCard: { marginHorizontal: 12, marginTop: 13, padding: 12, borderWidth: 1, borderRadius: 13, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rulesIcon: { width: 44, height: 44 },
-  rulesCardTitle: { fontSize: 13, fontWeight: '900', letterSpacing: 1.3 },
-  rulesCardSub: { fontSize: 10, lineHeight: 15, color: '#D0C8D5', marginTop: 3 },
-  arrow: { fontSize: 28, fontWeight: '700' },
   bottomBar: { minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1 },
   pointsCaption: { fontSize: 9, fontWeight: '900', letterSpacing: 1.5 },
   pointsValue: { fontSize: 17, fontWeight: '900', marginTop: 2 },
