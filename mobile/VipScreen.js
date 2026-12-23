@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, SafeAreaView, Modal, Image, Dimensions, Animated, Easing } from 'react-native';
-import Svg, { Path, Circle, Ellipse, Rect, Polygon } from 'react-native-svg';
+import Svg, { Path, Circle, Ellipse, Rect, Polygon, Defs, Mask, Image as SvgImage, LinearGradient, Stop } from 'react-native-svg';
 import { DynamicAssetImage, useDynamicAsset } from './DynamicAssets';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
@@ -202,31 +202,40 @@ function OptionIcon({name}) {
 }
 
 
-function MainVipLight({children,size}) {
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
+
+function MainVipLight({size,assetKey,fallback}) {
  const sweep = useRef(new Animated.Value(-1)).current;
+ const asset = useDynamicAsset(assetKey);
+ const imageSource = asset?.localUri || asset?.url ? {uri:asset.localUri || asset.url} : fallback;
  useEffect(()=>{
   const animation = Animated.loop(Animated.sequence([
-   Animated.timing(sweep,{toValue:1,duration:1900,easing:Easing.inOut(Easing.quad),useNativeDriver:true}),
+   Animated.timing(sweep,{toValue:1,duration:1900,easing:Easing.inOut(Easing.quad),useNativeDriver:false}),
    Animated.delay(650),
-   Animated.timing(sweep,{toValue:-1,duration:0,useNativeDriver:true}),
+   Animated.timing(sweep,{toValue:-1,duration:0,useNativeDriver:false}),
    Animated.delay(250)
   ]));
   animation.start();
   return ()=>animation.stop();
  },[sweep]);
- const translateX = sweep.interpolate({inputRange:[-1,1],outputRange:[-size,size]});
- return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center',overflow:'hidden',backgroundColor:'transparent',borderRadius:0}}>
-  <View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center'}}>
-   {children}
-  </View>
-  <Animated.View pointerEvents="none" style={{
-   position:'absolute',top:-size*.18,bottom:-size*.18,width:Math.max(12,size*.19),
-   backgroundColor:'rgba(255,255,255,0.28)',
-   opacity:0.9,
-   transform:[{translateX},{rotate:'22deg'}],
-   shadowColor:'#FFF4D6',shadowOpacity:0.9,shadowRadius:Math.max(5,size*.035),
-   elevation:5
-  }}/>
+ const shineX = sweep.interpolate({inputRange:[-1,1],outputRange:[-size*.35,size*1.05]});
+ return <View pointerEvents="none" style={{width:size,height:size,alignItems:'center',justifyContent:'center',backgroundColor:'transparent'}}>
+  <DynamicAssetImage assetKey={assetKey} fallback={fallback} style={{width:size,height:size,backgroundColor:'transparent'}} resizeMode="contain"/>
+  <Svg pointerEvents="none" width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{position:'absolute',left:0,top:0}}>
+   <Defs>
+    <Mask id="vip-emblem-alpha-mask" x="0" y="0" width={size} height={size} maskUnits="userSpaceOnUse">
+     <SvgImage href={imageSource} x="0" y="0" width={size} height={size} preserveAspectRatio="xMidYMid meet"/>
+    </Mask>
+    <LinearGradient id="vip-emblem-shine" x1="0" y1="0" x2="1" y2="0">
+     <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0"/>
+     <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0.12"/>
+     <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.82"/>
+     <Stop offset="0.58" stopColor="#FFF1C9" stopOpacity="0.35"/>
+     <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0"/>
+    </LinearGradient>
+   </Defs>
+   <AnimatedRect x={shineX} y="0" width={size*.34} height={size} fill="url(#vip-emblem-shine)" mask="url(#vip-emblem-alpha-mask)"/>
+  </Svg>
  </View>;
 }
 
@@ -275,7 +284,7 @@ export default function VipScreen({ onClose, profile, api }) {
     </TouchableOpacity>)}
    </ScrollView>
    <View style={styles.hero}>
-    <MainVipLight size={Math.min(245,SCREEN_HEIGHT*.30)}><DynamicAssetImage assetKey={"vip.badge." + current.toLowerCase()} fallback={VIP_EMBLEMS[current]} style={styles.heroEmblem} resizeMode="contain"/></MainVipLight>
+    <MainVipLight size={Math.min(245,SCREEN_HEIGHT*.30)} assetKey={"vip.badge." + current.toLowerCase()} fallback={VIP_EMBLEMS[current]}/>
    </View>
    {selectedMembership&&<View style={styles.durationPill}><Text style={styles.duration}>{selectedIsQueued?'30 Days Left · Starts after current VIP':selectedDaysLeft+' Days Left · Active'}</Text></View>}
    <View style={styles.privilegePanel}>
