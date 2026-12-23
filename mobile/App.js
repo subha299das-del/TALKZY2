@@ -57,6 +57,7 @@ import ThreePattiPanel from './ThreePattiPanel';
 import WalletScreens from './WalletScreens';
 import CPSpaceScreen from './CPSpaceScreen';
 import VipScreen from './VipScreen';
+import SVIPScreen from './SVIPScreen';
 import FounderControlCenter from './FounderControlCenter';
 import { DynamicAssetImage, DynamicAssetLottie, useDynamicAsset } from './DynamicAssets';
 
@@ -10094,6 +10095,7 @@ function renderEvents() {
       if (label === 'Special ID' || label === 'Unique ID') { setMePage('uniqueId'); return; }
       if (label === 'Level') { setMePage('level'); return; }
       if (label === 'VIP') { setMePage('vip'); return; }
+      if (label === 'SVIP') { setMePage('svip'); return; }
       if (label === 'CP' || label === 'CP space') { setMePage('cp'); return; }
       setMeDetail(label);
       setMePage('detail');
@@ -10104,6 +10106,7 @@ function renderEvents() {
     if (mePage === 'uniqueId') return <UniqueIdScreen onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'coinSeller') return <CoinSellerPanel onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'vip') return <VipScreen onClose={() => setMePage('home')} profile={profile} api={api} />;
+    if (mePage === 'svip') return <SVIPScreen onClose={() => setMePage('home')} profile={profile} />;
   if (mePage === 'assetStudio' && isFounderAccount) return <FounderControlCenter api={api} onBack={() => setMePage('home')} />;
     if (mePage === 'level') {
       const experience = profile?.experience || profile || {};
