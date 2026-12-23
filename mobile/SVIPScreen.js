@@ -81,6 +81,7 @@ export default function SVIPScreen({ onClose, profile }) {
   const [showRules, setShowRules] = useState(false);
   const [activePrivilege, setActivePrivilege] = useState(null);
   const svipIconFloat = useRef(new Animated.Value(0)).current;
+  const svipLightSweep = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const animation = Animated.loop(Animated.sequence([
       Animated.timing(svipIconFloat, { toValue: 1, duration: 3200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -89,7 +90,17 @@ export default function SVIPScreen({ onClose, profile }) {
     animation.start();
     return () => animation.stop();
   }, [svipIconFloat]);
+  useEffect(() => {
+    const shine = Animated.loop(Animated.sequence([
+      Animated.timing(svipLightSweep, { toValue: 1, duration: 1500, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.delay(1100),
+      Animated.timing(svipLightSweep, { toValue: 0, duration: 0, useNativeDriver: true }),
+    ]));
+    shine.start();
+    return () => shine.stop();
+  }, [svipLightSweep]);
   const svipIconMotion = { transform: [{ translateY: svipIconFloat.interpolate({ inputRange: [0, 1], outputRange: [4, -4] }) }] };
+  const lightSweepMotion = { transform: [{ translateX: svipLightSweep.interpolate({ inputRange: [0, 1], outputRange: [-190, 190] }), rotate: '24deg' }] };
   const theme = LEVELS[selected];
   const points = Number(profile?.svip_points ?? profile?.svipPoints ?? 0) || 0;
 
@@ -115,7 +126,10 @@ export default function SVIPScreen({ onClose, profile }) {
         </ScrollView>
         <View style={s.hero}>
           <Animated.View style={[svipIconMotion, s.heroIconPosition]}>
-            <Image source={ICONS[selected]} resizeMode="contain" style={s.heroIcon} />
+            <View style={s.heroIconShineClip}>
+              <Image source={ICONS[selected]} resizeMode="contain" style={s.heroIcon} />
+              <Animated.View pointerEvents="none" style={[s.iconLightSweep, lightSweepMotion]} />
+            </View>
           </Animated.View>
         </View>
         <View style={[s.section, { borderColor: theme.edge + '88', backgroundColor: theme.dark + 'DD' }]}>
@@ -154,10 +168,16 @@ export default function SVIPScreen({ onClose, profile }) {
             </View>
             <View style={s.privilegeModalContent}>
               {activePrivilege === 'TITLE' ? (
-                <Image source={LOGOS[selected]} resizeMode="contain" style={s.privilegeModalTitleImage} />
+                <View style={s.modalTitleShineClip}>
+                  <Image source={LOGOS[selected]} resizeMode="contain" style={s.privilegeModalTitleImage} />
+                  <Animated.View pointerEvents="none" style={[s.iconLightSweep, lightSweepMotion]} />
+                </View>
               ) : (
                 <Animated.View style={svipIconMotion}>
-                  <Image source={ICONS[selected]} resizeMode="contain" style={s.privilegeModalMedalImage} />
+                  <View style={s.modalMedalShineClip}>
+                    <Image source={ICONS[selected]} resizeMode="contain" style={s.privilegeModalMedalImage} />
+                    <Animated.View pointerEvents="none" style={[s.iconLightSweep, lightSweepMotion]} />
+                  </View>
                 </Animated.View>
               )}
               <Text style={s.privilegeModalLevel}>{LEVELS[selected].name}</Text>
@@ -192,6 +212,10 @@ const s = StyleSheet.create({
   hero: { marginHorizontal: 0, marginTop: 0, width: '100%', height: Math.min(340, width * .86), alignItems: 'center', justifyContent: 'flex-end', overflow: 'visible' },
   heroIconPosition: { position: 'absolute', bottom: 118, alignItems: 'center', justifyContent: 'center' },
   heroIcon: { width: Math.min(270, width * .70), height: Math.min(270, width * .70) },
+  heroIconShineClip: { width: Math.min(270, width * .70), height: Math.min(270, width * .70), overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  iconLightSweep: { position: 'absolute', top: -24, bottom: -24, width: 30, backgroundColor: 'rgba(255,255,255,0.48)', opacity: 0.75, borderRadius: 20 },
+  modalTitleShineClip: { width: 220, height: 130, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  modalMedalShineClip: { width: 170, height: 170, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   section: { marginHorizontal: 12, marginTop: 13, borderWidth: 1, borderRadius: 15, padding: 12 },
   identityRow: { flexDirection: 'row', gap: 7 },
   identityCard: { flex: 1, minHeight: 84, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center', padding: 6 },
