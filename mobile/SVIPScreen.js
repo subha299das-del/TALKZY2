@@ -167,7 +167,7 @@ const s = StyleSheet.create({
   maintenancePointerLine: { width: 20, height: 3, borderRadius: 2, backgroundColor: '#FFD400', marginBottom: 1 },
   pointerTip: { width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderTopWidth: 6, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
   hero: { marginHorizontal: 0, marginTop: 0, width: '100%', height: Math.min(340, width * .86), alignItems: 'center', justifyContent: 'flex-end', overflow: 'visible' },
-  heroIconPosition: { position: 'absolute', bottom: 148, alignItems: 'center', justifyContent: 'center' },
+  heroIconPosition: { position: 'absolute', bottom: 118, alignItems: 'center', justifyContent: 'center' },
   heroIcon: { width: Math.min(270, width * .70), height: Math.min(270, width * .70) },
   section: { marginHorizontal: 12, marginTop: 13, borderWidth: 1, borderRadius: 15, padding: 12 },
   identityRow: { flexDirection: 'row', gap: 7 },
