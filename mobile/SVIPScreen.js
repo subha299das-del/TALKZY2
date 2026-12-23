@@ -107,7 +107,7 @@ export default function SVIPScreen({ onClose, profile }) {
             <TouchableOpacity key={item.name} onPress={() => setSelected(index)} style={[s.levelTab, selected === index && { borderColor: item.edge, backgroundColor: item.color + '25' }]}>
               <Animated.View style={svipIconMotion}><Image source={ICONS[index]} resizeMode="contain" style={s.tabIcon} /></Animated.View>
               <Text style={[s.levelLabel, { color: selected === index ? item.accent : '#B8B3C1' }]}>{item.name}</Text>
-              {selected === index && <View style={[s.activeLine, { backgroundColor: item.edge }]} />}
+              {selected === index && <><View style={[s.activeLine, { backgroundColor: item.edge }]} /><View style={s.levelPointer}><View style={s.maintenancePointerLine} /><View style={[s.pointerTip, { borderTopColor: item.edge }]} /></View></>}
             </TouchableOpacity>
           ))}
         </ScrollView>
@@ -156,6 +156,9 @@ const s = StyleSheet.create({
   tabIcon: { width: 39, height: 39 },
   levelLabel: { fontSize: 10, fontWeight: '900', marginTop: 1 },
   activeLine: { position: 'absolute', bottom: 0, width: 34, height: 3, borderRadius: 3 },
+  levelPointer: { position: 'absolute', bottom: -11, alignItems: 'center', justifyContent: 'center', width: 24, height: 12, zIndex: 3 },
+  maintenancePointerLine: { width: 20, height: 3, borderRadius: 2, backgroundColor: '#FFD400', marginBottom: 1 },
+  pointerTip: { width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderTopWidth: 6, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
   hero: { marginHorizontal: 0, marginTop: 0, width: '100%', height: Math.min(340, width * .86), alignItems: 'center', justifyContent: 'flex-end', overflow: 'visible' },
   heroBackgroundImage: { width: '100%', height: '100%' },
   heroIconPosition: { position: 'absolute', bottom: 148, alignItems: 'center', justifyContent: 'center' },
