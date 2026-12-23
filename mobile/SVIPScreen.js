@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SafeAreaView, View, Text, ScrollView, TouchableOpacity, Image, ImageBackground, StyleSheet, Dimensions, Animated, Easing } from 'react-native';
+import { SafeAreaView, View, Text, ScrollView, TouchableOpacity, Image, ImageBackground, StyleSheet, Dimensions, Animated, Easing, Modal } from 'react-native';
 
 const { width } = Dimensions.get('window');
 const LEVELS = [
@@ -79,6 +79,7 @@ function RulesPage({ onBack }) {
 export default function SVIPScreen({ onClose, profile }) {
   const [selected, setSelected] = useState(0);
   const [showRules, setShowRules] = useState(false);
+  const [activePrivilege, setActivePrivilege] = useState(null);
   const svipIconFloat = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const animation = Animated.loop(Animated.sequence([
@@ -119,14 +120,14 @@ export default function SVIPScreen({ onClose, profile }) {
         </View>
         <View style={[s.section, { borderColor: theme.edge + '88', backgroundColor: theme.dark + 'DD' }]}>
           <View style={s.identityRow}>
-            <View style={[s.identityCard, { borderColor: theme.edge + '88', backgroundColor: theme.color + '18' }]}>
+            <TouchableOpacity activeOpacity={0.85} onPress={() => setActivePrivilege('TITLE')} style={[s.identityCard, { borderColor: theme.edge + '88', backgroundColor: theme.color + '18' }]}>
               <Image source={LOGOS[selected]} resizeMode="contain" style={s.identityLogo} />
               <Text style={[s.identityTitle, { color: theme.accent }]}>TITLE</Text>
-            </View>
-            <View style={[s.identityCard, { borderColor: theme.edge + '88', backgroundColor: theme.color + '18' }]}>
+            </TouchableOpacity>
+            <TouchableOpacity activeOpacity={0.85} onPress={() => setActivePrivilege('MEDAL')} style={[s.identityCard, { borderColor: theme.edge + '88', backgroundColor: theme.color + '18' }]}>
               <Animated.View style={svipIconMotion}><Image source={ICONS[selected]} resizeMode="contain" style={s.identityIcon} /></Animated.View>
               <Text style={[s.identityTitle, { color: theme.accent }]}>MEDAL</Text>
-            </View>
+            </TouchableOpacity>
           </View>
         </View>
       </ScrollView>
@@ -142,6 +143,28 @@ export default function SVIPScreen({ onClose, profile }) {
           <Text style={[s.rechargeText, { color: '#171018' }]}>RECHARGE</Text>
         </View>
       </View>
+      <Modal visible={activePrivilege !== null} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setActivePrivilege(null)}>
+        <View style={s.privilegeModalBackdrop}>
+          <View style={s.privilegeModal}>
+            <View style={s.privilegeModalHeader}>
+              <Text style={s.privilegeModalHeading}>{activePrivilege === 'TITLE' ? 'TITLE' : 'MEDAL'}</Text>
+              <TouchableOpacity onPress={() => setActivePrivilege(null)} style={s.privilegeModalClose}>
+                <Text style={s.privilegeModalCloseText}>×</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={s.privilegeModalContent}>
+              {activePrivilege === 'TITLE' ? (
+                <Image source={LOGOS[selected]} resizeMode="contain" style={s.privilegeModalTitleImage} />
+              ) : (
+                <Animated.View style={svipIconMotion}>
+                  <Image source={ICONS[selected]} resizeMode="contain" style={s.privilegeModalMedalImage} />
+                </Animated.View>
+              )}
+              <Text style={s.privilegeModalLevel}>{LEVELS[selected].name}</Text>
+            </View>
+          </View>
+        </View>
+      </Modal>
       </SafeAreaView>
     </ImageBackground>
   );
@@ -175,6 +198,16 @@ const s = StyleSheet.create({
   identityIcon: { width: 48, height: 48, marginBottom: 4 },
   identityLogo: { width: 92, height: 48, marginBottom: 4 },
   identityTitle: { fontSize: 12, fontWeight: '900' },
+  privilegeModalBackdrop: { flex: 1, backgroundColor: 'rgba(5, 3, 15, 0.76)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
+  privilegeModal: { width: '100%', maxWidth: 340, minHeight: 280, borderRadius: 22, padding: 16, backgroundColor: '#54218F', borderWidth: 1.5, borderColor: '#C9A4FF', shadowColor: '#000000', shadowOpacity: 0.35, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 14 },
+  privilegeModalHeader: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  privilegeModalHeading: { color: '#FFFFFF', fontSize: 17, fontWeight: '900', letterSpacing: 1.5 },
+  privilegeModalClose: { position: 'absolute', right: 0, top: -7, width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  privilegeModalCloseText: { color: '#FFFFFF', fontSize: 30, lineHeight: 32, fontWeight: '300' },
+  privilegeModalContent: { flex: 1, minHeight: 210, alignItems: 'center', justifyContent: 'center', gap: 14, paddingVertical: 16 },
+  privilegeModalTitleImage: { width: 220, height: 130 },
+  privilegeModalMedalImage: { width: 170, height: 170 },
+  privilegeModalLevel: { color: '#F4E8FF', fontSize: 13, fontWeight: '800', letterSpacing: 1 },
   bottomBar: { minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1 },
   pointsCaption: { fontSize: 9, fontWeight: '900', letterSpacing: 1.5 },
   pointsValue: { fontSize: 17, fontWeight: '900', marginTop: 2 },
