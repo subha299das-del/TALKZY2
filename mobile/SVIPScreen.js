@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { SafeAreaView, View, Text, ScrollView, TouchableOpacity, Image, StyleSheet, Dimensions } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { SafeAreaView, View, Text, ScrollView, TouchableOpacity, Image, StyleSheet, Dimensions, Animated, Easing } from 'react-native';
 
 const { width } = Dimensions.get('window');
 const LEVELS = [
@@ -79,6 +79,16 @@ function RulesPage({ onBack }) {
 export default function SVIPScreen({ onClose, profile }) {
   const [selected, setSelected] = useState(0);
   const [showRules, setShowRules] = useState(false);
+  const svipIconFloat = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const animation = Animated.loop(Animated.sequence([
+      Animated.timing(svipIconFloat, { toValue: 1, duration: 3200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(svipIconFloat, { toValue: 0, duration: 3200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    animation.start();
+    return () => animation.stop();
+  }, [svipIconFloat]);
+  const svipIconMotion = { transform: [{ translateY: svipIconFloat.interpolate({ inputRange: [0, 1], outputRange: [4, -4] }) }] };
   const theme = LEVELS[selected];
   const points = Number(profile?.svip_points ?? profile?.svipPoints ?? 0) || 0;
 
@@ -95,7 +105,7 @@ export default function SVIPScreen({ onClose, profile }) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.levelRail}>
           {LEVELS.map((item, index) => (
             <TouchableOpacity key={item.name} onPress={() => setSelected(index)} style={[s.levelTab, selected === index && { borderColor: item.edge, backgroundColor: item.color + '25' }]}>
-              <Image source={ICONS[index]} resizeMode="contain" style={s.tabIcon} />
+              <Animated.View style={svipIconMotion}><Image source={ICONS[index]} resizeMode="contain" style={s.tabIcon} /></Animated.View>
               <Text style={[s.levelLabel, { color: selected === index ? item.accent : '#B8B3C1' }]}>{item.name}</Text>
               {selected === index && <View style={[s.activeLine, { backgroundColor: item.edge }]} />}
             </TouchableOpacity>
@@ -112,14 +122,14 @@ export default function SVIPScreen({ onClose, profile }) {
           <View style={s.identityRow}>
             {['Title', 'Medal', 'Frame'].map(label => (
               <View key={label} style={[s.identityCard, { borderColor: theme.edge + '88', backgroundColor: theme.color + '18' }]}>
-                <Image source={ICONS[selected]} resizeMode="contain" style={s.identityIcon} />
+                <Animated.View style={svipIconMotion}><Image source={ICONS[selected]} resizeMode="contain" style={s.identityIcon} /></Animated.View>
                 <Text style={[s.identityTitle, { color: theme.accent }]}>{label}</Text>
               </View>
             ))}
           </View>
         </View>
         <TouchableOpacity onPress={() => setShowRules(true)} style={[s.rulesCard, { borderColor: theme.edge + '88', backgroundColor: theme.color + '16' }]}>
-          <Image source={ICONS[selected]} resizeMode="contain" style={s.rulesIcon} />
+          <Animated.View style={svipIconMotion}><Image source={ICONS[selected]} resizeMode="contain" style={s.rulesIcon} /></Animated.View>
           <View style={{ flex: 1 }}>
             <Text style={[s.rulesCardTitle, { color: theme.accent }]}>SVIP RULES</Text>
             <Text style={s.rulesCardSub}>View level points, 90-day validity, maintenance and freeze rules.</Text>
