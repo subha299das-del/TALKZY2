@@ -6979,7 +6979,7 @@ function renderRoomInterior() {
     }}
     style={{ width: 94, height: 47, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center', marginRight: 0 }}
   >
-    <View style={{ width: 90, height: 45, borderRadius: 7, overflow: 'hidden', borderWidth: 1.5, borderColor: '#E6BD62', backgroundColor: '#21183D', alignItems: 'center', justifyContent: 'center', elevation: 5, shadowColor: '#D6A84F', shadowOpacity: 0.45, shadowRadius: 5 }}>
+    <Animated.View style={{ width: 90, height: 45, borderRadius: 7, overflow: 'hidden', borderWidth: 1.5, borderColor: '#E6BD62', backgroundColor: '#21183D', alignItems: 'center', justifyContent: 'center', elevation: 5, shadowColor: '#D6A84F', shadowOpacity: 0.45, shadowRadius: 5, transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}>
       {officialEvents[hotEventIndex]?.poster_url ? (
         <Image source={{ uri: officialEvents[hotEventIndex].poster_url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
       ) : (
@@ -6988,7 +6988,7 @@ function renderRoomInterior() {
           <Text style={{ color: '#D6A84F', fontSize: 9, marginTop: 2 }}>{loadingOfficialEvents ? 'LOADING…' : 'TAP TO VIEW'}</Text>
         </View>
       )}
-    </View>
+    </Animated.View>
   </TouchableOpacity>
 
   <TouchableOpacity
@@ -7001,7 +7001,7 @@ function renderRoomInterior() {
     }}
     style={{ width: 56, height: 56, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <DynamicAssetImage assetKey="home.greedy.icon" fallback={require('./assets/greedy icon.png')} resizeMode="contain" style={{ width: 56, height: 56 }} />
+    <Animated.View style={{ transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}><DynamicAssetImage assetKey="home.greedy.icon" fallback={require('./assets/greedy icon.png')} resizeMode="contain" style={{ width: 56, height: 56 }} /></Animated.View>
   </TouchableOpacity>
 
   <TouchableOpacity
@@ -7013,7 +7013,7 @@ function renderRoomInterior() {
     }}
     style={{ width: 56, height: 56, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
   >
-    <DynamicAssetImage assetKey="home.games.icon" fallback={require('./assets/game.png')} resizeMode="contain" style={{ width: 56, height: 56 }} />
+    <Animated.View style={{ transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}><DynamicAssetImage assetKey="home.games.icon" fallback={require('./assets/game.png')} resizeMode="contain" style={{ width: 56, height: 56 }} /></Animated.View>
   </TouchableOpacity>
 
   <TouchableOpacity
