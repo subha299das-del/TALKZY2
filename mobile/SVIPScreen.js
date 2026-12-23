@@ -117,7 +117,6 @@ export default function SVIPScreen({ onClose, profile }) {
           </Animated.View>
         </ImageBackground>
         <View style={[s.section, { borderColor: theme.edge + '88', backgroundColor: theme.dark + 'DD' }]}>
-          <Text style={[s.sectionTitle, { color: theme.accent }]}>SVIP PRIVILEGES</Text>
           <View style={s.identityRow}>
             <View style={[s.identityCard, { borderColor: theme.edge + '88', backgroundColor: theme.color + '18' }]}>
               <Image source={LOGOS[selected]} resizeMode="contain" style={s.identityLogo} />
@@ -162,7 +161,6 @@ const s = StyleSheet.create({
   heroIconPosition: { position: 'absolute', bottom: 48, alignItems: 'center', justifyContent: 'center' },
   heroIcon: { width: Math.min(150, width * .38), height: Math.min(150, width * .38) },
   section: { marginHorizontal: 12, marginTop: 13, borderWidth: 1, borderRadius: 15, padding: 12 },
-  sectionTitle: { fontSize: 13, fontWeight: '900', letterSpacing: 1.5, textAlign: 'center', marginBottom: 12 },
   identityRow: { flexDirection: 'row', gap: 7 },
   identityCard: { flex: 1, minHeight: 84, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center', padding: 6 },
   identityIcon: { width: 48, height: 48, marginBottom: 4 },
