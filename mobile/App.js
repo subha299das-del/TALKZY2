@@ -10415,7 +10415,6 @@ function renderEvents() {
           </View>
           <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,overflow:'hidden'}}>
             {row('♡','CP','',()=>openMeDestination('CP'))}
-            {row('♧','Family','',()=>openMeDestination('Family'))}
             {row('♙','Gift received','',()=>openMeDestination('Gift received'))}
             {row('♧','Invite friends','',()=>openMeDestination('Invite friends'))}
             {row('?','Help and feedback','',()=>openMeDestination('Help and feedback'))}
@@ -10425,6 +10424,9 @@ function renderEvents() {
           </View>
           </>
           )}
+          <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,overflow:'hidden',marginBottom:12}}>
+            {row('♧','Family','Explore and join families',()=>openMeDestination('Family'))}
+          </View>
         </ScrollView>
       </View>
     );
