@@ -2664,6 +2664,45 @@ app.put('/api/owner/gifts/catalog', userAuth, founderAuth, async (req, res) => {
   }
 });
 
+
+const familyProfileFields = 'id,display_name,talkzy_id,avatar_url';
+app.get('/api/families', userAuth, async (req, res) => {
+  try {
+    const userId=req.talkzyUser.id;
+    const profile=await pool.query('SELECT id,display_name,talkzy_id FROM public.talkzy_profiles WHERE id=$1',[userId]);
+    const permission=await pool.query("SELECT granted FROM public.talkzy_family_permissions WHERE user_id=$1",[userId]);
+    const my=await pool.query("SELECT f.*,m.role,(SELECT count(*)::int FROM public.talkzy_family_members x WHERE x.family_id=f.family_id) AS member_count FROM public.talkzy_family_members m JOIN public.talkzy_families f USING(family_id) WHERE m.user_id=$1 LIMIT 1",[userId]);
+    const families=await pool.query("SELECT f.family_id,f.name,f.tag,f.dp_url,f.announcement,(SELECT count(*)::int FROM public.talkzy_family_members m WHERE m.family_id=f.family_id) AS member_count FROM public.talkzy_families f ORDER BY f.created_at DESC LIMIT 100",[userId]);
+    const management=String(req.talkzyUser.email||'').trim().toLowerCase()===OWNER_EMAIL;
+    const requests=management?await pool.query("SELECT r.id,r.user_id,r.created_at,p.display_name,p.talkzy_id,u.email FROM public.talkzy_family_permission_requests r LEFT JOIN public.talkzy_profiles p ON p.id=r.user_id LEFT JOIN auth.users u ON u.id=r.user_id WHERE r.status='pending' ORDER BY r.created_at ASC LIMIT 100"): {rows:[]};
+    const myRequest=await pool.query("SELECT status FROM public.talkzy_family_permission_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",[userId]);
+    res.set('Cache-Control','no-store').json({families:families.rows,my_family:my.rows[0]||null,permission:permission.rows[0]?.granted?'approved':myRequest.rows[0]?.status||'none',management,permission_requests:requests.rows});
+  } catch(e){console.error('Family list failed:',e.message);res.status(500).json({error:'Could not load families.'});}
+});
+app.post('/api/families/permission-request', userAuth, async(req,res)=>{
+ try { const id=req.talkzyUser.id; const granted=await pool.query('SELECT granted FROM public.talkzy_family_permissions WHERE user_id=$1',[id]); if(granted.rows[0]?.granted)return res.json({status:'approved'}); await pool.query("INSERT INTO public.talkzy_family_permission_requests(user_id,status) VALUES($1,'pending') ON CONFLICT (user_id) WHERE status='pending' DO NOTHING",[id]); res.status(201).json({status:'pending'}); }
+ catch(e){console.error('Family permission request failed:',e.message);res.status(500).json({error:'Could not submit permission request.'});}
+});
+app.patch('/api/owner/families/permissions/:id', userAuth, async(req,res)=>{
+ if(String(req.talkzyUser.email||'').trim().toLowerCase()!==OWNER_EMAIL)return res.status(403).json({error:'Official management access required.'});
+ const approved=req.body?.approved===true;
+ try { const result=await pool.query("UPDATE public.talkzy_family_permission_requests SET status=$2,reviewed_at=now(),reviewed_by=$3 WHERE id=$1 AND status='pending' RETURNING user_id",[req.params.id,approved?'approved':'rejected',req.talkzyUser.id]); if(!result.rows.length)return res.status(404).json({error:'Pending request not found.'}); if(approved)await pool.query("INSERT INTO public.talkzy_family_permissions(user_id,granted,granted_at,granted_by) VALUES($1,true,now(),$2) ON CONFLICT(user_id) DO UPDATE SET granted=true,granted_at=now(),granted_by=$2",[result.rows[0].user_id,req.talkzyUser.id]); res.json({status:approved?'approved':'rejected'}); }
+ catch(e){console.error('Family permission review failed:',e.message);res.status(500).json({error:'Could not review permission request.'});}
+});
+app.post('/api/families', userAuth, async(req,res)=>{
+ const name=String(req.body?.name||'').trim(),tag=String(req.body?.tag||'').trim().replace(/^#/,'').toUpperCase(),dp=String(req.body?.dp_url||'').trim(),announcement=String(req.body?.announcement||'').trim();
+ if(!name||name.length>40||!tag||tag.length>12||announcement.length>500|| (dp && !/^https:\/\//i.test(dp)))return res.status(400).json({error:'Enter a valid family name, tag, announcement and HTTPS picture URL.'});
+ const client=await pool.connect();
+ try { await client.query('BEGIN'); const userId=req.talkzyUser.id; const p=await client.query('SELECT granted FROM public.talkzy_family_permissions WHERE user_id=$1 FOR UPDATE',[userId]); if(!p.rows[0]?.granted){await client.query('ROLLBACK');return res.status(403).json({error:'Official management permission is required to create a family.'});} const exists=await client.query('SELECT 1 FROM public.talkzy_family_members WHERE user_id=$1',[userId]); if(exists.rows.length){await client.query('ROLLBACK');return res.status(409).json({error:'You already belong to a family.'});} const f=await client.query("INSERT INTO public.talkzy_families(name,tag,dp_url,announcement,owner_id) VALUES($1,$2,$3,$4,$5) RETURNING *",[name,tag,dp||null,announcement,userId]); await client.query("INSERT INTO public.talkzy_family_members(family_id,user_id,role) VALUES($1,$2,'owner')",[f.rows[0].family_id,userId]); await client.query('COMMIT');res.status(201).json({family:f.rows[0]}); }
+ catch(e){await client.query('ROLLBACK');if(e.code==='23505')return res.status(409).json({error:'That family tag is already used, or this account already owns a family.'});console.error('Family creation failed:',e.message);res.status(500).json({error:'Could not create family.'});}finally{client.release();}
+});
+app.post('/api/families/:id/join', userAuth, async(req,res)=>{
+ const client=await pool.connect();try{await client.query('BEGIN');const userId=req.talkzyUser.id;const existing=await client.query('SELECT 1 FROM public.talkzy_family_members WHERE user_id=$1',[userId]);if(existing.rows.length){await client.query('ROLLBACK');return res.status(409).json({error:'You are already in a family.'});}const family=await client.query('SELECT family_id FROM public.talkzy_families WHERE family_id=$1 FOR UPDATE',[req.params.id]);if(!family.rows.length){await client.query('ROLLBACK');return res.status(404).json({error:'Family not found.'});}await client.query("INSERT INTO public.talkzy_family_members(family_id,user_id,role) VALUES($1,$2,'member')",[req.params.id,userId]);await client.query('COMMIT');res.status(201).json({joined:true});}catch(e){await client.query('ROLLBACK');if(e.code==='23505')return res.status(409).json({error:'You already belong to a family.'});console.error('Family join failed:',e.message);res.status(500).json({error:'Could not join family.'});}finally{client.release();}
+});
+app.get('/api/families/:id/members',userAuth,async(req,res)=>{
+ try{const access=await pool.query('SELECT 1 FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);if(!access.rows.length)return res.status(403).json({error:'Join this family to view its members.'});const members=await pool.query("SELECT m.user_id,m.role,p.display_name,p.talkzy_id,p.avatar_url FROM public.talkzy_family_members m LEFT JOIN public.talkzy_profiles p ON p.id=m.user_id WHERE m.family_id=$1 ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,m.joined_at",[req.params.id]);res.json({members:members.rows});}catch(e){console.error('Family members failed:',e.message);res.status(500).json({error:'Could not load family members.'});}
+});
+
 app.get('/api/events/management-access', userAuth, (req, res) => {
   const email = String(req.talkzyUser.email || '').trim().toLowerCase();
   res.set('Cache-Control', 'no-store').json({ can_manage: Boolean(OWNER_EMAIL && email === OWNER_EMAIL) });
