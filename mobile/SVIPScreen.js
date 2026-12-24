@@ -37,20 +37,29 @@ const AnimatedSvipRect = Animated.createAnimatedComponent(Rect);
 
 function MainSvipLight({ size, source }) {
   const sweep = useRef(new Animated.Value(-1)).current;
+  const floatY = useRef(new Animated.Value(0)).current;
   const imageSource = Image.resolveAssetSource(source)?.uri;
   useEffect(() => {
-    const animation = Animated.loop(Animated.sequence([
+    const shineAnimation = Animated.loop(Animated.sequence([
       Animated.timing(sweep, { toValue: 1, duration: 1900, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
       Animated.delay(650),
       Animated.timing(sweep, { toValue: -1, duration: 0, useNativeDriver: false }),
       Animated.delay(250),
     ]));
-    animation.start();
-    return () => animation.stop();
-  }, [sweep]);
+    const floatAnimation = Animated.loop(Animated.sequence([
+      Animated.timing(floatY, { toValue: -7, duration: 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(floatY, { toValue: 0, duration: 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    shineAnimation.start();
+    floatAnimation.start();
+    return () => {
+      shineAnimation.stop();
+      floatAnimation.stop();
+    };
+  }, [sweep, floatY]);
   const shineX = sweep.interpolate({ inputRange: [-1, 1], outputRange: [-size * .35, size * 1.05] });
   return (
-    <View pointerEvents="none" style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' }}>
+    <Animated.View pointerEvents="none" style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent', transform: [{ translateY: floatY }] }}>
       <Image source={source} resizeMode="contain" style={{ width: size, height: size, backgroundColor: 'transparent' }} />
       {!!imageSource && <Svg pointerEvents="none" width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ position: 'absolute', left: 0, top: 0 }}>
         <Defs>
@@ -67,7 +76,7 @@ function MainSvipLight({ size, source }) {
         </Defs>
         <AnimatedSvipRect x={shineX} y="0" width={size * .34} height={size} fill="url(#svip-emblem-shine)" mask="url(#svip-emblem-alpha-mask)" />
       </Svg>}
-    </View>
+    </Animated.View>
   );
 }
 
