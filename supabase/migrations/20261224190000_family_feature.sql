@@ -24,9 +24,9 @@ CREATE TABLE IF NOT EXISTS public.talkzy_families (
   announcement VARCHAR(500) NOT NULL DEFAULT '',
   owner_id UUID NOT NULL REFERENCES public.talkzy_profiles(id),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (lower(tag)),
   UNIQUE (owner_id)
 );
+CREATE UNIQUE INDEX IF NOT EXISTS talkzy_families_tag_unique ON public.talkzy_families (lower(tag));
 CREATE TABLE IF NOT EXISTS public.talkzy_family_members (
   family_id BIGINT NOT NULL REFERENCES public.talkzy_families(family_id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES public.talkzy_profiles(id) ON DELETE CASCADE,
