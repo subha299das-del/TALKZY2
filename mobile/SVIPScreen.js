@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SafeAreaView, View, Text, ScrollView, TouchableOpacity, Image, StyleSheet, Dimensions, Animated, Easing, Modal } from 'react-native';
+import { SafeAreaView, View, Text, ScrollView, TouchableOpacity, Image, ImageBackground, StyleSheet, Dimensions, Animated, Easing, Modal } from 'react-native';
 import Svg, { Rect, Defs, Mask, Image as SvgImage, LinearGradient, Stop } from 'react-native-svg';
 
 const { width } = Dimensions.get('window');
@@ -134,7 +134,7 @@ export default function SVIPScreen({ onClose, profile }) {
   if (showRules) return <RulesPage onBack={() => setShowRules(false)} />;
 
   return (
-    <View style={s.pageBackground}>
+    <ImageBackground source={require('./assets/svip background dp 1.png')} resizeMode="cover" imageStyle={s.pageBackgroundImage} style={s.pageBackground}>
       <SafeAreaView style={[s.root, { backgroundColor: 'transparent' }]}>
       <View style={[s.top, { borderBottomColor: theme.edge + '66' }]}>
         <TouchableOpacity onPress={onClose} style={s.back}><Text style={[s.backText, { color: theme.accent }]}>‹</Text></TouchableOpacity>
@@ -219,12 +219,13 @@ export default function SVIPScreen({ onClose, profile }) {
         </View>
       </Modal>
       </SafeAreaView>
-    </View>
+    </ImageBackground>
   );
 }
 
 const s = StyleSheet.create({
-  pageBackground: { flex: 1, width: '100%', backgroundColor: '#09060F' },
+  pageBackground: { flex: 1, width: '100%' },
+  pageBackgroundImage: { width: '100%', height: '100%' },
   root: { flex: 1 },
   top: { height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, borderBottomWidth: 1, backgroundColor: '#08070B55' },
   back: { width: 38, height: 42, justifyContent: 'center' },
