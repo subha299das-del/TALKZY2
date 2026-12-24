@@ -117,9 +117,23 @@ export default function SVIPScreen({ onClose, profile }) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.levelRail}>
           {LEVELS.map((item, index) => (
-            <TouchableOpacity key={item.name} onPress={() => setSelected(index)} style={[s.levelTab, selected === index && { borderColor: item.edge, backgroundColor: item.color + '25' }]}>
-              <Animated.View style={svipIconMotion}><Image source={ICONS[index]} resizeMode="contain" style={s.tabIcon} /></Animated.View>
-              <Text style={[s.levelLabel, { color: selected === index ? item.accent : '#B8B3C1' }]}>{item.name}</Text>
+            <TouchableOpacity
+              key={item.name}
+              activeOpacity={0.7}
+              onPress={() => {
+                setSelected(index);
+                setActivePrivilege(null);
+              }}
+              style={[s.levelTab, selected === index && { borderColor: item.edge, backgroundColor: item.color + '25' }]}
+              accessibilityRole="button"
+              accessibilityLabel={item.name}
+              accessibilityState={{ selected: selected === index }}
+              hitSlop={8}
+            >
+              <Animated.View pointerEvents="none" style={svipIconMotion}>
+                <Image pointerEvents="none" source={ICONS[index]} resizeMode="contain" style={s.tabIcon} />
+              </Animated.View>
+              <Text pointerEvents="none" style={[s.levelLabel, { color: selected === index ? item.accent : '#B8B3C1' }]}>{item.name}</Text>
               {selected === index && <><View style={[s.activeLine, { backgroundColor: item.edge }]} /><View style={s.levelPointer}><View style={s.maintenancePointerLine} /><View style={[s.pointerTip, { borderTopColor: item.edge }]} /></View></>}
             </TouchableOpacity>
           ))}
