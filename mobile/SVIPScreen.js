@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { SafeAreaView, View, Text, ScrollView, TouchableOpacity, Image, ImageBackground, StyleSheet, Dimensions, Animated, Easing, Modal } from 'react-native';
+import Svg, { Rect, Defs, Mask, Image as SvgImage, LinearGradient, Stop } from 'react-native-svg';
 
 const { width } = Dimensions.get('window');
 const LEVELS = [
@@ -32,6 +33,44 @@ const RULE_ROWS = [
   ['SVIP7', 90300000, 30000000],
 ];
 const fmt = value => value == null ? '—' : Number(value).toLocaleString('en-IN');
+const AnimatedSvipRect = Animated.createAnimatedComponent(Rect);
+
+function MainSvipLight({ size, source }) {
+  const sweep = useRef(new Animated.Value(-1)).current;
+  const imageSource = Image.resolveAssetSource(source)?.uri;
+  useEffect(() => {
+    const animation = Animated.loop(Animated.sequence([
+      Animated.timing(sweep, { toValue: 1, duration: 1900, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+      Animated.delay(650),
+      Animated.timing(sweep, { toValue: -1, duration: 0, useNativeDriver: false }),
+      Animated.delay(250),
+    ]));
+    animation.start();
+    return () => animation.stop();
+  }, [sweep]);
+  const shineX = sweep.interpolate({ inputRange: [-1, 1], outputRange: [-size * .35, size * 1.05] });
+  return (
+    <View pointerEvents="none" style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' }}>
+      <Image source={source} resizeMode="contain" style={{ width: size, height: size, backgroundColor: 'transparent' }} />
+      {!!imageSource && <Svg pointerEvents="none" width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ position: 'absolute', left: 0, top: 0 }}>
+        <Defs>
+          <Mask id="svip-emblem-alpha-mask" x="0" y="0" width={size} height={size} maskUnits="userSpaceOnUse">
+            <SvgImage href={imageSource} x="0" y="0" width={size} height={size} preserveAspectRatio="xMidYMid meet" />
+          </Mask>
+          <LinearGradient id="svip-emblem-shine" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
+            <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0.12" />
+            <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.82" />
+            <Stop offset="0.58" stopColor="#FFF1C9" stopOpacity="0.35" />
+            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+          </LinearGradient>
+        </Defs>
+        <AnimatedSvipRect x={shineX} y="0" width={size * .34} height={size} fill="url(#svip-emblem-shine)" mask="url(#svip-emblem-alpha-mask)" />
+      </Svg>}
+    </View>
+  );
+}
+
 
 function RulesPage({ onBack }) {
   return (
@@ -80,27 +119,6 @@ export default function SVIPScreen({ onClose, profile }) {
   const [selected, setSelected] = useState(0);
   const [showRules, setShowRules] = useState(false);
   const [activePrivilege, setActivePrivilege] = useState(null);
-  const svipIconFloat = useRef(new Animated.Value(0)).current;
-  const svipLightSweep = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const animation = Animated.loop(Animated.sequence([
-      Animated.timing(svipIconFloat, { toValue: 1, duration: 3200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(svipIconFloat, { toValue: 0, duration: 3200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-    ]));
-    animation.start();
-    return () => animation.stop();
-  }, [svipIconFloat]);
-  useEffect(() => {
-    const shine = Animated.loop(Animated.sequence([
-      Animated.timing(svipLightSweep, { toValue: 1, duration: 1500, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      Animated.delay(1100),
-      Animated.timing(svipLightSweep, { toValue: 0, duration: 0, useNativeDriver: true }),
-    ]));
-    shine.start();
-    return () => shine.stop();
-  }, [svipLightSweep]);
-  const svipIconMotion = { transform: [{ translateY: svipIconFloat.interpolate({ inputRange: [0, 1], outputRange: [4, -4] }) }] };
-  const lightSweepMotion = { transform: [{ translateX: svipLightSweep.interpolate({ inputRange: [0, 1], outputRange: [-190, 190] }), rotate: '24deg' }] };
   const theme = LEVELS[selected];
   const points = Number(profile?.svip_points ?? profile?.svipPoints ?? 0) || 0;
 
@@ -137,12 +155,9 @@ export default function SVIPScreen({ onClose, profile }) {
           ))}
         </ScrollView>
         <View style={s.hero}>
-          <Animated.View style={[svipIconMotion, s.heroIconPosition]}>
-            <View style={s.heroIconShineClip}>
-              <Image source={ICONS[selected]} resizeMode="contain" style={s.heroIcon} />
-              <Animated.View pointerEvents="none" style={[s.iconLightSweep, lightSweepMotion]} />
-            </View>
-          </Animated.View>
+          <View style={s.heroIconPosition}>
+            <MainSvipLight size={Math.min(270, width * .70)} source={ICONS[selected]} />
+          </View>
         </View>
         <View style={[s.section, { borderColor: theme.edge + '88', backgroundColor: theme.dark + 'DD' }]}>
           <View style={s.identityRow}>
