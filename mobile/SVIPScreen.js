@@ -130,9 +130,7 @@ export default function SVIPScreen({ onClose, profile }) {
               accessibilityState={{ selected: selected === index }}
               hitSlop={8}
             >
-              <Animated.View pointerEvents="none" style={svipIconMotion}>
-                <Image pointerEvents="none" source={ICONS[index]} resizeMode="contain" style={s.tabIcon} />
-              </Animated.View>
+              <Image pointerEvents="none" source={ICONS[index]} resizeMode="contain" style={s.tabIcon} />
               <Text pointerEvents="none" style={[s.levelLabel, { color: selected === index ? item.accent : '#B8B3C1' }]}>{item.name}</Text>
               {selected === index && <><View style={[s.activeLine, { backgroundColor: item.edge }]} /><View style={s.levelPointer}><View style={s.maintenancePointerLine} /><View style={[s.pointerTip, { borderTopColor: item.edge }]} /></View></>}
             </TouchableOpacity>
@@ -153,7 +151,7 @@ export default function SVIPScreen({ onClose, profile }) {
               <Text style={[s.identityTitle, { color: theme.accent }]}>TITLE</Text>
             </TouchableOpacity>
             <TouchableOpacity activeOpacity={0.85} onPress={() => setActivePrivilege('MEDAL')} style={[s.identityCard, { borderColor: theme.edge + '88', backgroundColor: theme.color + '18' }]}>
-              <Animated.View style={svipIconMotion}><Image source={ICONS[selected]} resizeMode="contain" style={s.identityIcon} /></Animated.View>
+              <Image source={ICONS[selected]} resizeMode="contain" style={s.identityIcon} />
               <Text style={[s.identityTitle, { color: theme.accent }]}>MEDAL</Text>
             </TouchableOpacity>
           </View>
@@ -184,15 +182,11 @@ export default function SVIPScreen({ onClose, profile }) {
               {activePrivilege === 'TITLE' ? (
                 <View style={s.modalTitleShineClip}>
                   <Image source={LOGOS[selected]} resizeMode="contain" style={s.privilegeModalTitleImage} />
-                  <Animated.View pointerEvents="none" style={[s.iconLightSweep, lightSweepMotion]} />
                 </View>
               ) : (
-                <Animated.View style={svipIconMotion}>
-                  <View style={s.modalMedalShineClip}>
-                    <Image source={ICONS[selected]} resizeMode="contain" style={s.privilegeModalMedalImage} />
-                    <Animated.View pointerEvents="none" style={[s.iconLightSweep, lightSweepMotion]} />
-                  </View>
-                </Animated.View>
+                <View style={s.modalMedalShineClip}>
+                  <Image source={ICONS[selected]} resizeMode="contain" style={s.privilegeModalMedalImage} />
+                </View>
               )}
               <Text style={s.privilegeModalLevel}>{LEVELS[selected].name}</Text>
             </View>
