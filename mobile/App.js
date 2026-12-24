@@ -3184,13 +3184,23 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
     async function loadSession() {
       const requestAuthVersion = authStateVersionRef.current;
       try {
-        const currentSession = await appwriteGetCurrentSession();
+        // Do not let a stalled Appwrite/network request trap the app on
+        // the launch spinner. Fall back to the login screen after 15 seconds.
+        const currentSession = await Promise.race([
+          appwriteGetCurrentSession(),
+          new Promise(resolve => setTimeout(() => resolve(null), 15000))
+        ]);
         if (!mounted || authStateVersionRef.current !== requestAuthVersion) return;
 
         activeAuthUserIdRef.current = currentSession?.user?.id || null;
         setSession(currentSession);
         if (currentSession) {
-          await loadUserProfile(currentSession);
+          // Bound profile restoration too; the app must remain reachable
+          // even if the API is temporarily unavailable.
+          await Promise.race([
+            loadUserProfile(currentSession),
+            new Promise(resolve => setTimeout(resolve, 20000))
+          ]);
         } else {
           setScreen('login');
         }
