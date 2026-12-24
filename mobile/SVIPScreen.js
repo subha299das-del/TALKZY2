@@ -186,6 +186,7 @@ export default function SVIPScreen({ onClose, profile }) {
           <Text style={[s.pointsCaption, { color: theme.edge }]}>SVIP POINTS</Text>
           <Text style={[s.pointsValue, { color: theme.accent }]}>{points.toLocaleString('en-IN')}</Text>
           <View style={s.svipPointsPointer}>
+            <View style={s.svipPointsPointerLine} />
             <View style={[s.svipPointsPointerTip, { borderBottomColor: theme.edge }]} />
           </View>
         </View>
@@ -267,8 +268,9 @@ const s = StyleSheet.create({
   bottomBar: { minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1 },
   pointsCaption: { fontSize: 9, fontWeight: '900', letterSpacing: 1.5 },
   pointsValue: { fontSize: 17, fontWeight: '900', marginTop: 2 },
-  svipPointsPointer: { alignItems: 'center', alignSelf: 'flex-start', marginTop: 3, marginLeft: 20, height: 9, justifyContent: 'flex-start' },
-  svipPointsPointerTip: { width: 0, height: 0, borderLeftWidth: 6, borderRightWidth: 6, borderBottomWidth: 7, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
+  svipPointsPointer: { alignItems: 'center', alignSelf: 'flex-start', marginTop: 4, marginLeft: 22, width: 34, height: 14, justifyContent: 'flex-start' },
+  svipPointsPointerLine: { width: 30, height: 3, borderRadius: 2, backgroundColor: '#FFD400', marginBottom: 1 },
+  svipPointsPointerTip: { width: 0, height: 0, borderLeftWidth: 7, borderRightWidth: 7, borderBottomWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
   recharge: { minWidth: 124, alignItems: 'center', justifyContent: 'center', paddingVertical: 12, borderRadius: 22, borderWidth: 1 },
   rechargeText: { fontSize: 12, fontWeight: '900', letterSpacing: 1 },
 });
