@@ -58,6 +58,7 @@ import WalletScreens from './WalletScreens';
 import CPSpaceScreen from './CPSpaceScreen';
 import VipScreen from './VipScreen';
 import SVIPScreen from './SVIPScreen';
+import FamilyScreen from './FamilyScreen';
 import FounderControlCenter from './FounderControlCenter';
 import { DynamicAssetImage, DynamicAssetLottie, useDynamicAsset } from './DynamicAssets';
 
@@ -10107,6 +10108,7 @@ function renderEvents() {
       if (label === 'VIP') { setMePage('vip'); return; }
       if (label === 'SVIP') { setMePage('svip'); return; }
       if (label === 'CP' || label === 'CP space') { setMePage('cp'); return; }
+      if (label === 'Family') { setMePage('family'); return; }
       setMeDetail(label);
       setMePage('detail');
     };
@@ -10117,6 +10119,7 @@ function renderEvents() {
     if (mePage === 'coinSeller') return <CoinSellerPanel onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'vip') return <VipScreen onClose={() => setMePage('home')} profile={profile} api={api} />;
     if (mePage === 'svip') return <SVIPScreen onClose={() => setMePage('home')} profile={profile} />;
+  if (mePage === 'family') return <FamilyScreen onClose={() => setMePage('home')} api={api} profile={profile} />;
   if (mePage === 'assetStudio' && isFounderAccount) return <FounderControlCenter api={api} onBack={() => setMePage('home')} />;
     if (mePage === 'level') {
       const experience = profile?.experience || profile || {};
@@ -10264,7 +10267,7 @@ function renderEvents() {
         'Special ID': 'Special ID options and eligibility will appear here.',
         'Title': 'Your earned titles will appear here.',
         'CP space': 'Your CP relationship information will appear here.',
-        'Family': 'Your family memberships and invitations will appear here.',
+        'Family': 'Explore families, join a community, or create one after official approval.',
         'Gift received': 'Your received gift history will appear here.',
         'Help and feedback': 'For help, use the in-app support channel when it is enabled for your account.',
         'Ticket Center': 'Your submitted support tickets will appear here.',
