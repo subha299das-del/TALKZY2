@@ -2823,6 +2823,18 @@ app.get('/api/families/:id/star-rank',userAuth,async(req,res)=>{
     res.set('Cache-Control','no-store').json({category,top_three:members.slice(0,3),members});
   }catch(e){console.error('Family Star ranking failed:',e.message);res.status(503).json({error:'Verified family gift ranking is temporarily unavailable.'});}
 });
+app.get('/api/families/:id/progress',userAuth,async(req,res)=>{
+  try{
+    const access=await pool.query('SELECT 1 FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);
+    if(!access.rowCount)return res.status(403).json({error:'Join this family to view its progress.'});
+    const result=await pool.query('SELECT total_gold_coins,updated_at FROM public.talkzy_family_progress WHERE family_id=$1',[req.params.id]);
+    res.set('Cache-Control','no-store').json({
+      family_id:Number(req.params.id),
+      total_gold_coins:Number(result.rows[0]?.total_gold_coins||0),
+      updated_at:result.rows[0]?.updated_at||null
+    });
+  }catch(e){console.error('Family gift progress failed:',e.message);res.status(503).json({error:'Family gift progress is temporarily unavailable.'});}
+});
 app.get('/api/families/:id/members',userAuth,async(req,res)=>{
  try{const access=await pool.query('SELECT 1 FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);if(!access.rows.length)return res.status(403).json({error:'Join this family to view its members.'});const members=await pool.query("SELECT m.user_id,m.role,p.display_name,p.talkzy_id,p.avatar_url FROM public.talkzy_family_members m LEFT JOIN public.talkzy_profiles p ON p.id=m.user_id WHERE m.family_id=$1 ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,m.joined_at",[req.params.id]);res.json({members:members.rows});}catch(e){console.error('Family members failed:',e.message);res.status(500).json({error:'Could not load family members.'});}
 });
