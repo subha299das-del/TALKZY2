@@ -2671,7 +2671,7 @@ app.get('/api/families', userAuth, async (req, res) => {
     const userId=req.talkzyUser.id;
     const profile=await pool.query('SELECT id,display_name,talkzy_id FROM public.talkzy_profiles WHERE id=$1',[userId]);
     const permission=await pool.query("SELECT granted FROM public.talkzy_family_permissions WHERE user_id=$1",[userId]);
-    const my=await pool.query("SELECT f.*,m.role,(SELECT count(*)::int FROM public.talkzy_family_members x WHERE x.family_id=f.family_id) AS member_count FROM public.talkzy_family_members m JOIN public.talkzy_families f USING(family_id) WHERE m.user_id=$1 LIMIT 1",[userId]);
+    const my=await pool.query("SELECT f.*,m.role,(SELECT count(*)::int FROM public.talkzy_family_members x WHERE x.family_id=f.family_id) AS member_count,(SELECT p.country FROM public.talkzy_profiles p WHERE p.id=f.owner_id) AS owner_country FROM public.talkzy_family_members m JOIN public.talkzy_families f USING(family_id) WHERE m.user_id=$1 LIMIT 1",[userId]);
     const families=await pool.query("SELECT f.family_id,f.name,f.tag,f.dp_url,f.announcement,(SELECT count(*)::int FROM public.talkzy_family_members m WHERE m.family_id=f.family_id) AS member_count,(SELECT p.country FROM public.talkzy_profiles p WHERE p.id=f.owner_id) AS owner_country FROM public.talkzy_families f ORDER BY f.created_at DESC LIMIT 100");
     const management=String(req.talkzyUser.email||'').trim().toLowerCase()===OWNER_EMAIL;
     const requests=management?await pool.query("SELECT r.id,r.user_id,r.created_at,p.display_name,p.talkzy_id,u.email FROM public.talkzy_family_permission_requests r LEFT JOIN public.talkzy_profiles p ON p.id=r.user_id LEFT JOIN auth.users u ON u.id=r.user_id WHERE r.status='pending' ORDER BY r.created_at ASC LIMIT 100"): {rows:[]};
@@ -2722,6 +2722,53 @@ app.post('/api/families/:id/leave', userAuth, async (req,res) => {
   res.set('Cache-Control','no-store').json({left:true});
  } catch(e){try{await client.query('ROLLBACK');}catch{}console.error('Family leave failed:',e.message);res.status(500).json({error:'Could not leave this family.'});}
  finally{client.release();}
+});
+app.get('/api/families/:id/rooms',userAuth,async(req,res)=>{
+  try {
+    const access=await pool.query('SELECT 1 FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);
+    if(!access.rowCount)return res.status(403).json({error:'Join this family to view its rooms.'});
+    const memberRows=await pool.query('SELECT user_id FROM public.talkzy_family_members WHERE family_id=$1',[req.params.id]);
+    const ownerIds=memberRows.rows.map(x=>x.user_id);
+    if(!ownerIds.length)return res.json({rooms:[]});
+    const {data:rooms,error}=await db.from('talkzy_rooms')
+      .select('id,room_name,room_talkzy_id,room_dp_url,owner_id,country_name,description,status')
+      .in('owner_id',ownerIds).order('created_at',{ascending:false}).limit(50);
+    if(error)throw error;
+    const roomIds=(rooms||[]).map(x=>x.id);
+    let counts={};
+    if(roomIds.length){
+      const {data:presence,error:presenceError}=await db.from('talkzy_room_presence').select('room_id,user_id').in('room_id',roomIds);
+      if(presenceError)throw presenceError;
+      for(const p of presence||[])counts[p.room_id]=(counts[p.room_id]||0)+1;
+    }
+    res.set('Cache-Control','no-store').json({rooms:(rooms||[]).map(room=>({...room,people_count:counts[room.id]||0}))});
+  } catch(e){console.error('Family rooms failed:',e.message);res.status(500).json({error:'Could not load family rooms.'});}
+});
+app.patch('/api/families/:id/members/:userId/role',userAuth,async(req,res)=>{
+  const role=String(req.body?.role||'');
+  if(!['admin','member'].includes(role))return res.status(400).json({error:'Choose a valid family role.'});
+  try{
+    const family=await pool.query('SELECT owner_id FROM public.talkzy_families WHERE family_id=$1',[req.params.id]);
+    if(!family.rowCount)return res.status(404).json({error:'Family not found.'});
+    const actor=await pool.query('SELECT role FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);
+    if(!actor.rowCount||actor.rows[0].role!=='owner'||family.rows[0].owner_id!==req.talkzyUser.id)return res.status(403).json({error:'Only the family owner can change admin identity.'});
+    if(req.params.userId===req.talkzyUser.id)return res.status(400).json({error:'The owner role cannot be changed.'});
+    const updated=await pool.query("UPDATE public.talkzy_family_members SET role=$3 WHERE family_id=$1 AND user_id=$2 AND role<>'owner' RETURNING user_id,role",[req.params.id,req.params.userId,role]);
+    if(!updated.rowCount)return res.status(404).json({error:'Family member not found.'});
+    res.json({member:updated.rows[0]});
+  }catch(e){console.error('Family role update failed:',e.message);res.status(500).json({error:'Could not update family identity.'});}
+});
+app.delete('/api/families/:id/members/:userId',userAuth,async(req,res)=>{
+  try{
+    const actor=await pool.query('SELECT role FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);
+    const target=await pool.query('SELECT role FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.params.userId]);
+    if(!actor.rowCount||!target.rowCount)return res.status(404).json({error:'Family member not found.'});
+    const actorRole=actor.rows[0].role,targetRole=target.rows[0].role;
+    const allowed=actorRole==='owner'&&targetRole!=='owner'||actorRole==='admin'&&targetRole==='member';
+    if(!allowed)return res.status(403).json({error:'You do not have permission to remove this member.'});
+    await pool.query('DELETE FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.params.userId]);
+    res.json({removed:true});
+  }catch(e){console.error('Family member removal failed:',e.message);res.status(500).json({error:'Could not remove family member.'});}
 });
 app.get('/api/families/:id/members',userAuth,async(req,res)=>{
  try{const access=await pool.query('SELECT 1 FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);if(!access.rows.length)return res.status(403).json({error:'Join this family to view its members.'});const members=await pool.query("SELECT m.user_id,m.role,p.display_name,p.talkzy_id,p.avatar_url FROM public.talkzy_family_members m LEFT JOIN public.talkzy_profiles p ON p.id=m.user_id WHERE m.family_id=$1 ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,m.joined_at",[req.params.id]);res.json({members:members.rows});}catch(e){console.error('Family members failed:',e.message);res.status(500).json({error:'Could not load family members.'});}
