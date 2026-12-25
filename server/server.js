@@ -2776,22 +2776,21 @@ app.get('/api/families/:id/rich-rank',userAuth,async(req,res)=>{
     const access=await pool.query('SELECT 1 FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);
     if(!access.rowCount)return res.status(403).json({error:'Join this family to view its Rich ranking.'});
     const result=await pool.query(`
-      SELECT m.user_id,m.role,p.display_name,p.talkzy_id,p.avatar_url,
-             COALESCE(SUM(r.coins),0)::bigint AS total_coins,
-             COUNT(r.id)::int AS recharge_count,
-             MAX(r.created_at) AS last_recharge_at
+      SELECT m.user_id,p.display_name,p.avatar_url,
+             COALESCE(SUM(r.coins),0)::bigint AS total_coins
         FROM public.talkzy_family_members m
         JOIN public.talkzy_profiles p ON p.id=m.user_id
         JOIN public.talkzy_recharge_history r ON r.user_id=m.user_id
           AND lower(r.status)='completed'
           AND r.payment_provider='coin_seller'
+          AND r.created_at >= (date_trunc('week', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')
        WHERE m.family_id=$1
-       GROUP BY m.user_id,m.role,p.display_name,p.talkzy_id,p.avatar_url
+       GROUP BY m.user_id,p.display_name,p.avatar_url
       HAVING COALESCE(SUM(r.coins),0)>0
-       ORDER BY COALESCE(SUM(r.coins),0) DESC, MAX(r.created_at) ASC
+       ORDER BY COALESCE(SUM(r.coins),0) DESC
     `,[req.params.id]);
-    const members=result.rows.map(x=>({...x,total_coins:Number(x.total_coins||0),recharge_count:Number(x.recharge_count||0)}));
-    res.set('Cache-Control','no-store').json({top_three:members.slice(0,3),members,total_recharged_coins:members.reduce((n,x)=>n+x.total_coins,0)});
+    const members=result.rows.map(x=>({...x,total_coins:Number(x.total_coins||0)}));
+    res.set('Cache-Control','no-store').json({top_three:members.slice(0,3),members});
   }catch(e){console.error('Family Rich ranking failed:',e.message);res.status(503).json({error:'Verified family recharge ranking is temporarily unavailable.'});}
 });
 app.get('/api/families/:id/members',userAuth,async(req,res)=>{
