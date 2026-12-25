@@ -2771,6 +2771,29 @@ app.delete('/api/families/:id/members/:userId',userAuth,async(req,res)=>{
     res.json({removed:true});
   }catch(e){console.error('Family member removal failed:',e.message);res.status(500).json({error:'Could not remove family member.'});}
 });
+app.get('/api/families/:id/rich-rank',userAuth,async(req,res)=>{
+  try{
+    const access=await pool.query('SELECT 1 FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);
+    if(!access.rowCount)return res.status(403).json({error:'Join this family to view its Rich ranking.'});
+    const result=await pool.query(`
+      SELECT m.user_id,m.role,p.display_name,p.talkzy_id,p.avatar_url,
+             COALESCE(SUM(r.coins),0)::bigint AS total_coins,
+             COUNT(r.id)::int AS recharge_count,
+             MAX(r.created_at) AS last_recharge_at
+        FROM public.talkzy_family_members m
+        JOIN public.talkzy_profiles p ON p.id=m.user_id
+        JOIN public.talkzy_recharge_history r ON r.user_id=m.user_id
+          AND lower(r.status)='completed'
+          AND r.payment_provider='coin_seller'
+       WHERE m.family_id=$1
+       GROUP BY m.user_id,m.role,p.display_name,p.talkzy_id,p.avatar_url
+      HAVING COALESCE(SUM(r.coins),0)>0
+       ORDER BY COALESCE(SUM(r.coins),0) DESC, MAX(r.created_at) ASC
+    `,[req.params.id]);
+    const members=result.rows.map(x=>({...x,total_coins:Number(x.total_coins||0),recharge_count:Number(x.recharge_count||0)}));
+    res.set('Cache-Control','no-store').json({top_three:members.slice(0,3),members,total_recharged_coins:members.reduce((n,x)=>n+x.total_coins,0)});
+  }catch(e){console.error('Family Rich ranking failed:',e.message);res.status(503).json({error:'Verified family recharge ranking is temporarily unavailable.'});}
+});
 app.get('/api/families/:id/members',userAuth,async(req,res)=>{
  try{const access=await pool.query('SELECT 1 FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);if(!access.rows.length)return res.status(403).json({error:'Join this family to view its members.'});const members=await pool.query("SELECT m.user_id,m.role,p.display_name,p.talkzy_id,p.avatar_url FROM public.talkzy_family_members m LEFT JOIN public.talkzy_profiles p ON p.id=m.user_id WHERE m.family_id=$1 ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,m.joined_at",[req.params.id]);res.json({members:members.rows});}catch(e){console.error('Family members failed:',e.message);res.status(500).json({error:'Could not load family members.'});}
 });
