@@ -2793,6 +2793,36 @@ app.get('/api/families/:id/rich-rank',userAuth,async(req,res)=>{
     res.set('Cache-Control','no-store').json({top_three:members.slice(0,3),members});
   }catch(e){console.error('Family Rich ranking failed:',e.message);res.status(503).json({error:'Verified family recharge ranking is temporarily unavailable.'});}
 });
+app.get('/api/families/:id/star-rank',userAuth,async(req,res)=>{
+  const category=String(req.query.category||'').toLowerCase();
+  if(!['honor','charm'].includes(category))return res.status(400).json({error:'Choose Honor or Charm ranking.'});
+  try{
+    const access=await pool.query('SELECT 1 FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);
+    if(!access.rowCount)return res.status(403).json({error:'Join this family to view its Star ranking.'});
+    const personColumn=category==='honor'?'sender_id':'recipient_id';
+    const result=await pool.query(`
+      WITH gift_events AS (
+        SELECT ${personColumn} AS user_id,total_coins
+          FROM public.talkzy_room_gift_transactions
+         WHERE created_at >= (date_trunc('week',now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')
+        UNION ALL
+        SELECT ${personColumn} AS user_id,total_coins
+          FROM public.talkzy_moment_gifts
+         WHERE created_at >= (date_trunc('week',now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')
+      )
+      SELECT m.user_id,p.display_name,p.avatar_url,COALESCE(SUM(g.total_coins),0)::bigint AS total_coins
+        FROM public.talkzy_family_members m
+        JOIN public.talkzy_profiles p ON p.id=m.user_id
+        JOIN gift_events g ON g.user_id=m.user_id
+       WHERE m.family_id=$1
+       GROUP BY m.user_id,p.display_name,p.avatar_url
+      HAVING COALESCE(SUM(g.total_coins),0)>0
+       ORDER BY SUM(g.total_coins) DESC
+    `,[req.params.id]);
+    const members=result.rows.map(x=>({...x,total_coins:Number(x.total_coins||0)}));
+    res.set('Cache-Control','no-store').json({category,top_three:members.slice(0,3),members});
+  }catch(e){console.error('Family Star ranking failed:',e.message);res.status(503).json({error:'Verified family gift ranking is temporarily unavailable.'});}
+});
 app.get('/api/families/:id/members',userAuth,async(req,res)=>{
  try{const access=await pool.query('SELECT 1 FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);if(!access.rows.length)return res.status(403).json({error:'Join this family to view its members.'});const members=await pool.query("SELECT m.user_id,m.role,p.display_name,p.talkzy_id,p.avatar_url FROM public.talkzy_family_members m LEFT JOIN public.talkzy_profiles p ON p.id=m.user_id WHERE m.family_id=$1 ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,m.joined_at",[req.params.id]);res.json({members:members.rows});}catch(e){console.error('Family members failed:',e.message);res.status(500).json({error:'Could not load family members.'});}
 });
