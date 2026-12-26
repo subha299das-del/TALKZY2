@@ -21,7 +21,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
   const [members,setMembers]=useState([]),[familyRooms,setFamilyRooms]=useState([]),[familyProgress,setFamilyProgress]=useState({total_gold_coins:0}),[richRank,setRichRank]=useState({top_three:[],members:[],total_recharged_coins:0});const [giftRanks,setGiftRanks]=useState({honor:{top_three:[],members:[]},charm:{top_three:[],members:[]}});
   const [familyPage,setFamilyPage]=useState('home'),[publicFamily,setPublicFamily]=useState(null),[joinRequests,setJoinRequests]=useState([]);
   const [memberTab,setMemberTab]=useState('members'),[exitHistory,setExitHistory]=useState([]);
-  const [selectedLevel,setSelectedLevel]=useState('Bronze'),[selectedRank,setSelectedRank]=useState('Rich');
+  const [selectedLevel,setSelectedLevel]=useState('Bronze I'),[selectedRank,setSelectedRank]=useState('Rich');
   const [settingsOpen,setSettingsOpen]=useState(false),[settingsName,setSettingsName]=useState(''),[settingsTag,setSettingsTag]=useState(''),[settingsAnnouncement,setSettingsAnnouncement]=useState(''),[settingsDp,setSettingsDp]=useState(null);
   const familyLevelName = FAMILY_LEVEL_ORDER.find(level=>level.toLowerCase()===String(familyProgress.level||data.my_family?.level||'').toLowerCase()) || 'Bronze';
   const familyLevelPosition = FAMILY_LEVEL_ORDER.indexOf(familyLevelName) / (FAMILY_LEVEL_ORDER.length - 1);
@@ -43,8 +43,8 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
   const btn=(label,onPress,disabled=false)=> <TouchableOpacity disabled={disabled||busy} onPress={onPress} style={{backgroundColor:disabled?'#C8C3D2':PURPLE,paddingHorizontal:16,paddingVertical:10,borderRadius:10,alignItems:'center'}}><Text style={{color:'#fff',fontWeight:'800'}}>{label}</Text></TouchableOpacity>;
   if(loading)return <View style={{flex:1,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'}}><ActivityIndicator color={PURPLE}/><Text style={{color:'#777',marginTop:8}}>Loading families…</Text></View>;
   return <View style={{flex:1,backgroundColor:'#fff'}}>
-    <View style={{height:56,flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderColor:'#eee'}}><TouchableOpacity onPress={onClose}><Text style={{fontSize:24,color:'#333'}}>‹</Text></TouchableOpacity><Text style={{fontSize:18,fontWeight:'900',color:'#25222C',flex:1,marginLeft:12}}>Family</Text>{data.my_family&&<TouchableOpacity onPress={openFamilyOptions} style={{padding:8}}><Text style={{fontSize:22,color:'#393342'}}>⚙</Text></TouchableOpacity>}{data.permission==='approved'&&!data.my_family&&<TouchableOpacity onPress={()=>setCreating(true)}><Text style={{fontSize:30,color:PURPLE,fontWeight:'700'}}>＋</Text></TouchableOpacity>}</View>
-    <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);load();}}/>} contentContainerStyle={{padding:16,paddingBottom:32}}>
+    {familyPage!=='level'&&<View style={{height:56,flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderColor:'#eee'}}><TouchableOpacity onPress={onClose}><Text style={{fontSize:24,color:'#333'}}>‹</Text></TouchableOpacity><Text style={{fontSize:18,fontWeight:'900',color:'#25222C',flex:1,marginLeft:12}}>Family</Text>{data.my_family&&<TouchableOpacity onPress={openFamilyOptions} style={{padding:8}}><Text style={{fontSize:22,color:'#393342'}}>⚙</Text></TouchableOpacity>}{data.permission==='approved'&&!data.my_family&&<TouchableOpacity onPress={()=>setCreating(true)}><Text style={{fontSize:30,color:PURPLE,fontWeight:'700'}}>＋</Text></TouchableOpacity>}</View>}
+    <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);load();}}/>} contentContainerStyle={{padding:familyPage==='level'?0:16,paddingBottom:familyPage==='level'?0:32}}>
       {data.my_family? (familyPage==='members' ? <View>
         <View style={{flexDirection:'row',alignItems:'center',marginBottom:14}}><TouchableOpacity onPress={()=>setFamilyPage('home')}><Text style={{fontSize:24}}>‹</Text></TouchableOpacity><Text style={{fontSize:18,fontWeight:'900',marginLeft:14}}>Family Members ({members.length})</Text></View>
         <View style={{flexDirection:'row',backgroundColor:'#F3F1F8',borderRadius:12,padding:4,marginBottom:14}}>{[{key:'members',label:'Members'},{key:'applications',label:'New application'},{key:'exits',label:'Exit list'}].map(t=><TouchableOpacity key={t.key} onPress={()=>{setMemberTab(t.key);setSearch('');if(t.key==='applications')loadJoinRequests();}} style={{flex:1,paddingVertical:10,borderRadius:9,backgroundColor:memberTab===t.key?PURPLE:'transparent'}}><Text style={{textAlign:'center',fontSize:11,fontWeight:'800',color:memberTab===t.key?'#fff':'#777'}}>{t.label}</Text></TouchableOpacity>)}</View>
@@ -70,26 +70,76 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           {giftRanks[selectedRank.toLowerCase()]?.members?.length?giftRanks[selectedRank.toLowerCase()].members.map(u=><View key={u.user_id} style={{flexDirection:'row',alignItems:'center',paddingVertical:11,borderBottomWidth:1,borderColor:'#EEEAF3'}}>{u.avatar_url?<Image source={{uri:u.avatar_url}} style={{width:44,height:44,borderRadius:22}}/>:<View style={{width:44,height:44,borderRadius:22,backgroundColor:'#E9E2F5'}}/>}<Text numberOfLines={1} style={{flex:1,marginLeft:10,fontSize:13,fontWeight:'900',color:'#302A3A'}}>{u.display_name||'TALKZY User'}</Text><Text style={{fontSize:13,fontWeight:'900',color:'#98702B'}}>{Number(u.total_coins||0).toLocaleString('en-IN')} Gold Coins</Text></View>):<Text style={{fontSize:12,color:'#888',textAlign:'center',padding:18}}>Members with gifts this week will appear here.</Text>}
           <TouchableOpacity onPress={load} style={{alignSelf:'center',padding:12,marginTop:6}}><Text style={{color:PURPLE,fontWeight:'800'}}>↻ Refresh ranking</Text></TouchableOpacity>
         </View>}
-      </View> : familyPage==='level' ? <View style={{backgroundColor:'#0B1420',borderRadius:18,padding:14,overflow:'hidden'}}>
-        <View style={{flexDirection:'row',alignItems:'center',marginBottom:16}}><TouchableOpacity onPress={()=>setFamilyPage('home')}><Text style={{fontSize:26,color:'#fff'}}>‹</Text></TouchableOpacity><Text style={{fontSize:19,fontWeight:'900',color:'#fff',marginLeft:12,flex:1}}>Family Space</Text><TouchableOpacity onPress={load}><Text style={{fontSize:21,color:'#fff'}}>⟳</Text></TouchableOpacity></View>
-        <View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:14}}>{FAMILY_LEVEL_ORDER.map(level=><TouchableOpacity key={level} onPress={()=>setSelectedLevel(level)} style={{alignItems:'center',flex:1,paddingVertical:5}}><Image source={FAMILY_ART[level].flag} resizeMode="contain" style={{width:35,height:31,opacity:selectedLevel===level?1:.48}}/><Text style={{color:selectedLevel===level?'#FFE39A':'#AAB4C0',fontWeight:'900',fontSize:9,marginTop:4}}>{level}</Text><View style={{height:3,width:25,borderRadius:3,marginTop:5,backgroundColor:selectedLevel===level?'#F5D27A':'transparent'}}/></TouchableOpacity>)}</View>
-        <ImageBackground source={FAMILY_ART[selectedLevel]?.page||FAMILY_ART.Bronze.page} resizeMode="cover" imageStyle={{borderRadius:14}} style={{height:205,borderRadius:14,overflow:'hidden',justifyContent:'flex-end',padding:14}}>
-          <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(5,10,18,0.18)'}}/>
-          <Text style={{fontSize:23,fontWeight:'900',color:'#fff',textShadowColor:'#000',textShadowRadius:5}}>{selectedLevel} Family Space</Text>
-          <Text style={{fontSize:12,fontWeight:'900',color:'#FFE39A',marginTop:5,textShadowColor:'#000',textShadowRadius:4}}>{Number(familyProgress.total_gold_coins||0).toLocaleString('en-IN')} Gold family points</Text>
-        </ImageBackground>
-        <View style={{marginTop:18,paddingHorizontal:4}}>
-          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:8}}><Text style={{color:'#fff',fontWeight:'900',fontSize:13}}>FAMILY LEVEL PROGRESS</Text><Text style={{color:'#F5D27A',fontWeight:'900',fontSize:11}}>{selectedLevel}</Text></View>
-          <View style={{height:12,backgroundColor:'#293746',borderRadius:10,justifyContent:'center',overflow:'visible'}}>
-            <View style={{height:5,marginHorizontal:3,backgroundColor:'#526170',borderRadius:5}}/>
-            <View style={{position:'absolute',left:(familyLevelPosition*100)+'%',marginLeft:-11,width:22,height:22,borderRadius:11,backgroundColor:'#FFE39A',borderWidth:3,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',shadowColor:'#F5D27A',shadowOpacity:.8,shadowRadius:7,elevation:5}}><View style={{width:6,height:6,borderRadius:3,backgroundColor:'#9C6B19'}}/></View>
-          </View>
-          <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:8}}>{FAMILY_LEVEL_ORDER.map((level,index)=><Text key={level} style={{fontSize:8,fontWeight:'800',color:level===selectedLevel?'#FFE39A':'#8492A1'}}>{index+1}</Text>)}</View>
+      </View> : familyPage==='level' ? <View style={{flex:1,backgroundColor:'#06100A'}}>
+        <View style={{height:56,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderColor:'#ECECEC'}}>
+          <TouchableOpacity onPress={()=>setFamilyPage('home')}><Text style={{fontSize:27,color:'#222'}}>‹</Text></TouchableOpacity>
+          <Text style={{fontSize:18,fontWeight:'900',color:'#242424',flex:1,textAlign:'center',marginRight:26}}>Family level</Text>
+          <TouchableOpacity onPress={load}><Text style={{fontSize:24,color:'#333'}}>⟳</Text></TouchableOpacity>
         </View>
-        <View style={{backgroundColor:'#172434',borderRadius:13,padding:14,marginTop:18}}>
-          <Text style={{fontSize:13,fontWeight:'900',color:'#FFE39A',marginBottom:7}}>FAMILY CONTRIBUTION</Text>
-          <Text style={{fontSize:11,lineHeight:17,color:'#D6DEE7'}}>Eligible Gold gifts sent by family Owners, Admins and Members in any TALKZY room add their full Gold value to shared family points. Visitor gifts do not count.</Text>
-        </View>
+        {(()=>{
+          const tierNames=FAMILY_LEVEL_ORDER.flatMap(group=>['I','II','III','IV','V'].map(roman=>group+' '+roman));
+          const activeIndex=Math.max(0,tierNames.indexOf(selectedLevel));
+          const group=FAMILY_LEVEL_ORDER.find(g=>selectedLevel.startsWith(g))||'Bronze';
+          const roman=selectedLevel.slice(group.length).trim()||'I';
+          const palette={Bronze:{bg:'#00200B',deep:'#003A12',accent:'#35B94B',light:'#D7F8E7',text:'#126B20'},Silver:{bg:'#071426',deep:'#17283F',accent:'#5C9DDE',light:'#DCEAFF',text:'#285B9C'},Amethyst:{bg:'#21003D',deep:'#3D075C',accent:'#B65BEA',light:'#F2D9FF',text:'#7931C8'},Gold:{bg:'#321300',deep:'#5B2100',accent:'#F3A33A',light:'#FFE2D4',text:'#D6532F'},Obsidian:{bg:'#282000',deep:'#514100',accent:'#F6C84A',light:'#FFF4C9',text:'#D66A00'}}[group];
+          const targets={'Bronze I':2000000,'Bronze II':2000000,'Bronze V':8000000,'Silver II':16000000,'Silver V':34000000,'Amethyst I':42000000,'Amethyst II':51000000,'Amethyst IV':75000000,'Amethyst V':90000000,'Gold I':108000000,'Gold III':157000000,'Gold V':224000000,'Obsidian I':266000000,'Obsidian II':320000000,'Obsidian IV':470000000,'Obsidian V':566000000};
+          const target=targets[selectedLevel]||Number(familyProgress.next_level_target||familyProgress.target_coins||0);
+          const total=Number(familyProgress.total_gold_coins||0);
+          const prevTarget=activeIndex===0?0:(targets[tierNames[activeIndex-1]]||0);
+          const progress=target>prevTarget?Math.max(0,Math.min(1,(total-prevTarget)/(target-prevTarget))):0;
+          const privileges=group==='Bronze'?{members:roman==='I'?200:300,admins:10,jackpot:roman==='I'?6000:12000,daily:roman==='I'?10:25}:
+            group==='Silver'?{members:400,admins:15,jackpot:25000,daily:50}:
+            group==='Amethyst'?{members:500,admins:20,jackpot:90000,daily:70}:
+            group==='Gold'?{members:600,admins:25,jackpot:100000,daily:85}:
+            {members:800,admins:30,jackpot:200000,daily:100};
+          const changeTier=(delta)=>setSelectedLevel(tierNames[Math.max(0,Math.min(tierNames.length-1,activeIndex+delta))]);
+          return <View style={{backgroundColor:palette.bg}}>
+            <View style={{paddingHorizontal:16,paddingTop:14,paddingBottom:8,backgroundColor:palette.bg}}>
+              <View style={{height:30,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
+                {FAMILY_LEVEL_ORDER.map(level=><TouchableOpacity key={level} onPress={()=>setSelectedLevel(level+' I')} style={{flex:1,alignItems:'center'}}>
+                  <View style={{width:9,height:9,backgroundColor:level===group?palette.accent:'#D7B65D',transform:[{rotate:'45deg'}],borderWidth:1,borderColor:'#FFF1A8'}}/>
+                  <Text numberOfLines={1} style={{fontSize:12,fontWeight:'900',color:level===group?'#FFF3A8':'#D9D5C8',marginTop:4}}>{level}</Text>
+                </TouchableOpacity>)}
+              </View>
+              <View style={{position:'absolute',left:24,right:24,top:27,height:2,backgroundColor:'rgba(255,219,119,.65)'}}/>
+              <View style={{alignSelf:'flex-start',marginTop:18,paddingHorizontal:11,paddingVertical:5,borderRadius:5,backgroundColor:palette.accent,borderWidth:1,borderColor:'#FFE9A1'}}>
+                <Text numberOfLines={1} style={{fontSize:12,fontWeight:'900',color:'#fff'}}>{data.my_family.name}</Text>
+              </View>
+            </View>
+            <View style={{height:310,alignItems:'center',justifyContent:'center',backgroundColor:palette.bg,overflow:'hidden'}}>
+              <View style={{position:'absolute',width:'100%',height:220,bottom:0,backgroundColor:palette.deep,borderTopLeftRadius:180,borderTopRightRadius:180,opacity:.75}}/>
+              <ImageBackground source={FAMILY_ART[group]?.page||FAMILY_ART.Bronze.page} resizeMode="contain" style={{width:'82%',height:260,alignItems:'center',justifyContent:'center'}}>
+                <View style={{position:'absolute',bottom:16,paddingHorizontal:18,paddingVertical:6,borderRadius:22,backgroundColor:palette.accent,borderWidth:2,borderColor:'#FFE6A1'}}>
+                  <Text style={{color:'#fff',fontSize:17,fontWeight:'900'}}>{selectedLevel} family</Text>
+                </View>
+              </ImageBackground>
+              <TouchableOpacity onPress={()=>changeTier(-1)} style={{position:'absolute',left:12,top:'42%',padding:10}}><Text style={{fontSize:36,color:'#FFF0A0',fontWeight:'900'}}>‹</Text></TouchableOpacity>
+              <TouchableOpacity onPress={()=>changeTier(1)} style={{position:'absolute',right:12,top:'42%',padding:10}}><Text style={{fontSize:36,color:'#FFF0A0',fontWeight:'900'}}>›</Text></TouchableOpacity>
+            </View>
+            <View style={{marginHorizontal:20,marginBottom:20,padding:18,borderRadius:17,backgroundColor:palette.light}}>
+              <TouchableOpacity onPress={()=>Alert.alert('Family EXP','Eligible Gold gifts from family Owners, Admins and Members in any TALKZY room contribute their full Gold value to family EXP. Visitor gifts do not count.')} style={{position:'absolute',right:12,top:12,width:22,height:22,borderRadius:11,borderWidth:1.5,borderColor:palette.text,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:13,fontWeight:'900',color:palette.text}}>?</Text></TouchableOpacity>
+              <Text style={{fontSize:21,fontWeight:'900',color:palette.text}}>{selectedLevel} family</Text>
+              <Text style={{fontSize:16,fontWeight:'800',color:palette.text,marginTop:6}}>{target?('You can upgrade when the exp reaches '+target.toLocaleString('en-IN')):'Your next upgrade target will appear here'}</Text>
+              <View style={{height:12,backgroundColor:'#FFFFFF',borderRadius:8,marginTop:12,overflow:'hidden',justifyContent:'center'}}>
+                <View style={{height:7,width:(progress*100)+'%',backgroundColor:palette.accent,borderRadius:7}}/>
+              </View>
+              <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:5}}><Text style={{fontSize:10,color:palette.text,fontWeight:'800'}}>{total.toLocaleString('en-IN')}</Text><Text style={{fontSize:10,color:palette.text,fontWeight:'800'}}>{target?target.toLocaleString('en-IN'):'—'}</Text></View>
+            </View>
+            <View style={{marginHorizontal:16,marginBottom:24,borderRadius:18,borderWidth:1,borderColor:palette.accent,backgroundColor:palette.deep,paddingHorizontal:12,paddingTop:30,paddingBottom:18}}>
+              <View style={{position:'absolute',top:-17,left:'23%',right:'23%',height:44,alignItems:'center',justifyContent:'center',backgroundColor:palette.bg,borderWidth:2,borderColor:palette.accent,borderRadius:10}}>
+                <Text style={{fontSize:20,fontWeight:'900',color:'#FFE7A2'}}>✦ privileges ✦</Text>
+              </View>
+              <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'}}>
+                {[['♟',privileges.members+' members'],['♙',privileges.admins+' admin'],['◎','Spin Jackpot '+privileges.jackpot.toLocaleString('en-IN')],['✺','Daily spin time '+privileges.daily],['✧','Family nameplate'],['◈','Family flag']].map(([icon,label])=><View key={label} style={{width:'33.1%',minHeight:116,alignItems:'center',justifyContent:'center',paddingHorizontal:3,paddingVertical:9}}>
+                  <View style={{width:76,height:76,borderWidth:5,borderColor:palette.light,backgroundColor:'#101B25',transform:[{rotate:'45deg'}],alignItems:'center',justifyContent:'center',borderRadius:9}}>
+                    <Text style={{fontSize:31,color:palette.accent,transform:[{rotate:'-45deg'}]}}>{icon}</Text>
+                  </View>
+                  <Text style={{fontSize:12,color:'#E6E7ED',textAlign:'center',marginTop:10,fontWeight:'600'}}>{label}</Text>
+                </View>)}
+              </View>
+            </View>
+          </View>;
+        })()}
       </View> : <View>
         <View style={{backgroundColor:'#101B2D',borderRadius:16,minHeight:178,padding:16,flexDirection:'row',alignItems:'center'}}>
           <View style={{width:124,height:150,marginRight:14,alignItems:'center',justifyContent:'center'}}>
