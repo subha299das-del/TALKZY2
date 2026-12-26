@@ -459,7 +459,7 @@ const ASSET_SLOTS = [
 
 
 
-export default function FounderControlCenter({ api, onBack }) {
+export default function FounderControlCenter({ api, onBack, runtime }) {
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -730,7 +730,11 @@ export default function FounderControlCenter({ api, onBack }) {
         <Text style={{ color: palette.text, fontSize: 17, fontWeight: '900' }}>Founder Control Center</Text>
       </View>
       {loading ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={palette.accent} size="large" /></View> : (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 36 }}>
+        <View style={{ marginHorizontal: 14, marginTop: 10, marginBottom: 4, padding: 10, borderRadius: 10, backgroundColor: '#101A2D', borderWidth: 1, borderColor: palette.line }}>
+        <Text style={{ color: palette.text, fontSize: 12, fontWeight: '800' }}>Server runtime: {runtime ? 'Connected' : 'Using saved/default settings'}</Text>
+        <Text style={{ color: palette.muted, fontSize: 10, marginTop: 3 }}>Published configuration version: {runtime?.configVersion ?? 0}</Text>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 36 }}>
           <View style={{ backgroundColor: palette.panel, borderRadius: 14, borderWidth: 1, borderColor: palette.line, padding: 15, marginBottom: 16 }}>
             <Text style={{ color: '#D9C8FF', fontSize: 12, fontWeight: '900', letterSpacing: 1 }}>VERIFIED FOUNDER</Text>
             <Text style={{ color: palette.text, fontSize: 21, fontWeight: '900', marginTop: 5 }}>TALKZY ID 1357935</Text>
