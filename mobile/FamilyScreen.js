@@ -12,6 +12,13 @@ const FAMILY_ART = {
   Obsidian: { flag: require('./obsidian flag.png'), page: require('./family level page obsidian icon.png'), tag: require('./assets/obsidian 1 tag frame.png') }
 };
 const FAMILY_LEVEL_ORDER = ['Bronze', 'Silver', 'Amethyst', 'Gold', 'Obsidian'];
+const FAMILY_TIER_FRAMES = {
+  'Bronze I': require('./assets/bronze 1 tag frame.png'), 'Bronze II': require('./assets/bronze2 tag frame.png'), 'Bronze III': require('./assets/bronze3 tag frame.png'), 'Bronze IV': require('./assets/bronze4 tag frame.png'), 'Bronze V': require('./assets/bronze5 tag frame.png'),
+  'Silver I': require('./assets/silver 1 tag frame.png'), 'Silver II': require('./assets/silver 2 tag frame.png'), 'Silver III': require('./assets/silver3 tag frame.png'), 'Silver IV': require('./assets/silver4 tag frame.png'), 'Silver V': require('./assets/silver5 tag frame.png'),
+  'Amethyst I': require('./assets/amethyst 1 tag frame.png'), 'Amethyst II': require('./assets/amethyst 2 tag frame.png'), 'Amethyst III': require('./assets/amethyst 3 tag frame.png'), 'Amethyst IV': require('./assets/amethyst 4 tag frame.png'), 'Amethyst V': require('./assets/amethyst 5 tag frame.png'),
+  'Gold I': require('./assets/gold 1 tag frame.png'), 'Gold II': require('./assets/gold 2 tag frame.png'), 'Gold III': require('./assets/gold 3 tag frame.png'), 'Gold IV': require('./assets/gold4 tag frame.png'), 'Gold V': require('./assets/gold 5 tag frame.png'),
+  'Obsidian I': require('./assets/obsidian 1 tag frame.png'), 'Obsidian II': require('./assets/obsidian 2 tag frame.png'), 'Obsidian III': require('./assets/obsidian 3 tag frame.png'), 'Obsidian IV': require('./assets/obsidian 4 tag frame.png'), 'Obsidian V': require('./assets/obsidian 5 tag frame.png')
+};
 const PURPLE = '#7955D9';
 const soft = { backgroundColor: '#F7F5FC', borderRadius: 14, padding: 14, marginBottom: 12 };
 export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countries = [] }) {
@@ -111,9 +118,9 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
             <View style={{height:310,alignItems:'center',justifyContent:'center',backgroundColor:palette.bg,overflow:'hidden'}}>
               <View style={{position:'absolute',width:'100%',height:220,bottom:0,backgroundColor:palette.deep,borderTopLeftRadius:180,borderTopRightRadius:180,opacity:.75}}/>
               <ImageBackground source={FAMILY_ART[group]?.page||FAMILY_ART.Bronze.page} resizeMode="contain" style={{width:'82%',height:260,alignItems:'center',justifyContent:'center'}}>
-                <View style={{position:'absolute',bottom:16,paddingHorizontal:18,paddingVertical:6,borderRadius:22,backgroundColor:palette.accent,borderWidth:2,borderColor:'#FFE6A1'}}>
-                  <Text style={{color:'#fff',fontSize:17,fontWeight:'900'}}>{selectedLevel} family</Text>
-                </View>
+                <ImageBackground source={FAMILY_TIER_FRAMES[selectedLevel]||FAMILY_TIER_FRAMES['Bronze I']} resizeMode="stretch" style={{position:'absolute',bottom:12,width:226,height:48,alignItems:'center',justifyContent:'center'}}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={{color:'#fff',fontSize:16,fontWeight:'900',textShadowColor:'#632B00',textShadowRadius:3}}>{selectedLevel} family</Text>
+                </ImageBackground>
               </ImageBackground>
               <TouchableOpacity onPress={()=>changeTier(-1)} style={{position:'absolute',left:12,top:'42%',padding:10}}><Text style={{fontSize:36,color:'#FFF0A0',fontWeight:'900'}}>‹</Text></TouchableOpacity>
               <TouchableOpacity onPress={()=>changeTier(1)} style={{position:'absolute',right:12,top:'42%',padding:10}}><Text style={{fontSize:36,color:'#FFF0A0',fontWeight:'900'}}>›</Text></TouchableOpacity>
