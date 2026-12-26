@@ -2783,7 +2783,6 @@ app.get('/api/families/:id/rich-rank',userAuth,async(req,res)=>{
         JOIN public.talkzy_recharge_history r ON r.user_id=m.user_id
           AND lower(r.status)='completed'
           AND r.payment_provider='coin_seller'
-          AND r.created_at >= (date_trunc('week', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')
        WHERE m.family_id=$1
        GROUP BY m.user_id,p.display_name,p.avatar_url
       HAVING COALESCE(SUM(r.coins),0)>0
