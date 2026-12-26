@@ -1362,7 +1362,8 @@ app.post('/api/rpc/talkzy_moment_send_gift', userAuth, momentGiftLimiter, async 
       return res.status(400).json({ error: 'Invalid Moment gift details.' });
     }
     const { data, error } = await db.rpc('talkzy_moment_send_gift', {
-      p_moment_id: momentId, p_gift_name: giftName, p_quantity: quantity
+      p_moment_id: momentId, p_gift_name: giftName, p_quantity: quantity,
+      p_sender_id: req.talkzyUser.id
     });
     if (error) throw error;
     return res.json(data);
