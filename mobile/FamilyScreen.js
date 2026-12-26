@@ -118,6 +118,9 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
             <View style={{height:310,alignItems:'center',justifyContent:'center',backgroundColor:palette.bg,overflow:'hidden'}}>
               <View style={{position:'absolute',width:'100%',height:220,bottom:0,backgroundColor:palette.deep,borderTopLeftRadius:180,borderTopRightRadius:180,opacity:.75}}/>
               <ImageBackground source={FAMILY_ART[group]?.page||FAMILY_ART.Bronze.page} resizeMode="contain" style={{width:'82%',height:260,alignItems:'center',justifyContent:'center'}}>
+                <View style={{position:'absolute',bottom:54,width:42,height:42,borderRadius:22,backgroundColor:palette.deep,borderWidth:3,borderColor:palette.accent,alignItems:'center',justifyContent:'center',zIndex:3}}>
+                  <Text style={{fontSize:16,fontWeight:'900',color:'#FFF1A8'}}>{roman}</Text>
+                </View>
                 <ImageBackground source={FAMILY_TIER_FRAMES[selectedLevel]||FAMILY_TIER_FRAMES['Bronze I']} resizeMode="stretch" style={{position:'absolute',bottom:12,width:226,height:48,alignItems:'center',justifyContent:'center'}}>
                   <Text numberOfLines={1} adjustsFontSizeToFit style={{color:'#fff',fontSize:16,fontWeight:'900',textShadowColor:'#632B00',textShadowRadius:3}}>{selectedLevel} family</Text>
                 </ImageBackground>
