@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Image, ImageBackground, Animated, Dimensions, ActivityIndicator, Alert, RefreshControl } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Image, ImageBackground, ActivityIndicator, Alert, RefreshControl } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Svg, { Defs, ClipPath, Polygon, Image as SvgImage } from 'react-native-svg';
 import { appwriteUploadMedia } from './appwrite';
@@ -23,13 +23,10 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
   const [memberTab,setMemberTab]=useState('members'),[exitHistory,setExitHistory]=useState([]);
   const [selectedLevel,setSelectedLevel]=useState('Bronze'),[selectedRank,setSelectedRank]=useState('Rich');
   const [settingsOpen,setSettingsOpen]=useState(false),[settingsName,setSettingsName]=useState(''),[settingsTag,setSettingsTag]=useState(''),[settingsAnnouncement,setSettingsAnnouncement]=useState(''),[settingsDp,setSettingsDp]=useState(null);
-  const familyPointer = React.useRef(new Animated.Value(0)).current;
-  const familyTrackWidth = Math.max(220, Dimensions.get('window').width - 92);
-  const familyPointerX = familyPointer.interpolate({inputRange:[0,1],outputRange:[0,familyTrackWidth-22]});
   const familyLevelName = FAMILY_LEVEL_ORDER.find(level=>level.toLowerCase()===String(familyProgress.level||data.my_family?.level||'').toLowerCase()) || 'Bronze';
+  const familyLevelPosition = FAMILY_LEVEL_ORDER.indexOf(familyLevelName) / (FAMILY_LEVEL_ORDER.length - 1);
   const load=useCallback(async()=>{try{const result=await api('/api/families');setData(result);if(result.my_family?.family_id){const [m,rooms,rich,honor,charm,progress,exits]=await Promise.all([api('/api/families/'+result.my_family.family_id+'/members'),api('/api/families/'+result.my_family.family_id+'/rooms').catch(()=>({rooms:[]})),api('/api/families/'+result.my_family.family_id+'/rich-rank').catch(()=>({top_three:[],members:[],total_recharged_coins:0})),api('/api/families/'+result.my_family.family_id+'/star-rank?category=honor').catch(()=>({top_three:[],members:[]})),api('/api/families/'+result.my_family.family_id+'/star-rank?category=charm').catch(()=>({top_three:[],members:[]})),api('/api/families/'+result.my_family.family_id+'/progress').catch(()=>({total_gold_coins:0})),api('/api/families/'+result.my_family.family_id+'/exit-list').catch(()=>({exits:[]}))]);setMembers(m.members||[]);setExitHistory(exits.exits||[]);setFamilyRooms(rooms.rooms||[]);setRichRank(rich);setGiftRanks({honor,charm});setFamilyProgress(progress);}else {setMembers([]);setExitHistory([]);setFamilyRooms([]);setFamilyProgress({total_gold_coins:0});setRichRank({top_three:[],members:[],total_recharged_coins:0});setGiftRanks({honor:{top_three:[],members:[]},charm:{top_three:[],members:[]}});}}catch(e){Alert.alert('Family',e.message||'Could not load families.');}finally{setLoading(false);setRefreshing(false);}},[api]);
   useEffect(()=>{load();},[load]);
-  useEffect(()=>{const loop=Animated.loop(Animated.sequence([Animated.timing(familyPointer,{toValue:1,duration:2200,useNativeDriver:true}),Animated.timing(familyPointer,{toValue:0,duration:2200,useNativeDriver:true})]));loop.start();return()=>loop.stop();},[familyPointer]);
   const openFamilyOptions=()=>{if(data.my_family?.role==='owner'){setSettingsName(data.my_family.name||'');setSettingsTag(data.my_family.tag||'');setSettingsAnnouncement(data.my_family.announcement||'');setSettingsDp(data.my_family.dp_url||null);setSettingsOpen(true);return;}Alert.alert('Family','Do you want to quit this family?',[{text:'Cancel',style:'cancel'},{text:'Quit Family',style:'destructive',onPress:leaveFamily}]);};
   const leaveFamily=async()=>{try{setBusy(true);await api('/api/families/'+data.my_family.family_id+'/leave',{method:'POST',body:JSON.stringify({})});Alert.alert('Family','You have left the family.');await load();}catch(e){Alert.alert('Family',e.message||'Could not leave this family.');}finally{setBusy(false);}};
   const chooseSettingsDp=async()=>{const p=await ImagePicker.requestMediaLibraryPermissionsAsync();if(!p.granted)return Alert.alert('Permission required','Allow photo access to select a family picture.');const r=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],allowsEditing:true,aspect:[1,1],quality:.85});if(!r.canceled)setSettingsDp(r.assets[0].uri);};
@@ -85,7 +82,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:8}}><Text style={{color:'#fff',fontWeight:'900',fontSize:13}}>FAMILY LEVEL PROGRESS</Text><Text style={{color:'#F5D27A',fontWeight:'900',fontSize:11}}>{selectedLevel}</Text></View>
           <View style={{height:12,backgroundColor:'#293746',borderRadius:10,justifyContent:'center',overflow:'visible'}}>
             <View style={{height:5,marginHorizontal:3,backgroundColor:'#526170',borderRadius:5}}/>
-            <Animated.View style={{position:'absolute',left:0,width:22,height:22,borderRadius:11,backgroundColor:'#FFE39A',borderWidth:3,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',transform:[{translateX:familyPointerX}],shadowColor:'#F5D27A',shadowOpacity:.8,shadowRadius:7,elevation:5}}><View style={{width:6,height:6,borderRadius:3,backgroundColor:'#9C6B19'}}/></Animated.View>
+            <View style={{position:'absolute',left:(familyLevelPosition*100)+'%',marginLeft:-11,width:22,height:22,borderRadius:11,backgroundColor:'#FFE39A',borderWidth:3,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center',shadowColor:'#F5D27A',shadowOpacity:.8,shadowRadius:7,elevation:5}}><View style={{width:6,height:6,borderRadius:3,backgroundColor:'#9C6B19'}}/></View>
           </View>
           <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:8}}>{FAMILY_LEVEL_ORDER.map((level,index)=><Text key={level} style={{fontSize:8,fontWeight:'800',color:level===selectedLevel?'#FFE39A':'#8492A1'}}>{index+1}</Text>)}</View>
         </View>
@@ -122,7 +119,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
               <Text style={{fontSize:12,fontWeight:'900',color:'#FFE39A',marginBottom:8,textShadowColor:'#000',textShadowRadius:4}}>{Number(familyProgress.total_gold_coins||0).toLocaleString('en-IN')} Gold family points</Text>
               <View style={{height:10,borderRadius:8,backgroundColor:'rgba(8,15,24,0.78)',justifyContent:'center',overflow:'visible'}}>
                 <View style={{height:4,marginHorizontal:3,borderRadius:4,backgroundColor:'rgba(255,255,255,0.42)'}}/>
-                <Animated.View style={{position:'absolute',left:0,width:20,height:20,borderRadius:10,backgroundColor:'#FFE39A',borderWidth:2,borderColor:'#fff',transform:[{translateX:familyPointerX}],shadowColor:'#FFD66E',shadowOpacity:.9,shadowRadius:6,elevation:4}}/>
+                <View style={{position:'absolute',left:(familyLevelPosition*100)+'%',marginLeft:-10,width:20,height:20,borderRadius:10,backgroundColor:'#FFE39A',borderWidth:2,borderColor:'#fff',shadowColor:'#FFD66E',shadowOpacity:.9,shadowRadius:6,elevation:4}}/>
               </View>
               <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:7}}>{FAMILY_LEVEL_ORDER.map((level,index)=><Text key={level} style={{fontSize:8,fontWeight:'900',color:level===familyLevelName?'#FFF0BD':'#E2E7EC'}}>{level}</Text>)}</View>
             </View>
