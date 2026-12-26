@@ -9265,6 +9265,9 @@ function renderEvents() {
       const { data: likedRows } = await talkzyData.from('talkzy_moment_likes')
         .select('moment_id').eq('user_id', session.user.id);
       const likedIds = new Set((likedRows || []).map(row => row.moment_id));
+      const { data: repostRows } = await talkzyData.from('talkzy_moment_reposts')
+        .select('moment_id').eq('user_id', session.user.id);
+      const repostedIds = new Set((repostRows || []).map(row => row.moment_id));
       setMomentRows(current => {
         const existing = new Set(current.map(row => row.id));
         return [...current, ...page.filter(row => !existing.has(row.id))
