@@ -1,6 +1,12 @@
 -- Complete Moment actions, reliable gift pricing, and safe reporting/reposts.
 alter table public.talkzy_moments
-  add column if not exists repost_count integer not null default 0;
+  add column if not exists repost_count integer not null default 0,
+  add column if not exists deleted_at timestamptz;
+
+alter table public.talkzy_gift_catalog
+  drop constraint if exists talkzy_gift_catalog_moment_price_check;
+alter table public.talkzy_gift_catalog
+  add constraint talkzy_gift_catalog_moment_price_positive check (moment_price > 0);
 
 alter table public.talkzy_moment_gifts
   drop constraint if exists talkzy_moment_gifts_gift_name_check,
