@@ -33,13 +33,13 @@ A new APK remains necessary only for new native capabilities, permission changes
    - Verifies self-hosted access/refresh sessions; enforces account status, roles, rate limits, schema validation, idempotency and audit logging.
    - Exposes versioned bootstrap/config, screen schema, feature flags, asset manifest, and domain API routes.
    - Uses a local PostgreSQL connection pool. Cloudflare may remain optional for DNS/CDN/proxying, not as a required application backend.
-3. **Neon PostgreSQL**
-   - Authoritative store for identities mapped to Appwrite, profiles, wallet ledger, gifts, rooms, families, messages, game state/history, moderation, configuration versions and audit events.
+3. **Self-hosted PostgreSQL on the VPS**
+   - The sole authoritative store for identities, profiles, wallet ledger, gifts, rooms, families, messages, game state/history, moderation, configuration versions and audit events.
    - All coin/gift/game settlement must be transactional, server-calculated, idempotent and auditable.
-4. **Appwrite**
-   - Authentication and user-uploaded media storage. Appwrite JWT is validated by the Worker; clients never receive database credentials or privileged server keys.
+4. **Self-hosted authentication and media on the VPS**
+   - The VPS owns signup/login, Google OAuth, verification, refresh-token rotation, session revocation and account recovery. Media is stored on private VPS storage and served through short-lived signed URLs. Do not require Appwrite or Supabase after cutover.
 5. **LiveKit on the user's VPS**
-   - Voice-room media plane. Worker issues short-lived room-scoped LiveKit tokens after checking TALKZY membership/role/ban/seat rules.
+   - Voice-room media plane. The VPS API issues short-lived room-scoped LiveKit tokens after checking TALKZY membership/role/ban/seat rules.
 6. **Founder Control Center**
    - Existing in-app founder panel plus a separate owner-only web dashboard.
    - Only the founder's verified identity can publish global UI/config changes. Room owners/admins can only manage their own authorized room settings.
@@ -135,3 +135,12 @@ Do not implement arbitrary remote JavaScript execution or executable plugin down
 ## Immediate next implementation target
 
 Implement Phase 1 first on a dedicated branch: Worker-backed versioned app bootstrap/configuration and a safe mobile runtime adapter. Do not change the production API or migrate financial data as part of this first step. Add automated contract tests and a documented preview/publish/rollback path before connecting every screen.
+
+
+## Implementation progress — 2026-12-26
+
+- Added `mobile/api-config.js` so the runtime bootstrap API origin is configured independently from the Appwrite authentication module. The origin is selected with `EXPO_PUBLIC_API_BASE_URL` and must be HTTPS.
+- Connected `useServerRuntimeConfig()` to the root mobile app so it fetches/caches the published runtime at startup, app foreground and its refresh interval; the Founder Control Center now displays the last received runtime version.
+- This is a runtime bootstrap integration only. It does **not** yet make every screen, wallet operation, login flow, game or media upload VPS-controlled.
+- The existing backend still contains Appwrite identity validation and a PostgreSQL compatibility layer, and its current database setup is transitional. Do not deploy it as a fully self-hosted VPS product yet. The next required work is self-hosted auth/session implementation, direct VPS PostgreSQL schema compatibility, private media migration, and wiring validated server configuration into supported screen components.
+- No production services were changed, no legacy provider was deleted, and no database migration was applied to a live environment.
