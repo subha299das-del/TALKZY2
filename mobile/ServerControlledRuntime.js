@@ -16,7 +16,7 @@ function isValidRuntimeEnvelope(value) {
   if (!config || typeof config !== 'object' || Array.isArray(config)) return false;
   if (!Number.isSafeInteger(Number(value.configVersion)) || Number(value.configVersion) < 0) return false;
   if (value.schemaVersion !== 1 || config.schemaVersion !== 1) return false;
-  if (typeof config.minRuntimeVersion !== 'string' || !/^\\d+\\.\\d+\\.\\d+$/.test(config.minRuntimeVersion)) return false;
+  if (typeof config.minRuntimeVersion !== 'string' || !/^\d+\.\d+\.\d+$/.test(config.minRuntimeVersion)) return false;
   for (const key of ['featureFlags', 'theme', 'screens', 'assets', 'business']) {
     if (!config[key] || typeof config[key] !== 'object' || Array.isArray(config[key])) return false;
   }
