@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
-import { TALKZY_API_URL } from './appwrite';
+import { TALKZY_API_URL } from './api-config';
 
 const CACHE_KEY = 'talkzy.server-runtime.v1';
 const REFRESH_INTERVAL = 60 * 1000;
