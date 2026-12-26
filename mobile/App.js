@@ -9514,6 +9514,9 @@ function renderEvents() {
   async function sendMomentGift() {
     const userId = session?.user?.id;
     if (!userId || !momentOpenPost?.id || momentGiftSending) return;
+    if (!momentGiftCatalog.some(gift => gift.gift_name === momentGiftName && Number(gift.moment_price) > 0)) {
+      return Alert.alert('Gift catalogue unavailable', 'Please refresh Moment and try again.');
+    }
     const quantity = Number(momentGiftQuantity);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 7777) {
       return Alert.alert('Invalid quantity', 'Choose a quantity from 1 to 7777.');
@@ -14095,8 +14098,9 @@ if (screen === 'profile' || profileIncomplete) {
                     <TouchableOpacity onPress={() => setMomentGiftVisible(false)}><Text style={{ color: '#84918B', fontSize: 25 }}>×</Text></TouchableOpacity>
                   </View>
                   <Text style={{ color: '#75827B', fontSize: 11, marginBottom: 12 }}>To {momentOpenPost?.author_name || 'TALKZY User'} · Wallet: {Number(walletBalance || 0).toLocaleString('en-IN')} Gold Coins</Text>
+                  {!momentGiftCatalog.length && <Text style={{ color: '#C65C5C', fontSize: 11, textAlign: 'center', paddingVertical: 18 }}>Gift catalogue unavailable. Please close and try again.</Text>}
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-                    {(momentGiftCatalog.length ? momentGiftCatalog.map(gift => ({ name: gift.gift_name, moment_price: gift.moment_price, icon: ({Rose:'🌹',Heart:'❤️',Diamond:'💎',Cake:'🎂',Guitar:'🎸',Crown:'👑',Car:'🚗','Gift Box':'🎁'})[gift.gift_name] || '🎁' })) : [{name:'Rose',icon:'🌹',moment_price:60000},{name:'Heart',icon:'❤️',moment_price:60000},{name:'Diamond',icon:'💎',moment_price:60000},{name:'Cake',icon:'🎂',moment_price:60000},{name:'Guitar',icon:'🎸',moment_price:60000},{name:'Crown',icon:'👑',moment_price:60000},{name:'Car',icon:'🚗',moment_price:60000},{name:'Gift Box',icon:'🎁',moment_price:60000}]).map(gift => (
+                    {momentGiftCatalog.map(gift => ({ name: gift.gift_name, moment_price: Number(gift.moment_price), icon: ({Rose:'🌹',Heart:'❤️',Diamond:'💎',Cake:'🎂',Guitar:'🎸',Crown:'👑',Car:'🚗','Gift Box':'🎁'})[gift.gift_name] || '🎁' })).map(gift => (
                       <TouchableOpacity key={gift.name} onPress={() => setMomentGiftName(gift.name)} style={{ width: '23.5%', marginBottom: 9, paddingVertical: 10, borderRadius: 11, alignItems: 'center', borderWidth: 1.5, borderColor: momentGiftName === gift.name ? '#20D6B5' : '#E8EEEA', backgroundColor: momentGiftName === gift.name ? '#E9FBF5' : '#FFFFFF' }}>
                         <Text style={{ fontSize: 25 }}>{gift.icon}</Text>
                         <Text style={{ color: '#35423B', fontSize: 10, fontWeight: '800', marginTop: 4 }}>{gift.name}</Text>
@@ -14104,7 +14108,7 @@ if (screen === 'profile' || profileIncomplete) {
                     ))}
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, marginBottom: 12 }}>
-                    <Text style={{ color: '#46534C', fontSize: 12, fontWeight: '700' }}>Quantity ({Number(momentGiftCatalog.find(gift => gift.gift_name === momentGiftName)?.moment_price || 60000).toLocaleString('en-IN')} coins each)</Text>
+                    <Text style={{ color: '#46534C', fontSize: 12, fontWeight: '700' }}>Quantity ({Number(momentGiftCatalog.find(gift => gift.gift_name === momentGiftName)?.moment_price || 0).toLocaleString('en-IN')} coins each)</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                       <TouchableOpacity onPress={() => setMomentGiftQuantity(String(Math.max(1, Number(momentGiftQuantity || 1) - 1)))} style={{ width: 34, height: 34, borderRadius: 9, backgroundColor: '#EEF4F0', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#26352D', fontSize: 20 }}>−</Text></TouchableOpacity>
                       <TextInput value={momentGiftQuantity} onChangeText={setMomentGiftQuantity} keyboardType="number-pad" selectTextOnFocus style={{ width: 58, textAlign: 'center', color: '#25332B', fontWeight: '900', fontSize: 14 }} />
@@ -14115,7 +14119,7 @@ if (screen === 'profile' || profileIncomplete) {
                     <Text style={{ color: '#6E7B74', fontSize: 12 }}>Total</Text>
                     <Text style={{ color: '#1E9E82', fontSize: 15, fontWeight: '900' }}>{(Math.max(0, Number(momentGiftQuantity) || 0) * Number(momentGiftCatalog.find(gift => gift.gift_name === momentGiftName)?.moment_price || 60000)).toLocaleString('en-IN')} Gold Coins</Text>
                   </View>
-                  <TouchableOpacity disabled={momentGiftSending} onPress={sendMomentGift} style={{ height: 46, borderRadius: 14, backgroundColor: momentGiftSending ? '#9ADFD0' : '#20D6B5', alignItems: 'center', justifyContent: 'center' }}>
+                  <TouchableOpacity disabled={momentGiftSending || !momentGiftCatalog.length} onPress={sendMomentGift} style={{ height: 46, borderRadius: 14, backgroundColor: momentGiftSending ? '#9ADFD0' : '#20D6B5', alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>{momentGiftSending ? 'Sending…' : 'Send Gift'}</Text>
                   </TouchableOpacity>
                 </View>
