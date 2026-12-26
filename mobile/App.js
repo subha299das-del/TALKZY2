@@ -1992,6 +1992,7 @@ useEffect(() => {
     if (showMicControlPopup) { setShowMicControlPopup(false); return true; }
     if (showRoomUsers) { setShowRoomUsers(false); return true; }
     if (showMicCountPicker) { setShowMicCountPicker(false); return true; }
+    if (selectedFamilyGroup) { setSelectedFamilyGroup(null); setFamilyGroupDraft(''); return true; }
     if (selectedRoomChatUser) { setSelectedRoomChatUser(null); return true; }
     if (showRoomSystemNotifications) { setShowRoomSystemNotifications(false); return true; }
     if (showRoomOfficialNotifications) { setShowRoomOfficialNotifications(false); return true; }
@@ -2085,7 +2086,7 @@ useEffect(() => {
   });
   return () => subscription.remove();
 }, [
-  selectedRoom?.id, screen, eventFrontReturnScreen, roomSettingsReturnScreen, activeTab, greedyWalletReturnGame, walletReturnScreen, publicCpSpaceVisible,
+  selectedRoom?.id, selectedFamilyGroup?.family_id, screen, eventFrontReturnScreen, roomSettingsReturnScreen, activeTab, greedyWalletReturnGame, walletReturnScreen, publicCpSpaceVisible,
   roomSettingsReturnToRoomInfo, publicProfileUser, mePage, showRoomTools, showSpecialEffectSettings, showRocketRush, showRoomChatComposer, showRoomChatActionMenu,
   showMicCountPicker, showRoomMessageMenu, showRoomInfo, showRoomGiftQuantityOptions,
   showRoomGiftPanel, showRoomGamePanel, showRocketPanel,
