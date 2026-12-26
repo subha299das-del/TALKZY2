@@ -2768,10 +2768,15 @@ app.delete('/api/families/:id/members/:userId',userAuth,async(req,res)=>{
     const actorRole=actor.rows[0].role,targetRole=target.rows[0].role;
     const allowed=actorRole==='owner'&&targetRole!=='owner'||actorRole==='admin'&&targetRole==='member';
     if(!allowed)return res.status(403).json({error:'You do not have permission to remove this member.'});
-    await pool.query('BEGIN');
-    await pool.query("INSERT INTO public.talkzy_family_exit_history(family_id,member_user_id,actor_user_id,action) VALUES($1,$2,$3,'admin_removed')",[req.params.id,req.params.userId,req.talkzyUser.id]);
-    await pool.query('DELETE FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.params.userId]);
-    await pool.query('COMMIT');
+    await pool.query(`
+      WITH removed AS (
+        DELETE FROM public.talkzy_family_members
+         WHERE family_id=$1 AND user_id=$2
+         RETURNING user_id
+      )
+      INSERT INTO public.talkzy_family_exit_history(family_id,member_user_id,actor_user_id,action)
+      SELECT $1,user_id,$3,'admin_removed' FROM removed
+    `,[req.params.id,req.params.userId,req.talkzyUser.id]);
     res.json({removed:true});
   }catch(e){console.error('Family member removal failed:',e.message);res.status(500).json({error:'Could not remove family member.'});}
 });
