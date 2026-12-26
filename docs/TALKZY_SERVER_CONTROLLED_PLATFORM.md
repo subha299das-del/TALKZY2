@@ -18,8 +18,8 @@ A new APK remains necessary only for new native capabilities, permission changes
 - Cloudflare Worker `talkzy-api` is deployed and has a D1 binding named `DB`, a Hyperdrive binding named `HYPERDRIVE`, and workers.dev hostname `talkzy-api.talkzy.workers.dev`.
 - Existing migration notes identify a large legacy surface: 46 tables, 72 RPCs, 118 routes, 189 SQL migration files, plus direct mobile database/auth/realtime/storage dependencies. These must be migrated and verified by inventory, not assumed complete.
 - The Worker identity/profile/settings foundation is documented as implemented but not yet end-to-end tested.
-- Do not enable Cloudflare R2. Use Appwrite Storage for user media and Cloudflare CDN/Worker delivery for published public assets where appropriate.
-- Do not reintroduce Supabase as a production dependency. Neon PostgreSQL is the authoritative application database; use the existing Hyperdrive path for Worker-to-Neon connectivity. D1 may remain for Worker-local operational metadata/migration inventory, not as a second source of truth for wallet or core application records.
+- Do not enable Cloudflare R2.
+- The final production system must not depend on Supabase, Neon, Appwrite or Render. Database and authentication will be self-hosted on the rented VPS. Cloudflare can remain optional for DNS/CDN/proxying. Existing Neon/Appwrite/Supabase adapters are transitional and must not be removed until their data and identity mappings have been migrated and verified.
 - Preserve existing screen layouts, navigation, artwork, animations, game rules, wallet semantics, room roles, IDs, and all previously approved TALKZY product rules unless the founder explicitly requests a product change.
 
 ## Target architecture
@@ -28,11 +28,11 @@ A new APK remains necessary only for new native capabilities, permission changes
    - Contains native capabilities, secure session handling, a typed component registry, navigation primitives, supported interaction handlers, local cache, and compatibility/version checks.
    - Renders server-authored screen trees only from an allow-listed schema. No arbitrary JS/eval/downloaded native modules.
    - Keeps a last-known-good configuration and assets for offline/temporary outage behaviour.
-2. **Cloudflare Worker API gateway**
-   - Public stable API origin: `https://talkzy-api.talkzy.workers.dev`.
-   - Authenticates Appwrite JWTs server-side; enforces account status, roles, rate limits, schema validation, idempotency and audit logging.
+2. **VPS API gateway (Node.js / Express)**
+   - The VPS becomes the single public API origin behind Nginx and HTTPS. Mobile API origin is environment-configurable so it can be switched when the VPS is rented.
+   - Verifies self-hosted access/refresh sessions; enforces account status, roles, rate limits, schema validation, idempotency and audit logging.
    - Exposes versioned bootstrap/config, screen schema, feature flags, asset manifest, and domain API routes.
-   - Uses Hyperdrive for Neon PostgreSQL access; D1 is not authoritative for wallet or domain data.
+   - Uses a local PostgreSQL connection pool. Cloudflare may remain optional for DNS/CDN/proxying, not as a required application backend.
 3. **Neon PostgreSQL**
    - Authoritative store for identities mapped to Appwrite, profiles, wallet ledger, gifts, rooms, families, messages, game state/history, moderation, configuration versions and audit events.
    - All coin/gift/game settlement must be transactional, server-calculated, idempotent and auditable.
@@ -89,11 +89,11 @@ Do not implement arbitrary remote JavaScript execution or executable plugin down
 - Connect Founder Control Center to draft/preview/publish/rollback.
 - Prove remote change of a harmless banner, label, theme token and supported screen composition without rebuilding the APK.
 
-### Phase 2 — Identity and account
-- Complete Appwrite signup/login/Google OAuth/session restore and Worker JWT verification.
-- Complete unique Talkzy ID allocation and profile/settings APIs.
+### Phase 2 — VPS identity and account
+- Implement self-hosted signup/login, secure password hashing, email verification/OTP, Google OAuth, refresh-token rotation, session restore and revocation.
+- Complete unique Talkzy ID allocation and profile/settings APIs in VPS PostgreSQL.
 - Verify founder identity using immutable account mapping, not a client-supplied ID or email-only UI flag.
-- Remove mobile direct Supabase Auth only after two-device end-to-end tests pass.
+- Migrate existing Appwrite/Supabase identities and sessions safely; remove old auth adapters only after two-device end-to-end tests pass.
 
 ### Phase 3 — Core social platform
 - Migrate profiles, discovery, rooms, membership, room settings/passwords, admins, visitors, presence, mic seats, chat, messages, Moment, events and media.
@@ -111,14 +111,14 @@ Do not implement arbitrary remote JavaScript execution or executable plugin down
 - Verify simultaneous players, duplicate requests, reconnects and server restarts.
 
 ### Phase 6 — Live voice and media
-- Deploy and secure LiveKit on VPS with TLS/WSS, TURN as needed, token issuance through Worker and room authorization.
+- Deploy and secure LiveKit on VPS with TLS/WSS, TURN as needed, token issuance through the VPS API and room authorization.
+- Implement private VPS-backed media storage, upload limits, signed access, backups and retention policies.
 - Test Android background/foreground, reconnect, mute/seat controls and room capacity.
-- Keep media storage on Appwrite; do not enable R2.
 
 ### Phase 7 — Cutover and retirement
 - Run parallel read/verification where safe; do not double-write financial operations.
 - Test owner/admin/member/visitor cases, two or more devices, offline cache, network loss, rollback and abuse limits.
-- Switch feature groups one at a time. Retire old Supabase/Render paths only after all inventory items are tested and production data is reconciled.
+- Switch feature groups one at a time. Retire old Supabase/Neon/Appwrite/Render paths only after all inventory items are tested and production data is reconciled.
 - Publish an end-to-end audit and keep a documented rollback route.
 
 ## Required tests
