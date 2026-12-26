@@ -2953,6 +2953,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   const [officialAnnouncements, setOfficialAnnouncements] = useState([]);
   const [momentNotifications, setMomentNotifications] = useState([]);
   const [momentHasMore, setMomentHasMore] = useState(false);
+  const [momentFeedOffset, setMomentFeedOffset] = useState(0);
   const [momentPageLoading, setMomentPageLoading] = useState(false);
   const [momentFeedError, setMomentFeedError] = useState('');
   const [momentGiftCatalog, setMomentGiftCatalog] = useState([]);
@@ -9202,6 +9203,7 @@ function renderEvents() {
         if (error) throw error;
         if (live) {
           setMomentHasMore((data || []).length === 60);
+          setMomentFeedOffset((data || []).length);
           setMomentFeedError('');
           const { data: likedRows } = await talkzyData.from('talkzy_moment_likes').select('moment_id').eq('user_id', userId);
           const likedIds = new Set((likedRows || []).map(row => row.moment_id));
@@ -9238,6 +9240,7 @@ function renderEvents() {
         .is('deleted_at', null).order('created_at', { ascending: false }).limit(60);
       if (error) throw error;
       setMomentHasMore((data || []).length === 60);
+      setMomentFeedOffset((data || []).length);
       setMomentFeedError('');
       const { data: likedRows } = await talkzyData.from('talkzy_moment_likes').select('moment_id').eq('user_id', session.user.id);
       const likedIds = new Set((likedRows || []).map(row => row.moment_id));
@@ -9255,12 +9258,13 @@ function renderEvents() {
     if (!session?.user?.id || momentPageLoading || !momentHasMore) return;
     setMomentPageLoading(true);
     try {
-      const start = momentRows.length;
+      const start = momentFeedOffset;
       const { data, error } = await talkzyData.from('talkzy_moments')
         .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count,gift_count,repost_count')
         .is('deleted_at', null).order('created_at', { ascending: false }).range(start, start + 59);
       if (error) throw error;
       const page = data || [];
+      setMomentFeedOffset(start + page.length);
       setMomentHasMore(page.length === 60);
       const { data: likedRows } = await talkzyData.from('talkzy_moment_likes')
         .select('moment_id').eq('user_id', session.user.id);
