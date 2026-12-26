@@ -67,7 +67,7 @@ begin
   return new;
 end;
 $$;
-revoke all on function public.talkzy_refresh_moment_repost_count() from public,anon,authenticated;
+revoke all on function public.talkzy_refresh_moment_repost_count() from public;
 drop trigger if exists talkzy_moment_repost_count on public.talkzy_moment_reposts;
 create trigger talkzy_moment_repost_count after insert or delete on public.talkzy_moment_reposts
 for each row execute function public.talkzy_refresh_moment_repost_count();
