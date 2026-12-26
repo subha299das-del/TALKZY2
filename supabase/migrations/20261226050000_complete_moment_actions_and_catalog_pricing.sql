@@ -81,13 +81,14 @@ revoke all on public.talkzy_moment_reports from anon;
 revoke update,delete on public.talkzy_moment_reports from authenticated;
 
 -- The active founder-managed catalogue is the only price/name authority.
-create or replace function public.talkzy_moment_send_gift(
-  p_moment_id uuid, p_gift_name text, p_quantity integer
+drop function if exists public.talkzy_moment_send_gift(uuid,text,integer);
+create function public.talkzy_moment_send_gift(
+  p_moment_id uuid, p_gift_name text, p_quantity integer, p_sender_id uuid
 ) returns jsonb
 language plpgsql security definer set search_path = ''
 as $function$
 declare
-  v_sender uuid := auth.uid();
+  v_sender uuid := p_sender_id;
   v_recipient uuid;
   v_balance bigint;
   v_unit_price bigint;
@@ -132,5 +133,4 @@ begin
     'total_coins',v_total,'balance',v_new_balance);
 end;
 $function$;
-revoke all on function public.talkzy_moment_send_gift(uuid,text,integer) from public,anon;
-grant execute on function public.talkzy_moment_send_gift(uuid,text,integer) to authenticated;
+revoke all on function public.talkzy_moment_send_gift(uuid,text,integer,uuid) from public,anon,authenticated;
