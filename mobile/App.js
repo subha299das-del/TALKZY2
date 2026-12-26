@@ -9376,6 +9376,7 @@ function renderEvents() {
     const userId = session?.user?.id;
     if (!userId) return Alert.alert('Sign in required', 'Please sign in to publish a moment.');
     if (!momentDraft.trim() && !momentMedia.length) return Alert.alert('Moment is empty', 'Write something or add a photo.');
+    const uploadedMomentUrls = [];
     try {
       setMomentPosting(true);
       if (momentEditingPost?.id) {
@@ -9391,7 +9392,7 @@ function renderEvents() {
         setMomentDraft(''); setMomentDraftTopic(''); setMomentMedia([]); setMomentComposerVisible(false);
         return;
       }
-      const urls = [];
+      const urls = uploadedMomentUrls;
       for (let index = 0; index < momentMedia.length; index++) {
         const uri = momentMedia[index];
         urls.push(await appwriteUploadMedia(uri, `moment-${Date.now()}-${index}.jpg`, 'image/jpeg', 5 * 1024 * 1024));
@@ -9407,7 +9408,10 @@ function renderEvents() {
       if (error) throw error;
       setMomentDraft(''); setMomentDraftTopic(''); setMomentMedia([]); setMomentComposerVisible(false);
       await refreshMomentFeed();
-    } catch (error) { Alert.alert('Could not publish', error.message || 'Please try again.'); }
+    } catch (error) {
+      await Promise.all(uploadedMomentUrls.map(url => appwriteDeleteMedia(url).catch(() => null)));
+      Alert.alert('Could not publish', error.message || 'Please try again.');
+    }
     finally { setMomentPosting(false); }
   }
 
