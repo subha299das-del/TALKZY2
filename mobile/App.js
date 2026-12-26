@@ -61,6 +61,7 @@ import SVIPScreen from './SVIPScreen';
 import FamilyScreen from './FamilyScreen';
 import FounderControlCenter from './FounderControlCenter';
 import { DynamicAssetImage, DynamicAssetLottie, useDynamicAsset } from './DynamicAssets';
+import { useServerRuntimeConfig } from './ServerControlledRuntime';
 
 WebBrowser.maybeCompleteAuthSession();
 const MIC_ON_ICON = require('./assets/mic_on.png');
@@ -1096,6 +1097,7 @@ const RoomApprovalRow = ({ title, subtitle, value, onChange }) => (
 );
 
 export default function App() {
+  const { runtime: serverRuntime } = useServerRuntimeConfig();
   const roomRocketLaunchPlayer = useAudioPlayer(require('./assets/rocket_launch.wav'));
   const giftShortcutShake = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -1222,6 +1224,8 @@ const [bio, setBio] = useState('');
    }, [session?.user?.id]);
   const [levelTab, setLevelTab] = useState('Wealth');
   const [publicProfileUser, setPublicProfileUser] = useState(null);
+  const [publicProfileMoments, setPublicProfileMoments] = useState([]);
+  const [publicProfileMomentsLoading, setPublicProfileMomentsLoading] = useState(false);
   const [publicCpSpaceVisible, setPublicCpSpaceVisible] = useState(false);
   const [cpCertificateVisible, setCpCertificateVisible] = useState(false);
   const [publicCpRelationship, setPublicCpRelationship] = useState(null);
@@ -2948,6 +2952,12 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   const [systemNotifications, setSystemNotifications] = useState([]);
   const [officialAnnouncements, setOfficialAnnouncements] = useState([]);
   const [momentNotifications, setMomentNotifications] = useState([]);
+  const [momentHasMore, setMomentHasMore] = useState(false);
+  const [momentFeedOffset, setMomentFeedOffset] = useState(0);
+  const [momentPageLoading, setMomentPageLoading] = useState(false);
+  const [momentFeedError, setMomentFeedError] = useState('');
+  const [momentGiftCatalog, setMomentGiftCatalog] = useState([]);
+  const [momentEditingPost, setMomentEditingPost] = useState(null);
   const [friendRequests, setFriendRequests] = useState([]);
   const [messageFriends, setMessageFriends] = useState([]);
   const [directMessages, setDirectMessages] = useState([]);
@@ -9185,14 +9195,21 @@ function renderEvents() {
         const { data: profile, error: profileError } = await talkzyData.from('talkzy_profiles').select('display_name,avatar_url').eq('id', userId).maybeSingle();
         if (profileError) console.log('Moment profile:', profileError.message);
         if (live) setMomentProfile({ display_name: profile?.display_name || displayName || 'TALKZY User', avatar_url: profile?.avatar_url || avatarUri || null });
+        const { data: giftRows, error: giftError } = await talkzyData.from('talkzy_gift_catalog').select('gift_name,image_url,moment_price,active,sort_order').eq('active', true).order('sort_order', { ascending: true });
+        if (!giftError && live) setMomentGiftCatalog(giftRows || []);
         const { data, error } = await talkzyData.from('talkzy_moments')
-          .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count')
-          .order('created_at', { ascending: false }).limit(60);
+          .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count,gift_count,repost_count')
+          .is('deleted_at', null).order('created_at', { ascending: false }).limit(60);
         if (error) throw error;
         if (live) {
+          setMomentHasMore((data || []).length === 60);
+          setMomentFeedOffset((data || []).length);
+          setMomentFeedError('');
           const { data: likedRows } = await talkzyData.from('talkzy_moment_likes').select('moment_id').eq('user_id', userId);
           const likedIds = new Set((likedRows || []).map(row => row.moment_id));
-          setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id), is_following: momentFollowingIds.includes(row.author_id) })));
+          const { data: repostRows } = await talkzyData.from('talkzy_moment_reposts').select('moment_id').eq('user_id', userId);
+          const repostedIds = new Set((repostRows || []).map(row => row.moment_id));
+          setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id), reposted_by_me: repostedIds.has(row.id), is_following: momentFollowingIds.includes(row.author_id) })));
         }
         const { data: following, error: followingError } = await talkzyData.from('talkzy_moment_follows').select('followed_id').eq('follower_id', userId);
         if (!followingError && live) {
@@ -9204,6 +9221,7 @@ function renderEvents() {
           .select('topic_name').eq('user_id', userId);
         if (!joinedError && live) setMomentJoinedTopics((joined || []).map(row => row.topic_name));
       } catch (error) {
+        if (live) setMomentFeedError(error?.message || 'Could not load Moment feed. Pull down to retry.');
         console.log('Moment feed:', error?.message || error);
       } finally {
         if (live) setMomentLoading(false);
@@ -9218,17 +9236,130 @@ function renderEvents() {
     setMomentLoading(true);
     try {
       const { data, error } = await talkzyData.from('talkzy_moments')
-        .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count')
-        .order('created_at', { ascending: false }).limit(60);
+        .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count,gift_count,repost_count')
+        .is('deleted_at', null).order('created_at', { ascending: false }).limit(60);
       if (error) throw error;
+      setMomentHasMore((data || []).length === 60);
+      setMomentFeedOffset((data || []).length);
+      setMomentFeedError('');
       const { data: likedRows } = await talkzyData.from('talkzy_moment_likes').select('moment_id').eq('user_id', session.user.id);
       const likedIds = new Set((likedRows || []).map(row => row.moment_id));
+      const { data: repostRows } = await talkzyData.from('talkzy_moment_reposts').select('moment_id').eq('user_id', session.user.id);
+      const repostedIds = new Set((repostRows || []).map(row => row.moment_id));
       const { data: followingRows } = await talkzyData.from('talkzy_moment_follows').select('followed_id').eq('follower_id', session.user.id);
       const followingIds = (followingRows || []).map(row => row.followed_id);
       setMomentFollowingIds(followingIds);
-      setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id), is_following: followingIds.includes(row.author_id) })));
-    } catch (error) { Alert.alert('Moment', error.message || 'Could not refresh moments.'); }
+      setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id), reposted_by_me: repostedIds.has(row.id), is_following: followingIds.includes(row.author_id) })));
+    } catch (error) { setMomentFeedError(error.message || 'Could not refresh moments.'); Alert.alert('Moment', error.message || 'Could not refresh moments.'); }
     finally { setMomentLoading(false); }
+  }
+
+  async function loadMoreMomentFeed() {
+    if (!session?.user?.id || momentPageLoading || !momentHasMore) return;
+    setMomentPageLoading(true);
+    try {
+      const start = momentFeedOffset;
+      const { data, error } = await talkzyData.from('talkzy_moments')
+        .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count,gift_count,repost_count')
+        .is('deleted_at', null).order('created_at', { ascending: false }).range(start, start + 59);
+      if (error) throw error;
+      const page = data || [];
+      setMomentFeedOffset(start + page.length);
+      setMomentHasMore(page.length === 60);
+      const { data: likedRows } = await talkzyData.from('talkzy_moment_likes')
+        .select('moment_id').eq('user_id', session.user.id);
+      const likedIds = new Set((likedRows || []).map(row => row.moment_id));
+      const { data: repostRows } = await talkzyData.from('talkzy_moment_reposts')
+        .select('moment_id').eq('user_id', session.user.id);
+      const repostedIds = new Set((repostRows || []).map(row => row.moment_id));
+      setMomentRows(current => {
+        const existing = new Set(current.map(row => row.id));
+        return [...current, ...page.filter(row => !existing.has(row.id))
+          .map(row => ({ ...row, liked_by_me: likedIds.has(row.id), reposted_by_me: repostedIds.has(row.id), is_following: momentFollowingIds.includes(row.author_id) }))];
+      });
+    } catch (error) {
+      Alert.alert('Moment', error.message || 'Could not load more moments.');
+    } finally {
+      setMomentPageLoading(false);
+    }
+  }
+
+  async function toggleMomentRepost(item) {
+    const userId = session?.user?.id;
+    if (!userId || !item?.id) return;
+    try {
+      const { data: existing, error: readError } = await talkzyData.from('talkzy_moment_reposts')
+        .select('id').eq('moment_id', item.id).eq('user_id', userId).maybeSingle();
+      if (readError) throw readError;
+      if (existing) {
+        const { error } = await talkzyData.from('talkzy_moment_reposts').delete()
+          .eq('moment_id', item.id).eq('user_id', userId);
+        if (error) throw error;
+      } else {
+        const { error } = await talkzyData.from('talkzy_moment_reposts')
+          .insert({ moment_id: item.id, user_id: userId });
+        if (error) throw error;
+      }
+      setMomentRows(rows => rows.map(row => row.id === item.id
+        ? { ...row, repost_count: Math.max(0, Number(row.repost_count || 0) + (existing ? -1 : 1)), reposted_by_me: !existing } : row));
+      setPublicProfileMoments(rows => rows.map(row => row.id === item.id
+        ? { ...row, repost_count: Math.max(0, Number(row.repost_count || 0) + (existing ? -1 : 1)), reposted_by_me: !existing } : row));
+    } catch (error) {
+      Alert.alert('Repost', error.message || 'Could not update repost.');
+    }
+  }
+
+  async function deleteMoment(item) {
+    if (!item?.id || item.author_id !== session?.user?.id) return;
+    Alert.alert('Delete Moment?', 'This Moment will be hidden from feeds. Its gift and wallet ledger records will be preserved.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: async () => {
+        try {
+          const { error } = await talkzyData.from('talkzy_moments').update({ deleted_at: new Date().toISOString() }).eq('id', item.id).eq('author_id', session.user.id).is('deleted_at', null);
+          if (error) throw error;
+          setMomentRows(rows => rows.filter(row => row.id !== item.id));
+          setPublicProfileMoments(rows => rows.filter(row => row.id !== item.id));
+          if (momentOpenPost?.id === item.id) {
+            setMomentOpenPost(null); setMomentCommentsVisible(false); setMomentImageVisible(false);
+          }
+        } catch (error) {
+          Alert.alert('Delete Moment', error.message || 'Could not delete this Moment.');
+        }
+      }}
+    ]);
+  }
+
+  async function reportMoment(item) {
+    if (!item?.id || item.author_id === session?.user?.id) return;
+    Alert.alert('Report Moment', 'Choose why you are reporting this Moment.', [
+      { text: 'Spam', onPress: () => submitMomentReport(item, 'Spam') },
+      { text: 'Harassment', onPress: () => submitMomentReport(item, 'Harassment') },
+      { text: 'Inappropriate content', onPress: () => submitMomentReport(item, 'Inappropriate content') },
+      { text: 'Scam', onPress: () => submitMomentReport(item, 'Scam') },
+      { text: 'Other', onPress: () => submitMomentReport(item, 'Other') },
+      { text: 'Cancel', style: 'cancel' }
+    ]);
+  }
+
+  async function submitMomentReport(item, reason) {
+    try {
+      const { error } = await talkzyData.from('talkzy_moment_reports').insert({
+        moment_id: item.id, reporter_id: session?.user?.id, reason, details: ''
+      });
+      if (error && !String(error.message || '').toLowerCase().includes('duplicate')) throw error;
+      Alert.alert('Report submitted', 'Thank you. Our moderation team will review this Moment.');
+    } catch (error) {
+      Alert.alert('Report', error.message || 'Could not submit your report.');
+    }
+  }
+
+  function openMomentActions(item) {
+    const ownPost = item.author_id === session?.user?.id;
+    const shareAction = { text: 'Share Moment', onPress: () => Share.share({ message: [item.body || 'See this Moment on TALKZY', ...(Array.isArray(item.media_urls) ? item.media_urls : [])].join('\\n') }) };
+    const actions = ownPost
+      ? [{ text: 'Edit text/topic', onPress: () => { setMomentEditingPost(item); setMomentDraft(item.body || ''); setMomentDraftTopic(item.topic || ''); setMomentMedia([]); setMomentComposerVisible(true); } }, shareAction, { text: 'Delete Moment', style: 'destructive', onPress: () => deleteMoment(item) }, { text: 'Cancel', style: 'cancel' }]
+      : [shareAction, { text: 'Report Moment', onPress: () => reportMoment(item) }, { text: 'Cancel', style: 'cancel' }];
+    Alert.alert('Moment actions', ownPost ? 'Manage your Moment.' : 'Help keep TALKZY safe.', actions);
   }
 
   async function chooseMomentMedia() {
@@ -9249,9 +9380,23 @@ function renderEvents() {
     const userId = session?.user?.id;
     if (!userId) return Alert.alert('Sign in required', 'Please sign in to publish a moment.');
     if (!momentDraft.trim() && !momentMedia.length) return Alert.alert('Moment is empty', 'Write something or add a photo.');
+    const uploadedMomentUrls = [];
     try {
       setMomentPosting(true);
-      const urls = [];
+      if (momentEditingPost?.id) {
+        const { error } = await talkzyData.from('talkzy_moments').update({
+          body: momentDraft.trim(), topic: momentDraftTopic || null
+        }).eq('id', momentEditingPost.id).eq('author_id', userId);
+        if (error) throw error;
+        setMomentRows(rows => rows.map(row => row.id === momentEditingPost.id
+          ? { ...row, body: momentDraft.trim(), topic: momentDraftTopic || null } : row));
+        setPublicProfileMoments(rows => rows.map(row => row.id === momentEditingPost.id
+          ? { ...row, body: momentDraft.trim(), topic: momentDraftTopic || null } : row));
+        setMomentEditingPost(null);
+        setMomentDraft(''); setMomentDraftTopic(''); setMomentMedia([]); setMomentComposerVisible(false);
+        return;
+      }
+      const urls = uploadedMomentUrls;
       for (let index = 0; index < momentMedia.length; index++) {
         const uri = momentMedia[index];
         urls.push(await appwriteUploadMedia(uri, `moment-${Date.now()}-${index}.jpg`, 'image/jpeg', 5 * 1024 * 1024));
@@ -9267,7 +9412,10 @@ function renderEvents() {
       if (error) throw error;
       setMomentDraft(''); setMomentDraftTopic(''); setMomentMedia([]); setMomentComposerVisible(false);
       await refreshMomentFeed();
-    } catch (error) { Alert.alert('Could not publish', error.message || 'Please try again.'); }
+    } catch (error) {
+      await Promise.all(uploadedMomentUrls.map(url => appwriteDeleteMedia(url).catch(() => null)));
+      Alert.alert('Could not publish', error.message || 'Please try again.');
+    }
     finally { setMomentPosting(false); }
   }
 
@@ -9285,6 +9433,7 @@ function renderEvents() {
       if (error) return Alert.alert('Like', error.message);
     }
     setMomentRows(rows => rows.map(row => row.id === item.id ? { ...row, like_count: Math.max(0, Number(row.like_count || 0) + (existing ? -1 : 1)), liked_by_me: !existing } : row));
+    setPublicProfileMoments(rows => rows.map(row => row.id === item.id ? { ...row, like_count: Math.max(0, Number(row.like_count || 0) + (existing ? -1 : 1)), liked_by_me: !existing } : row));
   }
 
   async function openMomentComments(item) {
@@ -9306,6 +9455,7 @@ function renderEvents() {
     setMomentCommentDraft('');
     await openMomentComments(momentOpenPost);
     setMomentRows(rows => rows.map(row => row.id === momentOpenPost.id ? { ...row, comment_count: Number(row.comment_count || 0) + 1 } : row));
+    setPublicProfileMoments(rows => rows.map(row => row.id === momentOpenPost.id ? { ...row, comment_count: Number(row.comment_count || 0) + 1 } : row));
   }
 
   async function toggleMomentFollow(authorId) {
@@ -9368,6 +9518,9 @@ function renderEvents() {
   async function sendMomentGift() {
     const userId = session?.user?.id;
     if (!userId || !momentOpenPost?.id || momentGiftSending) return;
+    if (!momentGiftCatalog.some(gift => gift.gift_name === momentGiftName && Number(gift.moment_price) > 0)) {
+      return Alert.alert('Gift catalogue unavailable', 'Please refresh Moment and try again.');
+    }
     const quantity = Number(momentGiftQuantity);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 7777) {
       return Alert.alert('Invalid quantity', 'Choose a quantity from 1 to 7777.');
@@ -9391,6 +9544,8 @@ function renderEvents() {
       };
       setMomentOpenPost(updatedPost);
       setMomentRows(rows => rows.map(row => row.id === updatedPost.id
+        ? { ...row, gift_count: updatedPost.gift_count } : row));
+      setPublicProfileMoments(rows => rows.map(row => row.id === updatedPost.id
         ? { ...row, gift_count: updatedPost.gift_count } : row));
       setMomentGiftVisible(false);
       setMomentGiftQuantity('1');
@@ -9419,7 +9574,7 @@ function renderEvents() {
           <Text style={{ color: '#8A9692', fontSize: 10, marginTop: 2 }}>{momentTime(item.created_at)} · 🌐</Text>
         </View>
         {item.author_id !== session?.user?.id && <TouchableOpacity onPress={() => toggleMomentFollow(item.author_id)} style={{ borderWidth: 1, borderColor: '#21D6B2', borderRadius: 13, paddingHorizontal: 10, paddingVertical: 4, marginRight: 8 }}><Text style={{ color: '#17B99B', fontSize: 10, fontWeight: '800' }}>{momentFollowingIds.includes(item.author_id) ? 'Following' : 'Follow'}</Text></TouchableOpacity>}
-        <TouchableOpacity onPress={() => Alert.alert('Moment', 'More post actions')}><Text style={{ color: '#77817E', fontSize: 20 }}>⋮</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => openMomentActions(item)}><Text style={{ color: '#77817E', fontSize: 20 }}>⋮</Text></TouchableOpacity>
       </View>
       {!!item.topic && <View style={{ alignSelf: 'flex-start', backgroundColor: '#E7F8F1', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, marginTop: 8 }}><Text style={{ color: '#20A98E', fontSize: 10, fontWeight: '700' }}>▸ {item.topic}</Text></View>}
       {!!item.body && <Text style={{ color: '#333B38', fontSize: 13, lineHeight: 19, marginTop: 8 }}>{item.body}</Text>}
@@ -9429,10 +9584,10 @@ function renderEvents() {
         </TouchableOpacity>)}
       </View>}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 9 }}>
-        <TouchableOpacity onPress={() => Share.share({ message: item.body || 'See this moment on TALKZY' })} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}><HtmlCssIcon name="refresh" size={22} color="#F7D98B" /><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.repost_count || 0)}</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => toggleMomentRepost(item)} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}><HtmlCssIcon name="refresh" size={22} color={item.reposted_by_me ? '#20B99B' : '#F7D98B'} /><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.repost_count || 0)}</Text></TouchableOpacity>
         <TouchableOpacity onPress={() => openMomentComments(item)} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}><Text style={{ color: '#8C9692', fontSize: 14 }}>▢</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.comment_count || 0)}</Text></TouchableOpacity>
         <TouchableOpacity onPress={() => toggleMomentLike(item)} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}><Text style={{ color: item.liked_by_me ? '#F15C78' : '#8C9692', fontSize: 15 }}>♡</Text><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.like_count || 0)}</Text></TouchableOpacity>
-        <TouchableOpacity onPress={() => { setMomentOpenPost(item); setMomentGiftName('Rose'); setMomentGiftQuantity('1'); setMomentGiftVisible(true); }} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 42 }}><HtmlCssIcon name="members" size={22} color="#F7D98B" /><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.gift_count || 0)}</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => { setMomentOpenPost(item); setMomentGiftName(momentGiftCatalog[0]?.gift_name || 'Rose'); setMomentGiftQuantity('1'); setMomentGiftVisible(true); }} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 42 }}><HtmlCssIcon name="members" size={22} color="#F7D98B" /><Text style={{ color: '#87918D', fontSize: 10, marginLeft: 4 }}>{Number(item.gift_count || 0)}</Text></TouchableOpacity>
       </View>
     </View>;
   }
@@ -9450,6 +9605,7 @@ function renderEvents() {
           {['Hot', 'New'].map(tab => <TouchableOpacity key={tab} onPress={() => setMomentTopicSubtab(tab)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: momentTopicSubtab === tab ? '#202A25' : '#8A9690', fontSize: 12, fontWeight: '800' }}>{tab}</Text>{momentTopicSubtab === tab && <View style={{ position: 'absolute', bottom: 0, width: 28, height: 2, backgroundColor: '#20D9B5' }} />}</TouchableOpacity>)}
         </View>
         {topicFeed.length ? topicFeed.slice().sort((a,b) => momentTopicSubtab === 'Hot' ? Number(b.like_count || 0) - Number(a.like_count || 0) : new Date(b.created_at) - new Date(a.created_at)).map(renderMomentPost) : <View style={{ alignItems: 'center', paddingTop: 65 }}><Text style={{ fontSize: 30 }}>{momentSelectedTopic.icon}</Text><Text style={{ color: '#4B5751', fontWeight: '800', marginTop: 8 }}>No posts in this topic yet</Text></View>}
+        {momentHasMore && <TouchableOpacity disabled={momentPageLoading} onPress={loadMoreMomentFeed} style={{ padding: 16, alignItems: 'center' }}><Text style={{ color: '#18B99B', fontSize: 12, fontWeight: '900' }}>{momentPageLoading ? 'Loading…' : 'Load more topic posts'}</Text></TouchableOpacity>}
       </View>;
     }
     if (momentTab === 'Topic') {
@@ -9471,7 +9627,9 @@ function renderEvents() {
     return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
       {momentLoading && <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} />}
       {!momentLoading && !feed.length && <View style={{ alignItems: 'center', paddingHorizontal: 30, paddingTop: 48 }}><Text style={{ fontSize: 32 }}>🌿</Text><Text style={{ color: '#3C4843', fontSize: 14, fontWeight: '800', marginTop: 8 }}>{momentTab === 'Follow' ? 'Your moments feed is quiet' : 'No moments yet'}</Text><Text style={{ color: '#97A19C', fontSize: 11, textAlign: 'center', marginTop: 5 }}>Be the first to share a photo or a thought with the TALKZY community.</Text></View>}
+      {!!momentFeedError && <TouchableOpacity onPress={refreshMomentFeed} style={{ padding: 14, alignItems: 'center' }}><Text style={{ color: '#C65C5C', fontSize: 11 }}>{momentFeedError} · Tap to retry</Text></TouchableOpacity>}
       {feed.map(renderMomentPost)}
+      {momentHasMore && <TouchableOpacity disabled={momentPageLoading} onPress={loadMoreMomentFeed} style={{ padding: 16, alignItems: 'center' }}><Text style={{ color: '#18B99B', fontSize: 12, fontWeight: '900' }}>{momentPageLoading ? 'Loading…' : 'Load more Moments'}</Text></TouchableOpacity>}
     </View>;
   }
 
@@ -9881,12 +10039,40 @@ function renderEvents() {
     return <WalletScreens api={api} screen={type === 'gold' ? 'walletGold' : 'walletDiamond'} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} walletBalance={walletBalance} diamondBalance={diamondBalance} setWalletBalance={setWalletBalance} setDiamondBalance={setDiamondBalance} />;
   }
 
+  async function loadPublicProfileMoments(userId) {
+    if (!userId) { setPublicProfileMoments([]); return; }
+    setPublicProfileMomentsLoading(true);
+    try {
+      const { data: giftRows, error: giftError } = await talkzyData.from('talkzy_gift_catalog').select('gift_name,image_url,moment_price,active,sort_order').eq('active', true).order('sort_order', { ascending: true });
+      if (!giftError) setMomentGiftCatalog(giftRows || []);
+      const { data, error } = await talkzyData.from('talkzy_moments')
+        .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count,gift_count,repost_count')
+        .eq('author_id', userId).is('deleted_at', null)
+        .order('created_at', { ascending: false }).limit(60);
+      if (error) throw error;
+      const { data: likedRows } = await talkzyData.from('talkzy_moment_likes')
+        .select('moment_id').eq('user_id', session?.user?.id);
+      const likedIds = new Set((likedRows || []).map(row => row.moment_id));
+      const { data: repostRows } = await talkzyData.from('talkzy_moment_reposts')
+        .select('moment_id').eq('user_id', session?.user?.id);
+      const repostedIds = new Set((repostRows || []).map(row => row.moment_id));
+      const rows = (data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id), reposted_by_me: repostedIds.has(row.id), is_following: momentFollowingIds.includes(row.author_id) }));
+      setPublicProfileMoments(rows);
+    } catch (error) {
+      setPublicProfileMoments([]);
+      Alert.alert('Moments unavailable', error.message || 'Could not load this user’s Moments.');
+    } finally {
+      setPublicProfileMomentsLoading(false);
+    }
+  }
+
   async function openPublicProfile(user) {
     if (!user) return;
     const candidate = user.profile || user.user || user;
     if (candidate.id && candidate.id === session?.user?.id) {
       setPublicProfileUser(profile);
       setPublicProfileTab('Profile');
+      loadPublicProfileMoments(profile?.id);
       return;
     }
     const lookup = candidate.talkzy_id || candidate.talkzyId;
@@ -9896,6 +10082,7 @@ function renderEvents() {
       if (!result?.profile) throw new Error('Profile not found.');
       setPublicProfileUser({ ...result.profile, experience: result.experience || { wealth_exp: 0, charm_exp: 0, wealth_level: 0, charm_level: 0 } });
       setPublicProfileTab('Profile');
+      loadPublicProfileMoments(result.profile.id);
     } catch (error) { Alert.alert('Profile unavailable',error?.message || 'Could not load this profile.'); }
   }
 
@@ -9981,7 +10168,7 @@ function renderEvents() {
           <View style={{flexDirection:'row',backgroundColor:'#FFFFFF',marginTop:8,paddingHorizontal:14}}>
             {['Profile','Moment'].map(tab=><TouchableOpacity key={tab} onPress={()=>setPublicProfileTab(tab)} style={{paddingVertical:13,marginRight:28,borderBottomWidth:2,borderBottomColor:publicProfileTab===tab?'#20C9A0':'transparent'}}><Text style={{fontSize:14,fontWeight:'900',color:publicProfileTab===tab?'#25292E':'#9AA1A8'}}>{tab}</Text></TouchableOpacity>)}
           </View>
-          {publicProfileTab==='Moment' ? <View style={{padding:28,alignItems:'center',backgroundColor:'#FFFFFF'}}><Text style={{color:'#A1A7AD',fontSize:12}}>No moments to display.</Text></View> : <View style={{marginTop:8,backgroundColor:'#FFFFFF'}}>
+          {publicProfileTab==='Moment' ? <View style={{backgroundColor:'#FFFFFF'}}>{publicProfileMomentsLoading ? <ActivityIndicator color="#20CFAE" style={{marginTop:22}} /> : publicProfileMoments.length ? publicProfileMoments.map(renderMomentPost) : <View style={{padding:28,alignItems:'center'}}><Text style={{color:'#A1A7AD',fontSize:12}}>No moments to display.</Text></View>}</View> : <View style={{marginTop:8,backgroundColor:'#FFFFFF'}}>
             <View style={{padding:15,borderBottomWidth:1,borderBottomColor:'#F0F1F3'}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Family <Text style={{fontSize:11,fontWeight:'500',color:'#8E969E'}}>Family Center</Text></Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:13}}>No family information yet.</Text></View>
             <View style={{paddingHorizontal:15,paddingTop:15,paddingBottom:8}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Relationship</Text></View>
           {!!publicCpProfileRelationship?.partner && <TouchableOpacity activeOpacity={0.9} onPress={openPublicCpCertificate} style={{marginTop:8,marginHorizontal:2,width:'auto',height:154,overflow:'hidden',backgroundColor:'#28162D'}}>
@@ -10120,7 +10307,7 @@ function renderEvents() {
     if (mePage === 'vip') return <VipScreen onClose={() => setMePage('home')} profile={profile} api={api} />;
     if (mePage === 'svip') return <SVIPScreen onClose={() => setMePage('home')} profile={profile} />;
   if (mePage === 'family') return <FamilyScreen onClose={() => setMePage('home')} api={api} profile={profile} countries={countries} onOpenRoom={room => { const isOwner = room?.owner_id === session?.user?.id; if (room?.room_type === 'locked' && !isOwner) { setJoinTargetRoom(room); setJoinMode('tourist'); setJoinPassword(''); setShowJoinPassword(true); return; } submitRoomVisit(room, ''); }} />;
-  if (mePage === 'assetStudio' && isFounderAccount) return <FounderControlCenter api={api} onBack={() => setMePage('home')} />;
+  if (mePage === 'assetStudio' && isFounderAccount) return <FounderControlCenter api={api} runtime={serverRuntime} onBack={() => setMePage('home')} />;
     if (mePage === 'level') {
       const experience = profile?.experience || profile || {};
       const isWealth = levelTab === 'Wealth';
@@ -13891,10 +14078,10 @@ if (screen === 'profile' || profileIncomplete) {
             <TouchableOpacity activeOpacity={0.88} onPress={() => setMomentComposerVisible(true)} style={{ position: 'absolute', right: 17, bottom: 82, width: 54, height: 54, borderRadius: 27, backgroundColor: '#20DCC0', alignItems: 'center', justifyContent: 'center', elevation: 9, shadowColor: '#16CDB8', shadowOpacity: 0.28, shadowRadius: 9, shadowOffset: { width: 0, height: 4 } }}>
               <Text style={{ color: '#FFFFFF', fontSize: 29, fontWeight: '500', lineHeight: 34 }}>✎</Text>
             </TouchableOpacity>
-            <Modal visible={momentComposerVisible} animationType="slide" transparent onRequestClose={() => setMomentComposerVisible(false)}>
+            <Modal visible={momentComposerVisible} animationType="slide" transparent onRequestClose={() => { setMomentComposerVisible(false); setMomentEditingPost(null); }}>
               <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.38)', justifyContent: 'flex-end' }}>
                 <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 16, minHeight: 360 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: '#202925', fontSize: 17, fontWeight: '900' }}>Create Moment</Text><TouchableOpacity onPress={() => setMomentComposerVisible(false)}><Text style={{ color: '#7D8983', fontSize: 24 }}>×</Text></TouchableOpacity></View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: '#202925', fontSize: 17, fontWeight: '900' }}>{momentEditingPost ? 'Edit Moment' : 'Create Moment'}</Text><TouchableOpacity onPress={() => { setMomentComposerVisible(false); setMomentEditingPost(null); }}><Text style={{ color: '#7D8983', fontSize: 24 }}>×</Text></TouchableOpacity></View>
                   <TextInput value={momentDraft} onChangeText={setMomentDraft} multiline placeholder="Share your moment..." placeholderTextColor="#A0AAA5" style={{ color: '#26312C', minHeight: 105, textAlignVertical: 'top', fontSize: 14, marginTop: 15 }} />
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 34, marginTop: 4 }}>
                     {[{ name: 'Sweet memories', icon: '🌸' }, { name: 'My Falla trip', icon: '🌿' }, { name: 'Good Vibe', icon: '🌅' }, { name: 'Quotes', icon: '💬' }, { name: 'Falla game', icon: '🎮' }, { name: 'Cricket', icon: '🏏' }].map(topic => <TouchableOpacity key={topic.name} onPress={() => setMomentDraftTopic(current => current === topic.name ? '' : topic.name)} style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 14, marginRight: 7, backgroundColor: momentDraftTopic === topic.name ? '#20D9B5' : '#F0F5F2' }}><Text style={{ color: momentDraftTopic === topic.name ? '#FFFFFF' : '#6F7C75', fontSize: 10, fontWeight: '800' }}>{topic.icon} {topic.name}</Text></TouchableOpacity>)}
@@ -13902,7 +14089,7 @@ if (screen === 'profile' || profileIncomplete) {
                   {!!momentMedia.length && <ScrollView horizontal style={{ maxHeight: 90 }}>{momentMedia.map(uri => <Image key={uri} source={{ uri }} style={{ width: 78, height: 78, borderRadius: 8, marginRight: 7 }} />)}</ScrollView>}
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 15 }}>
                     <TouchableOpacity onPress={chooseMomentMedia} style={{ backgroundColor: '#E7F8F1', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 9 }}><Text style={{ color: '#179F87', fontWeight: '800' }}>＋ Photos ({momentMedia.length}/4)</Text></TouchableOpacity>
-                    <TouchableOpacity disabled={momentPosting} onPress={publishMoment} style={{ backgroundColor: '#20D5B5', paddingHorizontal: 22, paddingVertical: 10, borderRadius: 18, opacity: momentPosting ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{momentPosting ? 'Posting…' : 'Post'}</Text></TouchableOpacity>
+                    <TouchableOpacity disabled={momentPosting} onPress={publishMoment} style={{ backgroundColor: '#20D5B5', paddingHorizontal: 22, paddingVertical: 10, borderRadius: 18, opacity: momentPosting ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{momentPosting ? (momentEditingPost ? 'Saving…' : 'Posting…') : (momentEditingPost ? 'Save' : 'Post')}</Text></TouchableOpacity>
                   </View>
                 </View>
               </View>
@@ -13915,8 +14102,9 @@ if (screen === 'profile' || profileIncomplete) {
                     <TouchableOpacity onPress={() => setMomentGiftVisible(false)}><Text style={{ color: '#84918B', fontSize: 25 }}>×</Text></TouchableOpacity>
                   </View>
                   <Text style={{ color: '#75827B', fontSize: 11, marginBottom: 12 }}>To {momentOpenPost?.author_name || 'TALKZY User'} · Wallet: {Number(walletBalance || 0).toLocaleString('en-IN')} Gold Coins</Text>
+                  {!momentGiftCatalog.length && <Text style={{ color: '#C65C5C', fontSize: 11, textAlign: 'center', paddingVertical: 18 }}>Gift catalogue unavailable. Please close and try again.</Text>}
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-                    {[{name:'Rose',icon:'🌹'},{name:'Heart',icon:'❤️'},{name:'Diamond',icon:'💎'},{name:'Cake',icon:'🎂'},{name:'Guitar',icon:'🎸'},{name:'Crown',icon:'👑'},{name:'Car',icon:'🚗'},{name:'Gift Box',icon:'🎁'}].map(gift => (
+                    {momentGiftCatalog.map(gift => ({ name: gift.gift_name, moment_price: Number(gift.moment_price), icon: ({Rose:'🌹',Heart:'❤️',Diamond:'💎',Cake:'🎂',Guitar:'🎸',Crown:'👑',Car:'🚗','Gift Box':'🎁'})[gift.gift_name] || '🎁' })).map(gift => (
                       <TouchableOpacity key={gift.name} onPress={() => setMomentGiftName(gift.name)} style={{ width: '23.5%', marginBottom: 9, paddingVertical: 10, borderRadius: 11, alignItems: 'center', borderWidth: 1.5, borderColor: momentGiftName === gift.name ? '#20D6B5' : '#E8EEEA', backgroundColor: momentGiftName === gift.name ? '#E9FBF5' : '#FFFFFF' }}>
                         <Text style={{ fontSize: 25 }}>{gift.icon}</Text>
                         <Text style={{ color: '#35423B', fontSize: 10, fontWeight: '800', marginTop: 4 }}>{gift.name}</Text>
@@ -13924,7 +14112,7 @@ if (screen === 'profile' || profileIncomplete) {
                     ))}
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, marginBottom: 12 }}>
-                    <Text style={{ color: '#46534C', fontSize: 12, fontWeight: '700' }}>Quantity (60,000 coins each)</Text>
+                    <Text style={{ color: '#46534C', fontSize: 12, fontWeight: '700' }}>Quantity ({Number(momentGiftCatalog.find(gift => gift.gift_name === momentGiftName)?.moment_price || 0).toLocaleString('en-IN')} coins each)</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                       <TouchableOpacity onPress={() => setMomentGiftQuantity(String(Math.max(1, Number(momentGiftQuantity || 1) - 1)))} style={{ width: 34, height: 34, borderRadius: 9, backgroundColor: '#EEF4F0', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#26352D', fontSize: 20 }}>−</Text></TouchableOpacity>
                       <TextInput value={momentGiftQuantity} onChangeText={setMomentGiftQuantity} keyboardType="number-pad" selectTextOnFocus style={{ width: 58, textAlign: 'center', color: '#25332B', fontWeight: '900', fontSize: 14 }} />
@@ -13933,9 +14121,9 @@ if (screen === 'profile' || profileIncomplete) {
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 }}>
                     <Text style={{ color: '#6E7B74', fontSize: 12 }}>Total</Text>
-                    <Text style={{ color: '#1E9E82', fontSize: 15, fontWeight: '900' }}>{(Math.max(0, Number(momentGiftQuantity) || 0) * 60000).toLocaleString('en-IN')} Gold Coins</Text>
+                    <Text style={{ color: '#1E9E82', fontSize: 15, fontWeight: '900' }}>{(Math.max(0, Number(momentGiftQuantity) || 0) * Number(momentGiftCatalog.find(gift => gift.gift_name === momentGiftName)?.moment_price || 0)).toLocaleString('en-IN')} Gold Coins</Text>
                   </View>
-                  <TouchableOpacity disabled={momentGiftSending} onPress={sendMomentGift} style={{ height: 46, borderRadius: 14, backgroundColor: momentGiftSending ? '#9ADFD0' : '#20D6B5', alignItems: 'center', justifyContent: 'center' }}>
+                  <TouchableOpacity disabled={momentGiftSending || !momentGiftCatalog.length} onPress={sendMomentGift} style={{ height: 46, borderRadius: 14, backgroundColor: momentGiftSending ? '#9ADFD0' : '#20D6B5', alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>{momentGiftSending ? 'Sending…' : 'Send Gift'}</Text>
                   </TouchableOpacity>
                 </View>
@@ -13944,7 +14132,7 @@ if (screen === 'profile' || profileIncomplete) {
             <Modal visible={momentImageVisible} transparent animationType="fade" onRequestClose={() => { setMomentImageVisible(false); setMomentOpenPost(null); }}>
               <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.96)', justifyContent: 'center', alignItems: 'center' }}>
                 <TouchableOpacity onPress={() => { setMomentImageVisible(false); setMomentOpenPost(null); }} style={{ position: 'absolute', top: 35, right: 18, zIndex: 2, padding: 8 }}><Text style={{ color: '#FFFFFF', fontSize: 28 }}>×</Text></TouchableOpacity>
-                {!!momentOpenPost?.media_urls?.[momentOpenPost?._mediaIndex || 0] && <Image source={{ uri: momentOpenPost.media_urls[momentOpenPost._mediaIndex || 0] }} resizeMode="contain" style={{ width: '100%', height: '78%' }} />}
+                {!!momentOpenPost?.media_urls?.length && <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: (momentOpenPost?._mediaIndex || 0) * Dimensions.get('window').width, y: 0 }} style={{ width: '100%', height: '78%' }}>{momentOpenPost.media_urls.map((uri, index) => <View key={uri + index} style={{ width: Dimensions.get('window').width, height: '100%', justifyContent: 'center' }}><Image source={{ uri }} resizeMode="contain" style={{ width: '100%', height: '100%' }} /></View>)}</ScrollView>}
               </View>
             </Modal>
             <Modal visible={momentCommentsVisible} animationType="slide" transparent onRequestClose={() => { setMomentOpenPost(null); setMomentCommentsVisible(false); }}>

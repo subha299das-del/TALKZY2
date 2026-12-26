@@ -6,6 +6,7 @@ const jwt = require('jsonwebtoken');
 const { rateLimit } = require('express-rate-limit');
 const { promisify } = require('util');
 const { createNeonDataClient, pool, Query } = require('./neon-data-client');
+const { registerRuntimeConfigRoutes } = require('./runtime-config-routes');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -31,7 +32,7 @@ if (
 }
 
 if (!DATABASE_URL) {
-  throw new Error('Set DATABASE_URL to the Neon PostgreSQL connection string in Render.');
+  throw new Error('Set DATABASE_URL to the PostgreSQL connection string.');
 }
 
 const db = createNeonDataClient();
@@ -235,6 +236,14 @@ const roomEntryLimiter = rateLimit({
   message: { error: 'Too many room entry/password attempts. Wait 15 minutes and try again.' }
 });
 
+const momentGiftLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: 'Too many Moment gifts. Please wait before sending another.' }
+});
+
 const roomGiftLimiter = rateLimit({
   windowMs: 60 * 1000,
   limit: 30,
@@ -386,6 +395,8 @@ async function founderAuth(req, res, next) {
     return res.status(503).json({ error: 'Founder access verification is temporarily unavailable.' });
   }
 }
+
+registerRuntimeConfigRoutes(app, { pool, userAuth, founderAuth });
 
 app.get('/api/coin-seller/status', userAuth, async (req, res) => {
   try {
@@ -1228,7 +1239,8 @@ const MOBILE_DATA_POLICIES = {
   talkzy_gift_banner_events: { read: 'owner', owner: 'user_id' },
   talkzy_rooms: { read: 'public' },
   talkzy_official_announcements: { read: 'published' },
-  talkzy_moments: { read: 'public', insertOwner: 'author_id', insertFields: ['author_id','author_name','author_avatar','body','media_urls','topic'] },
+  talkzy_moments: { read: 'public', insertOwner: 'author_id', updateOwner: 'author_id', insertFields: ['author_id','author_name','author_avatar','body','media_urls','topic'], writeFields: ['body','topic','deleted_at'] },
+  talkzy_gift_catalog: { read: 'public' },
   talkzy_moment_comments: { read: 'public', insertOwner: 'user_id', insertFields: ['moment_id','user_id','user_name','body'] },
   talkzy_lucky_bags: { read: 'active-or-owner', owner: 'sender_id' },
   talkzy_lucky_bag_claims: { read: 'owner-or-bag-sender', owner: 'claimer_id' },
@@ -1241,7 +1253,9 @@ const MOBILE_DATA_POLICIES = {
   talkzy_direct_messages: { read: 'sender-or-recipient', insertOwner: 'sender_id', insertFields: ['sender_id','recipient_id','body'], updateOwner: 'recipient_id', writeFields: ['read_at'] },
   talkzy_moment_likes: { read: 'owner', owner: 'user_id', insertOwner: 'user_id', insertFields: ['moment_id','user_id'] },
   talkzy_moment_follows: { read: 'owner', owner: 'follower_id', insertOwner: 'follower_id', insertFields: ['follower_id','followed_id'] },
-  talkzy_moment_topic_members: { read: 'owner', owner: 'user_id', insertOwner: 'user_id', insertFields: ['user_id','topic_name'] }
+  talkzy_moment_topic_members: { read: 'owner', owner: 'user_id', insertOwner: 'user_id', insertFields: ['user_id','topic_name'] },
+  talkzy_moment_reposts: { read: 'public', owner: 'user_id', insertOwner: 'user_id', insertFields: ['moment_id','user_id'] },
+  talkzy_moment_reports: { read: 'owner', owner: 'reporter_id', insertOwner: 'reporter_id', insertFields: ['moment_id','reporter_id','reason','details'] }
 };
 
 app.post('/api/data/query', userAuth, async (req, res) => {
@@ -1339,16 +1353,17 @@ app.post('/api/rpc/talkzy_lucky_bag_claim', userAuth, async (req, res) => {
   }
 });
 
-app.post('/api/rpc/talkzy_moment_send_gift', userAuth, async (req, res) => {
+app.post('/api/rpc/talkzy_moment_send_gift', userAuth, momentGiftLimiter, async (req, res) => {
   try {
     const momentId = String(req.body?.p_moment_id || '').trim();
     const giftName = String(req.body?.p_gift_name || '').trim().slice(0, 80);
     const quantity = Number(req.body?.p_quantity);
-    if (!momentId || !giftName || !Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+    if (!momentId || !giftName || !Number.isInteger(quantity) || quantity < 1 || quantity > 7777) {
       return res.status(400).json({ error: 'Invalid Moment gift details.' });
     }
     const { data, error } = await db.rpc('talkzy_moment_send_gift', {
-      p_moment_id: momentId, p_gift_name: giftName, p_quantity: quantity
+      p_moment_id: momentId, p_gift_name: giftName, p_quantity: quantity,
+      p_sender_id: req.talkzyUser.id
     });
     if (error) throw error;
     return res.json(data);
@@ -2318,6 +2333,39 @@ app.get('/api/health', (req, res) =>
     service: 'TALKZY owner backend'
   })
 );
+
+app.get('/api/admin/moment-reports', ownerAuth, async (req, res) => {
+  const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 50, 100));
+  try {
+    const { data, error } = await db.from('talkzy_moment_reports')
+      .select('id,moment_id,reporter_id,reason,details,status,created_at')
+      .order('created_at', { ascending: false }).limit(limit);
+    if (error) throw error;
+    return res.set('Cache-Control', 'no-store').json({ reports: data || [] });
+  } catch (error) {
+    console.error('Moment report queue failed:', error.message);
+    return res.status(503).json({ error: 'Could not load Moment reports.' });
+  }
+});
+
+app.patch('/api/admin/moment-reports/:reportId', ownerAuth, async (req, res) => {
+  const status = String(req.body?.status || '');
+  const reportId = String(req.params.reportId || '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reportId)
+      || !['reviewing','resolved','dismissed'].includes(status)) {
+    return res.status(400).json({ error: 'Invalid Moment report update.' });
+  }
+  try {
+    const { data, error } = await db.from('talkzy_moment_reports')
+      .update({ status }).eq('id', reportId)
+      .select('id,moment_id,reason,status,created_at').single();
+    if (error) throw error;
+    return res.set('Cache-Control', 'no-store').json({ success: true, report: data });
+  } catch (error) {
+    console.error('Moment report update failed:', error.message);
+    return res.status(503).json({ error: 'Could not update this Moment report.' });
+  }
+});
 
 app.get('/api/admin/security/events', ownerAuth, async (req, res) => {
   const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 50, 100));

@@ -69,6 +69,44 @@ jobs:
           npx expo-modules-autolinking resolve --platform android --json > /tmp/talkzy-autolinking-android.json
           node -e 'const fs=require("fs"); const raw=fs.readFileSync("/tmp/talkzy-autolinking-android.json","utf8"); const c=JSON.parse(raw); for (const [i,m] of (c.modules||[]).entries()) { console.log(JSON.stringify({index:i,packageName:m.packageName,packageVersion:m.packageVersion,projects:m.projects},null,2)); }'
 
+      - name: Patch Expo CLI tar 8 extraction compatibility
+        working-directory: mobile
+        timeout-minutes: 5
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const file = 'node_modules/expo/node_modules/@expo/cli/build/src/utils/npm.js';
+          if (!fs.existsSync(file)) throw new Error('Expo CLI npm utility not found');
+          let source = fs.readFileSync(file, 'utf8');
+          const start = source.indexOf('async function extractNpmTarballAsync(');
+          if (start < 0) throw new Error('Expo tar extraction function not found');
+          const end = source.indexOf(String.fromCharCode(10) + '}', start);
+          if (end < 0) throw new Error('Could not locate Expo tar extraction function end');
+          const replacement = `async function extractNpmTarballAsync(stream, props) {
+            const { cwd, strip, name, fileList = [], filter } = props;
+            await require('./dir').ensureDirectoryAsync(cwd);
+            const chunks = [];
+            for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+            const archive = Buffer.concat(chunks);
+            const digest = require('crypto')
+              .createHash(props.checksumAlgorithm ?? 'md5')
+              .update(archive)
+              .digest('hex');
+            await require('tar').extract({
+              input: archive,
+              cwd,
+              filter,
+              onEntry: require('./createFileTransform').createEntryResolver(name),
+              strip: strip ?? 1,
+            }, fileList);
+            return digest;
+          }`;
+          source = source.slice(0, start) + replacement + source.slice(end + 2);
+          if (!source.includes('input: archive')) throw new Error('Tar compatibility patch verification failed');
+          fs.writeFileSync(file, source);
+          console.log('Expo CLI patched for tar 8 input-buffer extraction.');
+          NODE
+
       - name: Build Android APK
         working-directory: mobile
         timeout-minutes: 30

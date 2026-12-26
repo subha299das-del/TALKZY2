@@ -1,0 +1,15 @@
+{$TALKZY_DOMAIN} {
+  encode zstd gzip
+  header {
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options "nosniff"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    -Server
+  }
+  reverse_proxy api:3000
+}
+
+{$VOICE_DOMAIN} {
+  encode zstd gzip
+  reverse_proxy livekit:7880
+}
