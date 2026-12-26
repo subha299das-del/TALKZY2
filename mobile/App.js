@@ -14117,7 +14117,7 @@ if (screen === 'profile' || profileIncomplete) {
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 }}>
                     <Text style={{ color: '#6E7B74', fontSize: 12 }}>Total</Text>
-                    <Text style={{ color: '#1E9E82', fontSize: 15, fontWeight: '900' }}>{(Math.max(0, Number(momentGiftQuantity) || 0) * Number(momentGiftCatalog.find(gift => gift.gift_name === momentGiftName)?.moment_price || 60000)).toLocaleString('en-IN')} Gold Coins</Text>
+                    <Text style={{ color: '#1E9E82', fontSize: 15, fontWeight: '900' }}>{(Math.max(0, Number(momentGiftQuantity) || 0) * Number(momentGiftCatalog.find(gift => gift.gift_name === momentGiftName)?.moment_price || 0)).toLocaleString('en-IN')} Gold Coins</Text>
                   </View>
                   <TouchableOpacity disabled={momentGiftSending || !momentGiftCatalog.length} onPress={sendMomentGift} style={{ height: 46, borderRadius: 14, backgroundColor: momentGiftSending ? '#9ADFD0' : '#20D6B5', alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>{momentGiftSending ? 'Sending…' : 'Send Gift'}</Text>
