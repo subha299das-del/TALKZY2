@@ -2718,6 +2718,7 @@ app.post('/api/families/:id/leave', userAuth, async (req,res) => {
   const member=await client.query('SELECT role FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2 FOR UPDATE',[req.params.id,req.talkzyUser.id]);
   if(!member.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'You are not a member of this family.'});}
   if(member.rows[0].role==='owner'){await client.query('ROLLBACK');return res.status(403).json({error:'The family owner cannot quit the family.'});}
+  await client.query("INSERT INTO public.talkzy_family_exit_history(family_id,member_user_id,actor_user_id,action) VALUES($1,$2,$2,'voluntary_exit')",[req.params.id,req.talkzyUser.id]);
   await client.query('DELETE FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);
   await client.query('COMMIT');
   res.set('Cache-Control','no-store').json({left:true});
@@ -2767,9 +2768,30 @@ app.delete('/api/families/:id/members/:userId',userAuth,async(req,res)=>{
     const actorRole=actor.rows[0].role,targetRole=target.rows[0].role;
     const allowed=actorRole==='owner'&&targetRole!=='owner'||actorRole==='admin'&&targetRole==='member';
     if(!allowed)return res.status(403).json({error:'You do not have permission to remove this member.'});
+    await pool.query('BEGIN');
+    await pool.query("INSERT INTO public.talkzy_family_exit_history(family_id,member_user_id,actor_user_id,action) VALUES($1,$2,$3,'admin_removed')",[req.params.id,req.params.userId,req.talkzyUser.id]);
     await pool.query('DELETE FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.params.userId]);
+    await pool.query('COMMIT');
     res.json({removed:true});
   }catch(e){console.error('Family member removal failed:',e.message);res.status(500).json({error:'Could not remove family member.'});}
+});
+app.get('/api/families/:id/exit-list',userAuth,async(req,res)=>{
+  try{
+    const access=await pool.query('SELECT role FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);
+    if(!access.rowCount)return res.status(403).json({error:'Join this family to view its exit history.'});
+    const result=await pool.query(`
+      SELECT h.id,h.member_user_id,h.actor_user_id,h.action,h.created_at,
+             member.display_name AS member_name,member.talkzy_id AS member_talkzy_id,member.avatar_url AS member_avatar_url,
+             actor.display_name AS actor_name,actor.talkzy_id AS actor_talkzy_id
+        FROM public.talkzy_family_exit_history h
+        LEFT JOIN public.talkzy_profiles member ON member.id=h.member_user_id
+        LEFT JOIN public.talkzy_profiles actor ON actor.id=h.actor_user_id
+       WHERE h.family_id=$1
+       ORDER BY h.created_at DESC
+       LIMIT 300
+    `,[req.params.id]);
+    res.set('Cache-Control','no-store').json({exits:result.rows});
+  }catch(e){console.error('Family exit history failed:',e.message);res.status(503).json({error:'Family exit history is temporarily unavailable.'});}
 });
 app.get('/api/families/:id/rich-rank',userAuth,async(req,res)=>{
   try{
