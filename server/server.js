@@ -2801,6 +2801,49 @@ app.post('/api/families/:id/leave', userAuth, async (req,res) => {
  } catch(e){try{await client.query('ROLLBACK');}catch{}console.error('Family leave failed:',e.message);res.status(500).json({error:'Could not leave this family.'});}
  finally{client.release();}
 });
+
+// Family group chat is represented by its family_id; its visible name always
+// comes from talkzy_families.name, so renames are reflected automatically.
+app.get('/api/family-group', userAuth, async (req,res) => {
+ try {
+  const result=await pool.query(`
+   SELECT f.family_id,f.name,f.tag,f.dp_url,m.role,
+     (SELECT count(*)::int FROM public.talkzy_family_members x WHERE x.family_id=f.family_id) AS member_count,
+     (SELECT g.message_text FROM public.talkzy_family_group_messages g WHERE g.family_id=f.family_id ORDER BY g.created_at DESC LIMIT 1) AS latest_message,
+     (SELECT g.created_at FROM public.talkzy_family_group_messages g WHERE g.family_id=f.family_id ORDER BY g.created_at DESC LIMIT 1) AS latest_message_at,
+     (SELECT p.display_name FROM public.talkzy_family_group_messages g JOIN public.talkzy_profiles p ON p.id=g.sender_id WHERE g.family_id=f.family_id ORDER BY g.created_at DESC LIMIT 1) AS latest_sender
+   FROM public.talkzy_family_members m JOIN public.talkzy_families f USING(family_id)
+   WHERE m.user_id=$1 LIMIT 1`,[req.talkzyUser.id]);
+  res.set('Cache-Control','no-store').json({group:result.rows[0]||null});
+ } catch(e){console.error('Family group lookup failed:',e.message);res.status(500).json({error:'Could not load family group.'});}
+});
+app.get('/api/families/:id/group/messages', userAuth, async (req,res) => {
+ try {
+  const access=await pool.query('SELECT 1 FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);
+  if(!access.rowCount)return res.status(403).json({error:'Only current family members can view this group chat.'});
+  const result=await pool.query(`
+   SELECT g.id,g.family_id,g.sender_id,g.message_text,g.created_at,
+          p.display_name,p.talkzy_id,p.avatar_url
+   FROM public.talkzy_family_group_messages g
+   LEFT JOIN public.talkzy_profiles p ON p.id=g.sender_id
+   WHERE g.family_id=$1 ORDER BY g.created_at DESC LIMIT 100`,[req.params.id]);
+  res.set('Cache-Control','no-store').json({messages:result.rows.reverse()});
+ } catch(e){console.error('Family group messages load failed:',e.message);res.status(500).json({error:'Could not load group messages.'});}
+});
+app.post('/api/families/:id/group/messages', userAuth, async (req,res) => {
+ const message=String(req.body?.text||'').trim();
+ if(!message||message.length>2000)return res.status(400).json({error:'Message must contain 1 to 2000 characters.'});
+ try {
+  const access=await pool.query('SELECT 1 FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);
+  if(!access.rowCount)return res.status(403).json({error:'Only current family members can send messages in this group.'});
+  const result=await pool.query(`
+   INSERT INTO public.talkzy_family_group_messages(family_id,sender_id,message_text)
+   VALUES($1,$2,$3)
+   RETURNING id,family_id,sender_id,message_text,created_at`,[req.params.id,req.talkzyUser.id,message]);
+  const profile=await pool.query('SELECT display_name,talkzy_id,avatar_url FROM public.talkzy_profiles WHERE id=$1',[req.talkzyUser.id]);
+  res.status(201).json({message:{...result.rows[0],...profile.rows[0]}});
+ } catch(e){console.error('Family group message send failed:',e.message);res.status(500).json({error:'Could not send group message.'});}
+});
 app.get('/api/families/:id/rooms',userAuth,async(req,res)=>{
   try {
     const access=await pool.query('SELECT 1 FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);
