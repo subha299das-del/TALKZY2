@@ -9682,15 +9682,16 @@ function renderEvents() {
   }
 
   function renderMessageNavigation() {
-    const subPage = showFriendRequestsPage || showFriendSearchPage || !!messageDetailType;
+    const subPage = showFriendRequestsPage || showFriendSearchPage || !!messageDetailType || !!selectedFamilyGroup;
     const pageTitle = showFriendRequestsPage ? 'Friend request'
       : showFriendSearchPage ? 'Add new friend'
       : messageDetailType === 'system' ? 'System Notification'
       : messageDetailType === 'official' ? 'Official Announcement'
-      : messageDetailType === 'moment' ? 'Moment Notification' : '';
+      : messageDetailType === 'moment' ? 'Moment Notification' : selectedFamilyGroup?.name || '';
     const goBack = () => {
       if (showFriendRequestsPage) setShowFriendRequestsPage(false);
       else if (showFriendSearchPage) { setShowFriendSearchPage(false); setFriendSearchText(''); setFriendSearchResults([]); }
+      else if (selectedFamilyGroup) { setSelectedFamilyGroup(null); setFamilyGroupDraft(''); }
       else setMessageDetailType(null);
     };
     return (
@@ -9861,11 +9862,6 @@ function renderEvents() {
     if (selectedFamilyGroup) {
       return (
         <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-          <View style={{ height: 58, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: '#E9EFEC' }}>
-            <TouchableOpacity onPress={() => { setSelectedFamilyGroup(null); setFamilyGroupDraft(''); }} style={{ paddingRight: 14, paddingVertical: 8 }}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
-            {selectedFamilyGroup.dp_url ? <Image source={{ uri: selectedFamilyGroup.dp_url }} style={{ width: 38, height: 38, borderRadius: 19, marginRight: 10 }} /> : <Text style={{ fontSize: 25, marginRight: 10 }}>👨‍👩‍👧‍👦</Text>}
-            <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: '#26332D', fontSize: 15, fontWeight: '900' }}>{selectedFamilyGroup.name}</Text><Text style={{ color: '#89948E', fontSize: 10 }}>{selectedFamilyGroup.member_count || 1} family members</Text></View>
-          </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 14, flexGrow: 1 }}>
             {!familyGroupMessages.length ? <Text style={{ color: '#9AA39F', textAlign: 'center', marginTop: 38, fontSize: 12 }}>Your family group chat starts here. Say hello!</Text> : null}
             {familyGroupMessages.map((item,index) => {
