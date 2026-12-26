@@ -2673,7 +2673,13 @@ app.get('/api/families', userAuth, async (req, res) => {
     const permission=await pool.query("SELECT granted FROM public.talkzy_family_permissions WHERE user_id=$1",[userId]);
     const founder=await pool.query("SELECT 1 FROM public.talkzy_profiles WHERE id=$1 AND talkzy_id='1357935' LIMIT 1",[userId]);
     const my=await pool.query("SELECT f.*,m.role,(SELECT count(*)::int FROM public.talkzy_family_members x WHERE x.family_id=f.family_id) AS member_count,(SELECT p.country FROM public.talkzy_profiles p WHERE p.id=f.owner_id) AS owner_country FROM public.talkzy_family_members m JOIN public.talkzy_families f USING(family_id) WHERE m.user_id=$1 LIMIT 1",[userId]);
-    const families=await pool.query("SELECT f.family_id,f.name,f.tag,f.dp_url,f.announcement,(SELECT count(*)::int FROM public.talkzy_family_members m WHERE m.family_id=f.family_id) AS member_count,(SELECT p.country FROM public.talkzy_profiles p WHERE p.id=f.owner_id) AS owner_country FROM public.talkzy_families f ORDER BY f.created_at DESC LIMIT 100");
+    const families=await pool.query(`
+      SELECT f.family_id,f.name,f.tag,f.dp_url,f.announcement,
+        (SELECT count(*)::int FROM public.talkzy_family_members m WHERE m.family_id=f.family_id) AS member_count,
+        (SELECT p.country FROM public.talkzy_profiles p WHERE p.id=f.owner_id) AS owner_country,
+        EXISTS(SELECT 1 FROM public.talkzy_family_join_requests jr WHERE jr.family_id=f.family_id AND jr.user_id=$1 AND jr.status='pending') AS join_request_pending
+      FROM public.talkzy_families f ORDER BY f.created_at DESC LIMIT 100
+    `,[userId]);
     const management=String(req.talkzyUser.email||'').trim().toLowerCase()===OWNER_EMAIL;
     const requests=management?await pool.query("SELECT r.id,r.user_id,r.created_at,p.display_name,p.talkzy_id,u.email FROM public.talkzy_family_permission_requests r LEFT JOIN public.talkzy_profiles p ON p.id=r.user_id LEFT JOIN auth.users u ON u.id=r.user_id WHERE r.status='pending' ORDER BY r.created_at ASC LIMIT 100"): {rows:[]};
     const myRequest=await pool.query("SELECT status FROM public.talkzy_family_permission_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",[userId]);
@@ -2697,6 +2703,76 @@ app.post('/api/families', userAuth, async(req,res)=>{
  try { await client.query('BEGIN'); const userId=req.talkzyUser.id; const p=await client.query('SELECT granted FROM public.talkzy_family_permissions WHERE user_id=$1 FOR UPDATE',[userId]); const founder=await client.query("SELECT 1 FROM public.talkzy_profiles WHERE id=$1 AND talkzy_id='1357935' LIMIT 1",[userId]); if(!p.rows[0]?.granted&&!founder.rowCount){await client.query('ROLLBACK');return res.status(403).json({error:'Official management permission is required to create a family.'});} const exists=await client.query('SELECT 1 FROM public.talkzy_family_members WHERE user_id=$1',[userId]); if(exists.rows.length){await client.query('ROLLBACK');return res.status(409).json({error:'You already belong to a family.'});} const f=await client.query("INSERT INTO public.talkzy_families(name,tag,dp_url,announcement,owner_id) VALUES($1,$2,$3,$4,$5) RETURNING *",[name,tag,dp||null,announcement,userId]); await client.query("INSERT INTO public.talkzy_family_members(family_id,user_id,role) VALUES($1,$2,'owner')",[f.rows[0].family_id,userId]); await client.query('COMMIT');res.status(201).json({family:f.rows[0]}); }
  catch(e){await client.query('ROLLBACK');if(e.code==='23505')return res.status(409).json({error:'That family tag is already used, or this account already owns a family.'});console.error('Family creation failed:',e.message);res.status(500).json({error:'Could not create family.'});}finally{client.release();}
 });
+
+// A user who is not already in a family can appeal to join one.
+app.post('/api/families/:id/join-requests',userAuth,async(req,res)=>{
+ const client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  const userId=req.talkzyUser.id;
+  const existing=await client.query('SELECT 1 FROM public.talkzy_family_members WHERE user_id=$1',[userId]);
+  if(existing.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'You already belong to a family.'});}
+  const family=await client.query('SELECT family_id,name FROM public.talkzy_families WHERE family_id=$1 FOR UPDATE',[req.params.id]);
+  if(!family.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Family not found.'});}
+  const count=await client.query('SELECT count(*)::int AS total FROM public.talkzy_family_members WHERE family_id=$1',[req.params.id]);
+  if(Number(count.rows[0].total)>=300){await client.query('ROLLBACK');return res.status(409).json({error:'This family has reached its 300-member limit.'});}
+  const prior=await client.query("SELECT id,status FROM public.talkzy_family_join_requests WHERE family_id=$1 AND user_id=$2 FOR UPDATE",[req.params.id,userId]);
+  if(prior.rows[0]?.status==='pending'){await client.query('COMMIT');return res.json({status:'pending',request_id:prior.rows[0].id});}
+  const request=prior.rowCount
+   ? await client.query("UPDATE public.talkzy_family_join_requests SET status='pending',reviewed_by=NULL,reviewed_at=NULL,created_at=now() WHERE id=$1 RETURNING id",[prior.rows[0].id])
+   : await client.query("INSERT INTO public.talkzy_family_join_requests(family_id,user_id) VALUES($1,$2) RETURNING id",[req.params.id,userId]);
+  const profile=await client.query('SELECT display_name,talkzy_id FROM public.talkzy_profiles WHERE id=$1',[userId]);
+  const applicant=profile.rows[0]||{};
+  const recipients=await client.query("SELECT user_id FROM public.talkzy_family_members WHERE family_id=$1 AND role IN ('owner','admin')",[req.params.id]);
+  for(const recipient of recipients.rows){
+   await client.query("INSERT INTO public.talkzy_user_notifications(user_id,notification_type,title,body,data) VALUES($1,'family_join_request','New Family Joining Appeal',$2,$3::jsonb)",
+    [recipient.user_id,(applicant.display_name||'A TALKZY user')+' (ID '+(applicant.talkzy_id||'—')+') wants to join '+family.rows[0].name+'.',JSON.stringify({event:'family_join_request',family_id:Number(req.params.id),request_id:request.rows[0].id,applicant_user_id:userId})]);
+  }
+  await client.query('COMMIT');
+  res.status(201).json({status:'pending',request_id:request.rows[0].id});
+ }catch(e){await client.query('ROLLBACK');console.error('Family join appeal failed:',e.message);res.status(500).json({error:'Could not submit the joining appeal.'});}
+ finally{client.release();}
+});
+app.get('/api/families/:id/join-requests',userAuth,async(req,res)=>{
+ try{
+  const access=await pool.query("SELECT role FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2",[req.params.id,req.talkzyUser.id]);
+  if(!access.rowCount||!['owner','admin'].includes(access.rows[0].role))return res.status(403).json({error:'Only the family owner or admins can view joining appeals.'});
+  const result=await pool.query(`
+   SELECT r.id,r.user_id,r.created_at,p.display_name,p.talkzy_id,p.avatar_url
+   FROM public.talkzy_family_join_requests r
+   LEFT JOIN public.talkzy_profiles p ON p.id=r.user_id
+   WHERE r.family_id=$1 AND r.status='pending'
+   ORDER BY r.created_at ASC LIMIT 300
+  `,[req.params.id]);
+  res.set('Cache-Control','no-store').json({requests:result.rows});
+ }catch(e){console.error('Family join appeals list failed:',e.message);res.status(500).json({error:'Could not load joining appeals.'});}
+});
+app.patch('/api/families/:id/join-requests/:requestId',userAuth,async(req,res)=>{
+ const approved=req.body?.approved===true;
+ const client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  const access=await client.query("SELECT role FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2 FOR UPDATE",[req.params.id,req.talkzyUser.id]);
+  if(!access.rowCount||!['owner','admin'].includes(access.rows[0].role)){await client.query('ROLLBACK');return res.status(403).json({error:'Only the family owner or admins can review joining appeals.'});}
+  const request=await client.query("SELECT id,user_id FROM public.talkzy_family_join_requests WHERE id=$1 AND family_id=$2 AND status='pending' FOR UPDATE",[req.params.requestId,req.params.id]);
+  if(!request.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Pending joining appeal not found.'});}
+  if(approved){
+   const already=await client.query('SELECT 1 FROM public.talkzy_family_members WHERE user_id=$1',[request.rows[0].user_id]);
+   if(already.rowCount){await client.query("UPDATE public.talkzy_family_join_requests SET status='rejected',reviewed_by=$2,reviewed_at=now() WHERE id=$1",[req.params.requestId,req.talkzyUser.id]);await client.query('COMMIT');return res.status(409).json({error:'This user has already joined another family.'});}
+   const count=await client.query('SELECT count(*)::int AS total FROM public.talkzy_family_members WHERE family_id=$1',[req.params.id]);
+   if(Number(count.rows[0].total)>=300){await client.query('ROLLBACK');return res.status(409).json({error:'This family has reached its 300-member limit.'});}
+   await client.query("INSERT INTO public.talkzy_family_members(family_id,user_id,role) VALUES($1,$2,'member')",[req.params.id,request.rows[0].user_id]);
+  }
+  await client.query("UPDATE public.talkzy_family_join_requests SET status=$2,reviewed_by=$3,reviewed_at=now() WHERE id=$1",[req.params.requestId,approved?'approved':'rejected',req.talkzyUser.id]);
+  const family=await client.query('SELECT name FROM public.talkzy_families WHERE family_id=$1',[req.params.id]);
+  await client.query("INSERT INTO public.talkzy_user_notifications(user_id,notification_type,title,body,data) VALUES($1,'family_join_result',$2,$3,$4::jsonb)",
+   [request.rows[0].user_id,approved?'Family Joining Appeal Approved':'Family Joining Appeal Declined',approved?'Your appeal to join '+family.rows[0].name+' was accepted. You are now a family member.':'Your appeal to join '+family.rows[0].name+' was not accepted.',JSON.stringify({event:'family_join_result',family_id:Number(req.params.id),status:approved?'approved':'rejected'})]);
+  await client.query('COMMIT');
+  res.json({status:approved?'approved':'rejected'});
+ }catch(e){await client.query('ROLLBACK');console.error('Family joining appeal review failed:',e.message);res.status(500).json({error:'Could not review the joining appeal.'});}
+ finally{client.release();}
+});
+
 app.post('/api/families/:id/join', userAuth, async(req,res)=>{
  const client=await pool.connect();try{await client.query('BEGIN');const userId=req.talkzyUser.id;const existing=await client.query('SELECT 1 FROM public.talkzy_family_members WHERE user_id=$1',[userId]);if(existing.rows.length){await client.query('ROLLBACK');return res.status(409).json({error:'You are already in a family.'});}const family=await client.query('SELECT family_id FROM public.talkzy_families WHERE family_id=$1 FOR UPDATE',[req.params.id]);if(!family.rows.length){await client.query('ROLLBACK');return res.status(404).json({error:'Family not found.'});}const count=await client.query('SELECT count(*)::int AS total FROM public.talkzy_family_members WHERE family_id=$1',[req.params.id]);if(Number(count.rows[0]?.total||0)>=300){await client.query('ROLLBACK');return res.status(409).json({error:'This family has reached its 300-member limit.'});}await client.query("INSERT INTO public.talkzy_family_members(family_id,user_id,role) VALUES($1,$2,'member')",[req.params.id,userId]);await client.query('COMMIT');res.status(201).json({joined:true});}catch(e){await client.query('ROLLBACK');if(e.code==='23505')return res.status(409).json({error:'You already belong to a family.'});console.error('Family join failed:',e.message);res.status(500).json({error:'Could not join family.'});}finally{client.release();}
 });
