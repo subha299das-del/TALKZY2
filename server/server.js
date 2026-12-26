@@ -2714,8 +2714,15 @@ app.post('/api/families/:id/join-requests',userAuth,async(req,res)=>{
   if(existing.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'You already belong to a family.'});}
   const family=await client.query('SELECT family_id,name FROM public.talkzy_families WHERE family_id=$1 FOR UPDATE',[req.params.id]);
   if(!family.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Family not found.'});}
-  const count=await client.query('SELECT count(*)::int AS total FROM public.talkzy_family_members WHERE family_id=$1',[req.params.id]);
-  if(Number(count.rows[0].total)>=300){await client.query('ROLLBACK');return res.status(409).json({error:'This family has reached its 300-member limit.'});}
+  const [count,progress]=await Promise.all([
+    client.query('SELECT count(*)::int AS total FROM public.talkzy_family_members WHERE family_id=$1',[req.params.id]),
+    client.query(`SELECT COALESCE((SELECT (c.privileges->>'member_limit')::int FROM public.talkzy_family_level_config c
+      WHERE c.required_total_gold<=COALESCE((SELECT total_gold_coins FROM public.talkzy_family_progress WHERE family_id=$1),0)
+      ORDER BY c.required_total_gold DESC,c.level_order DESC LIMIT 1),
+      (SELECT (privileges->>'member_limit')::int FROM public.talkzy_family_level_config ORDER BY level_order LIMIT 1),300) AS member_limit`,[req.params.id])
+  ]);
+  const memberLimit=Number(progress.rows[0]?.member_limit||300);
+  if(Number(count.rows[0].total)>=memberLimit){await client.query('ROLLBACK');return res.status(409).json({error:'This family has reached its '+memberLimit+'-member limit for the current level.'});}
   const prior=await client.query("SELECT id,status FROM public.talkzy_family_join_requests WHERE family_id=$1 AND user_id=$2 FOR UPDATE",[req.params.id,userId]);
   if(prior.rows[0]?.status==='pending'){await client.query('COMMIT');return res.json({status:'pending',request_id:prior.rows[0].id});}
   const request=prior.rowCount
@@ -2874,6 +2881,16 @@ app.patch('/api/families/:id/members/:userId/role',userAuth,async(req,res)=>{
     const actor=await pool.query('SELECT role FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);
     if(!actor.rowCount||actor.rows[0].role!=='owner'||family.rows[0].owner_id!==req.talkzyUser.id)return res.status(403).json({error:'Only the family owner can change admin identity.'});
     if(req.params.userId===req.talkzyUser.id)return res.status(400).json({error:'The owner role cannot be changed.'});
+    if(role==='admin'){
+      const limits=await pool.query(`SELECT COALESCE((SELECT (c.privileges->>'admin_limit')::int FROM public.talkzy_family_level_config c
+        WHERE c.required_total_gold<=COALESCE((SELECT total_gold_coins FROM public.talkzy_family_progress WHERE family_id=$1),0)
+        ORDER BY c.required_total_gold DESC,c.level_order DESC LIMIT 1),
+        (SELECT (privileges->>'admin_limit')::int FROM public.talkzy_family_level_config ORDER BY level_order LIMIT 1),10) AS admin_limit`,[req.params.id]);
+      const admins=await pool.query("SELECT count(*)::int AS total FROM public.talkzy_family_members WHERE family_id=$1 AND role='admin'",[req.params.id]);
+      const adminLimit=Number(limits.rows[0]?.admin_limit||10);
+      const targetRole=await pool.query('SELECT role FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.params.userId]);
+      if(targetRole.rows[0]?.role!=='admin'&&Number(admins.rows[0]?.total||0)>=adminLimit)return res.status(409).json({error:'This family has reached its '+adminLimit+'-admin limit for the current level.'});
+    }
     const updated=await pool.query("UPDATE public.talkzy_family_members SET role=$3 WHERE family_id=$1 AND user_id=$2 AND role<>'owner' RETURNING user_id,role",[req.params.id,req.params.userId,role]);
     if(!updated.rowCount)return res.status(404).json({error:'Family member not found.'});
     res.json({member:updated.rows[0]});
