@@ -44,6 +44,8 @@ jobs:
           APPWRITE_API_KEY=test-only
           APPWRITE_MEDIA_BUCKET_ID=test-bucket
           EOF
+      - name: Check deployment shell scripts
+        run: bash -n deploy/prepare-ubuntu.sh deploy/backup-postgres.sh deploy/restore-postgres.sh
       - name: Docker Compose configuration validation
         working-directory: deploy
         env:
