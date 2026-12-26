@@ -48,7 +48,7 @@ INSERT INTO auth.users(id) VALUES
 INSERT INTO public.talkzy_moments(id,author_id) VALUES
 ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','22222222-2222-4222-8222-222222222222');
 INSERT INTO public.talkzy_gift_catalog(gift_key,gift_name,moment_price,active,sort_order)
-VALUES ('rose','Rose',60000,true,1),('heart','Heart',90000,true,2);
+VALUES ('rose','Rose',60000,true,1),('heart','Heart',60000,true,2);
 INSERT INTO public.talkzy_wallets(user_id,balance) VALUES
 ('11111111-1111-4111-8111-111111111111',1000000),
 ('22222222-2222-4222-8222-222222222222',0);
