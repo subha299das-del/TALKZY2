@@ -19,20 +19,21 @@ test('Moment migration executes and gifts use the authenticated sender and live 
     await client.query(fixture);
     await client.query(migration);
 
+    await client.query("UPDATE public.talkzy_gift_catalog SET moment_price=90000 WHERE gift_name='Heart'");
     const sent = await client.query(
       'SELECT public.talkzy_moment_send_gift($1,$2,$3,$4) AS result',
-      ['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Rose',2,'11111111-1111-4111-8111-111111111111']
+      ['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Heart',2,'11111111-1111-4111-8111-111111111111']
     );
-    assert.equal(sent.rows[0].result.total_coins, 120000);
-    assert.equal(sent.rows[0].result.balance, 880000);
+    assert.equal(sent.rows[0].result.total_coins, 180000);
+    assert.equal(sent.rows[0].result.balance, 820000);
 
     const wallet = await client.query('SELECT balance FROM public.talkzy_wallets WHERE user_id=$1',
       ['11111111-1111-4111-8111-111111111111']);
-    assert.equal(Number(wallet.rows[0].balance), 880000);
+    assert.equal(Number(wallet.rows[0].balance), 820000);
 
     const gift = await client.query('SELECT unit_price,total_coins FROM public.talkzy_moment_gifts');
-    assert.equal(Number(gift.rows[0].unit_price), 60000);
-    assert.equal(Number(gift.rows[0].total_coins), 120000);
+    assert.equal(Number(gift.rows[0].unit_price), 90000);
+    assert.equal(Number(gift.rows[0].total_coins), 180000);
 
     const count = await client.query('SELECT gift_count FROM public.talkzy_moments WHERE id=$1',
       ['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa']);
