@@ -52,18 +52,7 @@ create table if not exists public.talkzy_moment_reposts (
 );
 create index if not exists talkzy_moment_reposts_user_idx
   on public.talkzy_moment_reposts(user_id,created_at desc);
-alter table public.talkzy_moment_reposts enable row level security;
-drop policy if exists talkzy_moment_reposts_read on public.talkzy_moment_reposts;
-create policy talkzy_moment_reposts_read on public.talkzy_moment_reposts
-  for select to authenticated using (true);
-drop policy if exists talkzy_moment_reposts_insert_own on public.talkzy_moment_reposts;
-create policy talkzy_moment_reposts_insert_own on public.talkzy_moment_reposts
-  for insert to authenticated with check (user_id = auth.uid());
-drop policy if exists talkzy_moment_reposts_delete_own on public.talkzy_moment_reposts;
-create policy talkzy_moment_reposts_delete_own on public.talkzy_moment_reposts
-  for delete to authenticated using (user_id = auth.uid());
-grant select,insert,delete on public.talkzy_moment_reposts to authenticated;
-revoke all on public.talkzy_moment_reposts from anon;
+-- Ownership and visibility are enforced by the authenticated TALKZY API data policies.
 
 create or replace function public.talkzy_refresh_moment_repost_count()
 returns trigger language plpgsql security definer set search_path = public
@@ -95,16 +84,7 @@ create table if not exists public.talkzy_moment_reports (
 );
 create index if not exists talkzy_moment_reports_status_idx
   on public.talkzy_moment_reports(status,created_at desc);
-alter table public.talkzy_moment_reports enable row level security;
-drop policy if exists talkzy_moment_reports_insert_own on public.talkzy_moment_reports;
-create policy talkzy_moment_reports_insert_own on public.talkzy_moment_reports
-  for insert to authenticated with check (reporter_id=auth.uid());
-drop policy if exists talkzy_moment_reports_read_own on public.talkzy_moment_reports;
-create policy talkzy_moment_reports_read_own on public.talkzy_moment_reports
-  for select to authenticated using (reporter_id=auth.uid());
-grant select,insert on public.talkzy_moment_reports to authenticated;
-revoke all on public.talkzy_moment_reports from anon;
-revoke update,delete on public.talkzy_moment_reports from authenticated;
+-- Report access is enforced by the authenticated API; moderation endpoints are founder-only.
 
 -- The active founder-managed catalogue is the only price/name authority.
 drop function if exists public.talkzy_moment_send_gift(uuid,text,integer);
