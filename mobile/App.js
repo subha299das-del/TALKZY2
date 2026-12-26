@@ -9598,6 +9598,7 @@ function renderEvents() {
           {['Hot', 'New'].map(tab => <TouchableOpacity key={tab} onPress={() => setMomentTopicSubtab(tab)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: momentTopicSubtab === tab ? '#202A25' : '#8A9690', fontSize: 12, fontWeight: '800' }}>{tab}</Text>{momentTopicSubtab === tab && <View style={{ position: 'absolute', bottom: 0, width: 28, height: 2, backgroundColor: '#20D9B5' }} />}</TouchableOpacity>)}
         </View>
         {topicFeed.length ? topicFeed.slice().sort((a,b) => momentTopicSubtab === 'Hot' ? Number(b.like_count || 0) - Number(a.like_count || 0) : new Date(b.created_at) - new Date(a.created_at)).map(renderMomentPost) : <View style={{ alignItems: 'center', paddingTop: 65 }}><Text style={{ fontSize: 30 }}>{momentSelectedTopic.icon}</Text><Text style={{ color: '#4B5751', fontWeight: '800', marginTop: 8 }}>No posts in this topic yet</Text></View>}
+        {momentHasMore && <TouchableOpacity disabled={momentPageLoading} onPress={loadMoreMomentFeed} style={{ padding: 16, alignItems: 'center' }}><Text style={{ color: '#18B99B', fontSize: 12, fontWeight: '900' }}>{momentPageLoading ? 'Loading…' : 'Load more topic posts'}</Text></TouchableOpacity>}
       </View>;
     }
     if (momentTab === 'Topic') {
