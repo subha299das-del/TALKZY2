@@ -9295,6 +9295,8 @@ function renderEvents() {
       }
       setMomentRows(rows => rows.map(row => row.id === item.id
         ? { ...row, repost_count: Math.max(0, Number(row.repost_count || 0) + (existing ? -1 : 1)), reposted_by_me: !existing } : row));
+      setPublicProfileMoments(rows => rows.map(row => row.id === item.id
+        ? { ...row, repost_count: Math.max(0, Number(row.repost_count || 0) + (existing ? -1 : 1)), reposted_by_me: !existing } : row));
     } catch (error) {
       Alert.alert('Repost', error.message || 'Could not update repost.');
     }
@@ -9309,6 +9311,7 @@ function renderEvents() {
           const { error } = await talkzyData.from('talkzy_moments').update({ deleted_at: new Date().toISOString() }).eq('id', item.id).eq('author_id', session.user.id).is('deleted_at', null);
           if (error) throw error;
           setMomentRows(rows => rows.filter(row => row.id !== item.id));
+          setPublicProfileMoments(rows => rows.filter(row => row.id !== item.id));
           if (momentOpenPost?.id === item.id) {
             setMomentOpenPost(null); setMomentCommentsVisible(false); setMomentImageVisible(false);
           }
@@ -9378,6 +9381,8 @@ function renderEvents() {
         if (error) throw error;
         setMomentRows(rows => rows.map(row => row.id === momentEditingPost.id
           ? { ...row, body: momentDraft.trim(), topic: momentDraftTopic || null } : row));
+        setPublicProfileMoments(rows => rows.map(row => row.id === momentEditingPost.id
+          ? { ...row, body: momentDraft.trim(), topic: momentDraftTopic || null } : row));
         setMomentEditingPost(null);
         setMomentDraft(''); setMomentDraftTopic(''); setMomentMedia([]); setMomentComposerVisible(false);
         return;
@@ -9416,6 +9421,7 @@ function renderEvents() {
       if (error) return Alert.alert('Like', error.message);
     }
     setMomentRows(rows => rows.map(row => row.id === item.id ? { ...row, like_count: Math.max(0, Number(row.like_count || 0) + (existing ? -1 : 1)), liked_by_me: !existing } : row));
+    setPublicProfileMoments(rows => rows.map(row => row.id === item.id ? { ...row, like_count: Math.max(0, Number(row.like_count || 0) + (existing ? -1 : 1)), liked_by_me: !existing } : row));
   }
 
   async function openMomentComments(item) {
@@ -9437,6 +9443,7 @@ function renderEvents() {
     setMomentCommentDraft('');
     await openMomentComments(momentOpenPost);
     setMomentRows(rows => rows.map(row => row.id === momentOpenPost.id ? { ...row, comment_count: Number(row.comment_count || 0) + 1 } : row));
+    setPublicProfileMoments(rows => rows.map(row => row.id === momentOpenPost.id ? { ...row, comment_count: Number(row.comment_count || 0) + 1 } : row));
   }
 
   async function toggleMomentFollow(authorId) {
@@ -9522,6 +9529,8 @@ function renderEvents() {
       };
       setMomentOpenPost(updatedPost);
       setMomentRows(rows => rows.map(row => row.id === updatedPost.id
+        ? { ...row, gift_count: updatedPost.gift_count } : row));
+      setPublicProfileMoments(rows => rows.map(row => row.id === updatedPost.id
         ? { ...row, gift_count: updatedPost.gift_count } : row));
       setMomentGiftVisible(false);
       setMomentGiftQuantity('1');
