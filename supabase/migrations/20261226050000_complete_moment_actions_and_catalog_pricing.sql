@@ -3,6 +3,31 @@ alter table public.talkzy_moments
   add column if not exists repost_count integer not null default 0,
   add column if not exists deleted_at timestamptz;
 
+create table if not exists public.talkzy_gift_catalog (
+  gift_key text primary key,
+  gift_name text not null unique,
+  category text not null check (category in ('Popular','Luxury','Love','Special')),
+  image_url text,
+  room_price bigint not null default 20 check (room_price = 20),
+  moment_price bigint not null default 60000 check (moment_price > 0),
+  active boolean not null default true,
+  sort_order integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.talkzy_gift_catalog
+  (gift_key,gift_name,category,room_price,moment_price,active,sort_order)
+values
+  ('rose','Rose','Popular',20,60000,true,1),
+  ('heart','Heart','Love',20,60000,true,2),
+  ('diamond','Diamond','Luxury',20,60000,true,3),
+  ('cake','Cake','Special',20,60000,true,4),
+  ('guitar','Guitar','Special',20,60000,true,5),
+  ('crown','Crown','Luxury',20,60000,true,6),
+  ('car','Car','Luxury',20,60000,true,7),
+  ('gift_box','Gift Box','Popular',20,60000,true,8)
+on conflict (gift_key) do nothing;
+
 alter table public.talkzy_gift_catalog
   drop constraint if exists talkzy_gift_catalog_moment_price_check;
 alter table public.talkzy_gift_catalog
@@ -11,7 +36,8 @@ alter table public.talkzy_gift_catalog
 alter table public.talkzy_moment_gifts
   drop constraint if exists talkzy_moment_gifts_gift_name_check,
   drop constraint if exists talkzy_moment_gifts_unit_price_check,
-  drop constraint if exists talkzy_moment_gifts_total_coins_check;
+  drop constraint if exists talkzy_moment_gifts_total_coins_check,
+  drop constraint if exists talkzy_moment_gifts_check;
 
 alter table public.talkzy_moment_gifts
   add constraint talkzy_moment_gifts_unit_price_positive check (unit_price > 0),
