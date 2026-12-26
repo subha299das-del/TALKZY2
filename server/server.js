@@ -1231,7 +1231,7 @@ const MOBILE_DATA_POLICIES = {
   talkzy_gift_banner_events: { read: 'owner', owner: 'user_id' },
   talkzy_rooms: { read: 'public' },
   talkzy_official_announcements: { read: 'published' },
-  talkzy_moments: { read: 'public', insertOwner: 'author_id', insertFields: ['author_id','author_name','author_avatar','body','media_urls','topic'] },
+  talkzy_moments: { read: 'public', insertOwner: 'author_id', updateOwner: 'author_id', insertFields: ['author_id','author_name','author_avatar','body','media_urls','topic'], writeFields: ['body','topic'] },
   talkzy_moment_comments: { read: 'public', insertOwner: 'user_id', insertFields: ['moment_id','user_id','user_name','body'] },
   talkzy_lucky_bags: { read: 'active-or-owner', owner: 'sender_id' },
   talkzy_lucky_bag_claims: { read: 'owner-or-bag-sender', owner: 'claimer_id' },
@@ -1244,7 +1244,9 @@ const MOBILE_DATA_POLICIES = {
   talkzy_direct_messages: { read: 'sender-or-recipient', insertOwner: 'sender_id', insertFields: ['sender_id','recipient_id','body'], updateOwner: 'recipient_id', writeFields: ['read_at'] },
   talkzy_moment_likes: { read: 'owner', owner: 'user_id', insertOwner: 'user_id', insertFields: ['moment_id','user_id'] },
   talkzy_moment_follows: { read: 'owner', owner: 'follower_id', insertOwner: 'follower_id', insertFields: ['follower_id','followed_id'] },
-  talkzy_moment_topic_members: { read: 'owner', owner: 'user_id', insertOwner: 'user_id', insertFields: ['user_id','topic_name'] }
+  talkzy_moment_topic_members: { read: 'owner', owner: 'user_id', insertOwner: 'user_id', insertFields: ['user_id','topic_name'] },
+  talkzy_moment_reposts: { read: 'public', owner: 'user_id', insertOwner: 'user_id', insertFields: ['moment_id','user_id'] },
+  talkzy_moment_reports: { read: 'owner', owner: 'reporter_id', insertOwner: 'reporter_id', insertFields: ['moment_id','reporter_id','reason','details'] }
 };
 
 app.post('/api/data/query', userAuth, async (req, res) => {
