@@ -84,7 +84,7 @@ Do not implement arbitrary remote JavaScript execution or executable plugin down
 
 ### Phase 1 — Server-driven runtime foundation
 - Add typed schema validation and a fixed component registry to the mobile shell.
-- Add bootstrap/config/screen-schema/feature-flag/asset-manifest endpoints to the Worker.
+- Add bootstrap/config/screen-schema/feature-flag/asset-manifest endpoints to the VPS API.
 - Add versioned configuration storage, publish/rollback, ETag caching, compatibility checks and audit log.
 - Connect Founder Control Center to draft/preview/publish/rollback.
 - Prove remote change of a harmless banner, label, theme token and supported screen composition without rebuilding the APK.
@@ -98,7 +98,7 @@ Do not implement arbitrary remote JavaScript execution or executable plugin down
 ### Phase 3 — Core social platform
 - Migrate profiles, discovery, rooms, membership, room settings/passwords, admins, visitors, presence, mic seats, chat, messages, Moment, events and media.
 - Preserve room owner/admin/member/visitor permissions and all existing room behaviours.
-- Replace direct mobile Supabase reads/writes and realtime subscriptions with Worker APIs plus authenticated realtime transport.
+- Replace direct mobile Supabase reads/writes and realtime subscriptions with VPS APIs plus authenticated realtime transport.
 
 ### Phase 4 — Wallet and economy
 - Migrate wallets, coin/diamond ledgers, gifts, coin seller recharge records, room coins, claims, Lucky Bag and related history.
@@ -134,7 +134,7 @@ Do not implement arbitrary remote JavaScript execution or executable plugin down
 
 ## Immediate next implementation target
 
-Implement Phase 1 first on a dedicated branch: Worker-backed versioned app bootstrap/configuration and a safe mobile runtime adapter. Do not change the production API or migrate financial data as part of this first step. Add automated contract tests and a documented preview/publish/rollback path before connecting every screen.
+Implement Phase 1 first on a dedicated branch: VPS-backed versioned app bootstrap/configuration and a safe mobile runtime adapter. Do not change the production API or migrate financial data as part of this first step. Add automated contract tests and a documented preview/publish/rollback path before connecting every screen.
 
 
 ## Implementation progress — 2026-12-26
