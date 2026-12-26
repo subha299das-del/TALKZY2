@@ -9191,6 +9191,8 @@ function renderEvents() {
         const { data: profile, error: profileError } = await talkzyData.from('talkzy_profiles').select('display_name,avatar_url').eq('id', userId).maybeSingle();
         if (profileError) console.log('Moment profile:', profileError.message);
         if (live) setMomentProfile({ display_name: profile?.display_name || displayName || 'TALKZY User', avatar_url: profile?.avatar_url || avatarUri || null });
+        const { data: giftRows, error: giftError } = await talkzyData.from('talkzy_gift_catalog').select('gift_name,image_url,moment_price,active,sort_order').eq('active', true).order('sort_order', { ascending: true });
+        if (!giftError && live) setMomentGiftCatalog(giftRows || []);
         const { data, error } = await talkzyData.from('talkzy_moments')
           .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count,gift_count,repost_count')
           .order('created_at', { ascending: false }).limit(60);
@@ -9200,7 +9202,9 @@ function renderEvents() {
           setMomentFeedError('');
           const { data: likedRows } = await talkzyData.from('talkzy_moment_likes').select('moment_id').eq('user_id', userId);
           const likedIds = new Set((likedRows || []).map(row => row.moment_id));
-          setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id), is_following: momentFollowingIds.includes(row.author_id) })));
+          const { data: repostRows } = await talkzyData.from('talkzy_moment_reposts').select('moment_id').eq('user_id', userId);
+          const repostedIds = new Set((repostRows || []).map(row => row.moment_id));
+          setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id), reposted_by_me: repostedIds.has(row.id), is_following: momentFollowingIds.includes(row.author_id) })));
         }
         const { data: following, error: followingError } = await talkzyData.from('talkzy_moment_follows').select('followed_id').eq('follower_id', userId);
         if (!followingError && live) {
@@ -9234,10 +9238,12 @@ function renderEvents() {
       setMomentFeedError('');
       const { data: likedRows } = await talkzyData.from('talkzy_moment_likes').select('moment_id').eq('user_id', session.user.id);
       const likedIds = new Set((likedRows || []).map(row => row.moment_id));
+      const { data: repostRows } = await talkzyData.from('talkzy_moment_reposts').select('moment_id').eq('user_id', session.user.id);
+      const repostedIds = new Set((repostRows || []).map(row => row.moment_id));
       const { data: followingRows } = await talkzyData.from('talkzy_moment_follows').select('followed_id').eq('follower_id', session.user.id);
       const followingIds = (followingRows || []).map(row => row.followed_id);
       setMomentFollowingIds(followingIds);
-      setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id), is_following: followingIds.includes(row.author_id) })));
+      setMomentRows((data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id), reposted_by_me: repostedIds.has(row.id), is_following: followingIds.includes(row.author_id) })));
     } catch (error) { setMomentFeedError(error.message || 'Could not refresh moments.'); Alert.alert('Moment', error.message || 'Could not refresh moments.'); }
     finally { setMomentLoading(false); }
   }
@@ -14029,7 +14035,7 @@ if (screen === 'profile' || profileIncomplete) {
                   </View>
                   <Text style={{ color: '#75827B', fontSize: 11, marginBottom: 12 }}>To {momentOpenPost?.author_name || 'TALKZY User'} · Wallet: {Number(walletBalance || 0).toLocaleString('en-IN')} Gold Coins</Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-                    {[{name:'Rose',icon:'🌹'},{name:'Heart',icon:'❤️'},{name:'Diamond',icon:'💎'},{name:'Cake',icon:'🎂'},{name:'Guitar',icon:'🎸'},{name:'Crown',icon:'👑'},{name:'Car',icon:'🚗'},{name:'Gift Box',icon:'🎁'}].map(gift => (
+                    {(momentGiftCatalog.length ? momentGiftCatalog.map(gift => ({ name: gift.gift_name, moment_price: gift.moment_price, icon: ({Rose:'🌹',Heart:'❤️',Diamond:'💎',Cake:'🎂',Guitar:'🎸',Crown:'👑',Car:'🚗','Gift Box':'🎁'})[gift.gift_name] || '🎁' })) : [{name:'Rose',icon:'🌹',moment_price:60000},{name:'Heart',icon:'❤️',moment_price:60000},{name:'Diamond',icon:'💎',moment_price:60000},{name:'Cake',icon:'🎂',moment_price:60000},{name:'Guitar',icon:'🎸',moment_price:60000},{name:'Crown',icon:'👑',moment_price:60000},{name:'Car',icon:'🚗',moment_price:60000},{name:'Gift Box',icon:'🎁',moment_price:60000}]).map(gift => (
                       <TouchableOpacity key={gift.name} onPress={() => setMomentGiftName(gift.name)} style={{ width: '23.5%', marginBottom: 9, paddingVertical: 10, borderRadius: 11, alignItems: 'center', borderWidth: 1.5, borderColor: momentGiftName === gift.name ? '#20D6B5' : '#E8EEEA', backgroundColor: momentGiftName === gift.name ? '#E9FBF5' : '#FFFFFF' }}>
                         <Text style={{ fontSize: 25 }}>{gift.icon}</Text>
                         <Text style={{ color: '#35423B', fontSize: 10, fontWeight: '800', marginTop: 4 }}>{gift.name}</Text>
@@ -14037,7 +14043,7 @@ if (screen === 'profile' || profileIncomplete) {
                     ))}
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, marginBottom: 12 }}>
-                    <Text style={{ color: '#46534C', fontSize: 12, fontWeight: '700' }}>Quantity (60,000 coins each)</Text>
+                    <Text style={{ color: '#46534C', fontSize: 12, fontWeight: '700' }}>Quantity ({Number(momentGiftCatalog.find(gift => gift.gift_name === momentGiftName)?.moment_price || 60000).toLocaleString('en-IN')} coins each)</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                       <TouchableOpacity onPress={() => setMomentGiftQuantity(String(Math.max(1, Number(momentGiftQuantity || 1) - 1)))} style={{ width: 34, height: 34, borderRadius: 9, backgroundColor: '#EEF4F0', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#26352D', fontSize: 20 }}>−</Text></TouchableOpacity>
                       <TextInput value={momentGiftQuantity} onChangeText={setMomentGiftQuantity} keyboardType="number-pad" selectTextOnFocus style={{ width: 58, textAlign: 'center', color: '#25332B', fontWeight: '900', fontSize: 14 }} />
@@ -14046,7 +14052,7 @@ if (screen === 'profile' || profileIncomplete) {
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 }}>
                     <Text style={{ color: '#6E7B74', fontSize: 12 }}>Total</Text>
-                    <Text style={{ color: '#1E9E82', fontSize: 15, fontWeight: '900' }}>{(Math.max(0, Number(momentGiftQuantity) || 0) * 60000).toLocaleString('en-IN')} Gold Coins</Text>
+                    <Text style={{ color: '#1E9E82', fontSize: 15, fontWeight: '900' }}>{(Math.max(0, Number(momentGiftQuantity) || 0) * Number(momentGiftCatalog.find(gift => gift.gift_name === momentGiftName)?.moment_price || 60000)).toLocaleString('en-IN')} Gold Coins</Text>
                   </View>
                   <TouchableOpacity disabled={momentGiftSending} onPress={sendMomentGift} style={{ height: 46, borderRadius: 14, backgroundColor: momentGiftSending ? '#9ADFD0' : '#20D6B5', alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>{momentGiftSending ? 'Sending…' : 'Send Gift'}</Text>
