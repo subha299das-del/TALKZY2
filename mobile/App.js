@@ -2954,6 +2954,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   const [momentPageLoading, setMomentPageLoading] = useState(false);
   const [momentFeedError, setMomentFeedError] = useState('');
   const [momentGiftCatalog, setMomentGiftCatalog] = useState([]);
+  const [momentEditingPost, setMomentEditingPost] = useState(null);
   const [friendRequests, setFriendRequests] = useState([]);
   const [messageFriends, setMessageFriends] = useState([]);
   const [directMessages, setDirectMessages] = useState([]);
@@ -9195,7 +9196,7 @@ function renderEvents() {
         if (!giftError && live) setMomentGiftCatalog(giftRows || []);
         const { data, error } = await talkzyData.from('talkzy_moments')
           .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count,gift_count,repost_count')
-          .order('created_at', { ascending: false }).limit(60);
+          .is('deleted_at', null).order('created_at', { ascending: false }).limit(60);
         if (error) throw error;
         if (live) {
           setMomentHasMore((data || []).length === 60);
@@ -9255,7 +9256,7 @@ function renderEvents() {
       const start = momentRows.length;
       const { data, error } = await talkzyData.from('talkzy_moments')
         .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count,gift_count,repost_count')
-        .order('created_at', { ascending: false }).range(start, start + 59);
+        .is('deleted_at', null).order('created_at', { ascending: false }).range(start, start + 59);
       if (error) throw error;
       const page = data || [];
       setMomentHasMore(page.length === 60);
@@ -9303,7 +9304,7 @@ function renderEvents() {
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: async () => {
         try {
-          const { error } = await talkzyData.from('talkzy_moments').delete().eq('id', item.id).eq('author_id', session.user.id);
+          const { error } = await talkzyData.from('talkzy_moments').update({ deleted_at: new Date().toISOString() }).eq('id', item.id).eq('author_id', session.user.id).is('deleted_at', null);
           if (error) throw error;
           setMomentRows(rows => rows.filter(row => row.id !== item.id));
           if (momentOpenPost?.id === item.id) {
@@ -9343,7 +9344,7 @@ function renderEvents() {
   function openMomentActions(item) {
     const ownPost = item.author_id === session?.user?.id;
     const actions = ownPost
-      ? [{ text: 'Delete Moment', style: 'destructive', onPress: () => deleteMoment(item) }, { text: 'Cancel', style: 'cancel' }]
+      ? [{ text: 'Edit text/topic', onPress: () => { setMomentEditingPost(item); setMomentDraft(item.body || ''); setMomentDraftTopic(item.topic || ''); setMomentMedia([]); setMomentComposerVisible(true); } }, { text: 'Delete Moment', style: 'destructive', onPress: () => deleteMoment(item) }, { text: 'Cancel', style: 'cancel' }]
       : [{ text: 'Report Moment', onPress: () => reportMoment(item) }, { text: 'Cancel', style: 'cancel' }];
     Alert.alert('Moment actions', ownPost ? 'Manage your Moment.' : 'Help keep TALKZY safe.', actions);
   }
@@ -9368,6 +9369,17 @@ function renderEvents() {
     if (!momentDraft.trim() && !momentMedia.length) return Alert.alert('Moment is empty', 'Write something or add a photo.');
     try {
       setMomentPosting(true);
+      if (momentEditingPost?.id) {
+        const { error } = await talkzyData.from('talkzy_moments').update({
+          body: momentDraft.trim(), topic: momentDraftTopic || null
+        }).eq('id', momentEditingPost.id).eq('author_id', userId);
+        if (error) throw error;
+        setMomentRows(rows => rows.map(row => row.id === momentEditingPost.id
+          ? { ...row, body: momentDraft.trim(), topic: momentDraftTopic || null } : row));
+        setMomentEditingPost(null);
+        setMomentDraft(''); setMomentDraftTopic(''); setMomentMedia([]); setMomentComposerVisible(false);
+        return;
+      }
       const urls = [];
       for (let index = 0; index < momentMedia.length; index++) {
         const uri = momentMedia[index];
@@ -14013,7 +14025,7 @@ if (screen === 'profile' || profileIncomplete) {
             <Modal visible={momentComposerVisible} animationType="slide" transparent onRequestClose={() => setMomentComposerVisible(false)}>
               <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.38)', justifyContent: 'flex-end' }}>
                 <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 16, minHeight: 360 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: '#202925', fontSize: 17, fontWeight: '900' }}>Create Moment</Text><TouchableOpacity onPress={() => setMomentComposerVisible(false)}><Text style={{ color: '#7D8983', fontSize: 24 }}>×</Text></TouchableOpacity></View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: '#202925', fontSize: 17, fontWeight: '900' }}>{momentEditingPost ? 'Edit Moment' : 'Create Moment'}</Text><TouchableOpacity onPress={() => setMomentComposerVisible(false); setMomentEditingPost(null); }><Text style={{ color: '#7D8983', fontSize: 24 }}>×</Text></TouchableOpacity></View>
                   <TextInput value={momentDraft} onChangeText={setMomentDraft} multiline placeholder="Share your moment..." placeholderTextColor="#A0AAA5" style={{ color: '#26312C', minHeight: 105, textAlignVertical: 'top', fontSize: 14, marginTop: 15 }} />
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 34, marginTop: 4 }}>
                     {[{ name: 'Sweet memories', icon: '🌸' }, { name: 'My Falla trip', icon: '🌿' }, { name: 'Good Vibe', icon: '🌅' }, { name: 'Quotes', icon: '💬' }, { name: 'Falla game', icon: '🎮' }, { name: 'Cricket', icon: '🏏' }].map(topic => <TouchableOpacity key={topic.name} onPress={() => setMomentDraftTopic(current => current === topic.name ? '' : topic.name)} style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 14, marginRight: 7, backgroundColor: momentDraftTopic === topic.name ? '#20D9B5' : '#F0F5F2' }}><Text style={{ color: momentDraftTopic === topic.name ? '#FFFFFF' : '#6F7C75', fontSize: 10, fontWeight: '800' }}>{topic.icon} {topic.name}</Text></TouchableOpacity>)}
@@ -14021,7 +14033,7 @@ if (screen === 'profile' || profileIncomplete) {
                   {!!momentMedia.length && <ScrollView horizontal style={{ maxHeight: 90 }}>{momentMedia.map(uri => <Image key={uri} source={{ uri }} style={{ width: 78, height: 78, borderRadius: 8, marginRight: 7 }} />)}</ScrollView>}
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 15 }}>
                     <TouchableOpacity onPress={chooseMomentMedia} style={{ backgroundColor: '#E7F8F1', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 9 }}><Text style={{ color: '#179F87', fontWeight: '800' }}>＋ Photos ({momentMedia.length}/4)</Text></TouchableOpacity>
-                    <TouchableOpacity disabled={momentPosting} onPress={publishMoment} style={{ backgroundColor: '#20D5B5', paddingHorizontal: 22, paddingVertical: 10, borderRadius: 18, opacity: momentPosting ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{momentPosting ? 'Posting…' : 'Post'}</Text></TouchableOpacity>
+                    <TouchableOpacity disabled={momentPosting} onPress={publishMoment} style={{ backgroundColor: '#20D5B5', paddingHorizontal: 22, paddingVertical: 10, borderRadius: 18, opacity: momentPosting ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{momentPosting ? (momentEditingPost ? 'Saving…' : 'Posting…') : (momentEditingPost ? 'Save' : 'Post')}</Text></TouchableOpacity>
                   </View>
                 </View>
               </View>
