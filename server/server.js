@@ -6,6 +6,7 @@ const jwt = require('jsonwebtoken');
 const { rateLimit } = require('express-rate-limit');
 const { promisify } = require('util');
 const { createNeonDataClient, pool, Query } = require('./neon-data-client');
+const { registerRuntimeConfigRoutes } = require('./runtime-config-routes');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -386,6 +387,8 @@ async function founderAuth(req, res, next) {
     return res.status(503).json({ error: 'Founder access verification is temporarily unavailable.' });
   }
 }
+
+registerRuntimeConfigRoutes(app, { pool, userAuth, founderAuth });
 
 app.get('/api/coin-seller/status', userAuth, async (req, res) => {
   try {
