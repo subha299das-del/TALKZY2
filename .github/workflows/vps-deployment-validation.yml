@@ -17,6 +17,19 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: talkzy-test-password
+          POSTGRES_DB: talkzy_moment_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d talkzy_moment_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +39,8 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - name: Backend regression tests
         working-directory: server
+        env:
+          MOMENT_TEST_DATABASE_URL: postgres://postgres:talkzy-test-password@localhost:5432/talkzy_moment_test
         run: npm ci && npm test
       - name: Create validation-only environment file
         working-directory: deploy
