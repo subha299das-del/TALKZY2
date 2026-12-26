@@ -730,6 +730,7 @@ export default function FounderControlCenter({ api, onBack, runtime }) {
         <Text style={{ color: palette.text, fontSize: 17, fontWeight: '900' }}>Founder Control Center</Text>
       </View>
       {loading ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={palette.accent} size="large" /></View> : (
+        <>
         <View style={{ marginHorizontal: 14, marginTop: 10, marginBottom: 4, padding: 10, borderRadius: 10, backgroundColor: '#101A2D', borderWidth: 1, borderColor: palette.line }}>
         <Text style={{ color: palette.text, fontSize: 12, fontWeight: '800' }}>Server runtime: {runtime ? 'Connected' : 'Using saved/default settings'}</Text>
         <Text style={{ color: palette.muted, fontSize: 10, marginTop: 3 }}>Published configuration version: {runtime?.configVersion ?? 0}</Text>
@@ -895,6 +896,7 @@ export default function FounderControlCenter({ api, onBack, runtime }) {
           </TouchableOpacity>
           <Text style={{ color: '#7E8AA8', fontSize: 11, lineHeight: 17, marginTop: 14 }}>Dynamic artwork, icons, GIFs and Lottie JSON can be replaced here. Native layouts, new features, launcher icons and native splash screens still require an APK update.</Text>
         </ScrollView>
+        </>
       )}
     </View>
   );
