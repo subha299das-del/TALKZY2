@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Image, ImageBackground, Animated, Dimensions, ActivityIndicator, Alert, RefreshControl } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import Svg, { Defs, ClipPath, Polygon, Image as SvgImage } from 'react-native-svg';
 import { appwriteUploadMedia } from './appwrite';
 
 const FAMILY_ART = {
@@ -94,8 +95,15 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
         </View>
       </View> : <View>
         <View style={{backgroundColor:'#101B2D',borderRadius:16,minHeight:178,padding:16,flexDirection:'row',alignItems:'center'}}>
-          {data.my_family.dp_url?<Image source={{uri:data.my_family.dp_url}} style={{width:112,height:142,borderRadius:12,borderWidth:2,borderColor:'#D7B65B'}}/>:<View style={{width:112,height:142,borderRadius:12,backgroundColor:'#193A32',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:44,color:'#E6C56D'}}>♛</Text></View>}
-          <View style={{flex:1,marginLeft:14}}><Text style={{fontSize:20,fontWeight:'900',color:'#fff'}}>{data.my_family.name}</Text><View style={{flexDirection:'row',alignItems:'center',marginTop:5}}><Image source={FAMILY_ART.Bronze.tag} resizeMode="stretch" style={{width:116,height:28}}/><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} includeFontPadding={false} style={{position:'absolute',left:5,right:5,textAlign:'center',fontSize:11,color:'#fff',fontWeight:'900',paddingHorizontal:3}}>#{data.my_family.tag}</Text></View><Text style={{fontSize:12,color:'#E7EAF0',marginTop:12}}>ID: {data.my_family.family_id}</Text><Text style={{fontSize:12,color:'#E7EAF0',marginTop:5}}>♟ {data.my_family.member_count||members.length}/300</Text><Text style={{fontSize:11,color:'#C4CBD8',marginTop:6}}>Your role: {data.my_family.role}</Text></View>
+          <View style={{width:124,height:150,marginRight:14,alignItems:'center',justifyContent:'center'}}>
+            <Image source={FAMILY_ART[familyLevelName]?.flag||FAMILY_ART.Bronze.flag} resizeMode="stretch" style={{position:'absolute',width:124,height:150}}/>
+            <Svg width={104} height={104} viewBox="0 0 100 100" style={{position:'absolute',top:23}}>
+              <Defs><ClipPath id="familyDpHex"><Polygon points="50,3 91,26 91,73 50,97 9,73 9,26"/></ClipPath></Defs>
+              {data.my_family.dp_url ? <SvgImage href={{uri:data.my_family.dp_url}} x="9" y="3" width="82" height="94" preserveAspectRatio="xMidYMid slice" clipPath="url(#familyDpHex)"/> : <Polygon points="50,3 91,26 91,73 50,97 9,73 9,26" fill="#193A32"/>}
+              <Polygon points="50,3 91,26 91,73 50,97 9,73 9,26" fill="none" stroke="#F2D27A" strokeWidth="3"/>
+            </Svg>
+          </View>
+          <View style={{flex:1,marginLeft:2}}><Text style={{fontSize:20,fontWeight:'900',color:'#fff'}}>{data.my_family.name}</Text><View style={{flexDirection:'row',alignItems:'center',marginTop:5}}><Image source={FAMILY_ART.Bronze.tag} resizeMode="stretch" style={{width:116,height:28}}/><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} includeFontPadding={false} style={{position:'absolute',left:5,right:5,textAlign:'center',fontSize:11,color:'#fff',fontWeight:'900',paddingHorizontal:3}}>#{data.my_family.tag}</Text></View><Text style={{fontSize:12,color:'#E7EAF0',marginTop:12}}>ID: {data.my_family.family_id}</Text><Text style={{fontSize:12,color:'#E7EAF0',marginTop:5}}>♟ {data.my_family.member_count||members.length}/300</Text><Text style={{fontSize:11,color:'#C4CBD8',marginTop:6}}>Your role: {data.my_family.role}</Text></View>
         </View>
         <TouchableOpacity onPress={()=>Alert.alert('Family announcement',data.my_family.announcement||'No announcement yet.')} style={{backgroundColor:'#F5F5F7',padding:14,marginBottom:14,borderBottomLeftRadius:12,borderBottomRightRadius:12}}><Text numberOfLines={1} style={{color:'#666'}}>▣  {data.my_family.announcement||'No family announcement'}     ›</Text></TouchableOpacity>
         <View style={{flexDirection:'row',alignItems:'center',paddingVertical:12,borderBottomWidth:1,borderColor:'#eee',marginBottom:14}}>
