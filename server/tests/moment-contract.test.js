@@ -12,6 +12,8 @@ const migration = fs.readFileSync(path.join(root, 'supabase/migrations/202612260
 
 test('Moment feed supports pagination, retries and excludes soft-deleted posts', () => {
   assert.match(mobile, /async function loadMoreMomentFeed\(/);
+  assert.match(mobile, /const start = momentFeedOffset/);
+  assert.match(mobile, /setMomentFeedOffset\(start \+ page\.length\)/);
   assert.match(mobile, /Load more Moments/);
   assert.match(mobile, /Load more topic posts/);
   assert.match(mobile, /momentFeedError/);
