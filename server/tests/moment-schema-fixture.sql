@@ -8,14 +8,6 @@ CREATE TABLE public.talkzy_moments (
   gift_count integer NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE TABLE public.talkzy_gift_catalog (
-  gift_key text PRIMARY KEY,
-  gift_name text NOT NULL UNIQUE,
-  moment_price bigint NOT NULL DEFAULT 60000 CHECK (moment_price = 60000),
-  active boolean NOT NULL DEFAULT true,
-  image_url text,
-  sort_order integer NOT NULL DEFAULT 0
-);
 CREATE TABLE public.talkzy_moment_gifts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   moment_id uuid NOT NULL REFERENCES public.talkzy_moments(id) ON DELETE CASCADE,
@@ -47,8 +39,6 @@ INSERT INTO auth.users(id) VALUES
 ('22222222-2222-4222-8222-222222222222');
 INSERT INTO public.talkzy_moments(id,author_id) VALUES
 ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','22222222-2222-4222-8222-222222222222');
-INSERT INTO public.talkzy_gift_catalog(gift_key,gift_name,moment_price,active,sort_order)
-VALUES ('rose','Rose',60000,true,1),('heart','Heart',60000,true,2);
 INSERT INTO public.talkzy_wallets(user_id,balance) VALUES
 ('11111111-1111-4111-8111-111111111111',1000000),
 ('22222222-2222-4222-8222-222222222222',0);
