@@ -55,6 +55,7 @@ services:
     restart: unless-stopped
     environment:
       TALKZY_DOMAIN: ${TALKZY_DOMAIN:?Set TALKZY_DOMAIN in .env}
+      VOICE_DOMAIN: ${VOICE_DOMAIN:?Set VOICE_DOMAIN in .env}
     ports:
       - "80:80"
       - "443:443"
