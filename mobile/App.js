@@ -9351,9 +9351,10 @@ function renderEvents() {
 
   function openMomentActions(item) {
     const ownPost = item.author_id === session?.user?.id;
+    const shareAction = { text: 'Share Moment', onPress: () => Share.share({ message: [item.body || 'See this Moment on TALKZY', ...(Array.isArray(item.media_urls) ? item.media_urls : [])].join('\\n') }) };
     const actions = ownPost
-      ? [{ text: 'Edit text/topic', onPress: () => { setMomentEditingPost(item); setMomentDraft(item.body || ''); setMomentDraftTopic(item.topic || ''); setMomentMedia([]); setMomentComposerVisible(true); } }, { text: 'Delete Moment', style: 'destructive', onPress: () => deleteMoment(item) }, { text: 'Cancel', style: 'cancel' }]
-      : [{ text: 'Report Moment', onPress: () => reportMoment(item) }, { text: 'Cancel', style: 'cancel' }];
+      ? [{ text: 'Edit text/topic', onPress: () => { setMomentEditingPost(item); setMomentDraft(item.body || ''); setMomentDraftTopic(item.topic || ''); setMomentMedia([]); setMomentComposerVisible(true); } }, shareAction, { text: 'Delete Moment', style: 'destructive', onPress: () => deleteMoment(item) }, { text: 'Cancel', style: 'cancel' }]
+      : [shareAction, { text: 'Report Moment', onPress: () => reportMoment(item) }, { text: 'Cancel', style: 'cancel' }];
     Alert.alert('Moment actions', ownPost ? 'Manage your Moment.' : 'Help keep TALKZY safe.', actions);
   }
 
