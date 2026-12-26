@@ -2830,7 +2830,7 @@ app.get('/api/families/:id/group/messages', userAuth, async (req,res) => {
   res.set('Cache-Control','no-store').json({messages:result.rows.reverse()});
  } catch(e){console.error('Family group messages load failed:',e.message);res.status(500).json({error:'Could not load group messages.'});}
 });
-app.post('/api/families/:id/group/messages', userAuth, async (req,res) => {
+app.post('/api/families/:id/group/messages', userAuth, roomMessageLimiter, async (req,res) => {
  const message=String(req.body?.text||'').trim();
  if(!message||message.length>2000)return res.status(400).json({error:'Message must contain 1 to 2000 characters.'});
  try {
