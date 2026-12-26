@@ -42,6 +42,8 @@ test('Moment gift charges use the active founder-managed catalogue price', () =>
   assert.match(migration, /v_sender uuid := p_sender_id/i);
   assert.match(server, /p_sender_id: req\.talkzyUser\.id/);
   assert.match(mobile, /momentGiftCatalog\.find\(gift => gift\.gift_name === momentGiftName\)/);
+  assert.doesNotMatch(mobile, /momentGiftCatalog\.find\(gift => gift\.gift_name === momentGiftName\)\?\.moment_price \|\| 60000/);
+  assert.match(mobile, /Gift catalogue unavailable/);
   assert.match(server, /quantity > 7777/);
   assert.match(server, /momentGiftLimiter/);
 });
