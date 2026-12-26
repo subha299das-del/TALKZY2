@@ -2951,6 +2951,12 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   const [friendRequests, setFriendRequests] = useState([]);
   const [messageFriends, setMessageFriends] = useState([]);
   const [directMessages, setDirectMessages] = useState([]);
+  const [familyGroup, setFamilyGroup] = useState(null);
+  const [selectedFamilyGroup, setSelectedFamilyGroup] = useState(null);
+  const [familyGroupMessages, setFamilyGroupMessages] = useState([]);
+  const [familyGroupDraft, setFamilyGroupDraft] = useState('');
+  const [familyGroupSending, setFamilyGroupSending] = useState(false);
+
   const [selectedRoomChatUser, setSelectedRoomChatUser] = useState(null);
   const [roomChatDraft, setRoomChatDraft] = useState('');
   const [roomChatSending, setRoomChatSending] = useState(false);
@@ -2958,6 +2964,51 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
   const [messageCenterLoading, setMessageCenterLoading] = useState(false);
   const [messageCenterRefreshKey, setMessageCenterRefreshKey] = useState(0);
   const [systemNotificationsLoading, setSystemNotificationsLoading] = useState(false);
+
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId || activeTab !== 'Message') return undefined;
+    let active = true;
+    const loadFamilyGroup = async () => {
+      try {
+        const result = await api('/api/family-group');
+        if (!active) return;
+        setFamilyGroup(result.group || null);
+        if (!result.group) { setSelectedFamilyGroup(null); setFamilyGroupMessages([]); }
+      } catch (error) { console.log('Family group inbox:', error?.message || error); }
+    };
+    loadFamilyGroup();
+    const timer = setInterval(loadFamilyGroup, 12000);
+    return () => { active = false; clearInterval(timer); };
+  }, [activeTab, session?.user?.id, messageCenterRefreshKey]);
+
+  useEffect(() => {
+    const familyId = selectedFamilyGroup?.family_id;
+    if (!familyId) return undefined;
+    let active = true;
+    const loadMessages = async () => {
+      try {
+        const result = await api('/api/families/' + familyId + '/group/messages');
+        if (active) setFamilyGroupMessages(result.messages || []);
+      } catch (error) { if (active) Alert.alert('Family group', error.message || 'Could not load group messages.'); }
+    };
+    loadMessages();
+    const timer = setInterval(loadMessages, 4000);
+    return () => { active = false; clearInterval(timer); };
+  }, [selectedFamilyGroup?.family_id]);
+
+  async function sendFamilyGroupMessage() {
+    const text = familyGroupDraft.trim(), familyId = selectedFamilyGroup?.family_id;
+    if (!text || !familyId || familyGroupSending) return;
+    setFamilyGroupSending(true);
+    try {
+      const result = await api('/api/families/' + familyId + '/group/messages', { method: 'POST', body: JSON.stringify({ text }) });
+      setFamilyGroupMessages(current => [...current.filter(item => item.id !== result.message.id), result.message]);
+      setFamilyGroupDraft('');
+    } catch (error) { Alert.alert('Message not sent', error.message || 'Could not send group message.'); }
+    finally { setFamilyGroupSending(false); }
+  }
 
   useEffect(() => {
     const userId = session?.user?.id;
@@ -7654,6 +7705,34 @@ function renderRoomInterior() {
                   )}
                 </ScrollView>
               </>
+            ) : selectedFamilyGroup ? (
+              <>
+                <View style={{ height: 66, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#EEEEEE' }}>
+                  <TouchableOpacity onPress={() => { setSelectedFamilyGroup(null); setFamilyGroupDraft(''); }} style={{ paddingRight: 14, paddingVertical: 8 }}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
+                  {selectedFamilyGroup.dp_url ? <Image source={{ uri: selectedFamilyGroup.dp_url }} style={{ width: 42, height: 42, borderRadius: 21, marginRight: 12 }} /> : <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#E9F8F2', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 21 }}>👨‍👩‍👧‍👦</Text></View>}
+                  <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: '#171717', fontSize: 16, fontWeight: '900' }}>{selectedFamilyGroup.name}</Text><Text style={{ color: '#89948E', fontSize: 10, marginTop: 3 }}>{selectedFamilyGroup.member_count || 1} family members</Text></View>
+                </View>
+                <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 15, paddingTop: 16, paddingBottom: 22, flexGrow: 1, backgroundColor: '#FFFFFF' }}>
+                  {!familyGroupMessages.length ? <Text style={{ color: '#9AA39F', textAlign: 'center', marginTop: 38, fontSize: 12 }}>Your family group chat starts here. Say hello!</Text> : null}
+                  {familyGroupMessages.map((item, index) => {
+                    const mine = item.sender_id === session?.user?.id;
+                    return <View key={item.id || index} style={{ flexDirection: 'row', justifyContent: mine ? 'flex-end' : 'flex-start', alignItems: 'flex-end', marginBottom: 13 }}>
+                      {!mine ? <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: '#E9F8F2', alignItems: 'center', justifyContent: 'center', marginRight: 7, overflow: 'hidden' }}>{item.avatar_url ? <Image source={{ uri: item.avatar_url }} style={{ width: 30, height: 30 }} /> : <Text style={{ fontSize: 14 }}>●</Text>}</View> : null}
+                      <View style={{ maxWidth: '78%', backgroundColor: mine ? '#DDF8EF' : '#F3F5F4', borderRadius: 13, paddingHorizontal: 12, paddingVertical: 9 }}>
+                        {!mine ? <Text style={{ color: '#159B7C', fontSize: 10, fontWeight: '900', marginBottom: 4 }}>{item.display_name || 'Family member'} · ID {item.talkzy_id || '—'}</Text> : null}
+                        <Text style={{ color: '#26312C', fontSize: 14, lineHeight: 20 }}>{item.message_text}</Text>
+                        <Text style={{ color: '#9AA39F', fontSize: 9, textAlign: 'right', marginTop: 4 }}>{item.created_at ? new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</Text>
+                      </View>
+                    </View>;
+                  })}
+                </ScrollView>
+                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+                  <View style={{ minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: 1, borderTopColor: '#E8EEEB', backgroundColor: '#FFFFFF' }}>
+                    <TextInput value={familyGroupDraft} onChangeText={setFamilyGroupDraft} placeholder="Message your family…" placeholderTextColor="#9AA39F" multiline maxLength={2000} style={{ flex: 1, maxHeight: 95, minHeight: 42, borderRadius: 22, backgroundColor: '#F1F5F3', paddingHorizontal: 15, paddingVertical: 10, color: '#202923', fontSize: 14 }} />
+                    <TouchableOpacity disabled={!familyGroupDraft.trim() || familyGroupSending} onPress={sendFamilyGroupMessage} style={{ width: 44, height: 44, borderRadius: 22, marginLeft: 8, backgroundColor: familyGroupDraft.trim() ? '#20CFAE' : '#D8E2DD', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '900' }}>{familyGroupSending ? '…' : '➤'}</Text></TouchableOpacity>
+                  </View>
+                </KeyboardAvoidingView>
+              </>
             ) : selectedRoomChatUser ? (
               <>
                 <View style={{ height: 66, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#EEEEEE' }}>
@@ -9815,6 +9894,13 @@ function renderEvents() {
           {notificationRow('system', 'System Notification', systemNotifications[0]?.body || 'Play Lucky777 for free!', relativeTime(systemNotifications[0]?.created_at), unreadSystem, () => setMessageDetailType('system'))}
           {notificationRow('official', 'Official Announcement', officialAnnouncements[0]?.body || 'Happy Victory Day, Bangladesh!', relativeTime(officialAnnouncements[0]?.published_at || officialAnnouncements[0]?.created_at), 0, () => setMessageDetailType('official'))}
           {notificationRow('moment', 'Moment Notification', momentNotifications[0]?.body || 'BLACK mentioned you', relativeTime(momentNotifications[0]?.created_at), unreadMoments, () => setMessageDetailType('moment'))}
+          {familyGroup ? (
+            <TouchableOpacity onPress={() => { setSelectedFamilyGroup(familyGroup); setFamilyGroupMessages([]); }} activeOpacity={0.78} style={{ minHeight: 78, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 19, paddingVertical: 9, backgroundColor: 'transparent', borderBottomWidth: 0.5, borderBottomColor: '#EDF1EF' }}>
+              {familyGroup.dp_url ? <Image source={{ uri: familyGroup.dp_url }} style={{ width: 47, height: 47, borderRadius: 24, marginRight: 12 }} /> : <View style={{ width: 47, height: 47, borderRadius: 24, backgroundColor: '#E5F8F1', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 23 }}>👨‍👩‍👧‍👦</Text></View>}
+              <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#26332D', fontSize: 12, fontWeight: '900' }}>{familyGroup.name}</Text><Text numberOfLines={1} style={{ color: '#87948D', fontSize: 10, marginTop: 4 }}>{familyGroup.latest_sender ? familyGroup.latest_sender + ': ' : ''}{familyGroup.latest_message || 'Family group created. Start chatting!'}</Text></View>
+              <View style={{ alignItems: 'flex-end', marginLeft: 8 }}><Text style={{ color: '#A1AAA5', fontSize: 9 }}>{familyGroup.latest_message_at ? relativeTime(familyGroup.latest_message_at) : 'Group'}</Text><Text style={{ color: '#20B995', fontSize: 9, fontWeight: '800', marginTop: 5 }}>GROUP</Text></View>
+            </TouchableOpacity>
+          ) : null}
           {conversations.map(conversation => (
             <TouchableOpacity key={conversation.personId} onPress={() => openConversation({ ...(conversation.user || {}), id: conversation.personId })} activeOpacity={0.76} style={{ minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 19, paddingVertical: 8, backgroundColor: 'transparent' }}>
               <TouchableOpacity onPress={e=>{e.stopPropagation();openPublicProfile(conversation.user);}}>{renderMessageAvatar(conversation.user, 47)}</TouchableOpacity>
