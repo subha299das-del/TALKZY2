@@ -37,6 +37,9 @@ test('Moment repost and report actions are backed by database records', () => {
 test('Moment gift charges use the active founder-managed catalogue price', () => {
   assert.match(migration, /select moment_price into v_unit_price[\s\S]*?gift_name=p_gift_name and active=true/i);
   assert.match(migration, /p_quantity::bigint \* v_unit_price/i);
+  assert.match(migration, /p_sender_id uuid/i);
+  assert.match(migration, /v_sender uuid := p_sender_id/i);
+  assert.match(server, /p_sender_id: req\\.talkzyUser\\.id/);
   assert.match(mobile, /momentGiftCatalog\.find\(gift => gift\.gift_name === momentGiftName\)/);
   assert.match(server, /quantity > 7777/);
   assert.match(server, /momentGiftLimiter/);
