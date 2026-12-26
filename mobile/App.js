@@ -14123,7 +14123,7 @@ if (screen === 'profile' || profileIncomplete) {
             <Modal visible={momentImageVisible} transparent animationType="fade" onRequestClose={() => { setMomentImageVisible(false); setMomentOpenPost(null); }}>
               <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.96)', justifyContent: 'center', alignItems: 'center' }}>
                 <TouchableOpacity onPress={() => { setMomentImageVisible(false); setMomentOpenPost(null); }} style={{ position: 'absolute', top: 35, right: 18, zIndex: 2, padding: 8 }}><Text style={{ color: '#FFFFFF', fontSize: 28 }}>×</Text></TouchableOpacity>
-                {!!momentOpenPost?.media_urls?.[momentOpenPost?._mediaIndex || 0] && <Image source={{ uri: momentOpenPost.media_urls[momentOpenPost._mediaIndex || 0] }} resizeMode="contain" style={{ width: '100%', height: '78%' }} />}
+                {!!momentOpenPost?.media_urls?.length && <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: (momentOpenPost?._mediaIndex || 0) * Dimensions.get('window').width, y: 0 }} style={{ width: '100%', height: '78%' }}>{momentOpenPost.media_urls.map((uri, index) => <View key={uri + index} style={{ width: Dimensions.get('window').width, height: '100%', justifyContent: 'center' }}><Image source={{ uri }} resizeMode="contain" style={{ width: '100%', height: '100%' }} /></View>)}</ScrollView>}
               </View>
             </Modal>
             <Modal visible={momentCommentsVisible} animationType="slide" transparent onRequestClose={() => { setMomentOpenPost(null); setMomentCommentsVisible(false); }}>
