@@ -16,14 +16,14 @@ Choose Ubuntu 24.04 LTS (x86_64), a static public IPv4, and provider console/res
 
 ## First deployment
 
-1. Install Docker Engine and the Compose plugin on Ubuntu.
+1. Install Docker Engine and the Compose plugin on Ubuntu. Run the prepared host script with SSH_ALLOWED_CIDR set to your trusted IP/CIDR, for example: SSH_ALLOWED_CIDR=203.0.113.10/32 sudo -E bash prepare-ubuntu.sh.
 2. Clone the TALKZY repository and check out the approved deployment branch.
 3. In deploy/, copy .env.example to .env. Set strong unique secrets and your real domain. Keep .env private.
 4. Replace the placeholder LiveKit key and secret in livekit.yaml with a unique generated key/secret pair. Keep the LiveKit secret out of Git and do not expose it to mobile clients.
 5. Verify DNS points to the VPS, then run docker compose config.
 6. Do not start production with an empty database. First restore a verified PostgreSQL backup containing the TALKZY schema and data, or apply the reviewed schema migration bundle. Historical SQL includes provider-specific auth/storage policies and must not be blindly executed as a complete self-hosted bootstrap.
 7. Start with docker compose up -d --build; verify docker compose ps and https://YOUR_DOMAIN/api/health.
-8. Configure off-site encrypted backups. Run ./backup-postgres.sh and copy the dump to a separate location. A backup only on the same VPS is not disaster recovery.
+8. Configure off-site encrypted backups. Run bash backup-postgres.sh and copy the dump to a separate location. A backup only on the same VPS is not disaster recovery.
 9. Test login, profiles, rooms, family, chat, wallet ledger, gifts, all games, founder controls, reconnect, media and LiveKit from a staging build before user cutover.
 
 ## Current compatibility warning
