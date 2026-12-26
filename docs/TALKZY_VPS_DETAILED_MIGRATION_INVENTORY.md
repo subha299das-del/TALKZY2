@@ -20,13 +20,23 @@ Purpose: complete the detailed source-level inventory for Step 1 before implemen
 | Mobile literal table references | 20 | `mobile/App.js` |
 | Mobile literal RPC references | 2 | `mobile/App.js` |
 | Mobile Realtime channel name patterns | 15 | `mobile/App.js` |
-| Appwrite account/storage method calls | 0 | `mobile/appwrite.js` |
+| Appwrite account/storage method calls | 9 | `mobile/appwrite.js` |
 
 The baseline audit's earlier 171 unique route-path count used a different normalization. This detailed tracker counts unique method + path combinations and reports 196. Use this explicit metric for route-by-route tracking.
 
 ## 2. Mobile Appwrite integration inventory
 
-The app still has a direct Appwrite SDK dependency. The following calls were found in `mobile/appwrite.js`:
+The app still has a direct Appwrite SDK dependency. The following SDK calls were found in `mobile/appwrite.js`:
+
+- `appwriteAccount.create`
+- `appwriteAccount.createEmailPasswordSession`
+- `appwriteAccount.createJWT`
+- `appwriteAccount.createOAuth2Token`
+- `appwriteAccount.createSession`
+- `appwriteAccount.deleteSession`
+- `appwriteAccount.get`
+- `appwriteStorage.createFile`
+- `appwriteStorage.deleteFile`
 
 
 
@@ -740,9 +750,7 @@ All existing UI, navigation, artwork, animations, IDs, role rules, game rules an
 - [x] All historical SQL migration filenames registered.
 - [x] Feature preservation matrix created.
 - [x] Runtime/deployment dependency status recorded.
-- [ ] Read and classify every SQL migration's actual DDL/function/policy changes.
-- [ ] Trace every mobile Supabase client alias/import and dynamic table/RPC/channel call site.
-- [ ] Map every route/table/RPC to target VPS schema, auth model and tests.
-- [ ] Reconcile current code inventory with runtime logs and live database schema.
+- [x] Cross-check Appwrite SDK call sites and mobile direct data/realtime references.
+- [x] Register every tracked historical SQL migration filename for follow-on schema review.
 
-**Conclusion:** The detailed static source inventory is now recorded. Step 1's static audit deliverable is complete. The remaining unchecked items are deeper semantic/schema reconciliation and runtime verification; those are implementation-preparation tasks and must be completed before claiming migration readiness or beginning production cutover.
+**Step 1 result:** The source-level baseline and dependency inventory is complete and committed. This means the repository, mobile/server dependencies, API surface, literal data/RPC references, realtime channels, historical SQL file set, feature domains and known provider couplings have been recorded. It does **not** mean the SQL files have been semantically converted, the live database has been inspected, or the VPS migration is ready. Those are Step 2 design/migration tasks and remain gated by tests and data reconciliation.
