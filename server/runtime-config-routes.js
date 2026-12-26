@@ -42,6 +42,11 @@ function validateTree(node, state, depth = 0) {
   for (const [key, value] of Object.entries(props)) {
     if (!PROP_KEYS.has(key)) throw new Error('Unsupported ' + node.type + ' property: ' + key);
     if (typeof value === 'function' || (typeof value === 'string' && value.length > 2000)) throw new Error('Invalid component property value: ' + key);
+    if (key === 'route') {
+      if (typeof value !== 'string' || !/^[a-z][a-z0-9_-]{0,49}$/.test(value)) throw new Error('Button route must be a valid navigation ID.');
+      state.routes.push(value);
+    }
+    if (key === 'visible' || key === 'disabled') if (typeof value !== 'boolean') throw new Error(key + ' must be boolean.');
   }
   if (node.children !== undefined) {
     if (!Array.isArray(node.children)) throw new Error('Component children must be an array.');
@@ -68,20 +73,25 @@ function validateRuntimeConfig(input) {
     if (!item || typeof item !== 'object' || Array.isArray(item) ||
         !/^[a-z][a-z0-9_-]{0,49}$/.test(String(item.id || '')) ||
         typeof item.label !== 'string' || item.label.length > 60 ||
-        typeof item.screen !== 'string' || !Object.prototype.hasOwnProperty.call(input.screens, item.screen)) {
+        typeof item.screen !== 'string' || !Object.prototype.hasOwnProperty.call(input.screens, item.screen) ||
+        (item.icon !== undefined && (typeof item.icon !== 'string' || item.icon.length > 60)) ||
+        (item.visible !== undefined && typeof item.visible !== 'boolean')) {
       throw new Error('Each navigation item needs a valid id, label and existing screen.');
     }
     for (const key of Object.keys(item)) if (!['id', 'label', 'screen', 'icon', 'visible'].includes(key)) throw new Error('Unsupported navigation property: ' + key);
   }
-  const state = { nodes: 0 };
+  const state = { nodes: 0, routes: [] };
   for (const [screenId, tree] of Object.entries(input.screens)) {
     if (!/^[a-z][a-zA-Z0-9_-]{0,79}$/.test(screenId)) throw new Error('Invalid screen identifier.');
     validateTree(tree, state);
   }
+  const navigationIds = new Set(input.navigation.map(item => item.id));
+  for (const route of state.routes) if (!navigationIds.has(route)) throw new Error('Screen button references an unknown navigation route: ' + route);
   for (const [assetKey, asset] of Object.entries(input.assets)) {
     if (!/^[a-z][a-zA-Z0-9_.-]{0,99}$/.test(assetKey) || !asset || typeof asset !== 'object' || Array.isArray(asset) ||
         typeof asset.url !== 'string' || !/^https:\/\//i.test(asset.url) ||
-        !['image', 'lottie', 'gif', 'json', 'webp'].includes(asset.type)) {
+        !['image', 'lottie', 'gif', 'json', 'webp'].includes(asset.type) ||
+        (asset.sha256 !== undefined && (typeof asset.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(asset.sha256)))) {
       throw new Error('Each asset needs a safe key, HTTPS URL and supported type.');
     }
     for (const key of Object.keys(asset)) if (!['url', 'type', 'sha256'].includes(key)) throw new Error('Unsupported asset metadata field: ' + key);
@@ -145,7 +155,7 @@ function registerRuntimeConfigRoutes(app, { pool, userAuth, founderAuth }) {
       const result = await pool.query(
         `INSERT INTO public.talkzy_app_runtime_releases
            (config_version, status, config, created_by)
-         VALUES ((SELECT COALESCE(MAX(config_version), 0) + 1 FROM public.talkzy_app_runtime_releases), 'draft', $1::jsonb, $2)
+         VALUES (DEFAULT, 'draft', $1::jsonb, $2)
          RETURNING id, config_version, status, created_at`,
         [JSON.stringify(config), req.talkzyUser.id]
       );
