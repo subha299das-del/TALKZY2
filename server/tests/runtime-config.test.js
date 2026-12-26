@@ -15,7 +15,7 @@ function validConfig() {
         props: {},
         children: [
           { type: 'Text', props: { text: 'Talk. Connect. Belong.' } },
-          { type: 'Button', props: { label: 'Open rooms', route: 'rooms' } }
+          { type: 'Button', props: { label: 'Open rooms', route: 'home' } }
         ]
       }
     },
