@@ -30,14 +30,20 @@ jobs:
       - name: Create validation-only environment file
         working-directory: deploy
         run: |
-          printf '%s\\n' \\
-            'TALKZY_DOMAIN=api.example.com' 'VOICE_DOMAIN=voice.example.com' \\
-            'POSTGRES_PASSWORD=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' \\
-            'OWNER_EMAIL=test@example.invalid' 'OWNER_PASSWORD=test-only-password-not-for-production' \\
-            'JWT_SECRET=test-only-jwt-secret-at-least-64-bytes-long-and-not-for-production' \\
-            'TALKZY_FOUNDER_EMAIL=test@example.invalid' 'TALKZY_FOUNDER_ID=1357935' \\
-            'APPWRITE_ENDPOINT=https://example.invalid/v1' 'APPWRITE_PROJECT_ID=test-project' \\
-            'APPWRITE_API_KEY=test-only' 'APPWRITE_MEDIA_BUCKET_ID=test-bucket' > .env
+          cat > .env <<'EOF'
+          TALKZY_DOMAIN=api.example.com
+          VOICE_DOMAIN=voice.example.com
+          POSTGRES_PASSWORD=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          OWNER_EMAIL=test@example.invalid
+          OWNER_PASSWORD=test-only-password-not-for-production
+          JWT_SECRET=test-only-jwt-secret-at-least-64-bytes-long-and-not-for-production
+          TALKZY_FOUNDER_EMAIL=test@example.invalid
+          TALKZY_FOUNDER_ID=1357935
+          APPWRITE_ENDPOINT=https://example.invalid/v1
+          APPWRITE_PROJECT_ID=test-project
+          APPWRITE_API_KEY=test-only
+          APPWRITE_MEDIA_BUCKET_ID=test-bucket
+          EOF
       - name: Docker Compose configuration validation
         working-directory: deploy
         env:
