@@ -1,7 +1,9 @@
 -- Versioned, immutable server-controlled mobile runtime releases.
+CREATE SEQUENCE IF NOT EXISTS public.talkzy_app_runtime_config_version_seq;
+
 CREATE TABLE IF NOT EXISTS public.talkzy_app_runtime_releases (
   id BIGSERIAL PRIMARY KEY,
-  config_version BIGINT NOT NULL UNIQUE,
+  config_version BIGINT NOT NULL UNIQUE DEFAULT nextval('public.talkzy_app_runtime_config_version_seq'),
   status TEXT NOT NULL CHECK (status IN ('draft','published')),
   config JSONB NOT NULL,
   created_by UUID NULL,
