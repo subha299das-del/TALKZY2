@@ -9235,7 +9235,7 @@ function renderEvents() {
     try {
       const { data, error } = await talkzyData.from('talkzy_moments')
         .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count,gift_count,repost_count')
-        .order('created_at', { ascending: false }).limit(60);
+        .is('deleted_at', null).order('created_at', { ascending: false }).limit(60);
       if (error) throw error;
       setMomentHasMore((data || []).length === 60);
       setMomentFeedError('');
@@ -9268,7 +9268,7 @@ function renderEvents() {
       setMomentRows(current => {
         const existing = new Set(current.map(row => row.id));
         return [...current, ...page.filter(row => !existing.has(row.id))
-          .map(row => ({ ...row, liked_by_me: likedIds.has(row.id), is_following: momentFollowingIds.includes(row.author_id) }))];
+          .map(row => ({ ...row, liked_by_me: likedIds.has(row.id), reposted_by_me: repostedIds.has(row.id), is_following: momentFollowingIds.includes(row.author_id) }))];
       });
     } catch (error) {
       Alert.alert('Moment', error.message || 'Could not load more moments.');
@@ -9304,7 +9304,7 @@ function renderEvents() {
 
   async function deleteMoment(item) {
     if (!item?.id || item.author_id !== session?.user?.id) return;
-    Alert.alert('Delete Moment?', 'This Moment and its comments, likes, reposts and gifts will be removed. This cannot be undone.', [
+    Alert.alert('Delete Moment?', 'This Moment will be hidden from feeds. Its gift and wallet ledger records will be preserved.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: async () => {
         try {
