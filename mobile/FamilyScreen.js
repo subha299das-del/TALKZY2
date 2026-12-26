@@ -91,16 +91,16 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           const group=FAMILY_LEVEL_ORDER.find(g=>selectedLevel.startsWith(g))||'Bronze';
           const roman=selectedLevel.slice(group.length).trim()||'I';
           const palette={Bronze:{bg:'#00200B',deep:'#003A12',accent:'#35B94B',light:'#D7F8E7',text:'#126B20'},Silver:{bg:'#071426',deep:'#17283F',accent:'#5C9DDE',light:'#DCEAFF',text:'#285B9C'},Amethyst:{bg:'#21003D',deep:'#3D075C',accent:'#B65BEA',light:'#F2D9FF',text:'#7931C8'},Gold:{bg:'#321300',deep:'#5B2100',accent:'#F3A33A',light:'#FFE2D4',text:'#D6532F'},Obsidian:{bg:'#282000',deep:'#514100',accent:'#F6C84A',light:'#FFF4C9',text:'#D66A00'}}[group];
-          const targets={'Bronze I':2000000,'Bronze II':2000000,'Bronze V':8000000,'Silver II':16000000,'Silver V':34000000,'Amethyst I':42000000,'Amethyst II':51000000,'Amethyst IV':75000000,'Amethyst V':90000000,'Gold I':108000000,'Gold III':157000000,'Gold V':224000000,'Obsidian I':266000000,'Obsidian II':320000000,'Obsidian IV':470000000,'Obsidian V':566000000};
-          const target=targets[selectedLevel]||Number(familyProgress.next_level_target||familyProgress.target_coins||0);
           const total=Number(familyProgress.total_gold_coins||0);
-          const prevTarget=activeIndex===0?0:(targets[tierNames[activeIndex-1]]||0);
-          const progress=target>prevTarget?Math.max(0,Math.min(1,(total-prevTarget)/(target-prevTarget))):0;
-          const privileges=group==='Bronze'?{members:roman==='I'?200:300,admins:10,jackpot:roman==='I'?6000:12000,daily:roman==='I'?10:25}:
-            group==='Silver'?{members:400,admins:15,jackpot:25000,daily:50}:
-            group==='Amethyst'?{members:500,admins:20,jackpot:90000,daily:70}:
-            group==='Gold'?{members:600,admins:25,jackpot:100000,daily:85}:
-            {members:800,admins:30,jackpot:200000,daily:100};
+          const levelConfigs=Array.isArray(familyProgress.levels)?familyProgress.levels:[];
+          const selectedConfig=levelConfigs.find(item=>item.level_name===selectedLevel);
+          const selectedTarget=selectedConfig?.required_total_gold==null?null:Number(selectedConfig.required_total_gold);
+          const target=selectedTarget;
+          const previousConfig=levelConfigs.find(item=>item.level_order===activeIndex);
+          const previousTarget=Number(previousConfig?.required_total_gold||0);
+          const progress=target&&target>previousTarget?Math.max(0,Math.min(1,(total-previousTarget)/(target-previousTarget))):target?Math.max(0,Math.min(1,total/target)):0;
+          const privileges=selectedConfig?.privileges||{};
+          const privilegeValue=(key)=>privileges[key]===undefined||privileges[key]===null?'Not configured':String(privileges[key]);
           const changeTier=(delta)=>setSelectedLevel(tierNames[Math.max(0,Math.min(tierNames.length-1,activeIndex+delta))]);
           return <View style={{backgroundColor:palette.bg}}>
             <View style={{paddingHorizontal:16,paddingTop:14,paddingBottom:8,backgroundColor:palette.bg}}>
@@ -131,18 +131,18 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
             <View style={{marginHorizontal:20,marginBottom:20,padding:18,borderRadius:17,backgroundColor:palette.light}}>
               <TouchableOpacity onPress={()=>Alert.alert('Family EXP','Eligible Gold gifts from family Owners, Admins and Members in any TALKZY room contribute their full Gold value to family EXP. Visitor gifts do not count.')} style={{position:'absolute',right:12,top:12,width:22,height:22,borderRadius:11,borderWidth:1.5,borderColor:palette.text,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:13,fontWeight:'900',color:palette.text}}>?</Text></TouchableOpacity>
               <Text style={{fontSize:21,fontWeight:'900',color:palette.text}}>{selectedLevel} family</Text>
-              <Text style={{fontSize:16,fontWeight:'800',color:palette.text,marginTop:6}}>{target?('You can upgrade when the exp reaches '+target.toLocaleString('en-IN')):'Your next upgrade target will appear here'}</Text>
+              <Text style={{fontSize:16,fontWeight:'800',color:palette.text,marginTop:6}}>{target?('Next level target: '+target.toLocaleString('en-IN')+' · Remaining: '+Math.max(0,target-total).toLocaleString('en-IN')):'Next level EXP target is awaiting the confirmed tier value'}</Text>
               <View style={{height:12,backgroundColor:'#FFFFFF',borderRadius:8,marginTop:12,overflow:'hidden',justifyContent:'center'}}>
                 <View style={{height:7,width:(progress*100)+'%',backgroundColor:palette.accent,borderRadius:7}}/>
               </View>
-              <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:5}}><Text style={{fontSize:10,color:palette.text,fontWeight:'800'}}>{total.toLocaleString('en-IN')}</Text><Text style={{fontSize:10,color:palette.text,fontWeight:'800'}}>{target?target.toLocaleString('en-IN'):'—'}</Text></View>
+              <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:5}}><Text style={{fontSize:10,color:palette.text,fontWeight:'800'}}>{total.toLocaleString('en-IN')}</Text><Text style={{fontSize:10,color:palette.text,fontWeight:'800'}}>{target?target.toLocaleString('en-IN'):'Not set'}</Text></View>
             </View>
             <View style={{marginHorizontal:16,marginBottom:24,borderRadius:18,borderWidth:1,borderColor:palette.accent,backgroundColor:palette.deep,paddingHorizontal:12,paddingTop:30,paddingBottom:18}}>
               <View style={{position:'absolute',top:-17,left:'23%',right:'23%',height:44,alignItems:'center',justifyContent:'center',backgroundColor:palette.bg,borderWidth:2,borderColor:palette.accent,borderRadius:10}}>
                 <Text style={{fontSize:20,fontWeight:'900',color:'#FFE7A2'}}>✦ privileges ✦</Text>
               </View>
               <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'}}>
-                {[['♟',privileges.members+' members'],['♙',privileges.admins+' admin'],['◎','Spin Jackpot '+privileges.jackpot.toLocaleString('en-IN')],['✺','Daily spin time '+privileges.daily],['✧','Family nameplate'],['◈','Family flag']].map(([icon,label])=><View key={label} style={{width:'33.1%',minHeight:116,alignItems:'center',justifyContent:'center',paddingHorizontal:3,paddingVertical:9}}>
+                {[['♟','Member limit: '+privilegeValue('member_limit')],['♙','Admin limit: '+privilegeValue('admin_limit')],['◎','Spin jackpot: '+privilegeValue('spin_jackpot')],['✺','Daily spins: '+privilegeValue('daily_spin_count')],['✧','Nameplate: '+privilegeValue('nameplate')],['◈','Family flag: '+privilegeValue('flag')]].map(([icon,label])=><View key={label} style={{width:'33.1%',minHeight:116,alignItems:'center',justifyContent:'center',paddingHorizontal:3,paddingVertical:9}}>
                   <View style={{width:76,height:76,borderWidth:5,borderColor:palette.light,backgroundColor:'#101B25',transform:[{rotate:'45deg'}],alignItems:'center',justifyContent:'center',borderRadius:9}}>
                     <Text style={{fontSize:31,color:palette.accent,transform:[{rotate:'-45deg'}]}}>{icon}</Text>
                   </View>
