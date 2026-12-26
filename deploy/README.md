@@ -58,3 +58,23 @@ LiveKit is included as a service but is not yet the authoritative production voi
 - Full Android build and end-to-end regression suite.
 
 No production secrets belong in Git. Do not delete provider data until migration acceptance checks pass.
+
+## VPS schema migration framework (staging only)
+
+A separate provider-neutral migration folder now exists at server/vps-migrations/. It is deliberately separate from the historical supabase/migrations/ directory and the existing compatibility migrations.
+
+The runner:
+- takes a PostgreSQL advisory lock so two deploys cannot apply the same schema changes concurrently;
+- applies timestamped SQL files in filename order, one transaction per file;
+- records SHA-256 checksums and refuses to silently accept edits to an already-applied migration;
+- does not run during API startup.
+
+After source-schema reconciliation, configure DATABASE_URL for a disposable staging database and run from server/:
+
+```sh
+npm ci
+npm run migrate:vps
+npm test
+```
+
+The initial migration only creates empty domain namespaces. It does not create or import application tables and is not a production bootstrap. Do not run it against a production database until a verified backup exists and the target schema plan has been approved.
