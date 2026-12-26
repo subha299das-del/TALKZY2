@@ -236,6 +236,14 @@ const roomEntryLimiter = rateLimit({
   message: { error: 'Too many room entry/password attempts. Wait 15 minutes and try again.' }
 });
 
+const momentGiftLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: 'Too many Moment gifts. Please wait before sending another.' }
+});
+
 const roomGiftLimiter = rateLimit({
   windowMs: 60 * 1000,
   limit: 30,
@@ -1232,6 +1240,7 @@ const MOBILE_DATA_POLICIES = {
   talkzy_rooms: { read: 'public' },
   talkzy_official_announcements: { read: 'published' },
   talkzy_moments: { read: 'public', insertOwner: 'author_id', updateOwner: 'author_id', insertFields: ['author_id','author_name','author_avatar','body','media_urls','topic'], writeFields: ['body','topic'] },
+  talkzy_gift_catalog: { read: 'public' },
   talkzy_moment_comments: { read: 'public', insertOwner: 'user_id', insertFields: ['moment_id','user_id','user_name','body'] },
   talkzy_lucky_bags: { read: 'active-or-owner', owner: 'sender_id' },
   talkzy_lucky_bag_claims: { read: 'owner-or-bag-sender', owner: 'claimer_id' },
@@ -1344,12 +1353,12 @@ app.post('/api/rpc/talkzy_lucky_bag_claim', userAuth, async (req, res) => {
   }
 });
 
-app.post('/api/rpc/talkzy_moment_send_gift', userAuth, async (req, res) => {
+app.post('/api/rpc/talkzy_moment_send_gift', userAuth, momentGiftLimiter, async (req, res) => {
   try {
     const momentId = String(req.body?.p_moment_id || '').trim();
     const giftName = String(req.body?.p_gift_name || '').trim().slice(0, 80);
     const quantity = Number(req.body?.p_quantity);
-    if (!momentId || !giftName || !Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+    if (!momentId || !giftName || !Number.isInteger(quantity) || quantity < 1 || quantity > 7777) {
       return res.status(400).json({ error: 'Invalid Moment gift details.' });
     }
     const { data, error } = await db.rpc('talkzy_moment_send_gift', {
