@@ -5,7 +5,7 @@ const fs = require('fs/promises');
 const path = require('path');
 
 const LOCK_KEY = 'talkzy:vps:schema-migrations:v1';
-const FILE_PATTERN = /^(\\d{14})_([a-z0-9_]+)\\.sql$/;
+const FILE_PATTERN = /^(\d{14})_([a-z0-9_]+)\.sql$/;
 
 function checksum(content) {
   return crypto.createHash('sha256').update(content).digest('hex');
