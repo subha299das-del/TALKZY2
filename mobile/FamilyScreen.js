@@ -170,11 +170,11 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           <View style={{flex:1,marginLeft:12}}><Text style={{fontSize:16,fontWeight:'900',color:'#292433'}}>{profile?.display_name||'Your profile'}</Text><Text style={{color:'#888',fontSize:12,marginTop:4}}>ID {profile?.talkzy_id||'—'} · {profile?.country||'—'}</Text><Text style={{color:PURPLE,fontSize:12,fontWeight:'800',marginTop:4}}>Role: {data.my_family.role}</Text></View>
           <TouchableOpacity onPress={()=>setFamilyPage('members')}><Text style={{color:PURPLE,fontWeight:'800'}}>Members ›</Text></TouchableOpacity>
         </View>
-        <TouchableOpacity activeOpacity={0.92} onPress={()=>{setSelectedLevel(familyLevelName+' I');setFamilyPage('level');}} style={{marginBottom:20,borderRadius:16,overflow:'hidden',backgroundColor:'#101B2D',borderWidth:1,borderColor:'#D9BD77'}}>
+        <TouchableOpacity activeOpacity={0.92} onPress={()=>{setSelectedLevel(familyProgress.current_level||familyLevelName+' I');setFamilyPage('level');}} style={{marginBottom:20,borderRadius:16,overflow:'hidden',backgroundColor:'#101B2D',borderWidth:1,borderColor:'#D9BD77'}}>
           <ImageBackground source={FAMILY_ART[familyLevelName]?.page||FAMILY_ART.Bronze.page} resizeMode="cover" imageStyle={{borderRadius:15}} style={{minHeight:154,padding:14,justifyContent:'space-between'}}>
             <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(4,10,18,0.28)'}}/>
             <View style={{flexDirection:'row',alignItems:'center'}}>
-              <View style={{flex:1}}><Text style={{fontSize:10,fontWeight:'900',letterSpacing:1.2,color:'#FFF0BD'}}>FAMILY SPACE</Text><Text style={{fontSize:21,fontWeight:'900',color:'#fff',marginTop:3,textShadowColor:'#000',textShadowRadius:4}}>{familyLevelName} Level</Text></View>
+              <View style={{flex:1}}><Text style={{fontSize:10,fontWeight:'900',letterSpacing:1.2,color:'#FFF0BD'}}>FAMILY SPACE</Text><Text style={{fontSize:21,fontWeight:'900',color:'#fff',marginTop:3,textShadowColor:'#000',textShadowRadius:4}}>{familyProgress.current_level||familyLevelName+' I'} Level</Text></View>
               <Image source={FAMILY_ART[familyLevelName]?.flag||FAMILY_ART.Bronze.flag} resizeMode="contain" style={{width:52,height:48}}/>
             </View>
             <View>
