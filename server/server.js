@@ -1239,7 +1239,7 @@ const MOBILE_DATA_POLICIES = {
   talkzy_gift_banner_events: { read: 'owner', owner: 'user_id' },
   talkzy_rooms: { read: 'public' },
   talkzy_official_announcements: { read: 'published' },
-  talkzy_moments: { read: 'public', insertOwner: 'author_id', updateOwner: 'author_id', insertFields: ['author_id','author_name','author_avatar','body','media_urls','topic'], writeFields: ['body','topic'] },
+  talkzy_moments: { read: 'public', insertOwner: 'author_id', updateOwner: 'author_id', insertFields: ['author_id','author_name','author_avatar','body','media_urls','topic'], writeFields: ['body','topic','deleted_at'] },
   talkzy_gift_catalog: { read: 'public' },
   talkzy_moment_comments: { read: 'public', insertOwner: 'user_id', insertFields: ['moment_id','user_id','user_name','body'] },
   talkzy_lucky_bags: { read: 'active-or-owner', owner: 'sender_id' },
