@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS public.talkzy_family_level_config (
 );
 INSERT INTO public.talkzy_family_level_config(level_order,level_name,required_total_gold)
 SELECT ((g-1)*5+r), gname||' '||roman,
-       CASE WHEN g='Bronze' AND r=1 THEN 2000000 ELSE NULL END
+       CASE WHEN gname='Bronze' AND r=1 THEN 2000000 ELSE NULL END
 FROM (VALUES ('Bronze',1),('Silver',2),('Amethyst',3),('Gold',4),('Obsidian',5)) AS groups(gname,g)
 CROSS JOIN (VALUES (1,'I'),(2,'II'),(3,'III'),(4,'IV'),(5,'V')) AS ranks(r,roman)
 ON CONFLICT(level_order) DO NOTHING;
