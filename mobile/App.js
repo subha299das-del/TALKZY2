@@ -1224,6 +1224,8 @@ const [bio, setBio] = useState('');
    }, [session?.user?.id]);
   const [levelTab, setLevelTab] = useState('Wealth');
   const [publicProfileUser, setPublicProfileUser] = useState(null);
+  const [publicProfileMoments, setPublicProfileMoments] = useState([]);
+  const [publicProfileMomentsLoading, setPublicProfileMomentsLoading] = useState(false);
   const [publicCpSpaceVisible, setPublicCpSpaceVisible] = useState(false);
   const [cpCertificateVisible, setCpCertificateVisible] = useState(false);
   const [publicCpRelationship, setPublicCpRelationship] = useState(null);
@@ -10012,12 +10014,38 @@ function renderEvents() {
     return <WalletScreens api={api} screen={type === 'gold' ? 'walletGold' : 'walletDiamond'} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} walletBalance={walletBalance} diamondBalance={diamondBalance} setWalletBalance={setWalletBalance} setDiamondBalance={setDiamondBalance} />;
   }
 
+  async function loadPublicProfileMoments(userId) {
+    if (!userId) { setPublicProfileMoments([]); return; }
+    setPublicProfileMomentsLoading(true);
+    try {
+      const { data, error } = await talkzyData.from('talkzy_moments')
+        .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count,gift_count,repost_count')
+        .eq('author_id', userId).is('deleted_at', null)
+        .order('created_at', { ascending: false }).limit(60);
+      if (error) throw error;
+      const { data: likedRows } = await talkzyData.from('talkzy_moment_likes')
+        .select('moment_id').eq('user_id', session?.user?.id);
+      const likedIds = new Set((likedRows || []).map(row => row.moment_id));
+      const { data: repostRows } = await talkzyData.from('talkzy_moment_reposts')
+        .select('moment_id').eq('user_id', session?.user?.id);
+      const repostedIds = new Set((repostRows || []).map(row => row.moment_id));
+      const rows = (data || []).map(row => ({ ...row, liked_by_me: likedIds.has(row.id), reposted_by_me: repostedIds.has(row.id), is_following: momentFollowingIds.includes(row.author_id) }));
+      setPublicProfileMoments(rows);
+    } catch (error) {
+      setPublicProfileMoments([]);
+      Alert.alert('Moments unavailable', error.message || 'Could not load this user’s Moments.');
+    } finally {
+      setPublicProfileMomentsLoading(false);
+    }
+  }
+
   async function openPublicProfile(user) {
     if (!user) return;
     const candidate = user.profile || user.user || user;
     if (candidate.id && candidate.id === session?.user?.id) {
       setPublicProfileUser(profile);
       setPublicProfileTab('Profile');
+      loadPublicProfileMoments(profile?.id);
       return;
     }
     const lookup = candidate.talkzy_id || candidate.talkzyId;
@@ -10027,6 +10055,7 @@ function renderEvents() {
       if (!result?.profile) throw new Error('Profile not found.');
       setPublicProfileUser({ ...result.profile, experience: result.experience || { wealth_exp: 0, charm_exp: 0, wealth_level: 0, charm_level: 0 } });
       setPublicProfileTab('Profile');
+      loadPublicProfileMoments(result.profile.id);
     } catch (error) { Alert.alert('Profile unavailable',error?.message || 'Could not load this profile.'); }
   }
 
@@ -10112,7 +10141,7 @@ function renderEvents() {
           <View style={{flexDirection:'row',backgroundColor:'#FFFFFF',marginTop:8,paddingHorizontal:14}}>
             {['Profile','Moment'].map(tab=><TouchableOpacity key={tab} onPress={()=>setPublicProfileTab(tab)} style={{paddingVertical:13,marginRight:28,borderBottomWidth:2,borderBottomColor:publicProfileTab===tab?'#20C9A0':'transparent'}}><Text style={{fontSize:14,fontWeight:'900',color:publicProfileTab===tab?'#25292E':'#9AA1A8'}}>{tab}</Text></TouchableOpacity>)}
           </View>
-          {publicProfileTab==='Moment' ? <View style={{padding:28,alignItems:'center',backgroundColor:'#FFFFFF'}}><Text style={{color:'#A1A7AD',fontSize:12}}>No moments to display.</Text></View> : <View style={{marginTop:8,backgroundColor:'#FFFFFF'}}>
+          {publicProfileTab==='Moment' ? <View style={{backgroundColor:'#FFFFFF'}}>{publicProfileMomentsLoading ? <ActivityIndicator color="#20CFAE" style={{marginTop:22}} /> : publicProfileMoments.length ? publicProfileMoments.map(renderMomentPost) : <View style={{padding:28,alignItems:'center'}}><Text style={{color:'#A1A7AD',fontSize:12}}>No moments to display.</Text></View>}</View> : <View style={{marginTop:8,backgroundColor:'#FFFFFF'}}>
             <View style={{padding:15,borderBottomWidth:1,borderBottomColor:'#F0F1F3'}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Family <Text style={{fontSize:11,fontWeight:'500',color:'#8E969E'}}>Family Center</Text></Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:13}}>No family information yet.</Text></View>
             <View style={{paddingHorizontal:15,paddingTop:15,paddingBottom:8}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Relationship</Text></View>
           {!!publicCpProfileRelationship?.partner && <TouchableOpacity activeOpacity={0.9} onPress={openPublicCpCertificate} style={{marginTop:8,marginHorizontal:2,width:'auto',height:154,overflow:'hidden',backgroundColor:'#28162D'}}>
