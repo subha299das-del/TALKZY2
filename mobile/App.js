@@ -61,6 +61,7 @@ import SVIPScreen from './SVIPScreen';
 import FamilyScreen from './FamilyScreen';
 import FounderControlCenter from './FounderControlCenter';
 import { DynamicAssetImage, DynamicAssetLottie, useDynamicAsset } from './DynamicAssets';
+import { useServerRuntimeConfig } from './ServerControlledRuntime';
 
 WebBrowser.maybeCompleteAuthSession();
 const MIC_ON_ICON = require('./assets/mic_on.png');
@@ -1096,6 +1097,7 @@ const RoomApprovalRow = ({ title, subtitle, value, onChange }) => (
 );
 
 export default function App() {
+  const { runtime: serverRuntime } = useServerRuntimeConfig();
   const roomRocketLaunchPlayer = useAudioPlayer(require('./assets/rocket_launch.wav'));
   const giftShortcutShake = useRef(new Animated.Value(0)).current;
   useEffect(() => {
