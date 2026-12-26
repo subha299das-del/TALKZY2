@@ -43,7 +43,11 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
   const btn=(label,onPress,disabled=false)=> <TouchableOpacity disabled={disabled||busy} onPress={onPress} style={{backgroundColor:disabled?'#C8C3D2':PURPLE,paddingHorizontal:16,paddingVertical:10,borderRadius:10,alignItems:'center'}}><Text style={{color:'#fff',fontWeight:'800'}}>{label}</Text></TouchableOpacity>;
   if(loading)return <View style={{flex:1,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'}}><ActivityIndicator color={PURPLE}/><Text style={{color:'#777',marginTop:8}}>Loading families…</Text></View>;
   return <View style={{flex:1,backgroundColor:'#fff'}}>
-    {familyPage!=='level'&&<View style={{height:56,flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderColor:'#eee'}}><TouchableOpacity onPress={onClose}><Text style={{fontSize:24,color:'#333'}}>‹</Text></TouchableOpacity><Text style={{fontSize:18,fontWeight:'900',color:'#25222C',flex:1,marginLeft:12}}>Family</Text>{data.my_family&&<TouchableOpacity onPress={openFamilyOptions} style={{padding:8}}><Text style={{fontSize:22,color:'#393342'}}>⚙</Text></TouchableOpacity>}{data.permission==='approved'&&!data.my_family&&<TouchableOpacity onPress={()=>setCreating(true)}><Text style={{fontSize:30,color:PURPLE,fontWeight:'700'}}>＋</Text></TouchableOpacity>}</View>}
+    <View style={{height:56,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderColor:'#ECECEC'}}>
+      <TouchableOpacity onPress={familyPage==='level'?()=>setFamilyPage('home'):onClose}><Text style={{fontSize:27,color:'#222'}}>‹</Text></TouchableOpacity>
+      <Text style={{fontSize:18,fontWeight:'900',color:'#242424',flex:1,textAlign:familyPage==='level'?'center':'left',marginLeft:familyPage==='level'?0:12,marginRight:familyPage==='level'?26:0}}>{familyPage==='level'?'Family level':'Family'}</Text>
+      {familyPage==='level'?<TouchableOpacity onPress={load}><Text style={{fontSize:24,color:'#333'}}>⟳</Text></TouchableOpacity>:<>{data.my_family&&<TouchableOpacity onPress={openFamilyOptions} style={{padding:8}}><Text style={{fontSize:22,color:'#393342'}}>⚙</Text></TouchableOpacity>}{data.permission==='approved'&&!data.my_family&&<TouchableOpacity onPress={()=>setCreating(true)}><Text style={{fontSize:30,color:PURPLE,fontWeight:'700'}}>＋</Text></TouchableOpacity>}</>}
+    </View>
     <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);load();}}/>} contentContainerStyle={{padding:familyPage==='level'?0:16,paddingBottom:familyPage==='level'?0:32}}>
       {data.my_family? (familyPage==='members' ? <View>
         <View style={{flexDirection:'row',alignItems:'center',marginBottom:14}}><TouchableOpacity onPress={()=>setFamilyPage('home')}><Text style={{fontSize:24}}>‹</Text></TouchableOpacity><Text style={{fontSize:18,fontWeight:'900',marginLeft:14}}>Family Members ({members.length})</Text></View>
@@ -71,11 +75,6 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           <TouchableOpacity onPress={load} style={{alignSelf:'center',padding:12,marginTop:6}}><Text style={{color:PURPLE,fontWeight:'800'}}>↻ Refresh ranking</Text></TouchableOpacity>
         </View>}
       </View> : familyPage==='level' ? <View style={{flex:1,backgroundColor:'#06100A'}}>
-        <View style={{height:56,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderColor:'#ECECEC'}}>
-          <TouchableOpacity onPress={()=>setFamilyPage('home')}><Text style={{fontSize:27,color:'#222'}}>‹</Text></TouchableOpacity>
-          <Text style={{fontSize:18,fontWeight:'900',color:'#242424',flex:1,textAlign:'center',marginRight:26}}>Family level</Text>
-          <TouchableOpacity onPress={load}><Text style={{fontSize:24,color:'#333'}}>⟳</Text></TouchableOpacity>
-        </View>
         {(()=>{
           const tierNames=FAMILY_LEVEL_ORDER.flatMap(group=>['I','II','III','IV','V'].map(roman=>group+' '+roman));
           const activeIndex=Math.max(0,tierNames.indexOf(selectedLevel));
@@ -158,7 +157,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           <View style={{flex:1,marginLeft:12}}><Text style={{fontSize:16,fontWeight:'900',color:'#292433'}}>{profile?.display_name||'Your profile'}</Text><Text style={{color:'#888',fontSize:12,marginTop:4}}>ID {profile?.talkzy_id||'—'} · {profile?.country||'—'}</Text><Text style={{color:PURPLE,fontSize:12,fontWeight:'800',marginTop:4}}>Role: {data.my_family.role}</Text></View>
           <TouchableOpacity onPress={()=>setFamilyPage('members')}><Text style={{color:PURPLE,fontWeight:'800'}}>Members ›</Text></TouchableOpacity>
         </View>
-        <TouchableOpacity activeOpacity={0.92} onPress={()=>{setSelectedLevel(familyLevelName);setFamilyPage('level');}} style={{marginBottom:20,borderRadius:16,overflow:'hidden',backgroundColor:'#101B2D',borderWidth:1,borderColor:'#D9BD77'}}>
+        <TouchableOpacity activeOpacity={0.92} onPress={()=>{setSelectedLevel(familyLevelName+' I');setFamilyPage('level');}} style={{marginBottom:20,borderRadius:16,overflow:'hidden',backgroundColor:'#101B2D',borderWidth:1,borderColor:'#D9BD77'}}>
           <ImageBackground source={FAMILY_ART[familyLevelName]?.page||FAMILY_ART.Bronze.page} resizeMode="cover" imageStyle={{borderRadius:15}} style={{minHeight:154,padding:14,justifyContent:'space-between'}}>
             <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(4,10,18,0.28)'}}/>
             <View style={{flexDirection:'row',alignItems:'center'}}>
