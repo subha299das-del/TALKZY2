@@ -2973,11 +2973,28 @@ app.get('/api/families/:id/progress',userAuth,async(req,res)=>{
   try{
     const access=await pool.query('SELECT 1 FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);
     if(!access.rowCount)return res.status(403).json({error:'Join this family to view its progress.'});
-    const result=await pool.query('SELECT total_gold_coins,updated_at FROM public.talkzy_family_progress WHERE family_id=$1',[req.params.id]);
+    const [result,config]=await Promise.all([
+      pool.query('SELECT total_gold_coins,updated_at FROM public.talkzy_family_progress WHERE family_id=$1',[req.params.id]),
+      pool.query('SELECT level_order,level_name,required_total_gold,privileges FROM public.talkzy_family_level_config ORDER BY level_order')
+    ]);
+    const total=Number(result.rows[0]?.total_gold_coins||0);
+    const levels=config.rows.map(row=>({...row,required_total_gold:row.required_total_gold==null?null:Number(row.required_total_gold)}));
+    const configured=levels.filter(level=>level.required_total_gold!=null);
+    const current=[...configured].reverse().find(level=>total>=level.required_total_gold)||levels[0]||null;
+    const next=levels.find(level=>level.level_order>(current?.level_order||0)&&level.required_total_gold!=null)||null;
+    const previous=current?.required_total_gold||0;
+    const target=next?.required_total_gold??(current?.level_order===1?current.required_total_gold:null);
+    const remaining=target==null?null:Math.max(0,target-total);
+    const percent=target==null?null:Math.max(0,Math.min(100,((total-previous)/Math.max(1,target-previous))*100));
     res.set('Cache-Control','no-store').json({
-      family_id:Number(req.params.id),
-      total_gold_coins:Number(result.rows[0]?.total_gold_coins||0),
-      updated_at:result.rows[0]?.updated_at||null
+      family_id:Number(req.params.id),total_gold_coins:total,
+      updated_at:result.rows[0]?.updated_at||null,
+      current_level:current?.level_name||'Bronze I',
+      next_level:next?.level_name||null,
+      next_level_target:target,
+      remaining_exp:remaining,
+      progress_percent:percent,
+      levels
     });
   }catch(e){console.error('Family gift progress failed:',e.message);res.status(503).json({error:'Family gift progress is temporarily unavailable.'});}
 });
