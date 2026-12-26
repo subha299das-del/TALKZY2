@@ -2333,6 +2333,39 @@ app.get('/api/health', (req, res) =>
   })
 );
 
+app.get('/api/admin/moment-reports', ownerAuth, async (req, res) => {
+  const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 50, 100));
+  try {
+    const { data, error } = await db.from('talkzy_moment_reports')
+      .select('id,moment_id,reporter_id,reason,details,status,created_at')
+      .order('created_at', { ascending: false }).limit(limit);
+    if (error) throw error;
+    return res.set('Cache-Control', 'no-store').json({ reports: data || [] });
+  } catch (error) {
+    console.error('Moment report queue failed:', error.message);
+    return res.status(503).json({ error: 'Could not load Moment reports.' });
+  }
+});
+
+app.patch('/api/admin/moment-reports/:reportId', ownerAuth, async (req, res) => {
+  const status = String(req.body?.status || '');
+  const reportId = String(req.params.reportId || '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reportId)
+      || !['reviewing','resolved','dismissed'].includes(status)) {
+    return res.status(400).json({ error: 'Invalid Moment report update.' });
+  }
+  try {
+    const { data, error } = await db.from('talkzy_moment_reports')
+      .update({ status }).eq('id', reportId)
+      .select('id,moment_id,reason,status,created_at').single();
+    if (error) throw error;
+    return res.set('Cache-Control', 'no-store').json({ success: true, report: data });
+  } catch (error) {
+    console.error('Moment report update failed:', error.message);
+    return res.status(503).json({ error: 'Could not update this Moment report.' });
+  }
+});
+
 app.get('/api/admin/security/events', ownerAuth, async (req, res) => {
   const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 50, 100));
   try {
