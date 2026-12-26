@@ -139,4 +139,4 @@ begin
     'total_coins',v_total,'balance',v_new_balance);
 end;
 $function$;
-revoke all on function public.talkzy_moment_send_gift(uuid,text,integer,uuid) from public,anon,authenticated;
+revoke all on function public.talkzy_moment_send_gift(uuid,text,integer,uuid) from public;
