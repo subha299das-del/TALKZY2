@@ -32,7 +32,7 @@ if (
 }
 
 if (!DATABASE_URL) {
-  throw new Error('Set DATABASE_URL to the Neon PostgreSQL connection string in Render.');
+  throw new Error('Set DATABASE_URL to the PostgreSQL connection string.');
 }
 
 const db = createNeonDataClient();
