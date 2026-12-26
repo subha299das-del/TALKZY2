@@ -10035,6 +10035,8 @@ function renderEvents() {
     if (!userId) { setPublicProfileMoments([]); return; }
     setPublicProfileMomentsLoading(true);
     try {
+      const { data: giftRows, error: giftError } = await talkzyData.from('talkzy_gift_catalog').select('gift_name,image_url,moment_price,active,sort_order').eq('active', true).order('sort_order', { ascending: true });
+      if (!giftError) setMomentGiftCatalog(giftRows || []);
       const { data, error } = await talkzyData.from('talkzy_moments')
         .select('id,author_id,author_name,author_avatar,body,media_urls,topic,created_at,like_count,comment_count,gift_count,repost_count')
         .eq('author_id', userId).is('deleted_at', null)
