@@ -13,6 +13,7 @@ import HtmlFamilyActivityScreen from './HtmlFamilyActivityScreen';
 import HtmlFamilyLevelPanel from './HtmlFamilyLevelPanel';
 import HtmlFamilyHeader from './HtmlFamilyHeader';
 import HtmlFamilyHomeScreen from './HtmlFamilyHomeScreen';
+import HtmlFamilyPublicDetail from './HtmlFamilyPublicDetail';
 
 const FAMILY_ART = {
   Bronze: { flag: require('./bronze flag.png') },
@@ -280,13 +281,13 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
         onRank={rank=>{setSelectedRank(rank);setFamilyPage('rank');}}
         onRoom={index=>{const room=familyRooms[index];if(room)onOpenRoom?.(room);}}
         height={700+familyRooms.length*82}
-      />) : familyPage==='public-detail'&&publicFamily?<>
-        <View style={{flexDirection:'row',alignItems:'center',marginBottom:14}}><TouchableOpacity onPress={()=>setFamilyPage('home')}><Text style={{fontSize:26,color:'#333'}}>‹</Text></TouchableOpacity><Text style={{fontSize:19,fontWeight:'900',color:'#292433',marginLeft:12}}>Family details</Text></View>
-        <View style={{backgroundColor:'#101B2D',borderRadius:16,padding:16,alignItems:'center'}}>{publicFamily.dp_url?<Image source={{uri:publicFamily.dp_url}} style={{width:112,height:112,borderRadius:18,borderWidth:2,borderColor:'#D7B65B'}}/>:<View style={{width:112,height:112,borderRadius:18,backgroundColor:'#193A32',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:42,color:'#E6C56D'}}>♛</Text></View>}<Text style={{fontSize:22,fontWeight:'900',color:'#fff',marginTop:12}}>{publicFamily.name}</Text><View style={{marginTop:6,width:116,height:28,justifyContent:'center'}}><HtmlFamilyTierTag level={getFamilyLevelName(publicFamily)} label={String(publicFamily.tag||'').replace(/^#/,'').toUpperCase()} width={116} height={28}/><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} includeFontPadding={false} style={{position:'absolute',left:6,right:6,textAlign:'center',fontSize:11,color:'#fff',fontWeight:'900',paddingHorizontal:3}}>{String(publicFamily.tag||'').replace(/^#/ ,'').toUpperCase()}</Text></View><Text style={{fontSize:12,color:'#E7EAF0',marginTop:12}}>Family ID: {publicFamily.family_id}</Text><Text style={{fontSize:12,color:'#E7EAF0',marginTop:5}}>{publicFamily.member_count||0}/300 members · {publicFamily.owner_country||'Country unavailable'}</Text></View>
-        <View style={[soft,{marginTop:12}]}><Text style={{fontWeight:'900',color:'#332B43'}}>Family announcement</Text><Text style={{color:'#666',marginTop:7}}>{publicFamily.announcement||'No announcement yet.'}</Text></View>
-        <View style={[soft,{alignItems:'center'}]}><Text style={{fontWeight:'800',color:'#665D73'}}>Family members are visible only after your joining appeal is accepted.</Text></View>
-        <View style={{paddingVertical:14}}>{btn(publicFamily.join_request_pending?'Appeal pending':'Request to join family',()=>join(publicFamily.family_id),!!publicFamily.join_request_pending)}</View>
-      </>:<HtmlFamilyHomeScreen
+      />) : familyPage==='public-detail'&&publicFamily?<HtmlFamilyPublicDetail
+        family={publicFamily}
+        level={getFamilyLevelName(publicFamily)}
+        busy={busy}
+        onBack={()=>setFamilyPage('home')}
+        onJoin={()=>join(publicFamily.family_id)}
+      />:<HtmlFamilyHomeScreen
         mode="discover" families={filtered} permission={data.permission} search={search}
         onSearch={setSearch}
         onJoin={index=>{const f=filtered[index];if(f)join(f.family_id);}}
