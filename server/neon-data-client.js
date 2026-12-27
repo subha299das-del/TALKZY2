@@ -214,7 +214,25 @@ function createNeonDataClient() {
       try {
         if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name))throw new Error('Invalid RPC name');
         const keys=Object.keys(args);
-        const named=keys.map((k,i)=>id(k)+' => 
+        const named=keys.map(function(k,i){return id(k)+' '+String.fromCharCode(61,62)+' $'+(i+1);}).join(',');
+        client=await pool.connect();
+        await client.query('BEGIN');
+        // Route-level authentication is completed before this trusted backend RPC bridge.
+        // Set the protected SQL functions' server-role claim for this transaction only.
+        await client.query("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify({role:'service_role'})]);
+        const meta=await client.query('SELECT p.proretset,t.typtype FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace JOIN pg_type t ON t.oid=p.prorettype WHERE n.nspname=$1 AND p.proname=$2 LIMIT 1',['public',name]);
+        if(!meta.rows.length)throw new Error('Function not found: '+name);
+        const set=!!meta.rows[0].proretset||meta.rows[0].typtype==='c';
+        const result=await client.query((set?'SELECT * FROM ':'SELECT ')+'"public".'+id(name)+'('+named+')'+(set?'':' AS result'),keys.map(function(k){return args[k];}));
+        await client.query('COMMIT');
+        return {data:set?result.rows:(result.rows[0]&&result.rows[0].result),error:null};
+      } catch(error) {
+        if(client) { try { await client.query('ROLLBACK'); } catch {} }
+        return {data:null,error};
+      } finally {
+        if(client)client.release();
+      }
+    },
     auth:{getUser:async(token)=>{
       try {
         const user=await appwriteUser(token);if(!user)return {data:{user:null},error:{message:'Invalid Appwrite session'}};
