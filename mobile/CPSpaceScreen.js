@@ -11,6 +11,8 @@ import HtmlCPRelationshipPanel from './HtmlCPRelationshipPanel';
 import HtmlCPPublicScreen from './HtmlCPPublicScreen';
 import HtmlCPLevelPanel from './HtmlCPLevelPanel';
 import HtmlCPIntroModal from './HtmlCPIntroModal';
+import HtmlCPRingGallery from './HtmlCPRingGallery';
+import HtmlCPBindPrompt from './HtmlCPBindPrompt';
 import { DynamicAssetImage, DynamicAssetImageBackground } from './DynamicAssets';
 
 const PINK = '#F45AB5';
@@ -402,21 +404,10 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
 
 
   const renderInlineRingGallery = () => (
-    <View style={s.inlineRingPanel}>
-      <View style={{alignItems:'flex-end',marginBottom:8}}>
-        <TouchableOpacity onPress={() => setPage('ringShop')} style={s.ringPreviewButton}><Text style={s.ringPreview}>＋ Buy Rings</Text></TouchableOpacity>
-      </View>
-      {ownedRings.length ? <View style={s.inlineRingGrid}>
-        {ownedRings.map(ring => <View key={ring.id} style={s.inlineRingTile}>
-          <Text style={s.inlineRingIcon}>{ring.icon || '💍'}</Text>
-          <Text style={s.inlineRingName}>{ring.name}</Text>
-          <Text style={s.inlineRingPrice}>Owned by CP pair</Text>
-        </View>)}
-      </View> : <View style={s.inlineRingEmpty}><Text style={s.inlineRingEmptyIcon}>💍</Text><Text style={s.inlineRingEmptyText}>No purchased rings yet.</Text></View>}
-    </View>
+    <HtmlCPRingGallery rings={ownedRings} onBuy={() => setPage('ringShop')} />
   );
   const renderLevel = () => (!relationship?.partner && !isFounderPreview ? (
-    <View style={s.levelCard}><Text style={{ color: '#9A287C', fontWeight: '800', textAlign: 'center', padding: 18 }}>Bind a CP partner to unlock and view CP privileges.</Text></View>
+    <View style={s.levelCard}><HtmlCPBindPrompt /></View>
   ) : (
     <View style={s.levelCard}>
       <HtmlCPLevelPanel
