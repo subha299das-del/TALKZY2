@@ -24,12 +24,15 @@ const FAMILY_TAG_PALETTES = {
 };
 const FAMILY_ROMAN = { I:'Ⅰ', II:'Ⅱ', III:'Ⅲ', IV:'Ⅳ', V:'Ⅴ' };
 
+let familyTagInstanceCounter = 0;
+
 function FamilyTierTag({ level='Bronze I', label='FAMILY NAME', width=116, height=28 }) {
+  const [instanceId] = useState(() => 'familyTag' + (++familyTagInstanceCounter));
   const match = String(level || 'Bronze I').trim().match(/^(Bronze|Silver|Amethyst|Gold|Obsidian)\\s+(I{1,3}|IV|V)$/i);
   const tier = match ? Object.keys(FAMILY_TAG_PALETTES).find(k=>k.toLowerCase()===match[1].toLowerCase()) : 'Bronze';
   const romanKey = match ? match[2].toUpperCase() : 'I';
   const palette = FAMILY_TAG_PALETTES[tier];
-  const id = tier.toLowerCase() + romanKey.toLowerCase();
+  const id = instanceId + tier.toLowerCase() + romanKey.toLowerCase();
   return (
     <View style={{width,height,position:'relative'}}>
       <Svg viewBox="0 0 1000 194" width="100%" height="100%">
