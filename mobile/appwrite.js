@@ -92,8 +92,10 @@ export async function appwriteCreateJwt() {
 }
 
 export async function appwriteSignInWithGoogle() {
-  const redirectUrl = 'appwrite-callback-talkzy-backup://localhost/auth/callback';
-  const redirectScheme = 'appwrite-callback-talkzy-backup://';
+  // Appwrite's React Native OAuth callback must use the appwrite-callback-<PROJECT_ID> scheme
+  // and localhost as the URL host. Keep the callback at the root to match Appwrite's Expo flow.
+  const redirectUrl = `appwrite-callback-${APPWRITE_PROJECT_ID}://localhost/`;
+  const redirectScheme = `appwrite-callback-${APPWRITE_PROJECT_ID}://`;
   const loginUrl = await appwriteAccount.createOAuth2Token({
     provider: OAuthProvider.Google,
     success: redirectUrl,
