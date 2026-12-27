@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import HtmlCssIcon from './HtmlCssIcon';
+import HtmlRoomMusicPanel from './HtmlRoomMusicPanel';
 import {
   ActivityIndicator,
   ScrollView,
@@ -476,106 +477,40 @@ export default function RoomMusicPanel({ visible, roomId, userId, api, uploadMed
   };
 
   return (
-    <View style={{
-      position: 'absolute', left: 12, right: 12, bottom: 86,
-      maxHeight: musicPage === 'player' ? (minimized ? undefined : '55%') : '92%',
-      backgroundColor: colors.card, borderRadius: 16, padding: 13,
-      borderWidth: 1, borderColor: colors.line, zIndex: 35, elevation: 22
-    }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
-        <TouchableOpacity onPress={() => musicPage === 'player' ? onClose() : setMusicPage(musicPage === 'local' ? 'library' : 'player')} style={{ paddingHorizontal: 7, paddingVertical: 4 }}>
-          <HtmlCssIcon name={musicPage === 'player' ? 'close' : 'back'} size={22} color={colors.muted} />
-        </TouchableOpacity>
-        <Text numberOfLines={1} style={{ color: colors.text, fontSize: 14, fontWeight: '900', flex: 1, textAlign: 'center' }}>{musicPage === 'local' ? 'My Local Music' : musicPage === 'library' ? 'My Music' : '🎵 ' + currentTitle}</Text>
-        {musicPage === 'player' ? <TouchableOpacity onPress={() => { setMinimized(true); onMinimize?.(); }} style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
-          <Text style={{ color: colors.muted, fontSize: 20 }}>－</Text>
-        </TouchableOpacity> : <View style={{ width: 28 }} />}
-      </View>
-      {!minimized ? (
-        <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          {musicPage === 'library' ? (
-            <View>
-              <TextInput value={librarySearch} onChangeText={setLibrarySearch} placeholder="Search music" placeholderTextColor={colors.muted} style={{ color: colors.text, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 9 }} />
-              {filteredQueue.length ? filteredQueue.map(item => {
-                const actualIndex = queue.indexOf(item);
-                return <TouchableOpacity key={item.object_path || actualIndex} onPress={() => playAt(actualIndex, true)} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line }}>
-                  <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: colors.line, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ color: colors.gold, fontSize: 17 }}>♫</Text></View>
-                  <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: actualIndex === currentIndex ? colors.gold : colors.text, fontWeight: '700', fontSize: 12 }}>{item.title}</Text><Text style={{ color: colors.muted, fontSize: 10, marginTop: 3 }}>{actualIndex === currentIndex && playing ? 'Now playing' : 'Tap to play'}</Text></View>
-                  <Text style={{ color: colors.accent, fontSize: 18 }}>{actualIndex === currentIndex && playing ? 'Ⅱ' : '▶'}</Text>
-                </TouchableOpacity>;
-              }) : <Text style={{ color: colors.muted, textAlign: 'center', padding: 24 }}>{queue.length ? 'No songs match your search.' : 'No songs uploaded yet.'}</Text>}
-              <TouchableOpacity onPress={loadLocalMusic} disabled={loadingLocal} style={{ backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 13, alignItems: 'center', marginTop: 12, marginBottom: 5 }}>{loadingLocal ? <ActivityIndicator color="#FFF" /> : <Text style={{ color: '#FFF', fontWeight: '900' }}>＋ Add Music</Text>}</TouchableOpacity>
-            </View>
-          ) : musicPage === 'local' ? (
-            <View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9 }}>
-                <TouchableOpacity onPress={() => setSelectedLocalIds(selectedLocalIds.length === filteredLocal.length && filteredLocal.length ? [] : filteredLocal.map(asset => asset.id))}><Text style={{ color: colors.accent, fontWeight: '800', fontSize: 12 }}>{selectedLocalIds.length === filteredLocal.length && filteredLocal.length ? '✓ Deselect All' : 'Select All'}</Text></TouchableOpacity>
-                <Text style={{ color: colors.muted, fontSize: 11 }}>{selectedLocalIds.length} selected</Text>
-              </View>
-              <TextInput value={localSearch} onChangeText={setLocalSearch} placeholder="Search local audio" placeholderTextColor={colors.muted} style={{ color: colors.text, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 9 }} />
-              {filteredLocal.length ? filteredLocal.map(asset => {
-                const checked = selectedLocalIds.includes(asset.id);
-                return <TouchableOpacity key={asset.id} onPress={() => toggleLocalSelection(asset.id)} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line }}>
-                  <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 1, borderColor: checked ? colors.accent : colors.muted, backgroundColor: checked ? colors.accent : 'transparent', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ color: '#FFF', fontWeight: '900' }}>{checked ? '✓' : ''}</Text></View>
-                  <View style={{ width: 34, height: 34, borderRadius: 8, backgroundColor: colors.line, alignItems: 'center', justifyContent: 'center', marginRight: 9 }}><Text style={{ color: colors.gold }}>♫</Text></View>
-                  <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: colors.text, fontSize: 11, fontWeight: '700' }}>{asset.filename || 'Audio file'}</Text><Text style={{ color: colors.muted, fontSize: 10, marginTop: 2 }}>{Math.floor((asset.duration || 0) / 60)}:{String(Math.floor((asset.duration || 0) % 60)).padStart(2, '0')}</Text></View>
-                </TouchableOpacity>;
-              }) : <Text style={{ color: colors.muted, textAlign: 'center', padding: 24 }}>No audio files found on this device.</Text>}
-              <TouchableOpacity onPress={uploadSelectedMusic} disabled={!selectedLocalIds.length || uploading} style={{ backgroundColor: selectedLocalIds.length ? colors.accent : colors.line, borderRadius: 12, paddingVertical: 13, alignItems: 'center', marginTop: 12, marginBottom: 5 }}>{uploading ? <ActivityIndicator color="#FFF" /> : <Text style={{ color: '#FFF', fontWeight: '900' }}>Upload Selected · {selectedLocalIds.length}</Text>}</TouchableOpacity>
-            </View>
-          ) : (
-          <>
-          <View style={{ height: 4, backgroundColor: colors.line, borderRadius: 4, overflow: 'hidden', marginBottom: 6 }}>
-            <View style={{ width: duration > 0 ? `${Math.min(100, currentTime / duration * 100)}%` : '0%', height: 4, backgroundColor: colors.accent }} />
-          </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-            <Text style={{ color: colors.muted, fontSize: 10 }}>{Math.floor(currentTime / 60)}:{String(Math.floor(currentTime % 60)).padStart(2, '0')}</Text>
-            <Text style={{ color: colors.muted, fontSize: 10 }}>{Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2, '0')}</Text>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginBottom: 12 }}>
-            <TouchableOpacity onPress={toggleRepeat}><Text style={{ color: repeatMode !== 'off' ? colors.gold : colors.muted, fontWeight: '900', fontSize: 11 }}>🔁 {repeatMode === 'off' ? 'Off' : repeatMode === 'one' ? 'One' : 'All'}</Text></TouchableOpacity>
-            <TouchableOpacity onPress={toggleShuffle}><Text style={{ color: shuffle ? colors.gold : colors.muted, fontWeight: '900', fontSize: 12 }}>🔀</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => skip(-1)}><Text style={{ color: colors.text, fontSize: 21 }}>⏮</Text></TouchableOpacity>
-            <TouchableOpacity onPress={togglePlayback} style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#FFF', fontSize: 20, fontWeight: '900' }}>{playing ? 'Ⅱ' : '▶'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => skip(1)}><Text style={{ color: colors.text, fontSize: 21 }}>⏭</Text></TouchableOpacity>
-            <TouchableOpacity onPress={chooseFiles} disabled={uploading}>
-              {uploading ? <ActivityIndicator size="small" color={colors.accent} /> : <Text style={{ color: colors.gold, fontSize: 20, fontWeight: '900' }}>♫</Text>}
-            </TouchableOpacity>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 9 }}>
-            <Text style={{ color: colors.muted, fontSize: 12, marginRight: 10 }}>🔉 Volume</Text>
-            <TouchableOpacity onPress={() => changeVolume(-0.1)}><Text style={{ color: colors.text, fontSize: 19 }}>－</Text></TouchableOpacity>
-            <Text style={{ color: colors.text, fontSize: 12, width: 42, textAlign: 'center' }}>{Math.round(volume * 100)}%</Text>
-            <TouchableOpacity onPress={() => changeVolume(0.1)}><Text style={{ color: colors.text, fontSize: 19 }}>＋</Text></TouchableOpacity>
-          </View>
-          {queue.length > 0 && <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 7 }}>
-            <Text style={{ color: colors.muted, fontSize: 10, fontWeight: '800', marginBottom: 4 }}>YOUR PLAYLIST · {queue.length}/20</Text>
-            {queue.map((item, index) => (
-              <TouchableOpacity key={item.object_path || index} onPress={() => playAt(index, true)} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 5 }}>
-                <Text numberOfLines={1} style={{ color: index === currentIndex ? colors.gold : colors.text, fontSize: 11, flex: 1 }}>{index === currentIndex && playing ? '♫ ' : ''}{index + 1}. {item.title}</Text>
-                <Text style={{ color: colors.muted, fontSize: 10 }}>{index === currentIndex ? 'Playing' : 'Play'}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>}
-          <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 7, marginTop: 6 }}>
-            <Text style={{ color: colors.muted, fontSize: 10, fontWeight: '800', marginBottom: 4 }}>OTHER ROOM STREAMS · {otherStreams.length}</Text>
-            {otherStreams.map(stream => <Text key={stream.user_id} numberOfLines={1} style={{ color: colors.text, fontSize: 11, paddingVertical: 3 }}>🔊 {stream.display_name} · {stream.queue?.[stream.current_index]?.title || 'Music'}</Text>)}
-            <Text style={{ color: colors.muted, fontSize: 9, marginTop: 4 }}>Only you control your playlist. Other members’ songs play independently.</Text>
-          </View>
-          <TouchableOpacity onPress={stopMyStream} style={{ alignSelf: 'flex-end', paddingVertical: 6, paddingHorizontal: 8 }}>
-            <Text style={{ color: colors.danger, fontSize: 11, fontWeight: '900' }}>Stop my stream</Text>
-          </TouchableOpacity>
-          </>
-          )}
-        </ScrollView>
-      ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text numberOfLines={1} style={{ color: colors.text, fontSize: 11, flex: 1 }}>{playing ? '♫ ' : 'Ⅱ '}{currentTitle}</Text>
-          <TouchableOpacity onPress={togglePlayback} style={{ paddingHorizontal: 10 }}><Text style={{ color: colors.text, fontSize: 18 }}>{playing ? 'Ⅱ' : '▶'}</Text></TouchableOpacity>
-        </View>
-      )}
-    </View>
+    <HtmlRoomMusicPanel
+      musicPage={musicPage}
+      minimized={minimized}
+      queue={queue}
+      currentIndex={currentIndex}
+      playing={playing}
+      repeatMode={repeatMode}
+      shuffle={shuffle}
+      volume={volume}
+      currentTime={currentTime}
+      duration={duration}
+      uploading={uploading}
+      loadingLocal={loadingLocal}
+      filteredLocal={filteredLocal}
+      selectedLocalIds={selectedLocalIds}
+      otherStreams={otherStreams}
+      librarySearch={librarySearch}
+      localSearch={localSearch}
+      onBack={() => musicPage === 'player' ? onClose() : setMusicPage(musicPage === 'local' ? 'library' : 'player')}
+      onMinimize={() => { setMinimized(true); onMinimize?.(); }}
+      onPlay={togglePlayback}
+      onSkip={skip}
+      onRepeat={toggleRepeat}
+      onShuffle={toggleShuffle}
+      onVolume={changeVolume}
+      onPlayAt={index => playAt(Number(index), true)}
+      onLoadLocal={loadLocalMusic}
+      onChooseFiles={chooseFiles}
+      onStop={stopMyStream}
+      onSelectAll={() => setSelectedLocalIds(selectedLocalIds.length === filteredLocal.length && filteredLocal.length ? [] : filteredLocal.map(asset => asset.id))}
+      onToggleLocal={index => toggleLocalSelection(filteredLocal[Number(index)]?.id)}
+      onUploadSelected={uploadSelectedMusic}
+      onLibrarySearch={setLibrarySearch}
+      onLocalSearch={setLocalSearch}
+    />
   );
 }
