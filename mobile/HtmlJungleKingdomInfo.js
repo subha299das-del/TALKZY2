@@ -22,5 +22,5 @@ export default function HtmlJungleKingdomInfo({section='rules',historyRows=[],hi
  </script></body></html>`;
  const html=useMemo(()=>doc.replace('__DATA__',data),[doc,data]);
  useEffect(()=>{if(loaded)ref.current?.injectJavaScript('window.updateData&&window.updateData('+data+');true;')},[loaded,data]);
- return <View style={{width:'100%'}}><WebView ref={ref} source={{html}} onLoadEnd={()=>setLoaded(true)} originWhitelist={['*']} javaScriptEnabled scrollEnabled={false} bounces={false} onMessage={e=>{const a=String(e.nativeEvent.data||'');if(a==='more')onLoadMore?.();if(a==='refresh')onRefresh?.()}} style={{height:520,backgroundColor:'transparent'}} containerStyle={{backgroundColor:'transparent'}}/></View>;
+ const contentHeight=section==='rules'?780:section==='history'?Math.max(300,190+(historyRows?.length||0)*112):Math.max(300,130+(topWinners?.length||0)*66);\n return <View style={{width:'100%',height:contentHeight}}><WebView ref={ref} source={{html}} onLoadEnd={()=>setLoaded(true)} originWhitelist={['*']} javaScriptEnabled scrollEnabled={false} bounces={false} onMessage={e=>{const a=String(e.nativeEvent.data||'');if(a==='more')onLoadMore?.();if(a==='refresh')onRefresh?.()}} style={{flex:1,backgroundColor:'transparent'}} containerStyle={{backgroundColor:'transparent'}}/></View>;
 }
