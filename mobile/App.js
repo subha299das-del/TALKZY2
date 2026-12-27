@@ -9126,7 +9126,6 @@ function renderPosterOptions() {
       mode="options"
       onBack={() => setShowPosterOptions(false)}
       onBrowseTemplates={() => {
-        setShowPosterOptions(false);
         setShowPosterTemplates(true);
       }}
       onUpload={() => {
