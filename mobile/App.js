@@ -50,6 +50,7 @@ import HtmlPersonalDataScreen from './HtmlPersonalDataScreen';
 import HtmlSettingsScreen from './HtmlSettingsScreen';
 import HtmlFriendCenter from './HtmlFriendCenter';
 import HtmlDirectChat from './HtmlDirectChat';
+import HtmlFamilyChat from './HtmlFamilyChat';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
@@ -3009,8 +3010,8 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
     return () => { active = false; clearInterval(timer); };
   }, [selectedFamilyGroup?.family_id]);
 
-  async function sendFamilyGroupMessage() {
-    const text = familyGroupDraft.trim(), familyId = selectedFamilyGroup?.family_id;
+  async function sendFamilyGroupMessage(bodyOverride) {
+    const text = String(bodyOverride ?? familyGroupDraft).trim(), familyId = selectedFamilyGroup?.family_id;
     if (!text || !familyId || familyGroupSending) return;
     setFamilyGroupSending(true);
     try {
@@ -9752,28 +9753,14 @@ function renderEvents() {
     }
     if (selectedFamilyGroup) {
       return (
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 14, flexGrow: 1 }}>
-            {!familyGroupMessages.length ? <Text style={{ color: '#9AA39F', textAlign: 'center', marginTop: 38, fontSize: 12 }}>Your family group chat starts here. Say hello!</Text> : null}
-            {familyGroupMessages.map((item,index) => {
-              const mine = item.sender_id === session?.user?.id;
-              return <View key={item.id || index} style={{ flexDirection: 'row', justifyContent: mine ? 'flex-end' : 'flex-start', alignItems: 'flex-end', marginBottom: 12 }}>
-                {!mine ? <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: '#E9F8F2', alignItems: 'center', justifyContent: 'center', marginRight: 7, overflow: 'hidden' }}>{item.avatar_url ? <Image source={{ uri: item.avatar_url }} style={{ width: 30, height: 30 }} /> : <Text>●</Text>}</View> : null}
-                <View style={{ maxWidth: '78%', backgroundColor: mine ? '#DDF8EF' : '#F3F5F4', borderRadius: 13, paddingHorizontal: 12, paddingVertical: 9 }}>
-                  {!mine ? <Text style={{ color: '#159B7C', fontSize: 10, fontWeight: '900', marginBottom: 4 }}>{item.display_name || 'Family member'} · ID {item.talkzy_id || '—'}</Text> : null}
-                  <Text style={{ color: '#26312C', fontSize: 14, lineHeight: 20 }}>{item.message_text}</Text>
-                  <Text style={{ color: '#9AA39F', fontSize: 9, textAlign: 'right', marginTop: 4 }}>{item.created_at ? new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</Text>
-                </View>
-              </View>;
-            })}
-          </ScrollView>
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-            <View style={{ minHeight: 66, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: 1, borderTopColor: '#E8EEEB' }}>
-              <TextInput value={familyGroupDraft} onChangeText={setFamilyGroupDraft} placeholder="Message your family…" placeholderTextColor="#9AA39F" multiline maxLength={2000} style={{ flex: 1, maxHeight: 95, minHeight: 42, borderRadius: 22, backgroundColor: '#F1F5F3', paddingHorizontal: 15, paddingVertical: 10, color: '#202923', fontSize: 14 }} />
-              <TouchableOpacity disabled={!familyGroupDraft.trim() || familyGroupSending} onPress={sendFamilyGroupMessage} style={{ width: 44, height: 44, borderRadius: 22, marginLeft: 8, backgroundColor: familyGroupDraft.trim() ? '#20CFAE' : '#D8E2DD', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '900' }}>{familyGroupSending ? '…' : '➤'}</Text></TouchableOpacity>
-            </View>
-          </KeyboardAvoidingView>
-        </View>
+        <HtmlFamilyChat
+          family={selectedFamilyGroup}
+          messages={familyGroupMessages}
+          currentUserId={session?.user?.id || ''}
+          sending={familyGroupSending}
+          onBack={() => { setSelectedFamilyGroup(null); setFamilyGroupDraft(''); }}
+          onSend={sendFamilyGroupMessage}
+        />
       );
     }
     if (messageDetailType) {
