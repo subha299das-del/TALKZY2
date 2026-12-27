@@ -6,7 +6,7 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;'
 export default function HtmlRoomMicControlPopup({ seat, occupied, seatClosed, micClosed, onAction }) {
   const html = useMemo(() => {
     const rows = [
-      { action:'take', icon:'♬', title:occupied?'Leave / take mic':'Take the mic', detail:'Join this seat or leave it if it is yours', tone:'gold' },
+      { action:'take', icon:'♬', title:'Take the mic', detail:'Join this seat or leave it if it is yours', tone:'gold' },
       ...(occupied ? [{ action:'remove', icon:'↘', title:'Remove user from mic', detail:'Unseat them without removing them from the room', tone:'red' }] : []),
       { action:'seat', icon:seatClosed?'↗':'▣', title:seatClosed?'Open seat':'Close seat', detail:seatClosed?'Allow anyone to sit again':'Block everyone, including owner/admin', tone:'gold', state:seatClosed?'OPEN':'CLOSED' },
       { action:'mic', icon:micClosed?'↗':'♩', title:micClosed?'Open mic':'Close mic', detail:micClosed?'Allow the seated user to unmute':'Force mute this seat, even for owner', tone:'teal', state:micClosed?'OPEN':'MUTED' }
