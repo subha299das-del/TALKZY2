@@ -1052,6 +1052,32 @@ app.get('/api/auth/me', userAuth, (req, res) => {
   res.json({ user: req.talkzyUser });
 });
 
+async function getFamilyProfileSummary(userId) {
+  try {
+    const result = await pool.query(`
+      SELECT f.family_id, f.name, f.tag, f.dp_url,
+        COALESCE((
+          SELECT level_name
+            FROM public.talkzy_family_level_config
+           WHERE required_total_gold <= COALESCE(fp.total_gold_coins, 0)
+           ORDER BY required_total_gold DESC, level_order DESC
+           LIMIT 1
+        ), 'Bronze I') AS current_level,
+        COALESCE(fp.total_gold_coins, 0)::BIGINT AS total_gold_coins
+      FROM public.talkzy_family_members AS m
+      JOIN public.talkzy_families AS f ON f.family_id = m.family_id
+      LEFT JOIN public.talkzy_family_progress AS fp ON fp.family_id = f.family_id
+      WHERE m.user_id = $1
+      LIMIT 1
+    `, [userId]);
+    if (!result.rows[0]) return null;
+    return { ...result.rows[0], family_id: Number(result.rows[0].family_id), total_gold_coins: Number(result.rows[0].total_gold_coins || 0) };
+  } catch (error) {
+    console.warn('Family profile summary unavailable:', error.message);
+    return null;
+  }
+}
+
 app.get('/api/profile', userAuth, async (req, res) => {
   try {
     const [{ data: profile, error }, { data: privateProfile, error: privateError }, { data: experience, error: experienceError }] = await Promise.all([
@@ -1064,7 +1090,8 @@ app.get('/api/profile', userAuth, async (req, res) => {
     if (experienceError) throw experienceError;
     const experienceStats = experience || { wealth_exp: 0, charm_exp: 0, active_exp: 0 };
     const activityLevel = talkzyActivityLevel(experienceStats.active_exp);
-    return res.json({ profile, privateProfile, experience: {
+    const family = await getFamilyProfileSummary(req.talkzyUser.id);
+    return res.json({ profile: profile ? { ...profile, family } : profile, privateProfile, experience: {
       ...experienceStats,
       wealth_level: talkzyExperienceLevel(experienceStats.wealth_exp, 'wealth'),
       charm_level: talkzyExperienceLevel(experienceStats.charm_exp, 'charm'),
@@ -1091,7 +1118,8 @@ app.get('/api/public-profile/:talkzyId', userAuth, async (req, res) => {
       .eq('user_id', profile.id).maybeSingle();
     if (experienceError) throw experienceError;
     const experienceStats = experience || { wealth_exp: 0, charm_exp: 0 };
-    return res.json({ profile, experience: {
+    const family = await getFamilyProfileSummary(profile.id);
+    return res.json({ profile: { ...profile, family }, experience: {
       ...experienceStats,
       wealth_level: talkzyExperienceLevel(experienceStats.wealth_exp, 'wealth'),
       charm_level: talkzyExperienceLevel(experienceStats.charm_exp, 'charm')
