@@ -8,7 +8,7 @@ export default function HtmlOfficialEventFront({ event, onBack, onOpen }) {
   const html = useMemo(() => {
     const name = esc(event?.event_name || event?.name || 'TALKZY Event');
     const poster = String(event?.poster_url || '').trim();
-    const safePoster = /^https?:\\/\\//i.test(poster) ? esc(poster) : '';
+    const safePoster = (poster.startsWith('https://') || poster.startsWith('http://')) ? esc(poster) : '';
     const art = safePoster
       ? '<img class="poster" src="' + safePoster + '" alt="Event poster">'
       : '<div class="placeholder"><span>🏆</span><small>OFFICIAL TALKZY EVENT</small></div>';
