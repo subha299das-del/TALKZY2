@@ -2953,8 +2953,8 @@ app.get('/api/families/:id/exit-list',userAuth,async(req,res)=>{
              member.display_name AS member_name,member.talkzy_id AS member_talkzy_id,member.avatar_url AS member_avatar_url,
              actor.display_name AS actor_name,actor.talkzy_id AS actor_talkzy_id
         FROM public.talkzy_family_exit_history h
-        LEFT JOIN public.talkzy_profiles member ON member.id=h.member_user_id
-        LEFT JOIN public.talkzy_profiles actor ON actor.id=h.actor_user_id
+        LEFT JOIN public.talkzy_profiles member ON member.id::text=h.member_user_id
+        LEFT JOIN public.talkzy_profiles actor ON actor.id::text=h.actor_user_id
        WHERE h.family_id=$1
        ORDER BY h.created_at DESC
        LIMIT 300
