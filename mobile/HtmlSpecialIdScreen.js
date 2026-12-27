@@ -30,7 +30,7 @@ export default function HtmlSpecialIdScreen({
 ${tab==='Letter'?'<button class="letterInfo" data-act="letterInfo"><span style="font-size:27px">🛡</span><span><strong>Ordinary Letters</strong><small>5–8 character IDs · Search available IDs</small></span>›</button>':''}
 <div class="grid" id="items"></div><div class="empty" id="empty" style="display:none"><b>♛</b><strong>No matching IDs available</strong><small>Try another category or search. The catalogue displays only IDs published by the Founder.</small></div>
 ${tab==='Digit'?'<div class="hint">Choose a level and category to browse the live shared number catalogue.</div>':''}
-${selected?'<div class="selected">Selected ID: <b>${esc(selected.id)}</b><button class="apply" data-act="apply" ${applicationSubmitting||!applicationChance?'disabled':''}>${applicationSubmitting?'Submitting…':'Apply for this ID'}</button></div>':''}
+${selected?'<div class="selected">Selected ID: <b>'+esc(selected.id)+'</b><button class="apply" data-act="apply" '+(applicationSubmitting||!applicationChance?'disabled':'')+'>'+(applicationSubmitting?'Submitting…':'Apply for this ID')+'</button></div>':''}
 </div><button class="fab" data-act="refresh">↻</button>
 <div class="rulesPage ${showRules?'show':''}" id="rules"><div class="rulesHead"><button data-act="closeRules">‹</button><b>ID Apply</b></div><div class="rulesBody">
 <h3>1. What is a Special ID?</h3><p>A Special ID is a rare identity marker provided by the platform for esteemed users. Owning a Special ID will grant you a special ID display style and an exclusive identity display. Special IDs are divided into levels according to historical recharge.</p>
