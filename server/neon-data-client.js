@@ -210,16 +210,107 @@ function createNeonDataClient() {
   return {
     from:table=>new Query(table),
     rpc:async(name,args={})=>{
+      let client;
       try {
         if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name))throw new Error('Invalid RPC name');
         const keys=Object.keys(args);
-        const named=keys.map((k,i)=>id(k)+' => $'+(i+1)).join(',');
-        const meta=await pool.query('SELECT p.proretset,t.typtype FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace JOIN pg_type t ON t.oid=p.prorettype WHERE n.nspname=$1 AND p.proname=$2 LIMIT 1',['public',name]);
+        const named=keys.map((k,i)=>id(k)+' => 
+    auth:{getUser:async(token)=>{
+      try {
+        const user=await appwriteUser(token);if(!user)return {data:{user:null},error:{message:'Invalid Appwrite session'}};
+        const idValue=await mapAppwriteIdentity(user);
+        return {data:{user:{id:idValue,appwrite_id:user.$id,email:user.email,user_metadata:{name:user.name}}},error:null};
+      } catch(error) { return {data:{user:null},error}; }
+    }},
+    storage:{from:sourceBucket=>({
+      createSignedUrl:async(objectPath,expiresIn=3600)=>{
+        const endpoint=String(process.env.APPWRITE_ENDPOINT||'https://sgp.cloud.appwrite.io/v1').replace(/\/$/,'');
+        const project=process.env.APPWRITE_PROJECT_ID||'talkzy-backup';
+        const key=process.env.APPWRITE_API_KEY;
+        const bucket=process.env.APPWRITE_MEDIA_BUCKET_ID||'talkzy_backup_media';
+        try {
+          // New mobile uploads already store their public Appwrite view URL.
+          // Validate its origin, project and bucket before returning it directly.
+          const directUrl = (() => {
+            try {
+              const parsed = new URL(String(objectPath));
+              const endpointParts = new URL(endpoint).pathname.split('/').filter(Boolean);
+              const parts = parsed.pathname.split('/').filter(Boolean);
+              const offset = endpointParts.length;
+              if (parsed.origin !== new URL(endpoint).origin ||
+                  endpointParts.some((part, index) => parts[index] !== part) ||
+                  parts.length !== offset + 6 ||
+                  parts[offset] !== 'storage' || parts[offset + 1] !== 'buckets' ||
+                  decodeURIComponent(parts[offset + 2] || '') !== bucket ||
+                  parts[offset + 3] !== 'files' || parts[offset + 5] !== 'view' ||
+                  parsed.searchParams.get('project') !== project) return null;
+              const fileId = decodeURIComponent(parts[offset + 4] || '');
+              return /^[A-Za-z0-9_-]{1,128}$/.test(fileId) ? parsed.toString() : null;
+            } catch { return null; }
+          })();
+          if (directUrl) return {data:{signedUrl:directUrl},error:null};
+          if(!key)return {data:null,error:new Error('APPWRITE_API_KEY is required for signed media URLs')};
+          const mapped=await pool.query('SELECT appwrite_file_id FROM public.talkzy_appwrite_storage_map WHERE bucket_id=$1 AND object_path=$2 LIMIT 1',[bucket,String(sourceBucket)+':'+String(objectPath)]);
+          if(!mapped.rows.length)return {data:null,error:new Error('Appwrite media file mapping was not found')};
+          const fileId=mapped.rows[0].appwrite_file_id;
+          const lifetime=Math.max(60,Math.min(3600,Number(expiresIn)||3600));
+          const expiresAt=new Date(Date.now()+lifetime*1000).toISOString();
+          const response=await fetch(endpoint+'/tokens/buckets/'+encodeURIComponent(bucket)+'/files/'+encodeURIComponent(fileId),{
+            method:'POST',
+            headers:{'X-Appwrite-Project':project,'X-Appwrite-Key':key,'Content-Type':'application/json'},
+            body:JSON.stringify({expire:expiresAt})
+          });
+          const token=await response.json().catch(()=>({}));
+          if(!response.ok||!token.secret)throw new Error('Appwrite file token creation failed: '+response.status);
+          const signedUrl=endpoint+'/storage/buckets/'+encodeURIComponent(bucket)+'/files/'+encodeURIComponent(fileId)+'/view?project='+encodeURIComponent(project)+'&token='+encodeURIComponent(token.secret);
+          return {data:{signedUrl},error:null};
+        } catch(error) { return {data:null,error}; }
+      },
+      remove:async(paths)=>{
+      const endpoint=String(process.env.APPWRITE_ENDPOINT||'https://sgp.cloud.appwrite.io/v1').replace(/\/$/,'');
+      const project=process.env.APPWRITE_PROJECT_ID||'talkzy-backup';const key=process.env.APPWRITE_API_KEY;
+      const bucket=process.env.APPWRITE_MEDIA_BUCKET_ID||'talkzy_backup_media';
+      if(!key)return {data:null,error:new Error('APPWRITE_API_KEY is required for media deletion')};
+      try {
+        for(const path of paths||[]) {
+          const directMatch=String(path).match(/^https:\/\/sgp\.cloud\.appwrite\.io\/v1\/storage\/buckets\/talkzy_backup_media\/files\/([A-Za-z0-9_-]+)\/view\?project=talkzy-backup(?:&.*)?$/i);
+          if(directMatch) {
+            const response=await fetch(endpoint+'/storage/buckets/'+encodeURIComponent(bucket)+'/files/'+encodeURIComponent(directMatch[1]),{method:'DELETE',headers:{'X-Appwrite-Project':project,'X-Appwrite-Key':key}});
+            if(!response.ok&&response.status!==404)throw new Error('Appwrite media deletion failed: '+response.status);
+            continue;
+          }
+          const mapped=await pool.query('SELECT id,appwrite_file_id FROM public.talkzy_appwrite_storage_map WHERE bucket_id=$1 AND object_path=$2',[bucket,String(sourceBucket)+':'+String(path)]);
+          for(const file of mapped.rows) {
+            const response=await fetch(endpoint+'/storage/buckets/'+encodeURIComponent(bucket)+'/files/'+encodeURIComponent(file.appwrite_file_id),{method:'DELETE',headers:{'X-Appwrite-Project':project,'X-Appwrite-Key':key}});
+            if(!response.ok)throw new Error('Appwrite media deletion failed: '+response.status);
+            await pool.query('DELETE FROM public.talkzy_appwrite_storage_map WHERE id=$1',[file.id]);
+          }
+        }
+        return {data:paths||[],error:null};
+      } catch(error) { return {data:null,error}; }
+    }})}
+  };
+}
+module.exports = { createNeonDataClient, pool, Query };
++(i+1)).join(',');
+        client=await pool.connect();
+        await client.query('BEGIN');
+        // RPCs are invoked only by this trusted backend after route-level user/owner
+        // authentication. Supply the server role claim expected by protected SQL
+        // functions; keep it transaction-local so it cannot leak across pooled calls.
+        await client.query("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify({role:'service_role'})]);
+        const meta=await client.query('SELECT p.proretset,t.typtype FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace JOIN pg_type t ON t.oid=p.prorettype WHERE n.nspname=$1 AND p.proname=$2 LIMIT 1',['public',name]);
         if(!meta.rows.length)throw new Error('Function not found: '+name);
         const set=!!meta.rows[0].proretset||meta.rows[0].typtype==='c';
-        const result=await pool.query((set?'SELECT * FROM ':'SELECT ')+'"public".'+id(name)+'('+named+')'+(set?'':' AS result'),keys.map(k=>args[k]));
+        const result=await client.query((set?'SELECT * FROM ':'SELECT ')+'"public".'+id(name)+'('+named+')'+(set?'':' AS result'),keys.map(k=>args[k]));
+        await client.query('COMMIT');
         return {data:set?result.rows:(result.rows[0]&&result.rows[0].result),error:null};
-      } catch(error) { return {data:null,error}; }
+      } catch(error) {
+        if(client) { try { await client.query('ROLLBACK'); } catch {} }
+        return {data:null,error};
+      } finally {
+        if(client)client.release();
+      }
     },
     auth:{getUser:async(token)=>{
       try {
