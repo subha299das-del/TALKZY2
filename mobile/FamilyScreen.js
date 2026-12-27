@@ -357,6 +357,6 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
       {data.management&&data.permission_requests?.length>0&&<View style={soft}><Text style={{fontWeight:'900',color:'#292433',marginBottom:10}}>Family creation requests</Text>{data.permission_requests.map(r=><View key={r.id} style={{paddingVertical:10,borderTopWidth:1,borderColor:'#ebe8f1'}}><Text style={{fontWeight:'800',color:'#333'}}>{r.display_name||r.email||r.user_id}</Text><Text style={{fontSize:11,color:'#888'}}>TALKZY ID: {r.talkzy_id||'—'}</Text><View style={{flexDirection:'row',gap:8,marginTop:8}}>{btn('Approve',()=>approve(r.id,true))}{btn('Reject',()=>approve(r.id,false))}</View></View>)}</View>}
     </ScrollView>
     <HtmlFamilyCreateScreen visible={creating} busy={busy} dpUri={dp} onChooseDp={chooseDp} onCreate={create} onClose={()=>setCreating(false)} />
-    <HtmlFamilySettingsScreen visible={settingsOpen} busy={busy} initial={{name:settingsName,tag:settingsTag,announcement:settingsAnnouncement}} dpUri={settingsDp} onChooseDp={chooseSettingsDp} onSave={saveSettings} onClose={()=>setSettingsOpen(false)} />}}
+    <HtmlFamilySettingsScreen visible={settingsOpen} busy={busy} initial={{name:settingsName,tag:settingsTag,announcement:settingsAnnouncement}} dpUri={settingsDp} onChooseDp={chooseSettingsDp} onSave={saveSettings} onClose={()=>setSettingsOpen(false)} />
   </View>;
 }
