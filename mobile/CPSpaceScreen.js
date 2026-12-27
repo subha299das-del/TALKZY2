@@ -8,6 +8,7 @@ import HtmlCssIcon from './HtmlCssIcon';
 import HtmlCPSummary from './HtmlCPSummary';
 import HtmlCPManagementScreen from './HtmlCPManagementScreen';
 import HtmlCPRelationshipPanel from './HtmlCPRelationshipPanel';
+import HtmlCPPublicScreen from './HtmlCPPublicScreen';
 import { DynamicAssetImage, DynamicAssetImageBackground } from './DynamicAssets';
 
 const PINK = '#F45AB5';
@@ -435,76 +436,17 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
 
   if (readOnly) return (
     <DynamicAssetImageBackground assetKey="cp.background" fallback={require('./assets/cp background.png')} resizeMode="cover" imageStyle={s.fullScreenBackgroundImage} style={s.fullScreenBackground}>
-      <View style={s.cpTopbar}>
-        <TouchableOpacity onPress={showPublicRingGallery ? () => setShowPublicRingGallery(false) : onClose} style={s.cpSpaceBack}><Text style={{fontSize:28,color:'#FFFFFF'}}>‹</Text></TouchableOpacity>
-        <Text style={s.cpSpaceTitle}>{showPublicRingGallery ? 'CP Ring Gallery' : 'CP Certificate'}</Text>
-        <View style={{width:44}} />
-      </View>
-      {loading ? <View style={s.cpLoading}><ActivityIndicator color={PINK} size="large" /><Text style={s.cpLoadingText}>Loading CP details…</Text></View> : relationship?.partner ? (
-        showPublicRingGallery ? (
-          <View style={{flex:1,paddingTop:4}}>
-            <View style={s.cpPartnerRow}>
-              <View style={s.cpPartnerItem}>
-                <View style={s.cpAvatarCircle}>
-                  {(relationship.owner?.avatar_url || relationship.owner?.photo_url || relationship.owner?.avatar) ? <Image source={{uri:relationship.owner.avatar_url || relationship.owner.photo_url || relationship.owner.avatar}} style={s.cpAvatarImage} resizeMode="cover" /> : <Text style={s.cpAvatarFallback}>👤</Text>}
-                </View>
-                <Text numberOfLines={1} style={s.cpPartnerName}>{relationship.owner?.display_name || relationship.owner?.name || 'CP Partner'}</Text>
-              </View>
-              <View style={s.cpCenterHeart}>
-                <WebView source={{html:cpHeartHtml(availableLevel || level)}} originWhitelist={['*']} javaScriptEnabled scrollEnabled={false} style={s.cpCenterHeartWeb} />
-              </View>
-              <View style={s.cpPartnerItem}>
-                <View style={s.cpAvatarCircle}>
-                  {(relationship.partner?.avatar_url || relationship.partner?.photo_url || relationship.partner?.avatar) ? <Image source={{uri:relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar}} style={s.cpAvatarImage} resizeMode="cover" /> : <Text style={s.cpAvatarFallback}>👤</Text>}
-                </View>
-                <Text numberOfLines={1} style={s.cpPartnerName}>{relationship.partner?.display_name || relationship.partner?.name || 'CP Partner'}</Text>
-              </View>
-            </View>
-            <View style={{flex:1,marginTop:4}}>
-              <Text style={{color:'#FFFFFF',fontSize:19,fontWeight:'900',textAlign:'center',marginBottom:8}}>💍 CP Ring Gallery</Text>
-              <View style={[s.referenceBottomPanel,{flex:1,height:undefined}]}>
-                <ScrollView contentContainerStyle={s.ringGrid}>
-                  {ownedRings.length ? ownedRings.filter(ring => {
-                    const category = String(ring.category || ring.type || '').toLowerCase();
-                    return !category || category.includes('ring');
-                  }).map(ring => (
-                    <View key={ring.id} style={s.ringTile}>
-                      <Text style={s.ringIcon}>{ring.icon || '💍'}</Text>
-                      <Text style={s.rewardLabel}>{ring.name}</Text>
-                    </View>
-                  )) : <Text style={s.empty}>This couple has not purchased any CP rings yet.</Text>}
-                </ScrollView>
-              </View>
-            </View>
-          </View>
-        ) : (
-          <View style={{flex:1,justifyContent:'center',alignItems:'center',paddingHorizontal:18}}>
-            <DynamicAssetImageBackground
-              assetKey={"cp.certificate.level" + Math.max(1, Math.min(6, Number(availableLevel || level || 1)))}
-              fallback={cpCertificateArtwork[Math.max(1, Math.min(6, Number(availableLevel || level || 1)))]}
-              resizeMode="contain"
-              style={{height:SCREEN_HEIGHT*0.56,width:'100%',backgroundColor:'transparent',alignItems:'center',justifyContent:'center'}}
-            >
-              <View style={{width:'100%',flexDirection:'row',alignItems:'center',justifyContent:'space-evenly',paddingHorizontal:12}}>
-                <View style={s.publicCpAvatarFrame}>
-                  {(relationship.owner?.avatar_url || relationship.owner?.photo_url || relationship.owner?.avatar) ? <Image source={{uri:relationship.owner.avatar_url || relationship.owner.photo_url || relationship.owner.avatar}} style={s.publicCpAvatar} resizeMode="cover" /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
-                </View>
-                <View style={s.publicCpAvatarFrame}>
-                  {(relationship.partner?.avatar_url || relationship.partner?.photo_url || relationship.partner?.avatar) ? <Image source={{uri:relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar}} style={s.publicCpAvatar} resizeMode="cover" /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
-                </View>
-              </View>
-            </DynamicAssetImageBackground>
-            <TouchableOpacity activeOpacity={0.86} onPress={() => setShowPublicRingGallery(true)} style={{height:54,width:'88%',marginTop:13,borderRadius:27,backgroundColor:'#35152F',borderWidth:1.8,borderColor:'#F8D88B',alignItems:'center',justifyContent:'center',flexDirection:'row',shadowColor:'#FF75C7',shadowOpacity:0.38,shadowRadius:12,shadowOffset:{width:0,height:4},elevation:9,overflow:'hidden'}}>
-              <View pointerEvents="none" style={{position:'absolute',top:2,left:18,right:18,height:1,borderRadius:2,backgroundColor:'rgba(255,255,255,0.42)'}} />
-              <Text style={{fontSize:19,marginRight:9,color:'#FFD98C',textShadowColor:'#FF8FCB',textShadowRadius:7}}>♥</Text>
-              <Text style={{color:'#FFF4D5',fontSize:16,fontWeight:'900',letterSpacing:1.1,textShadowColor:'#F06CB9',textShadowRadius:8}}>CP SPACE</Text>
-              <Text style={{color:'#F8D88B',fontSize:20,fontWeight:'900',marginLeft:10}}>›</Text>
-            </TouchableOpacity>
-          </View>
-        )
-      ) : (
-        <View style={s.cpUnavailable}><Text style={s.cpUnavailableIcon}>♡</Text><Text style={s.cpUnavailableTitle}>CP Certificate unavailable</Text><Text style={s.cpUnavailableText}>This user’s CP relationship details are not available right now.</Text></View>
-      )}
+      {loading ? <View style={s.cpLoading}><ActivityIndicator color={PINK} size="large"/><Text style={s.cpLoadingText}>Loading CP details…</Text></View> : relationship?.partner ? (
+        <HtmlCPPublicScreen
+          gallery={showPublicRingGallery}
+          owner={relationship.owner || {}}
+          partner={relationship.partner || {}}
+          certificateUrl={'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%20'+Math.max(1,Math.min(6,Number(availableLevel || level || 1)))+'%20certificate.png'}
+          rings={ownedRings.filter(ring => { const category=String(ring.category || ring.type || '').toLowerCase(); return !category || category.includes('ring'); })}
+          onBack={showPublicRingGallery ? () => setShowPublicRingGallery(false) : onClose}
+          onOpenGallery={() => setShowPublicRingGallery(true)}
+        />
+      ) : <View style={s.cpUnavailable}><Text style={s.cpUnavailableIcon}>♡</Text><Text style={s.cpUnavailableTitle}>CP Certificate unavailable</Text><Text style={s.cpUnavailableText}>This user’s CP relationship details are not available right now.</Text></View>}
     </DynamicAssetImageBackground>
   );
 
