@@ -61,8 +61,12 @@ HTML-backed UI components now present:
 - Moment creation composer (HtmlMomentComposer.js) now renders the text editor, topic chips, photo preview, photo picker trigger and publish control in HTML/CSS; native media permission, Appwrite uploads and the existing post transaction remain authoritative.
 
 Still not a full HTML application:
-- The main application shell and most screen navigation are still React Native.
-- remaining family subviews, CP Space home/level animation and reward-detail parity, self-profile pages, room/live voice, games, Moment topic discovery/composer, notification detail screens, and remaining account screens still require screen-by-screen migration and parity testing.
+- The main application shell, most screen layouts, and the main content routing are still React Native. The five-item bottom navigation is now HTML-backed (`HtmlBottomNavigation.js`) and sends tab changes through the WebView bridge.
+- Remaining family subviews and family-space interactions still need migration and parity testing.
+- CP Space home, level animation, and reward-detail parity still need migration and parity testing; preserve all approved existing artwork and animations.
+- Room discovery/list/detail/settings and room interior still need HTML migration; live voice, microphone, audio routing, and seat lifecycle must remain native-backed.
+- Greedy game catalog and individual game panels still need HTML migration and server-authoritative transaction testing; preserve all existing game artwork and payout rules.
+- The main application shell, main tab content routing, and remaining account/utility screens still need migration and parity testing.
 - Existing native APIs remain necessary for microphone/audio, media selection, notifications, and platform integration.
 - Each HTML screen must pass Android build and on-device interaction tests before its native route can be retired.
 
