@@ -55,6 +55,7 @@ import HtmlNotificationDetails from './HtmlNotificationDetails';
 import HtmlMomentTopics from './HtmlMomentTopics';
 import HtmlMomentComposer from './HtmlMomentComposer';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
+import HtmlBottomNavigation from './HtmlBottomNavigation';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
 import RoomGames, { GAMES as ROOM_GAME_CATALOG } from './RoomGames';
@@ -10416,15 +10417,8 @@ function renderEvents() {
   // =========================================
 
   function renderBottomNavigation() {
-    const tabs=[{name:'Room',icon:'🏠'},{name:'Games',icon:'🎮'},{name:'Moment',icon:'🧭'},{name:'Message',icon:'💬'},{name:'Me',icon:'👤'}];
-    return <View style={{flexDirection:'row',backgroundColor:'#FFFFFF',paddingTop:4,paddingBottom:Platform.OS==='android'?7:5,paddingHorizontal:7,borderTopWidth:1,borderTopColor:'#F0F1F2'}}>
-      {tabs.map(tab=>{const active=activeTab===tab.name;return <TouchableOpacity key={tab.name} onPress={()=>setActiveTab(tab.name)} style={{flex:1,alignItems:'center',justifyContent:'center',paddingVertical:3,marginHorizontal:4}}>
-        <View style={{width:34,height:29,borderRadius:16,alignItems:'center',justifyContent:'center',backgroundColor:active?'#D9F8ED':'transparent'}}><Text style={{fontSize:19,opacity:active?1:0.62}}>{tab.icon}</Text></View>
-        <Text style={{color:active?'#20252B':'#A3AAB1',fontWeight:active?'900':'600',fontSize:10,marginTop:2}}>{tab.name}</Text>
-      </TouchableOpacity>;})}
-    </View>;
+    return <HtmlBottomNavigation activeTab={activeTab} onChange={setActiveTab} />;
   }
-
 
 
   // =========================================
