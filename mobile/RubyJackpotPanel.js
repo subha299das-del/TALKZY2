@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
+import HtmlRubyJackpotHeader from './HtmlRubyJackpotHeader';
 import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions, Animated, Easing, StatusBar, Image } from 'react-native';
 
 const GOLD = '#F4D88E';
@@ -482,12 +483,7 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api, 
             </View>
             {page === 'game' ? (
               <View style={styles.gameBody}>
-                <View style={styles.headingRow}>
-                  <Text style={styles.gameHeading}>Lucky 77</Text>
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open game shortcuts" onPress={() => setShortcutOpen(value => !value)} style={styles.shortcutTrigger}>
-                    <View style={styles.shortcutLine} /><View style={styles.shortcutLine} /><View style={styles.shortcutLine} />
-                  </TouchableOpacity>
-                </View>
+                <HtmlRubyJackpotHeader onMenu={() => setShortcutOpen(value => !value)} />
                 {shortcutOpen && (
                   <View style={styles.shortcutMenu}>
                     <TouchableOpacity onPress={openRules} style={styles.shortcutItem}><Text style={styles.shortcutItemText}>RULES</Text></TouchableOpacity>
