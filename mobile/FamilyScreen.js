@@ -14,6 +14,7 @@ import HtmlFamilyHeader from './HtmlFamilyHeader';
 import HtmlFamilyHomeScreen from './HtmlFamilyHomeScreen';
 import HtmlFamilyPublicDetail from './HtmlFamilyPublicDetail';
 import HtmlFamilyRankScreen from './HtmlFamilyRankScreen';
+import HtmlFamilyChat from './HtmlFamilyChat';
 
 const FAMILY_ART = {
   Bronze: { flag: require('./bronze flag.png') },
@@ -123,7 +124,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
   const [creating,setCreating]=useState(false),[name,setName]=useState(''),[tag,setTag]=useState(''),[announcement,setAnnouncement]=useState(''),[dp,setDp]=useState(null),[search,setSearch]=useState('');
   const [members,setMembers]=useState([]),[familyRooms,setFamilyRooms]=useState([]),[familyProgress,setFamilyProgress]=useState({total_gold_coins:0}),[richRank,setRichRank]=useState({top_three:[],members:[],total_recharged_coins:0});const [giftRanks,setGiftRanks]=useState({honor:{top_three:[],members:[]},charm:{top_three:[],members:[]}});
   const [familyPage,setFamilyPage]=useState('home'),[publicFamily,setPublicFamily]=useState(null),[joinRequests,setJoinRequests]=useState([]);
-  const [memberTab,setMemberTab]=useState('members'),[exitHistory,setExitHistory]=useState([]);
+  const [memberTab,setMemberTab]=useState('members'),[exitHistory,setExitHistory]=useState([]);const [familyMessages,setFamilyMessages]=useState([]),[familySending,setFamilySending]=useState(false);
   const [selectedLevel,setSelectedLevel]=useState('Bronze I'),[selectedRank,setSelectedRank]=useState('Rich');
   const [settingsOpen,setSettingsOpen]=useState(false),[settingsName,setSettingsName]=useState(''),[settingsTag,setSettingsTag]=useState(''),[settingsAnnouncement,setSettingsAnnouncement]=useState(''),[settingsDp,setSettingsDp]=useState(null);
   const familyLevelName = FAMILY_LEVEL_ORDER.find(level=>String(familyProgress.current_level||familyProgress.level||data.my_family?.level||'Bronze I').toLowerCase().startsWith(level.toLowerCase())) || 'Bronze';
@@ -147,6 +148,8 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
   const requestPermission=async()=>{try{setBusy(true);await api('/api/families/permission-request',{method:'POST',body:JSON.stringify({})});Alert.alert('Request sent','Official management has received your family creation permission request.');await load();}catch(e){Alert.alert('Family',e.message);}finally{setBusy(false);}};
   const join=async id=>{try{setBusy(true);await api('/api/families/'+id+'/join-requests',{method:'POST',body:JSON.stringify({})});Alert.alert('Appeal sent','Your joining appeal has been sent to the family owner and admins. You will receive a system notification after they review it.');await load();if(publicFamily?.family_id===id)setPublicFamily(v=>({...v,join_request_pending:true}));}catch(e){Alert.alert('Family',e.message);}finally{setBusy(false);}};
   const loadJoinRequests=async()=>{try{const r=await api('/api/families/'+data.my_family.family_id+'/join-requests');setJoinRequests(r.requests||[]);}catch(e){Alert.alert('Family',e.message||'Could not load joining appeals.');}};
+  const loadFamilyMessages=async()=>{const familyId=data.my_family?.family_id;if(!familyId)return;try{const result=await api('/api/families/'+familyId+'/group/messages');setFamilyMessages(result.messages||[]);}catch(e){Alert.alert('Family Chat',e.message||'Could not load family messages.');}};
+  const sendFamilyMessage=async(text)=>{const body=String(text||'').trim();if(!body||familySending)return;try{setFamilySending(true);const result=await api('/api/families/'+data.my_family.family_id+'/group/messages',{method:'POST',body:JSON.stringify({text:body})});if(result.message)setFamilyMessages(previous=>[...previous,result.message].slice(-100));}catch(e){Alert.alert('Family Chat',e.message||'Could not send your message.');}finally{setFamilySending(false);}};
   const reviewJoinRequest=async(id,approved)=>{try{setBusy(true);await api('/api/families/'+data.my_family.family_id+'/join-requests/'+id,{method:'PATCH',body:JSON.stringify({approved})});await loadJoinRequests();await load();}catch(e){Alert.alert('Family',e.message||'Could not review joining appeal.');}finally{setBusy(false);}};
   const memberOptions=(id)=>{const m=members.find(x=>String(x.user_id)===String(id));if(!m)return;Alert.alert('Member options',m.display_name||'Family member',[...(data.my_family.role==='owner'?[{text:m.role==='admin'?'Set as member':'Set as admin',onPress:async()=>{try{setBusy(true);await api('/api/families/'+data.my_family.family_id+'/members/'+m.user_id+'/role',{method:'PATCH',body:JSON.stringify({role:m.role==='admin'?'member':'admin'})});await load();}catch(e){Alert.alert('Family',e.message);}finally{setBusy(false);}}}]:[]),{text:'Kick out of the family',style:'destructive',onPress:()=>Alert.alert('Remove member','Remove this person from the family?',[{text:'Cancel',style:'cancel'},{text:'Remove',style:'destructive',onPress:async()=>{try{setBusy(true);await api('/api/families/'+data.my_family.family_id+'/members/'+m.user_id,{method:'DELETE'});await load();}catch(e){Alert.alert('Family',e.message);}finally{setBusy(false);}}}])},{text:'Cancel',style:'cancel'}]);};
   const upload=async()=>{if(!dp||dp.startsWith('https://'))return dp;return appwriteUploadMedia(dp,'family-'+Date.now()+'.jpg','image/jpeg',5*1024*1024);};
@@ -157,17 +160,17 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
   if(loading)return <View style={{flex:1,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'}}><ActivityIndicator color={PURPLE}/><Text style={{color:'#777',marginTop:8}}>Loading families…</Text></View>;
   return <View style={{flex:1,backgroundColor:'#fff'}}>
     <HtmlFamilyHeader
-      title={familyPage==='level'?'Family level':familyPage==='members'?'Family Members':'Family'}
+      title={familyPage==='level'?'Family level':familyPage==='members'?'Family Members':familyPage==='chat'?'Family Chat':'Family'}
       centered={familyPage==='level'}
-      showSettings={familyPage!=='level'&&familyPage!=='members'&&!!data.my_family}
-      showCreate={familyPage!=='level'&&familyPage!=='members'&&data.permission==='approved'&&!data.my_family}
-      onBack={familyPage==='level'||familyPage==='members'?()=>setFamilyPage('home'):onClose}
+      showSettings={familyPage!=='level'&&familyPage!=='members'&&familyPage!=='chat'&&!!data.my_family}
+      showCreate={familyPage!=='level'&&familyPage!=='members'&&familyPage!=='chat'&&data.permission==='approved'&&!data.my_family}
+      onBack={familyPage==='level'||familyPage==='members'||familyPage==='chat'?()=>setFamilyPage('home'):onClose}
       onRefresh={load}
       onSettings={openFamilyOptions}
       onCreate={()=>setCreating(true)}
     />
-    <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);load();}}/>} contentContainerStyle={{padding:familyPage==='level'?0:familyPage==='members'?14:16,paddingBottom:familyPage==='level'?0:32}}>
-      {data.my_family? (familyPage==='members' ? <View>
+    <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);load();}}/>} contentContainerStyle={{padding:familyPage==='level'||familyPage==='chat'?0:familyPage==='members'?14:16,paddingBottom:familyPage==='level'||familyPage==='chat'?0:32}}>
+      {data.my_family? (familyPage==='chat' ? <View style={{height:640}}><HtmlFamilyChat family={data.my_family} messages={familyMessages} currentUserId={String(profile?.id||'')} sending={familySending} onBack={()=>setFamilyPage('home')} onSend={sendFamilyMessage}/></View> : familyPage==='members' ? <View>
 
         <View style={{flexDirection:'row',gap:10,marginBottom:14}}>
           <TouchableOpacity onPress={()=>{setMemberTab('applications');setSearch('');loadJoinRequests();}} style={{flex:1,backgroundColor:'#F2F3F8',borderRadius:24,paddingVertical:12,paddingHorizontal:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{fontSize:12,fontWeight:'800',color:'#252733'}}>new application</Text><Text style={{fontSize:20,color:'#9298A5'}}>›</Text></TouchableOpacity>
@@ -244,6 +247,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
         memberLimit={Number((familyProgress.levels||[]).find(x=>x.level_name===familyProgress.current_level)?.privileges?.member_limit||300)}
         richRank={richRank} giftRanks={giftRanks}
         onMembers={()=>setFamilyPage('members')}
+        onChat={()=>{setFamilyMessages([]);setFamilyPage('chat');loadFamilyMessages();}}
         onLevel={()=>{setSelectedLevel(familyProgress.current_level||familyLevelName+' I');setFamilyPage('level');}}
         onAnnouncement={()=>Alert.alert('Family announcement',data.my_family.announcement||'No announcement yet.')}
         onRank={rank=>{setSelectedRank(rank);setFamilyPage('rank');}}
