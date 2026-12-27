@@ -1,12 +1,12 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {View,useWindowDimensions} from 'react-native';
+import {View} from 'react-native';
 import {WebView} from 'react-native-webview';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=v=>Number(v||0).toLocaleString('en-IN');
 const url=v=>/^(https?:|file:|content:|data:image\/)/i.test(String(v||''))?String(v):'';
 export default function HtmlThreePattiGame(p){
- const ref=useRef(null),[loaded,setLoaded]=useState(false),{height}=useWindowDimensions();
+ const ref=useRef(null),[loaded,setLoaded]=useState(false);
  const payload=useMemo(()=>({phase:p.phase,secondsLeft:p.secondsLeft,bettingOpen:p.bettingOpen,selectedChip:p.selectedChip,balance:p.balance,todayWin:p.state?.today_winning||0,round:p.state?.round?.daily_round_number??'—',online:p.state?.total_online||0,pots:p.state?.pot_by_seat||{},myBets:p.state?.my_bets||{},pendingBySeat:p.pendingBySeat||{},pendingTotal:p.pendingTotal||0,hands:p.hands,winningSeat:p.winningSeat,spotlightSeat:p.spotlightSeat,revealedCardCount:p.revealedCardCount,revealAnimationDone:p.revealAnimationDone,leaders:(p.leaders||[]).slice(0,3).map(x=>({name:x.display_name||'Player',coins:x.total_won||0,avatar:url(x.avatar_url)})),error:p.error,loading:p.loading,history:(p.history||[]).slice(0,50).map(x=>({round:x.talkzy_three_patti_rounds?.daily_round_number||'—',seat:x.seat,amount:x.amount,win:x.talkzy_three_patti_rounds?.winning_seat||''})),showHistory:p.showHistory,showRules:p.showRules,winnerPopup:p.winnerPopup}),[p]);
  const data=useMemo(()=>JSON.stringify(payload).replace(/</g,'\\u003c'),[payload]);
  const doc=String.raw`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
@@ -26,5 +26,5 @@ export default function HtmlThreePattiGame(p){
  const html=useMemo(()=>doc.replace('__DATA__',data),[doc,data]);
  useEffect(()=>{if(loaded)ref.current?.injectJavaScript('window.updateData&&window.updateData('+data+');true;')},[loaded,data]);
  const onMessage=e=>{let m;try{m=JSON.parse(e.nativeEvent.data||'{}')}catch(_){return}switch(m.action){case'history':p.onHistory?.();break;case'rules':p.onRules?.();break;case'history-close':p.onHistoryClose?.();break;case'rules-close':p.onRulesClose?.();break;case'close':p.onClose?.();break;case'wallet':p.onOpenWallet?.();break;case'bet':p.onPlaceBet?.(String(m.value));break;case'chip':p.onSelectChip?.(Number(m.value));break;}};
- return <View style={{height:Math.max(320,Math.round(height*.70)),width:'100%',overflow:'hidden'}}><WebView ref={ref} source={{html}} onLoadEnd={()=>setLoaded(true)} onMessage={onMessage} originWhitelist={['*']} javaScriptEnabled domStorageEnabled scrollEnabled={false} bounces={false} overScrollMode="never" androidLayerType="software" style={{flex:1,backgroundColor:'#160c27'}}/></View>;
+ return <View style={{flex:1,width:'100%',overflow:'hidden'}}><WebView ref={ref} source={{html}} onLoadEnd={()=>setLoaded(true)} onMessage={onMessage} originWhitelist={['*']} javaScriptEnabled domStorageEnabled scrollEnabled={false} bounces={false} overScrollMode="never" androidLayerType="software" style={{flex:1,backgroundColor:'#160c27'}}/></View>;
 }
