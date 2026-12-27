@@ -9219,10 +9219,12 @@ function renderEvents() {
     setMomentMedia(current => [...current, ...assets.map(asset => asset.uri)].slice(0, 4));
   }
 
-  async function publishMoment() {
+  async function publishMoment(payload = {}) {
+    const draft = typeof payload.draft === 'string' ? payload.draft : momentDraft;
+    const draftTopic = typeof payload.topic === 'string' ? payload.topic : momentDraftTopic;
     const userId = session?.user?.id;
     if (!userId) return Alert.alert('Sign in required', 'Please sign in to publish a moment.');
-    if (!momentDraft.trim() && !momentMedia.length) return Alert.alert('Moment is empty', 'Write something or add a photo.');
+    if (!draft.trim() && !momentMedia.length) return Alert.alert('Moment is empty', 'Write something or add a photo.');
     try {
       setMomentPosting(true);
       const urls = [];
@@ -9234,9 +9236,9 @@ function renderEvents() {
         author_id: userId,
         author_name: momentProfile.display_name || session?.user?.user_metadata?.display_name || 'TALKZY User',
         author_avatar: momentProfile.avatar_url || null,
-        body: momentDraft.trim(),
+        body: draft.trim(),
         media_urls: urls,
-        topic: momentDraftTopic || null
+        topic: draftTopic || null
       });
       if (error) throw error;
       setMomentDraft(''); setMomentDraftTopic(''); setMomentMedia([]); setMomentComposerVisible(false);
@@ -13600,8 +13602,6 @@ if (screen === 'profile' || profileIncomplete) {
               topic={momentDraftTopic}
               media={momentMedia}
               posting={momentPosting}
-              onDraftChange={setMomentDraft}
-              onTopicChange={setMomentDraftTopic}
               onChooseMedia={chooseMomentMedia}
               onPublish={publishMoment}
               onClose={() => setMomentComposerVisible(false)}
