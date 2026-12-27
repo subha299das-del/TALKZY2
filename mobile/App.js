@@ -59,6 +59,7 @@ import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import HtmlBottomNavigation from './HtmlBottomNavigation';
 import HtmlRoomNavigation from './HtmlRoomNavigation';
 import HtmlGamesScreen from './HtmlGamesScreen';
+import HtmlMessageNavigation from './HtmlMessageNavigation';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
 import RoomGames, { GAMES as ROOM_GAME_CATALOG } from './RoomGames';
@@ -9548,51 +9549,16 @@ function renderEvents() {
       else if (selectedFamilyGroup) { setSelectedFamilyGroup(null); setFamilyGroupDraft(''); }
       else setMessageDetailType(null);
     };
-    return (
-      <View style={{ height: subPage ? 54 : 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: subPage ? 14 : 18, backgroundColor: subPage ? '#FFFFFF' : '#E5FFF4', overflow: 'hidden' }}>
-        {!subPage ? (
-          <Svg pointerEvents="none" width="100%" height="60" viewBox="0 0 360 60" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0 }}>
-            <Defs><SvgLinearGradient id="messageHeaderGradientV2" x1="0%" y1="0%" x2="100%" y2="0%"><Stop offset="0%" stopColor="#D8FFF0" /><Stop offset="52%" stopColor="#E5F9FF" /><Stop offset="100%" stopColor="#DFFFF0" /></SvgLinearGradient></Defs>
-            <Rect x="0" y="0" width="360" height="60" fill="url(#messageHeaderGradientV2)" />
-          </Svg>
-        ) : null}
-        {subPage ? (
-          <>
-            <TouchableOpacity onPress={goBack} hitSlop={{top:10,bottom:10,left:10,right:10}} style={{ width: 36, height: 42, alignItems: 'flex-start', justifyContent: 'center' }}>
-              <HtmlCssIcon name="back" size={22} color="#F7D98B" />
-            </TouchableOpacity>
-            <Text numberOfLines={1} style={{ color: '#171D1B', fontSize: 16, fontWeight: '800', flex: 1, textAlign: 'center' }}>{pageTitle}</Text>
-            {showFriendRequestsPage ? (
-              <TouchableOpacity onPress={clearMessageUnread} style={{ minWidth: 42, alignItems: 'flex-end', justifyContent: 'center' }}>
-                <Text style={{ color: '#737D78', fontSize: 12, fontWeight: '500' }}>Clear</Text>
-              </TouchableOpacity>
-            ) : <View style={{ width: 36 }} />}
-          </>
-        ) : (
-          <>
-            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', height: '100%' }}>
-              {['Message', 'Friends'].map(item => {
-                const active = messageTab === item;
-                return (
-                  <TouchableOpacity key={item} activeOpacity={0.85} onPress={() => { setMessageTab(item); setMessageClearMode(false); }} style={{ minWidth: item === 'Message' ? 94 : 78, marginLeft: item === 'Friends' ? 9 : 0, height: '100%', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 2 }}>
-                    <Text style={{ color: active ? '#111715' : '#87948E', fontSize: active ? 20 : 15, fontWeight: active ? '900' : '600' }}>{item === 'Friends' ? 'Friend' : item}</Text>
-                    {active && <View style={{ position: 'absolute', bottom: 8, left: 0, width: item === 'Message' ? 34 : 27, height: 3, borderRadius: 3, backgroundColor: '#20D8B2' }} />}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-            <TouchableOpacity onPress={clearMessageUnread} activeOpacity={0.8} style={{ height: 25, borderWidth: 1, borderColor: '#D5E5DF', borderRadius: 13, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', marginRight: 12, backgroundColor: 'rgba(255,255,255,0.28)' }}>
-              <HtmlCssIcon name="members" size={22} color="#F7D98B" />
-              <Text style={{ color: '#87958F', fontSize: 10, fontWeight: '600' }}>Clear</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => { setShowFriendSearchPage(true); setFriendSearchText(''); setFriendSearchResults([]); }} activeOpacity={0.8} style={{ width: 29, height: 42, alignItems: 'center', justifyContent: 'center' }}>
-              <HtmlCssIcon name="profile" size={22} color="#F7D98B" />
-              <Text style={{ position: 'absolute', right: 0, top: 8, color: '#101A16', fontSize: 12, fontWeight: '900' }}>＋</Text>
-            </TouchableOpacity>
-          </>
-        )}
-      </View>
-    );
+    return <HtmlMessageNavigation
+      subPage={subPage}
+      pageTitle={pageTitle}
+      messageTab={messageTab}
+      showFriendRequestsPage={showFriendRequestsPage}
+      onBack={goBack}
+      onTabChange={item => { setMessageTab(item); setMessageClearMode(false); }}
+      onClear={clearMessageUnread}
+      onAddFriend={() => { setShowFriendSearchPage(true); setFriendSearchText(''); setFriendSearchResults([]); }}
+    />;
   }
 
   function renderMessageAvatar(person, size = 46) {
