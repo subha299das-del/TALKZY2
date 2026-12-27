@@ -1,4 +1,4 @@
--- Family shared Gold progress for gifts sent anywhere in TALKZY.
+-- Family shared Gold progress for eligible Gold gifts sent inside TALKZY rooms.
 -- Existing Neon Wealth/Charm triggers already award sender and recipient EXP
 -- from room and Moment gifts using the 1 EXP / 10 Gold and 1 EXP / 30 Gold rules.
 
@@ -56,11 +56,6 @@ $$;
 DROP TRIGGER IF EXISTS talkzy_family_progress_room_gift ON public.talkzy_room_gift_transactions;
 CREATE TRIGGER talkzy_family_progress_room_gift
 AFTER INSERT ON public.talkzy_room_gift_transactions
-FOR EACH ROW EXECUTE FUNCTION public.talkzy_accrue_family_gift_progress();
-
-DROP TRIGGER IF EXISTS talkzy_family_progress_moment_gift ON public.talkzy_moment_gifts;
-CREATE TRIGGER talkzy_family_progress_moment_gift
-AFTER INSERT ON public.talkzy_moment_gifts
 FOR EACH ROW EXECUTE FUNCTION public.talkzy_accrue_family_gift_progress();
 
 REVOKE ALL ON FUNCTION public.talkzy_accrue_family_gift_progress() FROM PUBLIC;
