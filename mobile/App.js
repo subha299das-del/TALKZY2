@@ -63,6 +63,7 @@ import HtmlGameWalletHeader from './HtmlGameWalletHeader';
 import HtmlRoomChatFeed from './HtmlRoomChatFeed';
 import HtmlMicSeatRow from './HtmlMicSeatRow';
 import HtmlRoomBottomControls from './HtmlRoomBottomControls';
+import HtmlRoomRightRail from './HtmlRoomRightRail';
 import HtmlRoomMicControlPopup from './HtmlRoomMicControlPopup';
 import HtmlGamesScreen from './HtmlGamesScreen';
 import HtmlMessageNavigation from './HtmlMessageNavigation';
@@ -1124,6 +1125,8 @@ const RoomApprovalRow = ({ title, subtitle, value, onChange }) => (
 );
 
 export default function App() {
+  const greedyIconAsset = useDynamicAsset('home.greedy.icon');
+  const gamesIconAsset = useDynamicAsset('home.games.icon');
   const roomRocketLaunchPlayer = useAudioPlayer(require('./assets/rocket_launch.wav'));
   const giftShortcutShake = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -6616,12 +6619,15 @@ function renderRoomInterior() {
 
       {/* Minimized music is rendered in the mic section, directly below its final right-side seat. */}
 
-{/* RIGHT-SIDE ROOM NAVIGATION: large standalone icons, no tiles or labels */}
-<View style={{ position: 'absolute', right: 1, bottom: Platform.OS === 'android' ? 76 : 60, zIndex: 20, elevation: 8, alignItems: 'center', gap: 2, flexDirection: 'column' }}>
-  <TouchableOpacity
-    accessibilityRole="button"
-    accessibilityLabel="Open current Hot Event"
-    onPress={() => {
+<HtmlRoomRightRail
+  posterUrl={officialEvents[hotEventIndex]?.poster_url || ''}
+  loading={loadingOfficialEvents}
+  greedyUri={greedyIconAsset?.localUri || greedyIconAsset?.url || Image.resolveAssetSource(require('./assets/greedy icon.png')).uri}
+  gamesUri={gamesIconAsset?.localUri || gamesIconAsset?.url || Image.resolveAssetSource(require('./assets/game.png')).uri}
+  rocketUri={Image.resolveAssetSource(TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]).uri}
+  bottom={Platform.OS === 'android' ? 76 : 60}
+  onAction={action => {
+    if (action === 'HOT_EVENT') {
       setShowRoomGiftPanel(false); setShowRoomTools(false);
       setShowRoomGamePanel(false); setShowRocketPanel(false);
       const currentEvent = officialEvents[hotEventIndex] || officialEvents[0];
@@ -6630,61 +6636,20 @@ function renderRoomInterior() {
         setShowHotEventsPopup(true);
         if (!loadingOfficialEvents) loadOfficialEvents();
       }
-    }}
-    style={{ width: 94, height: 47, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center', marginRight: 0 }}
-  >
-    <Animated.View style={{ width: 90, height: 45, borderRadius: 7, overflow: 'hidden', borderWidth: 1.5, borderColor: '#E6BD62', backgroundColor: '#21183D', alignItems: 'center', justifyContent: 'center', elevation: 5, shadowColor: '#D6A84F', shadowOpacity: 0.45, shadowRadius: 5, transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}>
-      {officialEvents[hotEventIndex]?.poster_url ? (
-        <Image source={{ uri: officialEvents[hotEventIndex].poster_url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-      ) : (
-        <View style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: '#21183D' }}>
-          <Text style={{ color: '#F1D38E', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>HOT EVENT</Text>
-          <Text style={{ color: '#D6A84F', fontSize: 9, marginTop: 2 }}>{loadingOfficialEvents ? 'LOADING…' : 'TAP TO VIEW'}</Text>
-        </View>
-      )}
-    </Animated.View>
-  </TouchableOpacity>
-
-  <TouchableOpacity
-    accessibilityRole="button"
-    accessibilityLabel="Open Greedy games"
-    onPress={() => {
+    } else if (action === 'GREEDY') {
       setShowRoomGiftPanel(false); setShowRoomTools(false); setShowRoomGamePanel(false);
       setShowRocketPanel(false); setShowHotEventsPopup(false);
       setShowGreedyMenu(true);
-    }}
-    style={{ width: 56, height: 56, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
-  >
-    <Animated.View style={{ transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}><DynamicAssetImage assetKey="home.greedy.icon" fallback={require('./assets/greedy icon.png')} resizeMode="contain" style={{ width: 56, height: 56 }} /></Animated.View>
-  </TouchableOpacity>
-
-  <TouchableOpacity
-    accessibilityRole="button"
-    accessibilityLabel="Open room games"
-    onPress={() => {
+    } else if (action === 'GAMES') {
       setShowRoomGiftPanel(false); setShowRoomTools(false);
       setShowRocketPanel(false); setShowHotEventsPopup(false); setShowRoomGamePanel(true);
-    }}
-    style={{ width: 56, height: 56, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
-  >
-    <Animated.View style={{ transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}><DynamicAssetImage assetKey="home.games.icon" fallback={require('./assets/game.png')} resizeMode="contain" style={{ width: 56, height: 56 }} /></Animated.View>
-  </TouchableOpacity>
-
-  <TouchableOpacity
-    accessibilityRole="button"
-    accessibilityLabel="Open Treasure"
-    onPress={() => {
+    } else if (action === 'TREASURE') {
       setShowRoomGiftPanel(false); setShowRoomTools(false);
       setShowRoomGamePanel(false); setShowRocketPanel(false); setShowHotEventsPopup(false);
       setShowRocketPanel(true);
-    }}
-    style={{ width: 70, height: 70, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
-  >
-    <Animated.View style={{ transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}>
-      <Image source={TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]} resizeMode="contain" style={{ width: 70, height: 70 }} />
-    </Animated.View>
-  </TouchableOpacity>
-</View>
+    }
+  }}
+/>
 
 <Modal visible={showRoomShortcutsPage && screen === 'roomInterior' && Boolean(selectedRoom)} animationType="slide" transparent onRequestClose={() => setShowRoomShortcutsPage(false)}>
   <View style={{ flex: 1, backgroundColor: 'rgba(1,10,20,0.70)', justifyContent: 'center', paddingHorizontal: 18 }}>
