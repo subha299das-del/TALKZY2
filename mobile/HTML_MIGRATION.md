@@ -93,3 +93,5 @@ Do not describe the migration as complete until all remaining screens are conver
 - Family home and discovery pages: migrated the family overview, announcement, member shortcut, level progress, rank shortcuts, room list, searchable family directory, join requests, and permission-request entry to `HtmlFamilyHomeScreen`; existing API, navigation, create/settings, member, rank and level handlers remain native-backed.
 
 - Family public detail and weekly Rich/Honour/Charm leaderboard: moved the family detail view and rank podium/list to HTML WebViews; join, back, refresh, and rank-tab actions continue through existing native handlers and API calls.
+
+- Room right-side navigation rail: migrated the Hot Event banner, Greedy shortcut, Room Games shortcut and Treasure Rocket artwork to `HtmlRoomRightRail`; dynamic icon assets, current event poster, rocket level artwork and all existing open/close/navigation callbacks are preserved.
