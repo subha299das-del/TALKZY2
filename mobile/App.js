@@ -60,6 +60,7 @@ import HtmlBottomNavigation from './HtmlBottomNavigation';
 import HtmlRoomNavigation from './HtmlRoomNavigation';
 import HtmlRoomHeader from './HtmlRoomHeader';
 import HtmlGameWalletHeader from './HtmlGameWalletHeader';
+import HtmlRoomChatFeed from './HtmlRoomChatFeed';
 import HtmlGamesScreen from './HtmlGamesScreen';
 import HtmlMessageNavigation from './HtmlMessageNavigation';
 import HtmlMomentNavigation from './HtmlMomentNavigation';
@@ -5945,37 +5946,11 @@ function renderRoomInterior() {
   const chatMinHeight = Math.max(38, Math.round(170 - ((boundedMicCount - 7) * 13.2)));
   return (
   <View style={{ flex: 1, minHeight: chatMinHeight, minWidth: 0, paddingLeft: 12, paddingRight: 104, paddingTop: 7, paddingBottom: 4 }}>
-    <ScrollView ref={roomChatScrollRef} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-start', alignItems: 'flex-start' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-      {roomChatMessages.slice(-30).map(message => {
-        const isPlainEntryNotice = message.system && (message.entryType === 'guidelines' || message.entryType === 'welcome');
-        const hasSenderHeading = Boolean(message.sender?.display_name || message.sender) && !message.entryType;
-        return (
-          <View key={message.id} style={{ alignSelf: 'flex-start', width: '100%', maxWidth: '100%', backgroundColor: 'transparent', borderWidth: 0, borderColor: 'transparent', borderRadius: 0, paddingHorizontal: 0, paddingVertical: 1, marginBottom: 6 }}>
-            {hasSenderHeading ? <Text style={{ color: message.system ? '#9CEBFF' : '#79D7EF', fontSize: 11, fontWeight: '900', marginBottom: 3 }}>{message.sender?.display_name || message.sender || 'TALKZY User'}</Text> : null}
-            {message.image_url ? <Image source={{ uri: message.image_url }} style={{ width: 150, height: 90, borderRadius: 8 }} resizeMode="cover" /> : <Text style={{ color: C.text, fontSize: 11, lineHeight: 15, fontWeight: message.entryType === 'guidelines' ? '900' : '400' }}>{message.text || message.message_text}</Text>}
-          </View>
-        );
-      })}
-      {roomGiftActivities.map(activity => {
-        const giftIcons = { Rose: '🌹', Heart: '❤️', Diamond: '💎', Cake: '🎂', Guitar: '🎸', Crown: '👑', Car: '🚗', 'Gift Box': '🎁' };
-        return (
-          <View key={activity.id} style={{ width: '100%', flexDirection: 'row', alignItems: 'flex-start', marginBottom: 8, paddingVertical: 2 }}>
-            {activity.sender_avatar_url
-              ? <Image source={{ uri: activity.sender_avatar_url }} style={{ width: 34, height: 34, borderRadius: 17, marginRight: 8 }} />
-              : <View style={{ width: 34, height: 34, borderRadius: 17, marginRight: 8, backgroundColor: '#27384A', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>👤</Text></View>}
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text numberOfLines={1} style={{ color: C.text, fontSize: 11, fontWeight: '900' }}>{activity.sender_name || 'TALKZY User'}</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: 3 }}>
-                <Text style={{ color: C.text, fontSize: 11 }}>to {activity.recipient_name} </Text>
-                {activity.recipient_avatar_url ? <Image source={{ uri: activity.recipient_avatar_url }} style={{ width: 18, height: 18, borderRadius: 9, marginHorizontal: 3 }} /> : null}
-                <Text style={{ fontSize: 22, marginHorizontal: 3 }}>{giftIcons[activity.gift_name] || '🎁'}</Text>
-                <Text style={{ color: C.text, fontSize: 11, fontWeight: '800' }}>×{Number(activity.quantity || 1).toLocaleString()}</Text>
-              </View>
-            </View>
-          </View>
-        );
-      })}
-    </ScrollView>
+    <HtmlRoomChatFeed
+      messages={roomChatMessages}
+      giftActivities={roomGiftActivities}
+      textColor={C.text}
+    />
   </View>
   );
 })()}
