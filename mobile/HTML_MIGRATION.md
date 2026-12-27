@@ -97,3 +97,5 @@ Do not describe the migration as complete until all remaining screens are conver
 - Android build compatibility: exclude the unused `@expo/dom-webview` native module from SDK 54 autolinking and keep secure `tar@8.1.10` with the Expo CLI tar-stream compatibility patch; the app continues using `react-native-webview` for its HTML panels.
 
 - Room Level panel: `HtmlRoomLevelScreen.js` renders the level progression sheet, badge, EXP bar, benefits and rules in HTML/CSS; live room-level loading, realtime updates and level navigation remain in the native controller.
+
+- Special ID Apply Center: `HtmlSpecialIdScreen.js` renders the complete Apply Center and rules page in HTML/CSS; historical recharge eligibility, catalogue filtering, locked-level checks, application chance and submission remain in the native screen/API bridge.
