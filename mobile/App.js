@@ -7104,7 +7104,9 @@ function renderRoomInterior() {
 
   function renderRoomSettings() {
     if (!selectedRoom) {
-      return (
+      return <View style={{ flex: 1, backgroundColor: C.bg, padding: 18 }}><Button title="Back to Rooms" onPress={() => setScreen('main')} /></View>;
+    }
+    return (
       <>
         <HtmlRoomSettingsScreen
           name={roomSettingName}
