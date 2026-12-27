@@ -13603,16 +13603,9 @@ if (screen === 'profile' || profileIncomplete) {
             <View style={{ paddingHorizontal: 15 }}>
               {renderGameCoinBalance()}
             </View>
-            <ScrollView
-              style={{ flex: 1, minHeight: 0, backgroundColor: C.bg }}
-              contentContainerStyle={{ paddingHorizontal: 15, paddingBottom: Platform.OS === 'android' ? 36 : 25, flexGrow: 1 }}
-              keyboardShouldPersistTaps="handled"
-              nestedScrollEnabled
-              showsVerticalScrollIndicator={false}
-            >
-              {renderMainHeader()}
+            <View style={{ flex: 1, minHeight: 0 }}>
               {renderMainContent()}
-            </ScrollView>
+            </View>
           </View>
         ) : screen === 'main' && activeTab === 'Me' ? (
           <View style={{ flex: 1, minHeight: 0, backgroundColor: '#F4F5FA' }}>
