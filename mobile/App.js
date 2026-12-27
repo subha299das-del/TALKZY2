@@ -6903,6 +6903,8 @@ function renderRoomInterior() {
   isRoomSpeakerOn={isRoomSpeakerOn}
   isRoomTourist={isRoomTourist}
   touristsSendText={touristsSendText}
+  height={Platform.OS === 'android' ? 54 : 46}
+  bottomPadding={Platform.OS === 'android' ? 14 : 6}
   onAction={async action => {
     if (action === 'CHAT') {
       roomChatKeyboardShownRef.current = false;
