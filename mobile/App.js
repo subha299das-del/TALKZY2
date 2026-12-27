@@ -57,6 +57,7 @@ import HtmlMomentTopics from './HtmlMomentTopics';
 import HtmlMomentComposer from './HtmlMomentComposer';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import HtmlBottomNavigation from './HtmlBottomNavigation';
+import HtmlRoomNavigation from './HtmlRoomNavigation';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
 import RoomGames, { GAMES as ROOM_GAME_CATALOG } from './RoomGames';
@@ -8822,20 +8823,34 @@ function renderEvents() {
   // =========================================
 
   function renderRoomNavigation() {
-    return <View style={{flexDirection:'row',alignItems:'center',paddingTop:1,paddingBottom:5,borderBottomWidth:1,borderBottomColor:'#E7E9EC',backgroundColor:'#E4F8F2'}}>
-      {['Mine','Popular','Discover','Events'].map(item=>{const active=roomTab===item;return <TouchableOpacity key={item} activeOpacity={0.8} onPress={()=>{
+    return <HtmlRoomNavigation
+      activeTab={roomTab}
+      onChange={item => {
         setRoomTab(item);
-        if(item==='Popular'||item==='Mine'){loadPublicRooms();loadMyRooms();if(item==='Mine')loadFollowedRooms();if(item==='Popular'){loadOfficialEvents();}}
-        if(item==='Events')loadOfficialEvents();
-        if(item==='Discover'){loadPublicRooms();loadCommunityActivities('discover');loadDiscoverBigWins();}
-      }} style={{flex:1,minWidth:0,minHeight:37,alignItems:'center',justifyContent:'center',paddingHorizontal:1}}>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={{color:active?'#20252B':'#8D969F',fontSize:active?13:11,fontWeight:active?'900':'600'}}>{item}</Text>
-        {active&&<View style={{width:21,height:2,borderRadius:2,backgroundColor:'#20B99A',marginTop:4}}/>}
-      </TouchableOpacity>;})}
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Search rooms and users" onPress={()=>{setRoomSearchQuery('');setRoomSearchType('Room');setRoomSearchResults([]);setRoomUserSearchResults([]);setShowRoomSearch(true);if(!rooms.length)loadPublicRooms();loadSuggestedRoomUsers();}} style={{width:34,height:36,alignItems:'center',justifyContent:'center',marginLeft:2}}><HtmlCssIcon name="search" size={22} color="#F7D98B" /></TouchableOpacity>
-    </View>;
+        if (item === 'Popular' || item === 'Mine') {
+          loadPublicRooms();
+          loadMyRooms();
+          if (item === 'Mine') loadFollowedRooms();
+          if (item === 'Popular') loadOfficialEvents();
+        }
+        if (item === 'Events') loadOfficialEvents();
+        if (item === 'Discover') {
+          loadPublicRooms();
+          loadCommunityActivities('discover');
+          loadDiscoverBigWins();
+        }
+      }}
+      onSearch={() => {
+        setRoomSearchQuery('');
+        setRoomSearchType('Room');
+        setRoomSearchResults([]);
+        setRoomUserSearchResults([]);
+        setShowRoomSearch(true);
+        if (!rooms.length) loadPublicRooms();
+        loadSuggestedRoomUsers();
+      }}
+    />;
   }
-
 
 
   function renderRoomContent() {
