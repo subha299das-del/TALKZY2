@@ -157,7 +157,6 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
   const [page, setPage] = useState('home');
   const [activeSection, setActiveSection] = useState('Privileges');
   const [showIntro, setShowIntro] = useState(false);
-  const [showPrivileges, setShowPrivileges] = useState(false);
   const [level, setLevel] = useState(1);
   const [relationship, setRelationship] = useState(null);
   const [incomingRequests, setIncomingRequests] = useState([]);
@@ -514,14 +513,6 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
             <Text style={s.modalText}>When the CP level expires, it is re-evaluated according to the current CP value. If the conditions are met, the original level remains; otherwise, the level is downgraded. Once unbound, all CP privileges obtained disappear and cannot be restored.</Text>
           </ScrollView>
           {pinkButton('OK', () => setShowIntro(false))}
-        </View></View>
-      </Modal>
-      <Modal visible={showPrivileges} transparent animationType="fade" onRequestClose={() => setShowPrivileges(false)}>
-        <View style={s.overlay}><View style={s.modalCard}>
-          <Text style={s.modalTitle}>CP privileges</Text>
-          <Text style={s.modalText}>{currentLevel.title}</Text>
-          {currentLevel.rewards.map(x => <Text key={x} style={s.modalText}>♥  {x}</Text>)}
-          {pinkButton('OK', () => setShowPrivileges(false))}
         </View></View>
       </Modal>
     </ImageBackground>
