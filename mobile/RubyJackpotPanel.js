@@ -4,6 +4,7 @@ import HtmlRubyJackpotHeader from './HtmlRubyJackpotHeader';
 import HtmlRubyJackpotControls from './HtmlRubyJackpotControls';
 import HtmlRubyJackpotWinnerOverlay from './HtmlRubyJackpotWinnerOverlay';
 import HtmlRubyJackpotWheel from './HtmlRubyJackpotWheel';
+import HtmlRubyJackpotInfo from './HtmlRubyJackpotInfo';
 import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions, Animated, Easing, StatusBar, Image } from 'react-native';
 
 const GOLD = '#F4D88E';
@@ -540,49 +541,15 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api, 
                 />
               </View>
             ) : (
-              <View style={styles.infoPage}>
-                <View style={styles.infoHeader}>
-                  <Text style={styles.infoTitle}>{page === 'rules' ? 'RUBY JACKPOT RULES' : page === 'history' ? 'GAME RECORDS' : 'TODAY’S TOP 30 WINNERS'}</Text>
-                  <TouchableOpacity onPress={() => setPage('game')}><Text style={styles.backText}>BACK</Text></TouchableOpacity>
-                </View>
-                <ScrollView showsVerticalScrollIndicator={false}>
-                  {page === 'rules' ? (
-                    <>
-                      <Text style={styles.infoText}>• Select a coin amount before placing a bet.</Text>
-                      <Text style={styles.infoText}>• Select Watermelon or Mango (only one fruit per round). You may combine that one fruit with Lucky 77, or select Lucky 77 alone.</Text>
-                      <Text style={styles.infoText}>• Watermelon and Mango show ×2; Lucky 77 shows ×7 in this panel reference.</Text>
-                      <Text style={styles.infoText}>• Bets close when the round timer ends. The wheel then spins and displays the result.</Text>
-                      <Text style={styles.infoText}>• The server selects and records one shared result for every player in the same round. Winning bets are paid automatically: ×2 for either fruit and ×7 for Lucky 77.</Text>
-                    </>
-                  ) : infoLoading ? <Text style={styles.infoText}>Loading…</Text>
-                  : infoError ? <Text style={styles.infoText}>{infoError}</Text>
-                  : page === 'history' ? (
-                    history.length ? history.map((item, index) => (
-                      <View key={item.id || index} style={styles.infoListCard}>
-                        <Text style={styles.infoText}>Round {item.round || index + 1} · {item.result || 'Result'}</Text>
-                        <Text style={styles.infoSubText}>
-                          {Array.isArray(item.bets) && item.bets.length
-                            ? 'Bets: ' + item.bets.map(bet => (bet.symbol === '77' ? '77' : bet.symbol) + ' ' + money(bet.amount)).join(' · ')
-                            : 'Your bets'}
-                        </Text>
-                        <Text style={styles.infoSubText}>Total bet {money(item.bet)} · Won {money(item.win)}</Text>
-                        <Text style={styles.infoSubText}>{formatHistoryDate(item.created_at)} IST</Text>
-                      </View>
-                    )) : <Text style={styles.infoText}>No game records yet.</Text>
-                  ) : topWinners.length ? topWinners.slice(0, 30).map((winner, index) => (
-                    <View key={winner.user_id || index} style={styles.infoListCard}>
-                      <View style={styles.winnerRow}>
-                        <Text style={styles.winnerRank}>#{winner.rank || index + 1}</Text>
-                        <View style={styles.winnerIdentity}>
-                          <Text numberOfLines={1} style={styles.winnerName}>{winner.display_name || 'Player'}</Text>
-                          <Text style={styles.infoSubText}>TALKZY ID: {winner.talkzy_id || '—'}</Text>
-                        </View>
-                        <Text style={styles.winnerCoins}>{money(winner.coins)} coins</Text>
-                      </View>
-                    </View>
-                  )) : <Text style={styles.infoText}>No winners yet today.</Text>}
-                </ScrollView>
-              </View>
+              <HtmlRubyJackpotInfo
+                page={page}
+                history={history}
+                topWinners={topWinners}
+                loading={infoLoading}
+                error={infoError}
+                onBack={() => setPage('game')}
+              />
+
             )}
           </View>
         </SafeAreaView>
