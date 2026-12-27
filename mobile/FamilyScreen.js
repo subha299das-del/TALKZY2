@@ -4,7 +4,6 @@ import * as ImagePicker from 'expo-image-picker';
 import Svg, { Defs, ClipPath, Polygon, Image as SvgImage, LinearGradient, Stop, Path, Circle } from 'react-native-svg';
 import { appwriteUploadMedia } from './appwrite';
 import FamilySpaceBanner from './FamilySpaceBanner';
-import HtmlFamilyRanksCards from './HtmlFamilyRanksCards';
 import HtmlFamilyTierTag from './HtmlFamilyTierTag';
 import HtmlFamilyCreateScreen from './HtmlFamilyCreateScreen';
 import HtmlFamilySettingsScreen from './HtmlFamilySettingsScreen';
