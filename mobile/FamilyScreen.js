@@ -10,6 +10,7 @@ import HtmlFamilyCreateScreen from './HtmlFamilyCreateScreen';
 import HtmlFamilySettingsScreen from './HtmlFamilySettingsScreen';
 import HtmlFamilyMembersList from './HtmlFamilyMembersList';
 import HtmlFamilyActivityScreen from './HtmlFamilyActivityScreen';
+import HtmlFamilyLevelPanel from './HtmlFamilyLevelPanel';
 
 const FAMILY_ART = {
   Bronze: { flag: require('./bronze flag.png') },
@@ -231,24 +232,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           const privilegeValue=(key)=>privileges[key]===undefined||privileges[key]===null?'Not configured':String(privileges[key]);
           const changeTier=(delta)=>setSelectedLevel(tierNames[Math.max(0,Math.min(tierNames.length-1,activeIndex+delta))]);
           return <View style={{backgroundColor:palette.bg}}>
-            <View style={{paddingHorizontal:16,paddingTop:14,paddingBottom:8,backgroundColor:palette.bg}}>
-              <View style={{position:'relative',paddingTop:2,paddingBottom:5}}>
-                <View style={{position:'absolute',left:'10%',right:'10%',top:25,height:3,borderRadius:4,backgroundColor:'#B88B3E',borderTopWidth:1,borderTopColor:'#FFF0B0',shadowColor:'#FFD77A',shadowOpacity:0.55,shadowRadius:6,elevation:2}}/>
-                <View style={{flexDirection:'row',alignItems:'flex-start',justifyContent:'space-around'}}>
-                  {FAMILY_LEVEL_ORDER.map(level=>{
-                    const active=level===group;
-                    return <TouchableOpacity key={level} activeOpacity={0.82} onPress={()=>setSelectedLevel(level+' I')} style={{width:'20%',alignItems:'center',zIndex:2}}>
-                      <FamilyLevelEmblem tier={level} active={active}/>
-                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72} style={{fontSize:10,fontWeight:'900',letterSpacing:0.2,color:active?({Bronze:'#70E6A0',Silver:'#A8DFFF',Amethyst:'#E2AEFF',Gold:'#FFE18A',Obsidian:'#FFAA70'}[level]):'#D9D5C8',marginTop:8,textShadowColor:active?palette.accent:'transparent',textShadowRadius:5}}>{level}</Text>
-                      <View style={{width:active?27:15,height:2,borderRadius:3,marginTop:5,backgroundColor:active?palette.accent:'transparent',shadowColor:palette.accent,shadowOpacity:0.8,shadowRadius:5}}/>
-                    </TouchableOpacity>;
-                  })}
-                </View>
-              </View>
-              <View style={{alignSelf:'flex-start',marginTop:18,paddingHorizontal:11,paddingVertical:5,borderRadius:5,backgroundColor:palette.accent,borderWidth:1,borderColor:'#FFE9A1'}}>
-                <Text numberOfLines={1} style={{fontSize:12,fontWeight:'900',color:'#fff'}}>{data.my_family.name}</Text>
-              </View>
-            </View>
+            <HtmlFamilyLevelPanel variant="header" tier={group} selectedLevel={selectedLevel} familyName={data.my_family.name} onSelectLevel={setSelectedLevel}/>
             <View style={{height:210,alignItems:'center',justifyContent:'center',backgroundColor:palette.bg,overflow:'hidden'}}>
               <FamilySpaceBanner tier={group} style={{width:'94%'}}>
                 <View style={{position:'absolute',top:7,left:0,right:0,alignItems:'center'}}>
@@ -266,35 +250,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
               <TouchableOpacity onPress={()=>changeTier(-1)} style={{position:'absolute',left:1,top:'35%',padding:8}}><Text style={{fontSize:36,color:'#FFF0A0',fontWeight:'900'}}>‹</Text></TouchableOpacity>
               <TouchableOpacity onPress={()=>changeTier(1)} style={{position:'absolute',right:1,top:'35%',padding:8}}><Text style={{fontSize:36,color:'#FFF0A0',fontWeight:'900'}}>›</Text></TouchableOpacity>
             </View>
-            <View style={{marginHorizontal:20,marginBottom:20,padding:18,borderRadius:17,backgroundColor:palette.light}}>
-              <TouchableOpacity onPress={()=>Alert.alert('Family EXP','Eligible Gold gifts from family Owners, Admins and Members in any TALKZY room contribute their full Gold value to family EXP. Visitor gifts do not count.')} style={{position:'absolute',right:12,top:12,width:22,height:22,borderRadius:11,borderWidth:1.5,borderColor:palette.text,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:13,fontWeight:'900',color:palette.text}}>?</Text></TouchableOpacity>
-              <Text style={{fontSize:21,fontWeight:'900',color:palette.text}}>Exp: {total.toLocaleString('en-IN')}</Text>
-              <Text style={{fontSize:16,fontWeight:'800',color:palette.text,marginTop:6}}>{target&&nextLevel?(Math.max(0,target-total).toLocaleString('en-IN')+' Experience needed for the '+nextLevel+' level'):!nextLevel?'Maximum family level reached':'Experience needed for the next level is awaiting the confirmed target'}</Text>
-              <View style={{height:12,backgroundColor:'#FFFFFF',borderRadius:8,marginTop:12,overflow:'hidden',justifyContent:'center'}}>
-                <View style={{height:7,width:(progress*100)+'%',backgroundColor:palette.accent,borderRadius:7}}/>
-              </View>
-              <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:5}}><Text style={{fontSize:10,color:palette.text,fontWeight:'800'}}>{total.toLocaleString('en-IN')}</Text><Text style={{fontSize:10,color:palette.text,fontWeight:'800'}}>{target?target.toLocaleString('en-IN'):'Not set'}</Text></View>
-            </View>
-            <View style={{marginHorizontal:16,marginBottom:24,borderRadius:18,borderWidth:1,borderColor:palette.accent,backgroundColor:palette.deep,paddingHorizontal:12,paddingTop:30,paddingBottom:18}}>
-              <View style={{position:'absolute',top:-17,left:'23%',right:'23%',height:44,alignItems:'center',justifyContent:'center',backgroundColor:palette.bg,borderWidth:2,borderColor:palette.accent,borderRadius:10}}>
-                <Text style={{fontSize:20,fontWeight:'900',color:'#FFE7A2'}}>✦ PRIVILEGES ✦</Text>
-              </View>
-              <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center'}}>
-                {[
-                  {key:'member',title:'MEMBER',detail:'Limit: '+privilegeValue('member_limit')},
-                  {key:'admin',title:'ADMIN',detail:'Limit: '+privilegeValue('admin_limit')},
-                  {key:'nameplate',title:'FAMILY NAMEPLATE',detail:''},
-                  {key:'flag',title:'FAMILY FLAG',detail:''}
-                ].map(item=><View key={item.key} style={{width:'50%',minHeight:136,alignItems:'center',justifyContent:'flex-start',paddingHorizontal:4,paddingVertical:10}}>
-                  {item.key==='member'||item.key==='admin'?<PrivilegeBadge type={item.key}/>:<View style={{width:90,height:90,borderRadius:25,borderWidth:3,borderColor:'#E7C96C',backgroundColor:'#087A43',alignItems:'center',justifyContent:'center',shadowColor:'#42D987',shadowOpacity:0.28,shadowRadius:9,elevation:5}}>
-                    <View style={{position:'absolute',top:6,left:6,right:6,bottom:6,borderRadius:18,borderWidth:1,borderColor:'#F3D987'}}/>
-                    <Text style={{fontSize:43,fontWeight:'900',color:'#F5E6A8',textShadowColor:'#07512F',textShadowRadius:4}}>{item.key==='nameplate'?'✧':'⚑'}</Text>
-                  </View>}
-                  <Text style={{fontSize:12,color:'#FFF1C2',textAlign:'center',marginTop:9,fontWeight:'900',letterSpacing:1}}>{item.title}</Text>
-                  {!!item.detail&&<Text style={{fontSize:10,color:'#E6E7ED',textAlign:'center',marginTop:3,fontWeight:'600'}}>{item.detail}</Text>}
-                </View>)}
-              </View>
-            </View>
+            <HtmlFamilyLevelPanel variant="footer" tier={group} total={total} target={target} nextLevel={nextLevel} progress={progress} privileges={privileges} onInfo={()=>Alert.alert('Family EXP','Eligible Gold gifts from family Owners, Admins and Members in any TALKZY room contribute their full Gold value to family EXP. Visitor gifts do not count.')}/>
           </View>;
         })()}
       </View> : <View>
