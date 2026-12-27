@@ -45,6 +45,7 @@ import HtmlAuthScreen from './HtmlAuthScreen';
 import HtmlPublicProfileScreen from './HtmlPublicProfileScreen';
 import HtmlMeHomeScreen from './HtmlMeHomeScreen';
 import HtmlMessageInbox from './HtmlMessageInbox';
+import HtmlMomentFeed from './HtmlMomentFeed';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
@@ -9520,15 +9521,46 @@ function renderEvents() {
       </View>;
     }
     const feed = momentTab === 'Follow' ? momentRows.filter(item => item.author_id === session?.user?.id || momentFollowingIds.includes(item.author_id)) : momentRows.slice().sort((a, b) => (Number(b.like_count || 0) + Number(b.comment_count || 0) * 2) - (Number(a.like_count || 0) + Number(a.comment_count || 0) * 2));
-    return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-      {momentLoading && <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} />}
-      {!momentLoading && !feed.length && <View style={{ alignItems: 'center', paddingHorizontal: 30, paddingTop: 48 }}><Text style={{ fontSize: 32 }}>🌿</Text><Text style={{ color: '#3C4843', fontSize: 14, fontWeight: '800', marginTop: 8 }}>{momentTab === 'Follow' ? 'Your moments feed is quiet' : 'No moments yet'}</Text><Text style={{ color: '#97A19C', fontSize: 11, textAlign: 'center', marginTop: 5 }}>Be the first to share a photo or a thought with the TALKZY community.</Text></View>}
-      {feed.map(renderMomentPost)}
-    </View>;
+    return (
+      <HtmlMomentFeed
+        rows={feed}
+        tab={momentTab}
+        loading={momentLoading}
+        currentUserId={session?.user?.id || ''}
+        followingIds={momentFollowingIds}
+        onTabChange={setMomentTab}
+        onFollow={authorId => toggleMomentFollow(authorId)}
+        onProfile={postId => {
+          const item = momentRows.find(row => String(row.id) === String(postId));
+          if (item) openPublicProfile({ id: item.author_id, display_name: item.author_name, avatar_url: item.author_avatar });
+        }}
+        onMedia={(postId, index) => {
+          const item = momentRows.find(row => String(row.id) === String(postId));
+          if (item) { setMomentOpenPost({ ...item, _mediaIndex: index }); setMomentImageVisible(true); }
+        }}
+        onShare={postId => {
+          const item = momentRows.find(row => String(row.id) === String(postId));
+          if (item) Share.share({ message: item.body || 'See this moment on TALKZY' });
+        }}
+        onComments={postId => {
+          const item = momentRows.find(row => String(row.id) === String(postId));
+          if (item) openMomentComments(item);
+        }}
+        onLike={postId => {
+          const item = momentRows.find(row => String(row.id) === String(postId));
+          if (item) toggleMomentLike(item);
+        }}
+        onGift={postId => {
+          const item = momentRows.find(row => String(row.id) === String(postId));
+          if (item) { setMomentOpenPost(item); setMomentGiftName('Rose'); setMomentGiftQuantity('1'); setMomentGiftVisible(true); }
+        }}
+        onMore={() => Alert.alert('Moment', 'More post actions')}
+      />
+    );
   }
 
   function renderMoment() {
-    return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>{renderMomentNavigation()}{renderMomentContent()}</View>;
+    return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>{momentTab === 'Topic' ? renderMomentNavigation() : null}{renderMomentContent()}</View>;
   }
 
   // =========================================
