@@ -67,6 +67,7 @@ import HtmlMyActivities from './HtmlMyActivities';
 import HtmlRoomActivityComposer from './HtmlRoomActivityComposer';
 import HtmlRoomActivityDetails from './HtmlRoomActivityDetails';
 import HtmlRoomSettingsScreen from './HtmlRoomSettingsScreen';
+import HtmlOfficialEventFront from './HtmlOfficialEventFront';
 import HtmlRoomHeader from './HtmlRoomHeader';
 import HtmlGameWalletHeader from './HtmlGameWalletHeader';
 import HtmlRoomChatFeed from './HtmlRoomChatFeed';
@@ -10903,31 +10904,12 @@ function handlePreviewEvent() {
 // =========================================
 
 function renderEventFront() {
-  const eventName = selectedOfficialEvent?.event_name || selectedOfficialEvent?.name || 'TALKZY Event';
   return (
-    <View style={{ flex: 1, padding: 16 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
-        <TouchableOpacity onPress={() => setScreen(eventFrontReturnScreen)} style={{ paddingRight: 14, paddingVertical: 5 }}>
-          <HtmlCssIcon name="back" size={22} color="#F7D98B" />
-        </TouchableOpacity>
-        <Text numberOfLines={1} style={{ color: C.text, fontSize: 18, fontWeight: '900', flex: 1 }}>Event Preview</Text>
-      </View>
-      <Pressable onPress={() => openOfficialEvent(selectedOfficialEvent)} style={{ borderRadius: 16, overflow: 'hidden', backgroundColor: C.panel, borderWidth: 1, borderColor: '#D6A84F' }}>
-        {selectedOfficialEvent?.poster_url ? (
-          <Image source={{ uri: selectedOfficialEvent.poster_url }} style={{ width: '100%', aspectRatio: 1.65 }} resizeMode="cover" />
-        ) : (
-          <View style={{ width: '100%', aspectRatio: 1.65, alignItems: 'center', justifyContent: 'center', backgroundColor: '#21183D' }}>
-            <Text style={{ color: '#D6A84F', fontSize: 34 }}>🏆</Text>
-            <Text style={{ color: C.muted, marginTop: 6 }}>EVENT POSTER</Text>
-          </View>
-        )}
-        <View style={{ padding: 16 }}>
-          <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>{eventName}</Text>
-          <Text style={{ color: C.muted, fontSize: 12, marginTop: 7 }}>Tap this event again to open its full event page.</Text>
-          <Text style={{ color: C.accent, fontSize: 13, fontWeight: '900', marginTop: 15 }}>OPEN FULL EVENT PAGE  ›</Text>
-        </View>
-      </Pressable>
-    </View>
+    <HtmlOfficialEventFront
+      event={selectedOfficialEvent}
+      onBack={() => setScreen(eventFrontReturnScreen)}
+      onOpen={() => openOfficialEvent(selectedOfficialEvent)}
+    />
   );
 }
 
