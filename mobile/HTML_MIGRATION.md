@@ -114,3 +114,11 @@ Do not describe the migration as complete until all remaining screens are conver
 - Room Settings screen now uses `HtmlRoomSettingsScreen.js` for owner/admin settings, room identity fields, access controls entry, member/admin/kick-list navigation, room rewards shortcuts, all room game permissions, visitor approval toggles and save. Native APIs, image upload, moderation subpages, password dialog and permission update actions remain native-backed.
 
 - `renderRoomSettings()` now uses `HtmlRoomSettingsScreen.js` for the room settings interface. Native password updates, image selection/upload, member/admin/kick-list management, game-permission API writes, visitor approval state and room settings save remain connected through callbacks.
+
+
+## Room and CP presentation boundary
+
+- Room interior presentation is split into HTML-backed header, mic-seat rows, chat feed, right rail, bottom controls, and mic-control popup; native room/audio/YouTube state and callbacks remain the controller layer.
+- The room ambient lighting/background is now rendered in `HtmlRoomAmbientBackground.js` using CSS gradients and light lines. The room theme preview remains a native image overlay so its existing preview/end-preview behavior is unchanged.
+- CP Space's summary/tabs, relationship panel, level/privilege panel, ring gallery, bind prompt, management views, and public certificate views are HTML-backed components. `CPSpaceScreen.js` retains the React Native host containers only to compose separate WebViews, preserve scrolling/stacking, and route native API actions, timers, relationship requests, and asset selection.
+- The application root in `App.js` remains the native navigation and capability host. Its route switching, authentication/session lifecycle, keyboard handling, native media/audio, permissions, and overlays cannot safely be replaced by a standalone HTML document without reimplementing the native bridge. HTML-backed screen components are mounted by that host; this is an intentional boundary, not an unfinished visual panel.
