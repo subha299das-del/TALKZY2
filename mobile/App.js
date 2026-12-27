@@ -10043,7 +10043,7 @@ function renderEvents() {
           onBack={() => setPublicProfileUser(null)}
           onOpenCp={openPublicCpCertificate}
           onFollow={() => Alert.alert('Follow','Follow feature is not connected yet.')}
-        />ollView>
+        />
         <Modal visible={cpCertificateVisible} transparent animationType="fade" onRequestClose={()=>setCpCertificateVisible(false)}>
           <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.82)',justifyContent:'center',alignItems:'center',padding:18}}>
             <TouchableOpacity onPress={()=>setCpCertificateVisible(false)} style={{position:'absolute',top:28,right:22,zIndex:5,width:38,height:38,borderRadius:19,backgroundColor:'rgba(255,255,255,0.18)',alignItems:'center',justifyContent:'center'}}>
