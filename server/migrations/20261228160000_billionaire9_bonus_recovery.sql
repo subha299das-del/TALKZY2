@@ -1,3 +1,7 @@
+-- Remove the legacy paid-spin-only constraint; free spins correctly store a zero stake.
+ALTER TABLE public.talkzy_billionaire9_spins
+  DROP CONSTRAINT IF EXISTS talkzy_billionaire9_spins_check;
+
 -- Billionaire 9 Jackpot: three or more Jackpot symbols trigger a server-selected multiplier.
 ALTER TABLE public.talkzy_billionaire9_spins
   ADD COLUMN IF NOT EXISTS jackpot_multiplier integer NOT NULL DEFAULT 0,
