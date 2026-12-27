@@ -3,6 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, ScrollView, Image, ImageBackgr
 import * as ImagePicker from 'expo-image-picker';
 import Svg, { Defs, ClipPath, Polygon, Image as SvgImage, LinearGradient, Stop, Path, Circle } from 'react-native-svg';
 import { appwriteUploadMedia } from './appwrite';
+import FamilySpaceBanner from './FamilySpaceBanner';
 
 const FAMILY_ART = {
   Bronze: { flag: require('./bronze flag.png'), page: require('./family level page bronze icon.png') },
@@ -188,16 +189,22 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
                 <Text numberOfLines={1} style={{fontSize:12,fontWeight:'900',color:'#fff'}}>{data.my_family.name}</Text>
               </View>
             </View>
-            <View style={{height:310,alignItems:'center',justifyContent:'center',backgroundColor:palette.bg,overflow:'hidden'}}>
-              <View style={{position:'absolute',width:'100%',height:220,bottom:0,backgroundColor:palette.deep,borderTopLeftRadius:180,borderTopRightRadius:180,opacity:.75}}/>
-              <ImageBackground source={FAMILY_ART[group]?.page||FAMILY_ART.Bronze.page} resizeMode="contain" style={{width:'82%',height:260,alignItems:'center',justifyContent:'center'}}>
-                <View style={{position:'absolute',bottom:54,width:42,height:42,borderRadius:22,backgroundColor:palette.deep,borderWidth:3,borderColor:palette.accent,alignItems:'center',justifyContent:'center',zIndex:3}}>
-                  <Text style={{fontSize:16,fontWeight:'900',color:'#FFF1A8'}}>{roman}</Text>
+            <View style={{height:210,alignItems:'center',justifyContent:'center',backgroundColor:palette.bg,overflow:'hidden'}}>
+              <FamilySpaceBanner tier={group} style={{width:'94%'}}>
+                <View style={{position:'absolute',top:7,left:0,right:0,alignItems:'center'}}>
+                  <Text style={{fontSize:10,fontWeight:'900',letterSpacing:2,color:'#FFF0BD',textShadowColor:'#000',textShadowRadius:5}}>FAMILY SPACE</Text>
                 </View>
-                <View style={{position:'absolute',bottom:12}}><FamilyTierTag level={selectedLevel} label={selectedLevel+' family'} width={226} height={48}/></View>
-              </ImageBackground>
-              <TouchableOpacity onPress={()=>changeTier(-1)} style={{position:'absolute',left:12,top:'42%',padding:10}}><Text style={{fontSize:36,color:'#FFF0A0',fontWeight:'900'}}>‹</Text></TouchableOpacity>
-              <TouchableOpacity onPress={()=>changeTier(1)} style={{position:'absolute',right:12,top:'42%',padding:10}}><Text style={{fontSize:36,color:'#FFF0A0',fontWeight:'900'}}>›</Text></TouchableOpacity>
+                <View style={{position:'absolute',bottom:31,left:0,right:0,alignItems:'center'}}>
+                  <View style={{width:32,height:32,borderRadius:18,backgroundColor:palette.deep,borderWidth:2,borderColor:palette.accent,alignItems:'center',justifyContent:'center'}}>
+                    <Text style={{fontSize:14,fontWeight:'900',color:'#FFF1A8'}}>{roman}</Text>
+                  </View>
+                </View>
+                <View style={{position:'absolute',bottom:4,left:0,right:0,alignItems:'center'}}>
+                  <FamilyTierTag level={selectedLevel} label={selectedLevel+' family'} width={170} height={34}/>
+                </View>
+              </FamilySpaceBanner>
+              <TouchableOpacity onPress={()=>changeTier(-1)} style={{position:'absolute',left:1,top:'35%',padding:8}}><Text style={{fontSize:36,color:'#FFF0A0',fontWeight:'900'}}>‹</Text></TouchableOpacity>
+              <TouchableOpacity onPress={()=>changeTier(1)} style={{position:'absolute',right:1,top:'35%',padding:8}}><Text style={{fontSize:36,color:'#FFF0A0',fontWeight:'900'}}>›</Text></TouchableOpacity>
             </View>
             <View style={{marginHorizontal:20,marginBottom:20,padding:18,borderRadius:17,backgroundColor:palette.light}}>
               <TouchableOpacity onPress={()=>Alert.alert('Family EXP','Eligible Gold gifts from family Owners, Admins and Members in any TALKZY room contribute their full Gold value to family EXP. Visitor gifts do not count.')} style={{position:'absolute',right:12,top:12,width:22,height:22,borderRadius:11,borderWidth:1.5,borderColor:palette.text,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:13,fontWeight:'900',color:palette.text}}>?</Text></TouchableOpacity>
@@ -241,22 +248,26 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           <View style={{flex:1,marginLeft:12}}><Text style={{fontSize:16,fontWeight:'900',color:'#292433'}}>{profile?.display_name||'Your profile'}</Text><Text style={{color:'#888',fontSize:12,marginTop:4}}>ID {profile?.talkzy_id||'—'} · {profile?.country||'—'}</Text><Text style={{color:PURPLE,fontSize:12,fontWeight:'800',marginTop:4}}>Role: {data.my_family.role}</Text></View>
           <TouchableOpacity onPress={()=>setFamilyPage('members')}><Text style={{color:PURPLE,fontWeight:'800'}}>Members ›</Text></TouchableOpacity>
         </View>
-        <TouchableOpacity activeOpacity={0.92} onPress={()=>{setSelectedLevel(familyProgress.current_level||familyLevelName+' I');setFamilyPage('level');}} style={{marginBottom:20,borderRadius:16,overflow:'hidden',backgroundColor:'#101B2D',borderWidth:1,borderColor:'#D9BD77'}}>
-          <ImageBackground source={FAMILY_ART[familyLevelName]?.page||FAMILY_ART.Bronze.page} resizeMode="cover" imageStyle={{borderRadius:15}} style={{minHeight:154,padding:14,justifyContent:'space-between'}}>
-            <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(4,10,18,0.28)'}}/>
-            <View style={{flexDirection:'row',alignItems:'center'}}>
-              <View style={{flex:1}}><Text style={{fontSize:10,fontWeight:'900',letterSpacing:1.2,color:'#FFF0BD'}}>FAMILY SPACE</Text><Text style={{fontSize:21,fontWeight:'900',color:'#fff',marginTop:3,textShadowColor:'#000',textShadowRadius:4}}>{familyProgress.current_level||familyLevelName+' I'} Level</Text></View>
-              <Image source={FAMILY_ART[familyLevelName]?.flag||FAMILY_ART.Bronze.flag} resizeMode="contain" style={{width:92,height:88,marginRight:-4}}/>
-            </View>
-            <View>
-              <Text style={{fontSize:12,fontWeight:'900',color:'#FFE39A',marginBottom:8,textShadowColor:'#000',textShadowRadius:4}}>{Number(familyProgress.total_gold_coins||0).toLocaleString('en-IN')} Gold family points</Text>
-              <View style={{height:10,borderRadius:8,backgroundColor:'rgba(8,15,24,0.78)',justifyContent:'center',overflow:'visible'}}>
-                <View style={{height:4,marginHorizontal:3,borderRadius:4,backgroundColor:'rgba(255,255,255,0.42)'}}/>
-                <View style={{position:'absolute',left:(familyLevelPosition*100)+'%',marginLeft:-10,width:20,height:20,borderRadius:10,backgroundColor:'#FFE39A',borderWidth:2,borderColor:'#fff',shadowColor:'#FFD66E',shadowOpacity:.9,shadowRadius:6,elevation:4}}/>
+        <TouchableOpacity activeOpacity={0.92} onPress={()=>{setSelectedLevel(familyProgress.current_level||familyLevelName+' I');setFamilyPage('level');}} style={{marginBottom:20,borderRadius:14,overflow:'hidden'}}>
+          <FamilySpaceBanner tier={familyLevelName} style={{width:'100%'}}>
+            <View style={{flex:1,paddingHorizontal:13,paddingVertical:9,justifyContent:'space-between'}}>
+              <View style={{flexDirection:'row',alignItems:'center'}}>
+                <View style={{flex:1}}>
+                  <Text style={{fontSize:10,fontWeight:'900',letterSpacing:1.2,color:'#FFF0BD',textShadowColor:'#000',textShadowRadius:4}}>FAMILY SPACE</Text>
+                  <Text numberOfLines={1} style={{fontSize:18,fontWeight:'900',color:'#fff',marginTop:3,textShadowColor:'#000',textShadowRadius:4}}>{familyProgress.current_level||familyLevelName+' I'} Level</Text>
+                </View>
+                <Image source={FAMILY_ART[familyLevelName]?.flag||FAMILY_ART.Bronze.flag} resizeMode="contain" style={{width:50,height:46}}/>
               </View>
-              <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:7}}>{FAMILY_LEVEL_ORDER.map((level,index)=><Text key={level} style={{fontSize:8,fontWeight:'900',color:level===familyLevelName?'#FFF0BD':'#E2E7EC'}}>{level}</Text>)}</View>
+              <View>
+                <Text style={{fontSize:10,fontWeight:'900',color:'#FFE39A',marginBottom:5,textShadowColor:'#000',textShadowRadius:4}}>{Number(familyProgress.total_gold_coins||0).toLocaleString('en-IN')} Gold family points</Text>
+                <View style={{height:7,borderRadius:8,backgroundColor:'rgba(8,15,24,0.78)',justifyContent:'center',overflow:'visible'}}>
+                  <View style={{height:3,marginHorizontal:3,borderRadius:4,backgroundColor:'rgba(255,255,255,0.42)'}}/>
+                  <View style={{position:'absolute',left:(familyLevelPosition*100)+'%',marginLeft:-7,width:14,height:14,borderRadius:8,backgroundColor:'#FFE39A',borderWidth:1.5,borderColor:'#fff',shadowColor:'#FFD66E',shadowOpacity:.9,shadowRadius:6,elevation:4}}/>
+                </View>
+                <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:5}}>{FAMILY_LEVEL_ORDER.map(level=><Text key={level} style={{fontSize:7,fontWeight:'900',color:level===familyLevelName?'#FFF0BD':'#E2E7EC',textShadowColor:'#000',textShadowRadius:3}}>{level}</Text>)}</View>
+              </View>
             </View>
-          </ImageBackground>
+          </FamilySpaceBanner>
         </TouchableOpacity>
         <View style={{marginBottom:18}}><View style={{flexDirection:'row',alignItems:'center',marginBottom:12}}><Text style={{fontSize:20,fontWeight:'900',color:'#292433',flex:1}}>Family Star</Text><TouchableOpacity onPress={()=>{setSelectedRank('Rich');setFamilyPage('rank');}}><Text style={{color:'#999'}}>Rank  ›</Text></TouchableOpacity></View>
           <View style={{flexDirection:'row',gap:9}}>{['Rich','Honor','Charm'].map((label,idx)=><TouchableOpacity key={label} onPress={()=>{setSelectedRank(label);setFamilyPage('rank');}} style={{flex:1,aspectRatio:.78,borderRadius:12,backgroundColor:['#F2F2F8','#D9F9E6','#F6E1FF'][idx],alignItems:'center',justifyContent:'center',padding:8}}><Text style={{alignSelf:'flex-start',color:'#fff',backgroundColor:['#B8B8CA','#35C979','#CB75E7'][idx],paddingHorizontal:8,paddingVertical:3,borderRadius:6,fontWeight:'800'}}>{label}</Text><Text style={{fontSize:26,color:['#AEB2C6','#27B96B','#C25ADB'][idx],marginTop:12}}>♛</Text><Text style={{fontSize:11,color:'#777',marginTop:8}}>View ranking</Text></TouchableOpacity>)}</View>
