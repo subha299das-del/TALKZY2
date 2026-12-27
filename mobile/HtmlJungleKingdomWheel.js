@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {View} from 'react-native';
 import {WebView} from 'react-native-webview';
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const valid=v=>/^(https?:|file:|content:|data:image\\/)/i.test(String(v||''))?String(v):'';
+const valid=v=>/^(https?:|file:|content:|data:image\/)/i.test(String(v||''))?String(v):'';
 export default function HtmlJungleKingdomWheel({size=320,cabinSize=72,centerSize=110,positions=[],animals=[],bets={},phase='betting',drawingIndex=-1,countdown=0,animalAssets={},centerImage='',onAnimalBet}){
  const ref=useRef(null),[loaded,setLoaded]=useState(false);
  const payload=useMemo(()=>({size,cabinSize,centerSize,positions,animals:animals.map(a=>({name:a.name,multiplier:a.multiplier})),bets,phase,drawingIndex,countdown,assets:Object.fromEntries(Object.entries(animalAssets||{}).map(([k,v])=>[k,valid(v)])),centerImage:valid(centerImage)}),[size,cabinSize,centerSize,positions,animals,bets,phase,drawingIndex,countdown,animalAssets,centerImage]);
