@@ -3,7 +3,6 @@ import { Modal, View, Text, TouchableOpacity, ScrollView, StatusBar, Dimensions,
 import Svg, { Defs, LinearGradient, Stop, Path, Polygon, Circle, Rect, G, Text as SvgText } from 'react-native-svg';
 import HtmlCssIcon from './HtmlCssIcon';
 import { DynamicAssetImage } from './DynamicAssets';
-import HtmlRoomLevelHero from './HtmlRoomLevelHero';
 
 const LEVELS = [
   { level: 0, name: 'Room Level 0', color: '#777777', glow: '#D0D0D0', mark: '0' },
@@ -119,7 +118,9 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
             </View>
 
             <View style={{ alignItems: 'center', paddingTop: 0 }}>
-              <HtmlRoomLevelHero level={selectedLevel} height={210} />
+              <RoomLevelCrest level={selectedLevel} />
+              <Text style={{ color: active.glow, fontSize: 22, fontWeight: '900', letterSpacing: 2, marginTop: 8, textShadowColor: active.color, textShadowRadius: 12 }}>LV.{selectedLevel}</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900', marginTop: 4 }}>{active.name}</Text>
             </View>
 
             <View style={{ marginHorizontal: 16, marginTop: 22, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: '#51448C', backgroundColor: '#141B2B' }}>
