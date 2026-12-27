@@ -2999,10 +2999,10 @@ app.get('/api/families/:id/progress',userAuth,async(req,res)=>{
     const configured=levels.filter(level=>level.required_total_gold!=null);
     const current=[...configured].reverse().find(level=>total>=level.required_total_gold)||levels[0]||null;
     const next=levels.find(level=>level.level_order>(current?.level_order||0)&&level.required_total_gold!=null)||null;
-    const previous=current?.required_total_gold||0;
-    const target=next?.required_total_gold??(current?.level_order===1?current.required_total_gold:null);
+    const previous=current?.level_order===1?0:Number(current?.required_total_gold||0);
+    const target=next?.required_total_gold??null;
     const remaining=target==null?null:Math.max(0,target-total);
-    const percent=target==null?null:Math.max(0,Math.min(100,((total-previous)/Math.max(1,target-previous))*100));
+    const percent=target==null?100:Math.max(0,Math.min(100,((total-previous)/Math.max(1,target-previous))*100));
     res.set('Cache-Control','no-store').json({
       family_id:Number(req.params.id),total_gold_coins:total,
       updated_at:result.rows[0]?.updated_at||null,
