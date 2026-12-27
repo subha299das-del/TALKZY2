@@ -48,6 +48,7 @@ import HtmlMessageInbox from './HtmlMessageInbox';
 import HtmlMomentFeed from './HtmlMomentFeed';
 import HtmlPersonalDataScreen from './HtmlPersonalDataScreen';
 import HtmlSettingsScreen from './HtmlSettingsScreen';
+import HtmlFriendCenter from './HtmlFriendCenter';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
@@ -9806,59 +9807,33 @@ function renderEvents() {
     if (showFriendRequestsPage) {
       const requests = friendRequests.slice().sort((a,b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
       return (
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-          <View>
-            {requests.map(item => (
-              <View key={item.id} style={{ minHeight: 74, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 8, backgroundColor: '#FFFFFF' }}>
-                <TouchableOpacity onPress={()=>openPublicProfile(item.otherUser)}>{renderMessageAvatar(item.otherUser, 43)}</TouchableOpacity>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700', flexShrink: 1 }}>{item.otherUser?.display_name || 'TALKZY User'}</Text>
-                  </View>
-                  <Text style={{ color: '#B0B7B3', fontSize: 10, marginTop: 4 }}>Let's make friends</Text>
-                </View>
-                {item.status === 'pending' && item.direction === 'received' ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <TouchableOpacity onPress={() => updateMessageFriendRequest(item, 'accepted')} style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 13, backgroundColor: '#E7F8F1', marginRight: 4 }}><Text style={{ color: '#18B996', fontSize: 10, fontWeight: '800' }}>Accept</Text></TouchableOpacity>
-                    <TouchableOpacity onPress={() => updateMessageFriendRequest(item, 'declined')} style={{ paddingHorizontal: 6, paddingVertical: 7 }}><Text style={{ color: '#A1AAA5', fontSize: 10 }}>×</Text></TouchableOpacity>
-                  </View>
-                ) : (
-                  <Text style={{ color: '#A4ADA8', fontSize: 10, marginLeft: 7 }}>{item.status === 'accepted' ? 'Accepted' : item.status === 'declined' ? 'Expired' : 'Added'}</Text>
-                )}
-              </View>
-            ))}
-            {!requests.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 28, fontSize: 12 }}>No friend requests yet.</Text> : null}
-          </View>
-        </View>
+        <HtmlFriendCenter
+          mode="requests"
+          requests={requests}
+          onBack={() => setShowFriendRequestsPage(false)}
+          onOpenProfile={id => {
+            const item = requests.find(row => String(row.otherUser?.id) === String(id));
+            if (item?.otherUser) openPublicProfile(item.otherUser);
+          }}
+          onAccept={id => { const item = requests.find(row => String(row.id) === String(id)); if (item) updateMessageFriendRequest(item, 'accepted'); }}
+          onDecline={id => { const item = requests.find(row => String(row.id) === String(id)); if (item) updateMessageFriendRequest(item, 'declined'); }}
+        />
       );
     }
     if (showFriendSearchPage) {
       return (
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-          <View style={{ height: 42, marginHorizontal: 15, marginTop: 8, marginBottom: 12, borderRadius: 22, backgroundColor: '#F0F3F2', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13 }}>
-            <HtmlCssIcon name="search" size={22} color="#F7D98B" />
-            <TextInput value={friendSearchText} onChangeText={value => { setFriendSearchText(value); }} onSubmitEditing={() => searchMessageFriends(friendSearchText)} placeholder="Search username/ID" placeholderTextColor="#B8C0BC" returnKeyType="search" style={{ flex: 1, color: '#303A35', fontSize: 12, paddingVertical: 0 }} />
-            <TouchableOpacity onPress={() => { setFriendSearchText(''); setFriendSearchResults([]); }}><Text style={{ color: '#7E8983', fontSize: 12 }}>Cancel</Text></TouchableOpacity>
-          </View>
-          <View style={{ paddingHorizontal: 17, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={{ color: '#A2AAA6', fontSize: 11, fontWeight: '600' }}>History</Text>
-            <TouchableOpacity onPress={() => setFriendSearchResults([])}><HtmlCssIcon name="history" size={22} color="#F7D98B" /></TouchableOpacity>
-          </View>
-          <View style={{ flex: 1 }}>
-            {friendSearchLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
-            {friendSearchResults.map(person => (
-              <View key={person.id} style={{ minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 }}>
-                <TouchableOpacity onPress={()=>openPublicProfile(person)}>{renderMessageAvatar(person, 43)}</TouchableOpacity>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <TouchableOpacity onPress={()=>openPublicProfile(person)}><Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{person.display_name || 'TALKZY User'}</Text></TouchableOpacity>
-                  <Text style={{ color: '#A2AAA6', fontSize: 10, marginTop: 3 }}>ID:{person.talkzy_id || '—'}</Text>
-                </View>
-                <TouchableOpacity onPress={() => sendMessageFriendRequest(person)} style={{ width: 33, height: 33, borderRadius: 17, backgroundColor: '#E9F9F3', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#20C99C', fontSize: 18 }}>＋</Text></TouchableOpacity>
-              </View>
-            ))}
-            {!friendSearchLoading && friendSearchText.trim().length >= 2 && !friendSearchResults.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 24, fontSize: 12 }}>No users found.</Text> : null}
-          </View>
-        </View>
+        <HtmlFriendCenter
+          mode="search"
+          query={friendSearchText}
+          results={friendSearchResults}
+          loading={friendSearchLoading}
+          onBack={() => setShowFriendSearchPage(false)}
+          onQueryChange={setFriendSearchText}
+          onSearch={searchMessageFriends}
+          onClear={() => { setFriendSearchText(''); setFriendSearchResults([]); }}
+          onOpenProfile={id => { const person = friendSearchResults.find(row => String(row.id) === String(id)); if (person) openPublicProfile(person); }}
+          onSendRequest={id => { const person = friendSearchResults.find(row => String(row.id) === String(id)); if (person) sendMessageFriendRequest(person); }}
+        />
       );
     }
     if (selectedFamilyGroup) {
