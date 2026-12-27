@@ -12935,7 +12935,7 @@ if (screen === 'profile' || profileIncomplete) {
               onSaveInvites={saveRoomActivityInvites}
               onEdit={editRoomActivity}
               onGift={setRoomActivityGift}
-              onContribute={quantity => { setRoomActivityGiftQuantity(String(quantity || '1')); sendRoomActivityContribution(); }}
+              onContribute={quantity => sendRoomActivityContribution({ quantity, gift: roomActivityGift })}
               onEnd={() => endRoomActivity(roomActivityDetails?.id)}
             />
           </View>
@@ -13499,12 +13499,13 @@ if (screen === 'profile' || profileIncomplete) {
     finally{setRoomActivityInviteSaving(false);}
   }
 
-  async function sendRoomActivityContribution() {
+  async function sendRoomActivityContribution(form = {}) {
     const roomId=selectedRoom?.id||roomDetails?.id;
     if(!roomId||!roomActivityDetails?.id) return;
-    const quantity=Math.max(1,Math.min(7777,parseInt(roomActivityGiftQuantity,10)||1));
+    const quantity=Math.max(1,Math.min(7777,parseInt(form.quantity ?? roomActivityGiftQuantity,10)||1));
+    const giftName=form.gift ?? roomActivityGift;
     try {
-      const result=await api(`/api/rooms/${roomId}/activities/${roomActivityDetails.id}/contribute`,{method:'POST',body:JSON.stringify({giftName:roomActivityGift,quantity})});
+      const result=await api(`/api/rooms/${roomId}/activities/${roomActivityDetails.id}/contribute`,{method:'POST',body:JSON.stringify({giftName,quantity})});
       const data=await api(`/api/rooms/${roomId}/activities/${roomActivityDetails.id}/details`);
       setRoomActivityDetailsData(data);
       Alert.alert('Contribution sent',`${Number(result.total_coins||quantity*20).toLocaleString()} coins contributed to this event.`);
