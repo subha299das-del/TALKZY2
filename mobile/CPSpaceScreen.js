@@ -10,6 +10,7 @@ import HtmlCPManagementScreen from './HtmlCPManagementScreen';
 import HtmlCPRelationshipPanel from './HtmlCPRelationshipPanel';
 import HtmlCPPublicScreen from './HtmlCPPublicScreen';
 import HtmlCPLevelPanel from './HtmlCPLevelPanel';
+import HtmlCPIntroModal from './HtmlCPIntroModal';
 import { DynamicAssetImage, DynamicAssetImageBackground } from './DynamicAssets';
 
 const PINK = '#F45AB5';
@@ -491,30 +492,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
           {activeSection === 'Privileges' ? renderLevel() : renderInlineRingGallery()}
         </View>
       </View>
-            <Modal visible={showIntro} transparent animationType="fade" onRequestClose={() => setShowIntro(false)}>
-        <View style={s.overlay}><View style={s.modalCard}>
-          <Text style={s.modalTitle}>CP Introduction</Text>
-          <ScrollView style={{ maxHeight: 390 }}>
-            <Text style={s.modalText}>Level-exclusive gifts</Text>
-            <Text style={s.modalText}>Each CP level has corresponding exclusive gifts and benefits. As CP level increases, tier-exclusive gifts are gradually unlocked. Gifts at each level can also unlock medals and collectibles that record relationship advancement.</Text>
-            <Text style={s.modalText}>Max Level Celebration Event</Text>
-            <Text style={s.modalText}>A CP pair receives one celebration opportunity on first reaching the maximum level. The celebration must be scheduled within 30 days after reaching maximum level.</Text>
-            <Text style={s.modalText}>Celebration privileges</Text>
-            <Text style={s.modalText}>During the celebration period, both CPs receive limited-time exclusive benefits, including celebration outfits and decorations, exclusive gifts, a 1.1× intimacy bonus and a commemorative ring. CP relationships cannot be dissolved during the celebration period. Cancelling an official room reservation for personal reasons incurs a 100K coin fee. SVIP and celebration intimacy bonuses are either/or, not cumulative.</Text>
-            <Text style={s.modalText}>30 Day Rank Retention Card</Text>
-            <Text style={s.modalText}>After reaching the specified level, the system sends a retention card to both parties' backpacks. Using it keeps the CP level at the current level for 30 days after the current expiration date. The card is valid for 15 days from issue.</Text>
-            <Text style={s.modalText}>How to bind the CP relationship</Text>
-            <Text style={s.modalText}>Each user can bind only one CP. Invite a friend; when they agree, you immediately become CP. If they refuse, the coins spent initiating the invitation are returned. If there is no response within 24 hours, the invitation becomes invalid. The invitation can be cancelled before binding succeeds.</Text>
-            <Text style={s.modalText}>Unbinding</Text>
-            <Text style={s.modalText}>If the other party does not deal with the invitation within 24 hours, it is automatically unbound. Once a CP relationship is unbound, it cannot be restored; CP intimacy is cleared and shared CP titles, rings and privileges disappear.</Text>
-            <Text style={s.modalText}>How to get CP value</Text>
-            <Text style={s.modalText}>Send gifts or rings to your CP. Gift value of 2 coins equals 1 CP value. CP value is issued after the gift is sent, and both CP parties share the same CP value.</Text>
-            <Text style={s.modalText}>CP level rules</Text>
-            <Text style={s.modalText}>When the CP level expires, it is re-evaluated according to the current CP value. If the conditions are met, the original level remains; otherwise, the level is downgraded. Once unbound, all CP privileges obtained disappear and cannot be restored.</Text>
-          </ScrollView>
-          {pinkButton('OK', () => setShowIntro(false))}
-        </View></View>
-      </Modal>
+      <HtmlCPIntroModal visible={showIntro} onClose={() => setShowIntro(false)} />
     </ImageBackground>
   );
 }
