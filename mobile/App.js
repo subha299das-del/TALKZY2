@@ -59,6 +59,7 @@ import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import HtmlBottomNavigation from './HtmlBottomNavigation';
 import HtmlRoomNavigation from './HtmlRoomNavigation';
 import HtmlCountryRegionScreen from './HtmlCountryRegionScreen';
+import HtmlRoomDiscovery from './HtmlRoomDiscovery';
 import HtmlRoomHeader from './HtmlRoomHeader';
 import HtmlGameWalletHeader from './HtmlGameWalletHeader';
 import HtmlRoomChatFeed from './HtmlRoomChatFeed';
@@ -8000,69 +8001,21 @@ function renderNewRooms() {
   // =========================================
 
 function renderDiscover() {
-  const formatWin = value => {const amount=Number(value||0);if(amount>=1e9)return(amount/1e9).toFixed(2)+'B';if(amount>=1e6)return(amount/1e6).toFixed(2)+'M';if(amount>=1e3)return(amount/1e3).toFixed(2)+'K';return amount.toLocaleString();};
   const recommended = [['🇮🇳','India'],['🇵🇰','Pakistan'],['🇧🇩','Bangladesh'],['🇱🇰','Sri Lanka'],['🇳🇵','Nepal'],['🇦🇫','Afghanistan'],['🇦🇱','Albania'],['🇦🇺','Australia'],['🇧🇬','Bulgaria']];
-  const visibleActivities = communityActivities;
-  // Protected artwork: keep every Greedy game's original DP unchanged.
-  const gameArt = key => GREEDY_GAMES.find(game=>game.key===key)?.dp || GREEDY_GAMES[0].dp;
-  return (
-    <>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:13}} contentContainerStyle={{paddingRight:6}}>
-        {discoverBigWins.slice(0,8).map((win,index)=><Pressable key={win.id||index} onPress={()=>openGreedyGame(GREEDY_GAMES.find(game=>game.key===win.game_key)||GREEDY_GAMES[0])} style={{width:128,height:86,marginRight:8,borderRadius:9,overflow:'hidden',backgroundColor:['#07885F','#8A1A9D','#167C58','#175DAD'][index%4]}}>
-          <Image source={gameArt(win.game_key)} style={{width:'100%',height:59}} resizeMode="cover"/>
-          <View style={{height:27,backgroundColor:['#087C54','#701184','#126B4E','#154B8E'][index%4],flexDirection:'row',alignItems:'center',justifyContent:'center'}}>
-            <Text style={{color:'#FFFFFF',fontSize:11,fontWeight:'900'}}>🪙 {formatWin(win.win_amount)}</Text>
-          </View>
-        </Pressable>)}
-      </ScrollView>
-      <Text style={{color:'#242A30',fontSize:15,fontWeight:'900',marginBottom:9}}>Hot Game</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:14}} contentContainerStyle={{paddingRight:8,alignItems:'flex-start'}}>
-        {GREEDY_GAMES.filter(game=>game.available).map(game=>(
-          <Pressable key={game.key} onPress={()=>openGreedyGame(game)} accessibilityRole="button" accessibilityLabel={'Open '+game.name} style={{width:100,marginRight:8,alignItems:'center',justifyContent:'flex-start',backgroundColor:'transparent'}}>
-            <View style={{width:94,height:94,alignItems:'center',justifyContent:'center',marginBottom:5,backgroundColor:'transparent'}}>
-              <DynamicAssetImage assetKey={"game." + game.key + ".icon"} fallback={game.dp} resizeMode="contain" style={{width:'100%',height:'100%',backgroundColor:'transparent'}}/>
-            </View>
-            <Text numberOfLines={2} style={{width:100,minHeight:26,color:'#000000',fontSize:10,fontWeight:'900',textAlign:'center',lineHeight:12}}>{game.name}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-      <Text style={{color:'#242A30',fontSize:15,fontWeight:'900',marginBottom:8}}>Rank</Text>
-      <Pressable onPress={()=>setRoomTab('Popular')} style={{height:64,borderRadius:9,overflow:'hidden',backgroundColor:'#57371F',marginBottom:15,flexDirection:'row',alignItems:'center',paddingHorizontal:10}}>
-        <Text style={{fontSize:38,marginRight:7}}>👑</Text>
-        <View style={{flex:1}}><Text style={{color:'#FFF0D2',fontSize:15,fontWeight:'900'}}>Falla Celebrity</Text><Text style={{color:'#E9D0A6',fontSize:9}}>›  ›  ›</Text></View>
-        <Text style={{fontSize:27}}>🥈  🥇  🥉</Text>
-      </Pressable>
-      <Text style={{color:'#242A30',fontSize:15,fontWeight:'900',marginBottom:10}}>Recommend Country</Text>
-      <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginBottom:12}}>
-        {recommended.map(item=><Pressable key={item[1]} onPress={()=>{setSelectedCountry({flag:item[0],name:item[1]});setCountryRoomsFromRegion(false);loadPublicRooms();setShowCountryRooms(true);}} style={{width:'19%',alignItems:'center',marginBottom:13}}>
-          <Text style={{fontSize:22}}>{item[0]}</Text><Text numberOfLines={1} style={{color:'#737D85',fontSize:11,marginTop:7}}>{item[1]}</Text>
-        </Pressable>)}
-        <Pressable onPress={()=>{setCountrySearch('');setShowCountryRegion(true);}} style={{width:'19%',alignItems:'center',marginBottom:13}}><Text style={{fontSize:22,color:'#A0A8AE'}}>•••</Text><Text style={{color:'#737D85',fontSize:11,marginTop:7}}>All</Text></Pressable>
-      </View>
-      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:11}}>
-        <Text style={{color:'#242A30',fontSize:16,fontWeight:'900'}}>Activity</Text>
-        <TouchableOpacity onPress={openActivityHub}><Text style={{color:'#737D85',fontSize:12}}>My subscription ›</Text></TouchableOpacity>
-      </View>
-      {loadingCommunityActivities?<ActivityIndicator color="#20B99A" style={{marginTop:12}}/>:
-        visibleActivities.length?(
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:12}} contentContainerStyle={{paddingRight:6}}>
-            <View style={{flexDirection:'column'}}>
-              {[0,1].map(row=><View key={row} style={{flexDirection:'row',marginBottom:row===0?8:0}}>
-                {visibleActivities.filter((activity,index)=>index%2===row).map((activity,index)=><Pressable key={activity.id||index} onPress={()=>openCommunityActivityDetails(activity)} style={{width:158,height:112,marginRight:8,borderRadius:9,overflow:'hidden',backgroundColor:'#FFFFFF'}}>
-                  {activity.poster_url?<Image source={{uri:activity.poster_url}} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="cover"/>:<View style={{width:'100%',height:'100%',backgroundColor:'#F4EAF0',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:30}}>🎉</Text></View>}
-                  <View style={{position:'absolute',left:5,bottom:5,right:5,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-                    <View style={{backgroundColor:'rgba(20,24,31,0.68)',borderRadius:10,paddingHorizontal:6,paddingVertical:4,flex:1,marginRight:4}}>
-                      <Text numberOfLines={1} style={{color:'#FFFFFF',fontSize:8,fontWeight:'700'}}>💬 {activity.activity_type||activity.category||'Chat'} · Room ID: {activity.room_id||activity.hosting_room_id||'—'}</Text>
-                    </View>
-                    <View style={{backgroundColor:'#D9B9FF',borderRadius:12,paddingHorizontal:7,paddingVertical:4}}><Text style={{color:'#FFFFFF',fontSize:9,fontWeight:'900'}}>🎙</Text></View>
-                  </View>
-                </Pressable>)}
-              </View>)}
-            </View>
-          </ScrollView>
-        ):<Text style={{color:'#929AA2',fontSize:11,textAlign:'center',paddingVertical:22}}>No live room activities available.</Text>}
-    </>
-  );
+  const formatWin = value => {const amount=Number(value||0);if(amount>=1e9)return(amount/1e9).toFixed(2)+'B';if(amount>=1e6)return(amount/1e6).toFixed(2)+'M';if(amount>=1e3)return(amount/1e3).toFixed(2)+'K';return amount.toLocaleString();};
+  const games = GREEDY_GAMES.filter(game=>game.available).map(game=>({key:game.key,name:game.name,dp:Image.resolveAssetSource(game.dp)?.uri||''}));
+  const wins = discoverBigWins.slice(0,8).map(win=>({id:win.id,game_key:win.game_key,amount:formatWin(win.win_amount),image:Image.resolveAssetSource(GREEDY_GAMES.find(game=>game.key===win.game_key)?.dp||GREEDY_GAMES[0].dp)?.uri||''}));
+  const activities = communityActivities.map(activity=>({id:activity.id,type:activity.activity_type||activity.category||'Chat',room_id:activity.room_id||activity.hosting_room_id||'',poster_url:activity.poster_url||''}));
+  return <HtmlRoomDiscovery
+    games={games} wins={wins} activities={activities} countries={recommended}
+    loadingActivities={loadingCommunityActivities}
+    onOpenGame={key=>openGreedyGame(GREEDY_GAMES.find(game=>game.key===key)||GREEDY_GAMES[0])}
+    onOpenRank={()=>setRoomTab('Popular')}
+    onSelectCountry={item=>{setSelectedCountry({flag:item[0],name:item[1]});setCountryRoomsFromRegion(false);loadPublicRooms();setShowCountryRooms(true);}}
+    onAllCountries={()=>{setCountrySearch('');setShowCountryRegion(true);}}
+    onOpenActivity={id=>{const activity=communityActivities.find(item=>String(item.id)===String(id));if(activity)openCommunityActivityDetails(activity);}}
+    onOpenSubscription={openActivityHub}
+  />;
 }
 
 
