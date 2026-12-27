@@ -15,11 +15,11 @@ window.addEventListener('message',e=>{try{const d=JSON.parse(e.data);if(d.type==
 document.addEventListener('message',e=>{try{const d=JSON.parse(e.data);if(d.type==='INIT')setData(d);if(d.type==='DP'&&d.uri)setAvatar(d.uri)}catch(_){}});
 </script></body></html>`,[]);
   const send=(v)=>web.current?.postMessage(JSON.stringify(v));
-  useEffect(()=>{if(visible&&web.current)send({type:'INIT',...(initial||{}),dpUri});},[visible,initial,dpUri]);
+  useEffect(()=>{if(visible&&dpUri)send({type:'DP',uri:dpUri});},[visible,dpUri]);
   const receive=e=>{try{const m=JSON.parse(e.nativeEvent.data||'{}');if(m.type==='CLOSE')onClose?.();if(m.type==='PICK_DP')onChooseDp?.();if(m.type==='SAVE')onSave?.(m.values||{});}catch(_){}};
   if(!visible)return null;
   return <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#fff'}}>
     {busy?<View pointerEvents="none" style={{position:'absolute',zIndex:2,top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(255,255,255,.4)',alignItems:'center',justifyContent:'center'}}><ActivityIndicator size="large" color="#7955D9"/><Text style={{color:'#51436d',marginTop:8,fontWeight:'800'}}>Saving family…</Text></View>:null}
-    <WebView ref={web} source={{html}} originWhitelist={['*']} onMessage={receive} javaScriptEnabled domStorageEnabled style={{flex:1,backgroundColor:'#fff'}}/>
+    <WebView ref={web} source={{html}} originWhitelist={['*']} onLoad={()=>send({type:'INIT',...(initial||{}),dpUri})} onMessage={receive} javaScriptEnabled domStorageEnabled style={{flex:1,backgroundColor:'#fff'}}/>
   </View>;
 }
