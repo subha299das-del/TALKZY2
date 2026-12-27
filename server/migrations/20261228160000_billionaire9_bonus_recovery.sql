@@ -1,4 +1,4 @@
--- Remove the legacy paid-spin-only constraint; free spins correctly store a zero stake.
+-- Remove the legacy paid-spin-only constraint so free spins can store a zero stake.
 ALTER TABLE public.talkzy_billionaire9_spins
   DROP CONSTRAINT IF EXISTS talkzy_billionaire9_spins_check;
 
