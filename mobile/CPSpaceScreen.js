@@ -490,7 +490,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
           incomingRequests={incomingRequests}
           outgoingRequests={outgoingRequests}
           busy={busy}
-          level={level}
+          level={relationship?.partner ? availableLevel : (isFounderPreview ? level : 1)}
           onRespond={(index, accept) => { const request=incomingRequests[index]; if(request?.id) respondToRequest(request.id, accept); }}
         />
         <View style={[s.referenceBottomPanel,{marginTop:65}]}>
