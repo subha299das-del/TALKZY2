@@ -84,7 +84,7 @@ export default function HtmlFamilyHomeScreen({
     .join{border:0;border-radius:9px;background:#7955d9;color:white;font-size:10px;font-weight:900;padding:10px 12px;min-width:65px}
     .join.pending{background:#b8b3c2}.createbox{padding:15px;background:#f7f5fc;border-radius:13px;margin-top:15px}.createbox strong{font-size:14px}.createbox p{font-size:11px;color:#777;line-height:1.5}.request{border:0;border-radius:10px;background:#7955d9;color:#fff;font-weight:900;padding:11px 16px}
     </style></head><body><main id="app"></main><script>
-    const d=${data};const send=(type,index)=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type,index}));
+    const d=${data};const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const send=(type,index)=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type,index}));
     const img=(src,cls,alt='')=>src?'<img class="'+cls+'" src="'+E(src)+'" alt="'+E(alt)+'">':'<div class="'+cls+'"></div>';
     const app=document.getElementById('app');
     if(d.mode==='home'){
