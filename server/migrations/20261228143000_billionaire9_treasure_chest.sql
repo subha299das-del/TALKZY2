@@ -10,7 +10,6 @@ CREATE TABLE IF NOT EXISTS public.talkzy_billionaire9_chest_bonus (
   claimed_at timestamptz
 );
 ALTER TABLE public.talkzy_billionaire9_chest_bonus ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.talkzy_billionaire9_chest_bonus FROM public, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.talkzy_billionaire9_create_chest_pending(p_user_id uuid,p_spin_id uuid)
 RETURNS jsonb LANGUAGE plpgsql SET search_path TO ''
