@@ -13,6 +13,5 @@ export default function HtmlRubyJackpotInfo({page='rules',history=[],topWinners=
  </script></body></html>`;
  const html=useMemo(()=>doc.replace('__DATA__',data),[doc,data]);
  useEffect(()=>{if(loaded)ref.current?.injectJavaScript('window.updateData&&window.updateData('+data+');true;')},[loaded,data]);
- const height=page==='rules'?260:page==='history'?Math.max(240,140+(history?.length||0)*105):Math.max(240,120+(topWinners?.length||0)*60);
- return <View style={{height,width:'100%'}}><WebView ref={ref} source={{html}} onLoadEnd={()=>setLoaded(true)} onMessage={e=>{if(e.nativeEvent.data==='BACK')onBack?.()}} originWhitelist={['*']} javaScriptEnabled scrollEnabled={false} bounces={false} style={{flex:1,backgroundColor:'transparent'}} containerStyle={{backgroundColor:'transparent'}}/></View>;
+ return <View style={{flex:1,width:'100%'}}><WebView ref={ref} source={{html}} onLoadEnd={()=>setLoaded(true)} onMessage={e=>{if(e.nativeEvent.data==='BACK')onBack?.()}} originWhitelist={['*']} javaScriptEnabled scrollEnabled bounces={false} style={{flex:1,backgroundColor:'transparent'}} containerStyle={{backgroundColor:'transparent'}}/></View>;
 }
