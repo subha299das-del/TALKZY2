@@ -9,6 +9,7 @@ import HtmlCPSummary from './HtmlCPSummary';
 import HtmlCPManagementScreen from './HtmlCPManagementScreen';
 import HtmlCPRelationshipPanel from './HtmlCPRelationshipPanel';
 import HtmlCPPublicScreen from './HtmlCPPublicScreen';
+import HtmlCPLevelPanel from './HtmlCPLevelPanel';
 import { DynamicAssetImage, DynamicAssetImageBackground } from './DynamicAssets';
 
 const PINK = '#F45AB5';
@@ -418,19 +419,14 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
     <View style={s.levelCard}><Text style={{ color: '#9A287C', fontWeight: '800', textAlign: 'center', padding: 18 }}>Bind a CP partner to unlock and view CP privileges.</Text></View>
   ) : (
     <View style={s.levelCard}>
-      {isFounderPreview && !relationship?.partner && <Text style={{ color: '#9A287C', fontWeight: '800', textAlign: 'center', marginBottom: 6 }}>FOUNDER PREVIEW · All 6 CP levels available for inspection only</Text>}
-      <ScrollView horizontal style={{height:66,flexGrow:0,flexShrink:0}} showsHorizontalScrollIndicator={false} contentContainerStyle={s.levelSelector}>
-        {levels.map(item => (
-          <TouchableOpacity key={item.n} disabled={!isFounderPreview && item.n > availableLevel} onPress={() => { if (isFounderPreview || item.n <= availableLevel) setLevel(item.n); }} style={[s.levelTab, level === item.n && s.levelTabActive, level !== item.n && s.levelTabDimmed, !isFounderPreview && item.n > availableLevel && s.levelTabLocked]}>
-            {item.n <= cpLevelBadges.length
-              ? <DynamicAssetImage assetKey={"cp.badge.level" + item.n} fallback={cpLevelBadges[item.n - 1]} style={s.levelTabMedalWeb} resizeMode="contain" />
-              : <WebView originWhitelist={['*']} source={{ html: miniLevelMedalHtml(item.n) }} style={s.levelTabMedalWeb} scrollEnabled={false} javaScriptEnabled />}
-            {!isFounderPreview && item.n > availableLevel && <Text style={s.levelTabLock}>🔒</Text>}
-            {level === item.n && <View style={s.levelTabUnderline} />}
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-      <View style={s.levelRewardsViewport}><WebView originWhitelist={['*']} source={{ html: rewardGridHtml(level) }} style={s.levelRewardsWebView} scrollEnabled javaScriptEnabled /></View>
+      <HtmlCPLevelPanel
+        level={level}
+        availableLevel={availableLevel}
+        founderPreview={isFounderPreview && !relationship?.partner}
+        badgeUris={levels.map(item => 'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%20'+item.n+'%20badge.png')}
+        rewardHtml={rewardGridHtml(level)}
+        onLevelChange={setLevel}
+      />
     </View>
   ));
 
