@@ -97,3 +97,5 @@ Do not describe the migration as complete until all remaining screens are conver
 - Android build compatibility: exclude the unused `@expo/dom-webview` native module from SDK 54 autolinking and keep secure `tar@8.1.10` with the Expo CLI tar-stream compatibility patch; the app continues using `react-native-webview` for its HTML panels.
 
 - Room Level panel: `HtmlRoomLevelScreen.js` renders the level progression sheet, badge, EXP bar, benefits and rules in HTML/CSS; live room-level loading, realtime updates and level navigation remain in the native controller.
+
+- Room Music panel: `HtmlRoomMusicPanel.js` renders the player, playlist, local audio selection, upload controls, volume, repeat/shuffle and room stream list in HTML/CSS; Expo Audio playback, Media Library permissions/file access, uploads and server synchronization remain native.
