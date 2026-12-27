@@ -105,7 +105,16 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
   const [selectedLevel,setSelectedLevel]=useState('Bronze I'),[selectedRank,setSelectedRank]=useState('Rich');
   const [settingsOpen,setSettingsOpen]=useState(false),[settingsName,setSettingsName]=useState(''),[settingsTag,setSettingsTag]=useState(''),[settingsAnnouncement,setSettingsAnnouncement]=useState(''),[settingsDp,setSettingsDp]=useState(null);
   const familyLevelName = FAMILY_LEVEL_ORDER.find(level=>String(familyProgress.current_level||familyProgress.level||data.my_family?.level||'Bronze I').toLowerCase().startsWith(level.toLowerCase())) || 'Bronze';
-  const familyLevelPosition = Math.max(0,(Number((familyProgress.levels||[]).find(item=>item.level_name===familyProgress.current_level)?.level_order||1)-1)/24);
+  const familyCurrentLevel = familyProgress.current_level || getFamilyLevelName(data.my_family, familyLevelName + ' I');
+  const familyCurrentConfig = (familyProgress.levels || []).find(item=>item.level_name===familyCurrentLevel);
+  const familyCurrentOrder = Number(familyCurrentConfig?.level_order || 1);
+  const familyPreviousConfig = (familyProgress.levels || []).find(item=>Number(item.level_order)===familyCurrentOrder-1);
+  const familyTotalExp = Number(familyProgress.total_gold_coins || 0);
+  const familyPreviousTarget = Number(familyPreviousConfig?.required_total_gold || 0);
+  const familyNextTarget = familyCurrentConfig?.required_total_gold == null ? null : Number(familyCurrentConfig.required_total_gold);
+  const familyExpGained = Math.max(0, familyTotalExp-familyPreviousTarget);
+  const familyExpNeeded = familyNextTarget == null ? null : Math.max(0, familyNextTarget-familyPreviousTarget);
+  const familyExpProgress = familyExpNeeded > 0 ? Math.max(0,Math.min(1,familyExpGained/familyExpNeeded)) : 0;
   const load=useCallback(async()=>{try{const result=await api('/api/families');setData(result);if(result.my_family?.family_id){const [m,rooms,rich,honor,charm,progress,exits]=await Promise.all([api('/api/families/'+result.my_family.family_id+'/members'),api('/api/families/'+result.my_family.family_id+'/rooms').catch(()=>({rooms:[]})),api('/api/families/'+result.my_family.family_id+'/rich-rank').catch(()=>({top_three:[],members:[],total_recharged_coins:0})),api('/api/families/'+result.my_family.family_id+'/star-rank?category=honor').catch(()=>({top_three:[],members:[]})),api('/api/families/'+result.my_family.family_id+'/star-rank?category=charm').catch(()=>({top_three:[],members:[]})),api('/api/families/'+result.my_family.family_id+'/progress').catch(()=>({total_gold_coins:0})),api('/api/families/'+result.my_family.family_id+'/exit-list').catch(()=>({exits:[]}))]);setMembers(m.members||[]);setExitHistory(exits.exits||[]);setFamilyRooms(rooms.rooms||[]);setRichRank(rich);setGiftRanks({honor,charm});setFamilyProgress(progress);}else {setMembers([]);setExitHistory([]);setFamilyRooms([]);setFamilyProgress({total_gold_coins:0});setRichRank({top_three:[],members:[],total_recharged_coins:0});setGiftRanks({honor:{top_three:[],members:[]},charm:{top_three:[],members:[]}});}}catch(e){Alert.alert('Family',e.message||'Could not load families.');}finally{setLoading(false);setRefreshing(false);}},[api]);
   useEffect(()=>{load();},[load]);
   const openFamilyOptions=()=>{if(data.my_family?.role==='owner'){setSettingsName(data.my_family.name||'');setSettingsTag(data.my_family.tag||'');setSettingsAnnouncement(data.my_family.announcement||'');setSettingsDp(data.my_family.dp_url||null);setSettingsOpen(true);return;}Alert.alert('Family','Do you want to quit this family?',[{text:'Cancel',style:'cancel'},{text:'Quit Family',style:'destructive',onPress:leaveFamily}]);};
@@ -250,22 +259,16 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
         </View>
         <TouchableOpacity activeOpacity={0.92} onPress={()=>{setSelectedLevel(familyProgress.current_level||familyLevelName+' I');setFamilyPage('level');}} style={{marginBottom:20,borderRadius:14,overflow:'hidden'}}>
           <FamilySpaceBanner tier={familyLevelName} style={{width:'100%'}}>
-            <View style={{flex:1,paddingHorizontal:13,paddingVertical:9,justifyContent:'space-between'}}>
-              <View style={{flexDirection:'row',alignItems:'center'}}>
-                <View style={{flex:1}}>
-                  <Text style={{fontSize:10,fontWeight:'900',letterSpacing:1.2,color:'#FFF0BD',textShadowColor:'#000',textShadowRadius:4}}>FAMILY SPACE</Text>
-                  <Text numberOfLines={1} style={{fontSize:18,fontWeight:'900',color:'#fff',marginTop:3,textShadowColor:'#000',textShadowRadius:4}}>{familyProgress.current_level||familyLevelName+' I'} Level</Text>
+            <View style={{flex:1,flexDirection:'row',alignItems:'center',paddingHorizontal:16,paddingVertical:10}}>
+              <View style={{flex:1,justifyContent:'center',paddingRight:10}}>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={{fontSize:19,fontWeight:'900',color:'#fff',textShadowColor:'#000',textShadowRadius:5}}>{familyCurrentLevel}</Text>
+                <View style={{height:8,borderRadius:8,backgroundColor:'rgba(8,15,24,0.82)',marginTop:10,justifyContent:'center',overflow:'visible'}}>
+                  <View style={{height:4,width:(familyExpProgress*100)+'%',marginLeft:2,borderRadius:5,backgroundColor:'#FFE39A'}}/>
+                  <View style={{position:'absolute',left:(familyExpProgress*100)+'%',marginLeft:-7,width:14,height:14,borderRadius:8,backgroundColor:'#FFE39A',borderWidth:1.5,borderColor:'#fff',shadowColor:'#FFD66E',shadowOpacity:.9,shadowRadius:6,elevation:4}}/>
                 </View>
-                <Image source={FAMILY_ART[familyLevelName]?.flag||FAMILY_ART.Bronze.flag} resizeMode="contain" style={{width:50,height:46}}/>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={{fontSize:10,fontWeight:'900',color:'#FFF0BD',marginTop:8,textShadowColor:'#000',textShadowRadius:4}}>EXP: {familyExpGained.toLocaleString('en-IN')} / {familyExpNeeded==null?'—':familyExpNeeded.toLocaleString('en-IN')}</Text>
               </View>
-              <View>
-                <Text style={{fontSize:10,fontWeight:'900',color:'#FFE39A',marginBottom:5,textShadowColor:'#000',textShadowRadius:4}}>{Number(familyProgress.total_gold_coins||0).toLocaleString('en-IN')} Gold family points</Text>
-                <View style={{height:7,borderRadius:8,backgroundColor:'rgba(8,15,24,0.78)',justifyContent:'center',overflow:'visible'}}>
-                  <View style={{height:3,marginHorizontal:3,borderRadius:4,backgroundColor:'rgba(255,255,255,0.42)'}}/>
-                  <View style={{position:'absolute',left:(familyLevelPosition*100)+'%',marginLeft:-7,width:14,height:14,borderRadius:8,backgroundColor:'#FFE39A',borderWidth:1.5,borderColor:'#fff',shadowColor:'#FFD66E',shadowOpacity:.9,shadowRadius:6,elevation:4}}/>
-                </View>
-                <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:5}}>{FAMILY_LEVEL_ORDER.map(level=><Text key={level} style={{fontSize:7,fontWeight:'900',color:level===familyLevelName?'#FFF0BD':'#E2E7EC',textShadowColor:'#000',textShadowRadius:3}}>{level}</Text>)}</View>
-              </View>
+              <Image source={FAMILY_ART[familyLevelName]?.flag||FAMILY_ART.Bronze.flag} resizeMode="contain" style={{width:62,height:62}}/>
             </View>
           </FamilySpaceBanner>
         </TouchableOpacity>
