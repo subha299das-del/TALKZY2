@@ -138,7 +138,7 @@ begin
   if not v_is_free then update public.talkzy_wallets set balance=balance-v_bet_amount,updated_at=v_now where user_id=p_user_id returning balance into v_balance; end if;
   v_free_awarded:=case when (select count(*) from unnest(v_grid) symbol where symbol='F')>=3 then 3 else 0 end;
   if (select count(*) from unnest(v_grid) symbol where symbol='P')>=3 then
-    v_jackpot_multiplier:=array[10,15,20,25,30,35,40,45,50,55][floor(random()*10)::integer+1];
+    v_jackpot_multiplier:=(array[10,15,20,25,30,35,40,45,50,55])[floor(random()*10)::integer+1];
     v_jackpot_payout:=p_line_bet*v_jackpot_multiplier;
     v_payout:=v_payout+v_jackpot_payout;
   end if;
