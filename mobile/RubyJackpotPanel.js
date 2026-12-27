@@ -80,7 +80,7 @@ function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
   );
 }
 
-export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api, walletBalance = 0 }) {
+export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api }) {
   const { width, height } = useWindowDimensions();
   const wheelSize = Math.max(220, Math.min(width - 34, height * 0.64, 920));
   const spinValue = useRef(new Animated.Value(0)).current;
@@ -111,8 +111,10 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api, 
   const [infoError, setInfoError] = useState('');
   const [betError, setBetError] = useState('');
   const betQueueRef = useRef(Promise.resolve());
+  // The authenticated Ruby Jackpot wallet endpoint is authoritative. Do not
+  // overwrite it with the app-level wallet prop, which may still be stale
+  // while the main wallet refresh is in flight.
   const [balance, setBalance] = useState(null);
-  useEffect(() => { setBalance(Number(walletBalance) || 0); }, [walletBalance]);
   const [todayWins, setTodayWins] = useState(null);
   const [dailyRound, setDailyRound] = useState(1);
   const dailyRoundDayRef = useRef('');
@@ -156,6 +158,9 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api, 
     }
     setBalance(null);
     setTodayWins(null);
+    // Force a fresh wallet read on every panel open, even if it was closed
+    // and reopened within the normal three-second polling interval.
+    lastWalletFetchRef.current = 0;
     setTileBets([0,0,0]);
     setSelectedFruit(-1);
     setSelected77(false);
