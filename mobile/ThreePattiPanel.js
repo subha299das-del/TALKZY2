@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import HtmlCssIcon from './HtmlCssIcon';
+import HtmlThreePattiGame from './HtmlThreePattiGame';
 import {
   ActivityIndicator, Animated, Dimensions, Image, Modal, Pressable, SafeAreaView,
   ScrollView, StatusBar, StyleSheet, Text, View
@@ -268,135 +268,36 @@ export default function ThreePattiPanel({ visible, onClose, onOpenWallet, balanc
       <SafeAreaView style={styles.backdrop}>
         <StatusBar barStyle="light-content" backgroundColor="#160c27" />
         <View style={[styles.sheet, { height: modalHeight }]}>
-          <View style={styles.header}>
-            <Pressable onPress={loadHistory} style={styles.headerButton}><HtmlCssIcon name="history" size={22} color="#F7D98B" /></Pressable>
-            <Text style={styles.logo}>3 PATTI</Text>
-            <Pressable onPress={() => setShowRules(true)} style={styles.headerButton}><HtmlCssIcon name="info" size={22} color="#F7D98B" /></Pressable>
-            <Pressable onPress={onClose} style={styles.headerButton}><Text style={styles.headerButtonText}>×</Text></Pressable>
-          </View>
-
-          <View style={styles.summary}>
-            <Text style={styles.today}>🏆 Today’s Win  <Text style={styles.gold}>{fmt(state?.today_winning || 0)}</Text></Text>
-            <Text style={styles.roundHeader}>ROUND {round?.daily_round_number ?? '—'}</Text>
-            <View style={styles.leaders}>
-              {leaders.map(item => (
-                <View key={item.user_id} style={styles.leader}>
-                  {item.avatar_url
-                    ? <Image source={{ uri: item.avatar_url }} style={styles.leaderAvatar} />
-                    : <View style={styles.leaderAvatarFallback}><Text style={styles.leaderInitial}>{String(item.display_name || 'U').trim().charAt(0).toUpperCase()}</Text></View>}
-                  <Text numberOfLines={1} style={styles.leaderName}>{item.display_name || 'Player'}</Text>
-                  <Text numberOfLines={1} style={styles.leaderCoins}>{fmt(item.total_won || 0)} coins</Text>
-                </View>
-              ))}
-            </View>
-            <Text style={styles.online}>● Online  {fmt(state?.total_online || 0)}</Text>
-          </View>
-
-          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: (Math.max(0, Math.min(1, secondsLeft / 30)) * 100) + '%' }]} /></View>
-
-          <ScrollView style={styles.gameScroll} contentContainerStyle={styles.gameContent} bounces={false}>
-            <View style={styles.tableStage}>
-              <View style={styles.tableOuter}>
-                <View style={styles.tableInner}>
-                  <Animated.View style={[styles.timerCircle, sirenActive && { borderColor: sirenBorder, backgroundColor: sirenFill, shadowColor: sirenBorder, shadowOpacity: 1, shadowRadius: sirenGlow, elevation: 18 }]}>
-                    <Text style={styles.phase}>{String(phase).toUpperCase()}</Text>
-                    <Text style={styles.timerText}>{phase === 'betting' ? secondsLeft : phase === 'revealing' ? '2.5' : phase === 'highlight' ? '1' : '—'}</Text>
-                  </Animated.View>
-                  <View style={styles.seats}>{SEATS.map(renderSeat)}</View>
-                </View>
-              </View>
-            </View>
-            <View style={styles.betActions}>{SEATS.map(seat => (
-              <Pressable key={seat} disabled={!bettingOpen} onPress={() => placeBet(seat)}
-                style={({ pressed }) => [styles.betButton, !bettingOpen && styles.disabledButton, pressed && bettingOpen && styles.pressed]}>
-                <Text style={styles.betButtonText}>BET AMOUNT</Text>
-              </Pressable>
-            ))}</View>
-            <View style={styles.walletRow}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Open Wallet" onPress={onOpenWallet} style={styles.walletBox}>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.walletAmount}>🪙 {fmt(Math.max(0, Number((Number(state?.balance) > 0 || Number(balance) === 0) ? state?.balance : balance) - pendingTotal))}</Text>
-                <Text style={styles.walletLabel}>My Coins</Text>
-              </Pressable>
-              <View style={styles.chips}>
-                {CHIPS.map(amount => (
-                  <Pressable key={amount} onPress={() => setSelectedChip(amount)} style={[styles.chip, styles['chip' + amount], selectedChip === amount && styles.selectedChip]}>
-                    <Text style={styles.chipText}>{amount >= 1000 ? (amount / 1000) + 'K' : amount}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-            <Text style={styles.hint}>{bettingOpen ? 'Select a chip, then tap seat A, B or C.' : 'Betting is closed. The next round starts automatically.'}</Text>
-            {!!error && <Text style={styles.error}>{error}</Text>}
-            {loading && !state && <View style={styles.loading}><ActivityIndicator color="#ffe08a" /><Text style={styles.loadingText}>Connecting to 3 Patti…</Text></View>}
-          </ScrollView>
-
-          {showHistory && (
-            <View style={styles.overlay}>
-              <View style={styles.dialog}>
-                <Text style={styles.dialogTitle}>BET HISTORY</Text>
-                <ScrollView style={{ maxHeight: 260 }}>
-                  {history.length ? history.map(row => {
-                    const related = row.talkzy_three_patti_rounds || {};
-                    return <Text key={row.id} style={styles.historyRow}>Round {related.daily_round_number || '—'} · Seat {row.seat} · {fmt(row.amount)} · {related.winning_seat ? 'Winner ' + related.winning_seat : 'Pending'}</Text>;
-                  }) : <Text style={styles.dialogBody}>No bets recorded yet.</Text>}
-                </ScrollView>
-                <Pressable onPress={() => setShowHistory(false)} style={styles.dialogButton}><Text style={styles.dialogButtonText}>CLOSE</Text></Pressable>
-              </View>
-            </View>
-          )}
-          {showRules && (
-            <View style={styles.rulesScreen}>
-              <View style={styles.rulesHeader}>
-                <Pressable onPress={() => setShowRules(false)} style={styles.rulesBack}>
-                  <HtmlCssIcon name="back" size={22} color="#F7D98B" />
-                </Pressable>
-                <Text style={styles.rulesHeaderTitle}>Rules</Text>
-                <View style={styles.rulesBackSpacer} />
-              </View>
-              <ScrollView style={styles.rulesScroll} contentContainerStyle={styles.rulesContent} showsVerticalScrollIndicator={false}>
-                <Text style={styles.rulesIntro}>1. A, B and C will each get 3 cards. The biggest hand is the winner and win 2.9x your chaal.</Text>
-
-                <Text style={styles.rulesSectionTitle}>2. Hand Ranking.</Text>
-                <View style={styles.ruleHandsGrid}>
-                  <RuleHand label="Trail" caption="3 same rank cards" cards={[['A','♦'],['A','♣'],['A','♠']]} />
-                  <RuleHand label="Pure Sequence" caption="3 consecutive cards of same suit" cards={[['A','♠'],['K','♠'],['Q','♠']]} />
-                  <RuleHand label="Color" caption="3 cards of the same suit" cards={[['A','♠'],['K','♠'],['J','♠']]} />
-                  <RuleHand label="Sequence" caption="Consecutive cards of different suits" cards={[['A','♣'],['K','♥'],['Q','♠']]} />
-                  <RuleHand label="Pair" caption="2 same rank cards" cards={[['A','♥'],['A','♣'],['K','♥']]} />
-                  <RuleHand label="High Card" caption="Not sequence/same suit/same rank" cards={[['A','♠'],['K','♠'],['J','♦']]} />
-                </View>
-
-                <Text style={styles.rulesParagraph}>3. When hands have the same ranking, the highest card value wins: A &gt; K &gt; Q &gt; J &gt; 10 &gt; 9 &gt; ... &gt; 3 &gt; 2</Text>
-                <View style={styles.rulesCompareRow}>
-                  <RuleHand compact cards={[['A','♣'],['K','♣'],['Q','♣']]} />
-                  <Text style={styles.rulesGreater}>&gt;</Text>
-                  <RuleHand compact cards={[['4','♠'],['3','♣'],['2','♠']]} />
-                </View>
-
-                <Text style={styles.rulesParagraph}>4. When hands have the same ranking and card values, the suit order decides the winner: ♠ &gt; ♥ &gt; ♣ &gt; ♦</Text>
-                <View style={styles.rulesSuitRow}>
-                  <RuleHand compact cards={[['A','♠'],['K','♠'],['Q','♠']]} />
-                  <Text style={styles.rulesGreater}>&gt;</Text>
-                  <RuleHand compact cards={[['A','♥'],['K','♥'],['Q','♥']]} />
-                  <Text style={styles.rulesGreater}>&gt;</Text>
-                  <RuleHand compact cards={[['A','♣'],['K','♣'],['Q','♣']]} />
-                  <Text style={styles.rulesGreater}>&gt;</Text>
-                  <RuleHand compact cards={[['A','♦'],['K','♦'],['J','♦']]} />
-                </View>
-
-                <Text style={styles.rulesIntro}>5. This game has nothing to do with Google or Apple Inc. (AAPL).</Text>
-              </ScrollView>
-            </View>
-          )}
-          {!!winnerPopup && (
-            <View style={styles.overlay}>
-              <View style={styles.dialog}>
-                <Text style={styles.dialogTitle}>SEAT {winnerPopup.seat} WINS!</Text>
-                <Text style={styles.dialogBody}>{winnerPopup.hand}{'\n'}Payout: 2.9×</Text>
-
-              </View>
-            </View>
-          )}
+          <HtmlThreePattiGame
+            state={state}
+            phase={phase}
+            secondsLeft={secondsLeft}
+            bettingOpen={bettingOpen}
+            selectedChip={selectedChip}
+            pendingBySeat={pendingBySeat}
+            pendingTotal={pendingTotal}
+            hands={hands}
+            winningSeat={winningSeat}
+            spotlightSeat={spotlightSeat}
+            revealedCardCount={revealedCardCount}
+            revealAnimationDone={revealAnimationDone}
+            leaders={leaders}
+            balance={Math.max(0, Number((Number(state?.balance) > 0 || Number(balance) === 0) ? state?.balance : balance) - pendingTotal)}
+            error={error}
+            loading={loading}
+            history={history}
+            showHistory={showHistory}
+            showRules={showRules}
+            winnerPopup={winnerPopup}
+            onClose={onClose}
+            onOpenWallet={onOpenWallet}
+            onHistory={loadHistory}
+            onRules={() => setShowRules(true)}
+            onHistoryClose={() => setShowHistory(false)}
+            onRulesClose={() => setShowRules(false)}
+            onPlaceBet={placeBet}
+            onSelectChip={setSelectedChip}
+          />
         </View>
       </SafeAreaView>
     </Modal>
