@@ -41,10 +41,11 @@ HTML-backed UI components now present:
 - Wallet overview (HtmlWalletOverview.js) while exchange, history, and transaction operations remain native/server-backed.
 - Family rank cards (HtmlFamilyRanksCards.js) connected to existing rank navigation.
 - Family tier tag artwork (HtmlFamilyTierTag.js) rendered in WebView HTML/SVG, preserving existing family tier colors and Roman numerals.
+- Family creation form (HtmlFamilyCreateScreen.js) rendered in HTML/CSS and bridged to the existing native image picker, Appwrite media upload, and family creation API.
 
 Still not a full HTML application:
 - The main application shell and most screen navigation are still React Native.
-- Family management, CP Space, room/live voice, games, messages, moments, profiles, notifications, and settings still require screen-by-screen migration and parity testing.
+- Family management beyond the creation form (settings, member controls, appeals, ranks, and level pages), CP Space, room/live voice, games, messages, moments, profiles, notifications, and settings still require screen-by-screen migration and parity testing.
 - Existing native APIs remain necessary for microphone/audio, media selection, notifications, and platform integration.
 - Each HTML screen must pass Android build and on-device interaction tests before its native route can be retired.
 
