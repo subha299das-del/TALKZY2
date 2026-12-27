@@ -24,5 +24,5 @@ export default function HtmlRubyJackpotControls({dailyRound=1,balance=null,today
  document.querySelectorAll('[data-bet]').forEach(b=>b.onclick=()=>send('BET_AMOUNT',Number(b.dataset.bet)));
  document.querySelectorAll('[data-tile]').forEach(b=>b.onclick=()=>send('ADD_BET',Number(b.dataset.tile)));
  </script></body></html>`,[data]);
- return <View style={{width:'100%',height,backgroundColor:'transparent'}}><WebView source={{html}} originWhitelist={['*']} javaScriptEnabled scrollEnabled={false} onMessage={e=>{try{const m=JSON.parse(e.nativeEvent.data||'{}');if(m.type==='WALLET')onWallet?.();if(m.type==='BET_AMOUNT')onSelectBet?.(Number(m.value));if(m.type==='ADD_BET')onAddBet?.(Number(m.value));}catch(_){}}} style={{flex:1,backgroundColor:'transparent'}} containerStyle={{backgroundColor:'transparent'}}/></View>;
+ return <View style={{width:'100%',height,backgroundColor:'transparent',transform:[{translateY:-12}]}}><WebView source={{html}} originWhitelist={['*']} javaScriptEnabled scrollEnabled={false} onMessage={e=>{try{const m=JSON.parse(e.nativeEvent.data||'{}');if(m.type==='WALLET')onWallet?.();if(m.type==='BET_AMOUNT')onSelectBet?.(Number(m.value));if(m.type==='ADD_BET')onAddBet?.(Number(m.value));}catch(_){}}} style={{flex:1,backgroundColor:'transparent'}} containerStyle={{backgroundColor:'transparent'}}/></View>;
 }
