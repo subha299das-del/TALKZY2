@@ -99,3 +99,5 @@ Do not describe the migration as complete until all remaining screens are conver
 - Room Level panel: `HtmlRoomLevelScreen.js` renders the level progression sheet, badge, EXP bar, benefits and rules in HTML/CSS; live room-level loading, realtime updates and level navigation remain in the native controller.
 
 - Room Settings control center: `HtmlRoomSettingsScreen.js` renders room information, owner/admin controls, game permissions, visitor approvals, Room Coins/Support links and save UI in HTML/CSS; native image selection, password dialog, member/admin/kick-list dialogs, game permission writes, activity composer and owner-only room settings API remain native-backed.
+
+- Room creation form: `HtmlRoomCreateScreen.js` renders room DP selection, name, announcement, public/locked state and create/cancel actions in HTML/CSS; the native Appwrite image upload, password dialog, owner eligibility checks and room creation API remain authoritative.
