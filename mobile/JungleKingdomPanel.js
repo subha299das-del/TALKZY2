@@ -9,6 +9,7 @@ const JUNGLE_ANIMAL_IMAGES = {
   Wolf: require('./assets/wolf.png'),
   Horse: require('./assets/horse.png')
 };
+const JUNGLE_ANIMAL_ASSET_URIS = Object.fromEntries(Object.entries(JUNGLE_ANIMAL_IMAGES).map(([name, asset]) => [name, Image.resolveAssetSource(asset).uri]));
 import { useFonts } from 'expo-font';
 import HtmlCasinoTitle from './HtmlCasinoTitle';
 import HtmlJungleKingdomControls from './HtmlJungleKingdomControls';
@@ -492,7 +493,7 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
             coinAmounts={COIN_AMOUNTS}
             phase={phase}
             recent={recentWinningSymbols}
-            animalAssets={Object.fromEntries(Object.entries(JUNGLE_ANIMAL_IMAGES).map(([name,asset])=>[name,Image.resolveAssetSource(asset).uri]))}
+            animalAssets={JUNGLE_ANIMAL_ASSET_URIS}
             onWallet={onOpenWallet}
             onStake={setStake}
             height={270}
