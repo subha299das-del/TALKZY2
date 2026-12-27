@@ -134,6 +134,9 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
   useEffect(() => { setBalance(Number(walletBalance) || 0); }, [walletBalance]);
   const [todayWins, setTodayWins] = useState(null);
   const [freeSpinsRemaining, setFreeSpinsRemaining] = useState(0);
+  const [chestPending, setChestPending] = useState(null);
+  const [chestSelection, setChestSelection] = useState([]);
+  const [claimingChest, setClaimingChest] = useState(false);
   const [busy, setBusy] = useState(false);
   const [auto, setAuto] = useState(false);
   const [page, setPage] = useState('game');
@@ -175,6 +178,7 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
       setFreeSpinsRemaining(Math.max(0, Number(data?.free_spins_remaining || 0)));
       if (Number(data?.free_spins_remaining || 0) > 0 && Number.isFinite(Number(data?.free_spin_line_bet))) setLineBet(Number(data.free_spin_line_bet));
       if (Array.isArray(data?.top_winners)) setLeaderboard(data.top_winners);
+      setChestPending(data?.chest_pending?.pending ? data.chest_pending : null);
     }).catch(() => {});
     refreshGameState();
     const refreshTimer = setInterval(refreshGameState, 30000);
@@ -203,6 +207,7 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
 
   const spin = async () => {
     if (busy) return;
+    if (chestPending?.pending) { setMessage('Choose your 3 Treasure Chests first'); return; }
     if (typeof api !== 'function') {
       setMessage('Secure game connection unavailable');
       return;
@@ -267,13 +272,15 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
         const remainingFree = Math.max(0, Number(result.free_spins_remaining || 0));
         setFreeSpinsRemaining(remainingFree);
         if (remainingFree > 0 && Number.isFinite(Number(result.line_bet))) setLineBet(Number(result.line_bet));
-        const bonusText = Number(result.free_spins_awarded || 0) > 0 ? '3 FREE SPINS AWARDED' : result.is_free_spin ? 'FREE SPIN · ' + remainingFree + ' LEFT' : '';
+        const chestTriggered = Boolean(result.chest_pending?.triggered || result.chest_pending?.pending);
+        if (chestTriggered) { setChestPending(result.chest_pending); setChestSelection([]); setAuto(false); autoRef.current = false; }
+        const bonusText = chestTriggered ? 'TREASURE CHEST BONUS · SELECT 3' : Number(result.free_spins_awarded || 0) > 0 ? '3 FREE SPINS AWARDED' : result.is_free_spin ? 'FREE SPIN · ' + remainingFree + ' LEFT' : '';
         setMessage([bonusText, win > 0 ? 'WIN ' + money(win) : ''].filter(Boolean).join(' · ') || 'No win');
         setBalance(Number(result.balance ?? 0));
         setTodayWins(Number(result.today_wins || 0));
         setBusy(false);
 
-        if (autoRef.current && visibleRef.current) {
+        if (autoRef.current && visibleRef.current && !chestTriggered) {
           autoTimeoutRef.current = setTimeout(() => {
             autoTimeoutRef.current = null;
             if (autoRef.current && visibleRef.current) spin();
@@ -305,6 +312,25 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
         setTodayWins(Number(state?.today_wins || 0));
         if (Array.isArray(state?.top_winners)) setLeaderboard(state.top_winners);
       } catch (_) {}
+    }
+  };
+
+  const claimTreasureChest = async () => {
+    if (claimingChest || chestSelection.length !== 3) return;
+    setClaimingChest(true);
+    try {
+      const result = await api('/api/games/billionaire9/chest/select', {
+        method: 'POST',
+        body: JSON.stringify({ multipliers: chestSelection })
+      });
+      setBalance(Number(result.balance ?? balance ?? 0));
+      setChestPending(null);
+      setChestSelection([]);
+      setMessage('TREASURE CHEST WIN ' + money(result.reward || 0));
+    } catch (error) {
+      setMessage(error?.message || 'Treasure Chest selection failed');
+    } finally {
+      setClaimingChest(false);
     }
   };
 
@@ -356,6 +382,22 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
             onOpenWallet={onOpenWallet}
             onMenu={()=>setPage('menu')}
           />
+          {chestPending?.pending&&<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,zIndex:20,backgroundColor:'rgba(15,3,12,.94)',alignItems:'center',justifyContent:'center',padding:16}}>
+            <View style={{width:'100%',maxWidth:420,borderRadius:22,borderWidth:2,borderColor:'#FFD76A',backgroundColor:'#4A1027',padding:16,elevation:24}}>
+              <Text style={{color:'#FFE17A',fontSize:23,fontWeight:'900',textAlign:'center'}}>🧰 TREASURE CHEST</Text>
+              <Text style={{color:'#FFF',fontSize:14,textAlign:'center',marginTop:7}}>Choose any 3 different chests. Each selected multiplier is added to your reward.</Text>
+              <Text style={{color:'#FFE7A3',fontSize:13,fontWeight:'900',textAlign:'center',marginTop:8}}>LINE BET: {money(chestPending.line_bet)} · SELECTED: {chestSelection.length}/3</Text>
+              <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:9,marginTop:17}}>
+                {[10,20,40,50,60,70].map(value=>{const selected=chestSelection.includes(value);return <TouchableOpacity key={value} disabled={!selected&&chestSelection.length>=3} onPress={()=>setChestSelection(current=>selected?current.filter(x=>x!==value):[...current,value])} style={{width:'30%',minWidth:82,paddingVertical:15,borderRadius:13,borderWidth:2,borderColor:selected?'#FFF3A6':'#C68A42',backgroundColor:selected?'#B67A19':'#70203A',alignItems:'center',opacity:!selected&&chestSelection.length>=3?.45:1}}>
+                  <Text style={{fontSize:23}}>🧰</Text><Text style={{color:'#FFF1B3',fontSize:18,fontWeight:'900'}}>{value}×</Text>{selected&&<Text style={{color:'#FFF',fontSize:10,fontWeight:'900'}}>SELECTED</Text>}
+                </TouchableOpacity>})}
+              </View>
+              <Text style={{color:'#FFE17A',fontSize:13,fontWeight:'900',textAlign:'center',marginTop:14}}>REWARD: {money(chestSelection.reduce((sum,x)=>sum+x,0)*Number(chestPending.line_bet||0))} COINS</Text>
+              <TouchableOpacity disabled={chestSelection.length!==3||claimingChest} onPress={claimTreasureChest} style={{marginTop:14,padding:14,borderRadius:14,backgroundColor:chestSelection.length===3?'#D9A83C':'#775A45',alignItems:'center',opacity:claimingChest?.65:1}}>
+                <Text style={{color:'#32101A',fontSize:16,fontWeight:'900'}}>{claimingChest?'CLAIMING…':'CLAIM TREASURE REWARD'}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>}
           {page!=='game'&&<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(5,0,20,.92)',alignItems:'center',justifyContent:'center',padding:12}}>
             <View style={{width:'100%',maxHeight:'94%',borderWidth:4,borderColor:'#D7E0E8',borderRadius:20,elevation:16,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:4},shadowOpacity:0.5,shadowRadius:8,backgroundColor:'#68152F',padding:14}}>
               <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
@@ -393,10 +435,10 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>8. WILD SYMBOL</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>The Lion 🦁 is Wild. It can stand in for J, Q, K, A, Eagle or Tiger to complete a three-symbol winning line. Three Lions form a Wild line and use the ×200 multiplier.</Text>
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>9. SPECIAL SYMBOL STATUS</Text>
-                  <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>🎟️ Three FREE symbols anywhere in the 3×3 grid award 3 free spins. Each free spin uses the triggering paid spin's line bet and does not deduct coins. The line bet stays locked until all free spins are used. 🧰 Treasure Chest and 🏆 Jackpot bonus features are not active yet.</Text>
+                  <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>🎟️ Three FREE symbols anywhere in the 3×3 grid award 3 free spins. Each free spin uses the triggering paid spin's line bet and does not deduct coins. The line bet stays locked until all free spins are used. 🧰 Three Treasure Chest symbols anywhere in the 3×3 grid open a bonus. Choose any 3 different chests from 10×, 20×, 40×, 50×, 60× and 70×. Your reward is the sum of the three selected multipliers × the triggering line bet. The bonus must be claimed before the next spin.</Text>
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>10. SPIN & AUTO</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>Tap SPIN to play one round. A paid round deducts line bet × 27 paylines. A free round uses the locked triggering line bet and deducts nothing. AUTO uses available free spins first, then resumes paid spins. Tap STOP AUTO to prevent the next round; a round already accepted by the server will still settle.</Text>
-                  <Text style={{color:'#FFCF75',fontSize:12,lineHeight:18,marginTop:14,fontStyle:'italic'}}>Important: FREE spins are active. Treasure Chest and Jackpot bonuses remain inactive until their reward and trigger rules are finalized. The displayed top winner is based on actual recorded payouts today.</Text>
+                  <Text style={{color:'#FFCF75',fontSize:12,lineHeight:18,marginTop:14,fontStyle:'italic'}}>Important: FREE spins and Treasure Chest bonuses are active. Jackpot bonus activation is pending its final trigger rule. The displayed top winner is based on actual recorded payouts today.</Text>
                 </>:page==='history'?(history.length?history.map((h,i)=>{const stamp=h.created_at||h.time;const dateTime=stamp?new Date(stamp).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'Date/time unavailable';return <View key={h.id||i} style={{paddingVertical:10,borderBottomWidth:1,borderBottomColor:'#A8794B',gap:4}}><Text style={{color:'#FFE17A',fontSize:12,fontWeight:'900'}}>{dateTime}</Text><Text style={{color:'#FFF',fontSize:13,fontWeight:'800'}}>Betting option: {money(h.line_bet??h.bet_per_line??h.bet_amount??0)}</Text><Text style={{color:'#FFE66B',fontSize:14,fontWeight:'900'}}>Total winning this round: {money(h.win_amount??h.win??0)}</Text></View>}):<Text style={{color:'#FFF',fontSize:14}}>No game history available.</Text>):(leaderboard.length?leaderboard.slice(0,30).map((w,i)=><View key={w.user_id||w.id||i} style={{flexDirection:'row',alignItems:'center',paddingVertical:9,borderBottomWidth:1,borderBottomColor:'#71808D',gap:10}}><Text style={{width:30,color:'#FFE17A',fontWeight:'900',fontSize:15}}>#{i+1}</Text><View style={{flex:1}}><Text numberOfLines={1} style={{color:'#FFF',fontSize:14,fontWeight:'900'}}>{w.display_name||w.user_name||w.name||w.username||'Talkzy User'}</Text><Text style={{color:'#DDBBFF',fontSize:11}}>{w.talkzy_id||w.user_code||''}</Text></View><Text style={{color:'#FFE66B',fontWeight:'900'}}>{money(w.coins??w.total_wins??w.total_win??w.winnings??w.amount??0)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No winners recorded today yet.</Text>)}
               </ScrollView>}
             </View>
