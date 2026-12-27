@@ -45,6 +45,7 @@ import { WebView } from 'react-native-webview';
 import HtmlAuthScreen from './HtmlAuthScreen';
 import HtmlPublicProfileScreen from './HtmlPublicProfileScreen';
 import HtmlMeHomeScreen from './HtmlMeHomeScreen';
+import HtmlMeDetailScreen from './HtmlMeDetailScreen';
 import HtmlMessageInbox from './HtmlMessageInbox';
 import HtmlMomentFeed from './HtmlMomentFeed';
 import HtmlPersonalDataScreen from './HtmlPersonalDataScreen';
@@ -8844,28 +8845,20 @@ function renderEvents() {
         'SVIP': 'SVIP membership details and available benefits will appear here.',
         'BlackList': 'Blocked accounts are managed from your account safety controls. If no blocked accounts are available, this list remains empty.'
       };
+      const detailIcons = {
+        Achievement:'🏅', Influence:'👑', 'Game Level':'🎮', Level:'💚',
+        Mystery:'🎭', 'Props store':'🛍️', 'Special ID':'🛡️', Title:'🎖️',
+        'CP space':'♡', Family:'👨‍👩‍👧', 'Gift received':'🎁',
+        'Ticket Center':'🎫'
+      };
       return (
-        <View style={lightPage}>
-          {pageHeader(meDetail,()=>setMePage('home'))}
-          <ScrollView contentContainerStyle={{padding:16,paddingBottom:30}}>
-            <View style={{backgroundColor:'#F7F8FA',borderRadius:14,padding:18,marginBottom:14}}>
-              <Text style={{fontSize:34,textAlign:'center',marginBottom:10}}>
-                {meDetail==='Achievement'?'🏅':meDetail==='Influence'?'👑':meDetail==='Game Level'?'🎮':meDetail==='Level'?'💚':meDetail==='Mystery'?'🎭':meDetail==='Props store'?'🛍️':meDetail==='Special ID'?'🛡️':meDetail==='Title'?'🎖️':meDetail==='Family'?'👨‍👩‍👧':meDetail==='Gift received'?'🎁':meDetail==='Ticket Center'?'🎫':'♡'}
-              </Text>
-              <Text style={{fontSize:15,fontWeight:'800',color:'#25272B',textAlign:'center'}}>{meDetail}</Text>
-              <Text style={{fontSize:13,color:'#777D84',textAlign:'center',lineHeight:20,marginTop:8}}>{detailDescriptions[meDetail] || 'This section is not available yet.'}</Text>
-            </View>
-            {meDetail==='Achievement' ? (
-              <View style={{backgroundColor:'#FFFFFF',borderRadius:12,padding:16}}>
-                <Text style={{fontSize:13,color:'#333',fontWeight:'700'}}>Medals earned</Text>
-                <Text style={{fontSize:25,color:'#202226',fontWeight:'900',marginTop:6}}>{Number(profile?.medal_count||0).toLocaleString()}</Text>
-              </View>
-            ) : meDetail==='Invite friends' ? null : null}
-            {['Achievement','Influence','Game Level','Level','Mystery','Props store','Special ID','Title','CP space','Family','Gift received','Help and feedback','Ticket Center','VIP','SVIP','BlackList'].includes(meDetail) && (
-              <Text style={{fontSize:11,color:'#A0A4A8',textAlign:'center',marginTop:16}}>No account records are currently available to display.</Text>
-            )}
-          </ScrollView>
-        </View>
+        <HtmlMeDetailScreen
+          title={meDetail}
+          description={detailDescriptions[meDetail] || 'This section is not available yet.'}
+          icon={detailIcons[meDetail] || '♡'}
+          medalCount={profile?.medal_count}
+          onBack={() => setMePage('home')}
+        />
       );
     }
     if (mePage === 'personal') return (
