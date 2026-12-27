@@ -51,6 +51,7 @@ HTML-backed UI components now present:
 - Me home dashboard (HtmlMeHomeScreen.js) renders the profile summary, follower/visitor stats, wallet, VIP/SVIP, Coin Seller entry, family shortcut and account tools in HTML/CSS; existing native navigation and wallet handlers remain connected.
 - Message inbox list (HtmlMessageInbox.js) renders system/official/Moment notification entries, family group preview, recent conversations, unread counts and loading/empty states in HTML/CSS; opening details, family chat, conversations and profiles remains bridged to existing native handlers.
 - Moment Follow/Trending feeds (HtmlMomentFeed.js) now render author cards, topic labels, text/media, relative timestamps, follow, share, comments, likes and gifts in HTML/CSS; all mutations, profile navigation, media preview and native sharing remain bridged. Topic discovery and topic-specific feed screens remain native.
+- Personal Data editor (HtmlPersonalDataScreen.js) now renders the background/DP selection controls, nickname, gender, birthday, country, language and signature form in HTML/CSS; photo picking, Appwrite uploads and the profile update API remain native and server-backed.
 
 Still not a full HTML application:
 - The main application shell and most screen navigation are still React Native.
