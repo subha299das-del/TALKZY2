@@ -60,6 +60,7 @@ import HtmlBottomNavigation from './HtmlBottomNavigation';
 import HtmlRoomNavigation from './HtmlRoomNavigation';
 import HtmlGamesScreen from './HtmlGamesScreen';
 import HtmlMessageNavigation from './HtmlMessageNavigation';
+import HtmlMomentNavigation from './HtmlMomentNavigation';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
 import RoomGames, { GAMES as ROOM_GAME_CATALOG } from './RoomGames';
@@ -9261,21 +9262,7 @@ function renderEvents() {
   }
 
   function renderMomentNavigation() {
-    return (
-      <View style={{ height: 43, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, backgroundColor: '#E5F9F2', overflow: 'hidden' }}>
-        <Svg pointerEvents="none" width="100%" height="43" viewBox="0 0 360 43" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0 }}>
-          <Defs><SvgLinearGradient id="momentHeaderGradient" x1="0%" y1="0%" x2="100%" y2="0%"><Stop offset="0%" stopColor="#D9FFF0" /><Stop offset="48%" stopColor="#E9F8FF" /><Stop offset="100%" stopColor="#E2FFE9" /></SvgLinearGradient></Defs>
-          <Rect x="0" y="0" width="360" height="43" fill="url(#momentHeaderGradient)" />
-        </Svg>
-        {['Follow', 'Trending', 'Topic'].map(item => {
-          const active = momentTab === item;
-          return <TouchableOpacity key={item} activeOpacity={0.85} onPress={() => setMomentTab(item)} style={{ flex: 1, height: 43, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: active ? '#101714' : '#71817C', fontSize: active ? 18 : 15, fontWeight: active ? '900' : '600' }}>{item}</Text>
-            {active && <View style={{ position: 'absolute', bottom: 0, width: 32, height: 3, borderRadius: 3, backgroundColor: '#19D7B3' }} />}
-          </TouchableOpacity>;
-        })}
-      </View>
-    );
+    return <HtmlMomentNavigation activeTab={momentTab} onChange={setMomentTab} />;
   }
 
   async function sendMomentGift() {
