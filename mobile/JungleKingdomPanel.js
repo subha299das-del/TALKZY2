@@ -15,6 +15,7 @@ import { useFonts } from 'expo-font';
 import HtmlCasinoTitle from './HtmlCasinoTitle';
 import HtmlJungleKingdomControls from './HtmlJungleKingdomControls';
 import HtmlJungleKingdomWheel from './HtmlJungleKingdomWheel';
+import HtmlJungleKingdomInfo from './HtmlJungleKingdomInfo';
 import {
   Alert, Animated, Easing, Image, ImageBackground, Modal, SafeAreaView, ScrollView, StatusBar, Text,
   TouchableOpacity, View, useWindowDimensions, Platform
@@ -495,103 +496,27 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
           </>
           )}
 
-          {activeSection === 'rules' && (
-            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, padding: 14, borderRadius: 18, borderWidth: 1.5, borderColor: '#66D943', backgroundColor: '#174F22', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#39D353', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5 }}>
-              <Text style={{ color: '#E6FFD2', fontSize: 17, fontWeight: '900', marginBottom: 12 }}>JUNGLE KINGDOM RULES</Text>
-              {[
-                'Each round has 37 seconds for betting, followed by a 10-second drawing animation and a 5-second result display.',
-                'The round number and daily winnings reset at midnight India Standard Time (IST).',
-                'The eight animal symbols are the only bettable choices. Salad and Meat are special-result displays, never betting tiles.',
-                'Salad is a special VEG result, never a bettable option. If Salad wins, accepted bets on Rabbit, Monkey, Sheep and Horse win; bets on Lion, Tiger, Bear and Wolf lose.',
-                'Meat is a special NON-VEG result, never a bettable option. If Meat wins, accepted bets on Lion, Tiger, Bear and Wolf win; bets on Rabbit, Monkey, Sheep and Horse lose.',
-                'The winning result appears in the result popup and the recent winning symbols section. Animal and special-result selection is controlled by the Jungle Kingdom round rules.',
-                'Choose a coin amount, then tap any animal symbol to place a bet.',
-                'You can bet on multiple symbols and add repeated bets to the same symbol.',
-                'The amount shown on an animal cabin is the total of your accepted bets on that symbol.',
-                'Rounds and winner selection are shared across all users. Your stake is deducted from your main TALKZY wallet immediately after the server accepts the bet.',
-                'If your selected animal wins, your accepted bet amount multiplied by that animal’s displayed multiplier is credited automatically to your main TALKZY wallet. Losing bets are not refunded.',
-                'All wallet deductions and winning payouts are processed once by the server; duplicate requests cannot charge or pay the same bet twice.'
-              ].map((rule, index) => (
-                <View key={index} style={{ flexDirection: 'row', marginBottom: 10 }}>
-                  <Text style={{ color: '#7CFC00', width: 20, fontWeight: '900' }}>{index + 1}.</Text>
-                  <Text style={{ color: '#F2FFE8', flex: 1, fontSize: 13, lineHeight: 19 }}>{rule}</Text>
-                </View>
-              ))}
-              <View style={{ height: 1, backgroundColor: '#66D943', marginVertical: 8 }} />
-              <Text style={{ color: '#7CFC00', fontSize: 14, fontWeight: '900', marginBottom: 8 }}>SYMBOL PAYOUT MULTIPLIERS</Text>
-              {ANIMALS.map(animal => (
-                <View key={animal.name} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 }}>
-                  <Text style={{ color: '#F2FFE8', fontSize: 13, fontWeight: '700' }}>{animal.name}</Text>
-                  <Text style={{ color: '#D8FFC4', fontSize: 14, fontWeight: '900' }}>{animal.multiplier}×</Text>
-                </View>
-              ))}
-            </View>
-          )}
+          {activeSection === 'rules' && <HtmlJungleKingdomInfo section="rules" />}
 
           {activeSection === 'history' && (
-            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18 }}>
-              <Text style={{ color: '#E6FFD2', fontSize: 16, fontWeight: '900', textAlign: 'center', marginBottom: 10 }}>GAME HISTORY</Text>
-              {historyLoading && historyRows.length === 0 ? (
-                <Text style={{ color: '#D8F8C7', textAlign: 'center', padding: 24 }}>Loading your history…</Text>
-              ) : historyError && historyRows.length === 0 ? (
-                <Text style={{ color: '#FFD4C8', textAlign: 'center', padding: 20 }}>{historyError}</Text>
-              ) : historyRows.length === 0 ? (
-                <View style={{ padding: 20, minHeight: 130, borderRadius: 18, borderWidth: 1.5, borderColor: '#66D943', backgroundColor: '#174F22', justifyContent: 'center', alignItems: 'center' }}>
-                  <Text style={{ color: '#E6FFD2', fontWeight: '900', fontSize: 15 }}>NO COMPLETED BET ROUNDS YET</Text>
-                  <Text style={{ color: '#D8F8C7', textAlign: 'center', marginTop: 8, lineHeight: 19 }}>Your completed Jungle Kingdom rounds and bets will appear here.</Text>
-                </View>
-              ) : historyRows.map((item, index) => (
-                <View key={String(item.round_number) + '-' + index} style={{ marginBottom: 10, padding: 13, borderRadius: 16, borderWidth: 1.3, borderColor: '#66D943', backgroundColor: '#174F22' }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 }}>
-                    <Text style={{ color: '#E6FFD2', fontWeight: '900', fontSize: 14 }}>ROUND #{item.round_number}</Text>
-                    <Text style={{ color: '#D8F8C7', fontSize: 10 }}>{item.started_at ? new Date(item.started_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }) : ''}</Text>
-                  </View>
-                  {(Array.isArray(item.bets) ? item.bets : []).map((bet, betIndex) => (
-                    <View key={bet.animal + '-' + betIndex} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
-                      <Text style={{ color: '#F2FFE8', fontSize: 12 }}>{bet.animal === 'Horse' ? 'Horse' : bet.animal}</Text>
-                      <Text style={{ color: '#D8FFC4', fontSize: 12, fontWeight: '800' }}>{Number(bet.amount || 0).toLocaleString('en-IN')} coins</Text>
-                    </View>
-                  ))}
-                  <View style={{ height: 1, backgroundColor: '#66D943', marginVertical: 7 }} />
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ color: '#D8F8C7', fontSize: 12 }}>Winning result: <Text style={{ color: '#E6FFD2', fontWeight: '900' }}>{item.winning_animal === 'Salad' ? 'Salad (special result)' : item.winning_animal === 'Meat' ? 'Meat (special result)' : item.winning_animal === 'Horse' ? 'Horse' : item.winning_animal || 'Pending'}</Text></Text>
-                    {Number(item.winning_amount || 0) > 0 && <Text style={{ color: '#B8F2C8', fontSize: 12, fontWeight: '900' }}>Won {Number(item.winning_amount).toLocaleString('en-IN')}</Text>}
-                  </View>
-                </View>
-              ))}
-              {historyError ? <Text style={{ color: '#FFD4C8', textAlign: 'center', marginVertical: 8 }}>{historyError}</Text> : null}
-              {historyHasMore && <TouchableOpacity onPress={loadMoreHistory} disabled={historyLoading} style={{ padding: 13, alignItems: 'center' }}><Text style={{ color: '#E6FFD2', fontWeight: '900' }}>{historyLoading ? 'Loading…' : 'LOAD MORE'}</Text></TouchableOpacity>}
-            </View>
+            <HtmlJungleKingdomInfo
+              section="history"
+              historyRows={historyRows}
+              historyLoading={historyLoading}
+              historyError={historyError}
+              historyHasMore={historyHasMore}
+              onLoadMore={loadMoreHistory}
+            />
           )}
 
           {activeSection === 'top' && (
-            <View style={{ marginHorizontal: 12, marginTop: 12, marginBottom: 18, gap: 10 }}>
-              <Text style={{ color: '#E6FFD2', fontSize: 17, fontWeight: '900', textAlign: 'center', marginBottom: 3 }}>TODAY’S TOP WINNERS</Text>
-              <Text style={{ color: '#D8F8C7', fontSize: 10, textAlign: 'center', marginBottom: 5 }}>DAILY RANKING · RESETS AT 00:00 IST</Text>
-              {topWinners.map((winner, index) => (
-                <View key={winner.user_id || index} style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1.2, borderColor: index === 0 ? '#B6FF72' : '#66D943', borderRadius: 15, backgroundColor: '#174F22', padding: 10 }}>
-                  <Text style={{ color: '#B6FF72', width: 27, fontSize: 16, fontWeight: '900' }}>{winner.rank || index + 1}</Text>
-                  {winner.avatar_url ? (
-                    <Image source={{ uri: winner.avatar_url }} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#65452D' }} />
-                  ) : (
-                    <View style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: '#278E35', alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ color: '#321B13', fontWeight: '900' }}>{String(winner.display_name || 'P').slice(0, 2).toUpperCase()}</Text>
-                    </View>
-                  )}
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text numberOfLines={1} style={{ color: '#F2FFE8', fontSize: 13, fontWeight: '900' }}>{winner.display_name || 'Player'}</Text>
-                    <Text style={{ color: '#D8F8C7', fontSize: 10 }}>ID: {winner.talkzy_id || '—'}</Text>
-                  </View>
-                  <Text style={{ color: '#D8FFC4', fontSize: 12, fontWeight: '900' }}>{Number(winner.coins || 0).toLocaleString('en-IN')} coins</Text>
-                </View>
-              ))}
-              {topWinnersError ? <Text style={{ color: '#FFD4C8', textAlign: 'center', padding: 8 }}>{topWinnersError}</Text> : null}
-              {topWinners.length === 0 && !topWinnersLoading && !topWinnersError ? <Text style={{ color: '#D8F8C7', textAlign: 'center', paddingVertical: 28 }}>No winners yet today</Text> : null}
-              {topWinnersLoading ? <Text style={{ color: '#D8F8C7', textAlign: 'center', padding: 12 }}>Loading…</Text> : null}
-              <TouchableOpacity onPress={loadTopWinners} disabled={topWinnersLoading} style={{ alignSelf: 'center', borderWidth: 1, borderColor: '#66D943', borderRadius: 12, paddingHorizontal: 22, paddingVertical: 10, marginTop: 4 }}>
-                <Text style={{ color: '#D8FFC4', fontWeight: '900', fontSize: 12 }}>{topWinnersLoading ? 'LOADING…' : 'REFRESH'}</Text>
-              </TouchableOpacity>
-            </View>
+            <HtmlJungleKingdomInfo
+              section="top"
+              topWinners={topWinners}
+              topWinnersLoading={topWinnersLoading}
+              topWinnersError={topWinnersError}
+              onRefresh={loadTopWinners}
+            />
           )}
         </ScrollView>
         {activeSection === 'game' && phase === 'winner' && winningFood && (
