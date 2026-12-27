@@ -108,3 +108,5 @@ Do not describe the migration as complete until all remaining screens are conver
 - Country room directory now reuses the existing HTML-backed room cards (`renderRoomCard`) for room identity, lock status, family label, active users, room entry/password flow and owner settings; the legacy native card layout was removed from this list.
 
 - Room creation form (`renderCreateRoom`) now renders through `HtmlCreateRoomScreen.js`; picture picking and upload, password validation, Appwrite media upload, room creation API, room list refresh and navigation remain native-backed. Form values are passed directly into the native create request to avoid stale React state.
+
+- Room Settings screen now uses `HtmlRoomSettingsScreen.js` for owner/admin settings, room identity fields, access controls entry, member/admin/kick-list navigation, room rewards shortcuts, all room game permissions, visitor approval toggles and save. Native APIs, image upload, moderation subpages, password dialog and permission update actions remain native-backed.
