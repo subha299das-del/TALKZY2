@@ -16,7 +16,7 @@ const tierTagSvg = (level,label) => {
 export default function HtmlFamilyPublicDetail({ family = {}, level = 'Bronze I', onBack, onJoin, busy = false }) {
   const data = useMemo(()=>({
     name:family.name||'TALKZY Family',tag:String(family.tag||'').replace(/^#/,'').toUpperCase(),
-    id:family.family_id||'—',members:Number(family.member_count||0),
+    id:family.family_id||'—',members:Number(family.member_count||0),memberLimit:Number(family.member_limit||300),
     country:family.owner_country||'Country unavailable',announcement:family.announcement||'No announcement yet.',
     dp:image(family.dp_url),level,tagSvg:tierTagSvg(level,family.tag||'FAMILY'), pending:!!family.join_request_pending
   }),[family,level]);
@@ -34,7 +34,7 @@ export default function HtmlFamilyPublicDetail({ family = {}, level = 'Bronze I'
   .join{width:100%;margin-top:16px;padding:15px;border:0;border-radius:13px;background:linear-gradient(100deg,#7650cf,#9b6bea);color:white;font-size:14px;font-weight:900}
   .join.pending{background:#aaa5b4}.join:disabled{opacity:.7}
   </style></head><body><main class="page"><header class="head"><button class="back" id="back">‹</button><strong class="title">Family details</strong></header>
-  <section class="hero">${data.dp?'<img class="dp" src="'+esc(data.dp)+'">':'<div class="dp"></div>'}<div class="name">${esc(data.name)}</div><div class="tag">${data.tagSvg}</div><div class="meta">Family ID: ${esc(data.id)}<br>${esc(data.members)} / 300 members · ${esc(data.country)}</div></section>
+  <section class="hero">${data.dp?'<img class="dp" src="'+esc(data.dp)+'">':'<div class="dp"></div>'}<div class="name">${esc(data.name)}</div><div class="tag">${data.tagSvg}</div><div class="meta">Family ID: ${esc(data.id)}<br>${esc(data.members)} / ${esc(data.memberLimit)} members · ${esc(data.country)}</div></section>
   <section class="box"><div class="label">Family announcement</div><div class="copy">${esc(data.announcement)}</div></section>
   <section class="box notice">Family members are visible only after your joining appeal is accepted.</section>
   <button class="join ${data.pending?'pending':''}" id="join" ${data.pending||busy?'disabled':''}>${data.pending?'Appeal pending':busy?'Please wait…':'Request to join family'}</button></main>
