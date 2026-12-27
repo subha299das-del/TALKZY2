@@ -34,7 +34,7 @@ export default function HtmlRoomChatFeed({ messages = [], giftActivities = [], t
     </style></head><body><main id="feed"></main><script>
       const d=${payload};const feed=document.getElementById('feed');document.documentElement.style.setProperty('--text',d.textColor);
       const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-      const safeUrl=s=>/^https?:\\/\\//i.test(String(s||''))?esc(s):'';
+      const safeUrl=s=>{const u=String(s||'');return (u.startsWith('https://')||u.startsWith('http://'))?esc(u):''};
       const gifts={Rose:'🌹',Heart:'❤️',Diamond:'💎',Cake:'🎂',Guitar:'🎸',Crown:'👑',Car:'🚗','Gift Box':'🎁'};
       const parts=[];
       d.messages.forEach(m=>{const hasSender=Boolean(m.sender)&&!m.entryType;parts.push('<article class="msg">'+(hasSender?'<div class="sender">'+esc(m.sender)+'</div>':'')+(m.image?'<img class="photo" src="'+safeUrl(m.image)+'" alt="">':'<div class="body">'+esc(m.text)+'</div>')+'</article>')});
