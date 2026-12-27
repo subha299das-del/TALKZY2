@@ -89,3 +89,5 @@ Still not a full HTML application:
 - Each HTML screen must pass Android build and on-device interaction tests before its native route can be retired.
 
 Do not describe the migration as complete until all remaining screens are converted, API/bridge behavior is verified, and a release APK has passed device testing.
+
+- Family home and discovery pages: migrated the family overview, announcement, member shortcut, level progress, rank shortcuts, room list, searchable family directory, join requests, and permission-request entry to `HtmlFamilyHomeScreen`; existing API, navigation, create/settings, member, rank and level handlers remain native-backed.
