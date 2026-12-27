@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { appwriteUploadMedia } from './appwrite';
 import { refreshDynamicAssets } from './DynamicAssets';
+import HtmlFounderControlCenter from './HtmlFounderControlCenter';
 
 const fields = [
   { key: 'appName', label: 'App name', max: 32 },
@@ -721,177 +722,62 @@ export default function FounderControlCenter({ api, onBack }) {
     }
   };
 
+  const handleHtmlAction = (type, value) => {
+    switch (type) {
+      case 'BACK': onBack?.(); break;
+      case 'RELOAD': load(); break;
+      case 'ASSET_IMAGE': if (ASSET_SLOTS[value]) chooseImageOrVideo(ASSET_SLOTS[value]); break;
+      case 'ASSET_ANIMATION': if (ASSET_SLOTS[value]) chooseAnimationFile(ASSET_SLOTS[value]); break;
+      case 'ASSET_DEFAULT': if (ASSET_SLOTS[value]) restoreAssetDefault(ASSET_SLOTS[value]); break;
+      case 'PRICE': setSettings(current => { const prices=[...(current?.vipPrices || [0.63,1.8,6.75,18,45,90,180,360,720,1440])]; prices[value.index]=value.value; return {...(current||{}),vipPrices:prices}; }); break;
+      case 'PROP_NEW': newPropDraft(); break;
+      case 'PROP_EDIT': { const item=propItems[Number(value)]; if(item) setPropDraft({...item,price:String(item.price??'')}); break; }
+      case 'PROP_CATEGORY': setPropDraft(current=>current?({...current,category:value}):current); break;
+      case 'PROP_ACTIVE': setPropDraft(current=>current?({...current,active:!current.active}):current); break;
+      case 'PROP_CANCEL': setPropDraft(null); break;
+      case 'PROP_SAVE': savePropDraft(); break;
+      case 'PROP_PUBLISH': publishPropCatalog(); break;
+      case 'PROP_TOGGLE': setPropItems(current=>current.map((row,i)=>i===Number(value)?({...row,active:!row.active}):row)); break;
+      case 'GIFT_TOGGLE': setGiftItems(current=>current.map((row,i)=>i===Number(value)?({...row,active:!row.active}):row)); break;
+      case 'GIFT_SAVE': saveGiftCatalog(); break;
+      case 'EVENT_NEW': emptyEventDraft(); break;
+      case 'EVENT_EDIT': if(events[Number(value)]) editEvent(events[Number(value)]); break;
+      case 'EVENT_CANCEL': setEventDraft(null); break;
+      case 'EVENT_SAVE': saveEvent(); break;
+      case 'EVENT_DURATION': setEventDraft(current=>current?({...current,duration:value}):current); break;
+      case 'EVENT_STATUS': setEventDraft(current=>current?({...current,status:value}):current); break;
+      case 'EVENT_CHANGE': if(events[Number(value.index)]) changeEventStatus(events[Number(value.index)],value.status); break;
+      case 'UPDATE':
+        if(value.scope==='setting') setSettings(current=>({...current,[value.key]:value.value}));
+        else if(value.scope==='prop') setPropDraft(current=>current?({...current,[value.key]:value.value}):current);
+        else if(value.scope==='gift') setGiftItems(current=>current.map((row,i)=>i===Number(value.index)?({...row,[value.key]:value.value}):row));
+        else if(value.scope==='event') setEventDraft(current=>current?({...current,[value.key]:value.value}):current);
+        else if(value.scope==='eventGift') setEventDraft(current=>current?({...current,gifts:current.gifts.map((row,i)=>i===Number(value.index)?({...row,[value.key]:value.value}):row)}):current);
+        else if(value.scope==='eventReward') setEventDraft(current=>current?({...current,top_rewards:current.top_rewards.map((row,i)=>i===Number(value.index)?({...row,[value.key]:value.value}):row)}):current);
+        else if(value.scope==='milestones') setEventMilestonesText(value.value);
+        break;
+      case 'SETTINGS_SAVE': save(); break;
+      default: break;
+    }
+  };
+
   return (
-    <View style={{ flex: 1, backgroundColor: palette.bg }}>
-      <View style={{ height: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: palette.line }}>
-        <TouchableOpacity onPress={onBack} style={{ paddingVertical: 10, paddingRight: 18 }}>
-          <Text style={{ color: palette.accent, fontSize: 15, fontWeight: '800' }}>‹ Back</Text>
-        </TouchableOpacity>
-        <Text style={{ color: palette.text, fontSize: 17, fontWeight: '900' }}>Founder Control Center</Text>
-      </View>
-      {loading ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={palette.accent} size="large" /></View> : (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 36 }}>
-          <View style={{ backgroundColor: palette.panel, borderRadius: 14, borderWidth: 1, borderColor: palette.line, padding: 15, marginBottom: 16 }}>
-            <Text style={{ color: '#D9C8FF', fontSize: 12, fontWeight: '900', letterSpacing: 1 }}>VERIFIED FOUNDER</Text>
-            <Text style={{ color: palette.text, fontSize: 21, fontWeight: '900', marginTop: 5 }}>TALKZY ID 1357935</Text>
-            <Text style={{ color: palette.muted, fontSize: 12, marginTop: 6 }}>Changes are checked by the server against your signed-in Appwrite identity.</Text>
-          </View>
-          <View style={{ backgroundColor: palette.panel, borderRadius: 14, borderWidth: 1, borderColor: palette.line, padding: 14, marginBottom: 18 }}>
-            <Text style={{ color: '#E9D6FF', fontSize: 16, fontWeight: '900' }}>LIVE ASSET STUDIO</Text>
-            <Text style={{ color: palette.muted, fontSize: 12, lineHeight: 18, marginTop: 5, marginBottom: 12 }}>Replace artwork, badges, icons and supported animations. Uploads go to Appwrite Storage and publish to every user's app without an APK rebuild.</Text>
-            {ASSET_SLOTS.map(slot => (
-              <View key={slot.key} style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: palette.line }}>
-                <Text style={{ color: palette.text, fontSize: 13, fontWeight: '800' }}>{slot.label}</Text>
-                <Text style={{ color: palette.muted, fontSize: 10, marginTop: 2 }}>{settings?.dynamicAssets?.[slot.key] ? 'Custom asset published' : 'Using built-in default'}</Text>
-                <View style={{ flexDirection: 'row', gap: 8, marginTop: 7 }}>
-                  <TouchableOpacity disabled={!!assetBusy} onPress={() => chooseImageOrVideo(slot)} style={{ flex: 1, minHeight: 36, borderRadius: 8, backgroundColor: '#30264D', alignItems: 'center', justifyContent: 'center', opacity: assetBusy === slot.key ? 0.5 : 1 }}>
-                    {assetBusy === slot.key ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Upload image / video</Text>}
-                  </TouchableOpacity>
-                  <TouchableOpacity disabled={!!assetBusy} onPress={() => chooseAnimationFile(slot)} style={{ flex: 1, minHeight: 36, borderRadius: 8, borderWidth: 1, borderColor: '#66518F', alignItems: 'center', justifyContent: 'center', opacity: assetBusy ? 0.5 : 1 }}>
-                    <Text style={{ color: '#D9C8FF', fontSize: 11, fontWeight: '800' }}>GIF / Lottie file</Text>
-                  </TouchableOpacity>
-                  {settings?.dynamicAssets?.[slot.key] ? <TouchableOpacity disabled={!!assetBusy} onPress={() => restoreAssetDefault(slot)} style={{ minHeight: 36, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: '#8A5B5B', alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: '#FFC3C3', fontSize: 11, fontWeight: '800' }}>Default</Text>
-                  </TouchableOpacity> : null}
-                </View>
-              </View>
-            ))}
-          </View>
-
-          <View style={{ backgroundColor: palette.panel, borderRadius: 14, borderWidth: 1, borderColor: palette.line, padding: 14, marginBottom: 18 }}>
-            <Text style={{ color: '#E9D6FF', fontSize: 16, fontWeight: '900' }}>VIP PRICING</Text>
-            <Text style={{ color: palette.muted, fontSize: 12, marginTop: 5, marginBottom: 10 }}>Change tier prices in millions of Gold. Renewal remains automatically 25% off.</Text>
-            {['Knight','Baron','Viscount','Eral','Marquis','Duke','King','Emperor','Sultan','Legend'].map((name,index)=>(
-              <View key={name} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 5 }}>
-                <Text style={{ color: palette.text, fontSize: 13, width: '38%' }}>{name}</Text>
-                <TextInput keyboardType="decimal-pad" value={String(settings?.vipPrices?.[index] ?? [0.63,1.8,6.75,18,45,90,180,360,720,1440][index])}
-                  onChangeText={value=>setSettings(current=>{const prices=[...(current?.vipPrices || [0.63,1.8,6.75,18,45,90,180,360,720,1440])];prices[index]=value;return {...(current||{}),vipPrices:prices};})}
-                  style={{ width: '55%', color: palette.text, backgroundColor: '#080B18', borderWidth: 1, borderColor: palette.line, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, textAlign: 'right' }} />
-              </View>
-            ))}
-          </View>
-          <View style={{ backgroundColor: palette.panel, borderRadius: 14, borderWidth: 1, borderColor: palette.line, padding: 14, marginBottom: 18 }}>
-            <Text style={{ color: '#E9D6FF', fontSize: 16, fontWeight: '900' }}>PROP STORE CATALOGUE</Text>
-            <Text style={{ color: palette.muted, fontSize: 12, marginTop: 5, marginBottom: 10 }}>Add products to existing Prop Store categories, set prices, images and availability. Existing purchases remain in Backpacks.</Text>
-            <TouchableOpacity onPress={newPropDraft} style={{ backgroundColor: '#30264D', borderRadius: 9, padding: 11, alignItems: 'center', marginBottom: 10 }}>
-              <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>+ ADD NEW PROP</Text>
-            </TouchableOpacity>
-            {propDraft && <View style={{ borderWidth: 1, borderColor: '#66518F', borderRadius: 10, padding: 10, marginBottom: 12, gap: 8 }}>
-              <Text style={{ color: '#E9D6FF', fontWeight: '900' }}>{propDraft.id ? 'EDIT PROP' : 'NEW PROP'}</Text>
-              <TextInput value={propDraft.name} onChangeText={value=>setPropDraft(current=>({...current,name:value}))} placeholder="Product name" placeholderTextColor="#77809A" style={{ color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 9 }} />
-              <Text style={{ color: palette.muted, fontSize: 11 }}>Category</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {['Headwear','Mount','LUDO','Relationships','Room Chat'].map(value=><TouchableOpacity key={value} onPress={()=>setPropDraft(current=>({...current,category:value}))} style={{ paddingHorizontal: 9, paddingVertical: 7, borderRadius: 7, backgroundColor: propDraft.category===value?'#6D4BA6':'#080B18', borderWidth: 1, borderColor: palette.line }}><Text style={{ color: '#FFFFFF', fontSize: 10 }}>{value}</Text></TouchableOpacity>)}
-              </View>
-              <TextInput value={propDraft.sub_category || ''} onChangeText={value=>setPropDraft(current=>({...current,sub_category:value}))} placeholder="Sub-category (optional)" placeholderTextColor="#77809A" style={{ color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 9 }} />
-              <TextInput value={String(propDraft.price ?? '')} onChangeText={value=>setPropDraft(current=>({...current,price:value}))} keyboardType="numeric" placeholder="Price in Gold coins" placeholderTextColor="#77809A" style={{ color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 9 }} />
-              <TextInput value={propDraft.image_url || ''} onChangeText={value=>setPropDraft(current=>({...current,image_url:value}))} placeholder="Image HTTPS URL" placeholderTextColor="#77809A" autoCapitalize="none" style={{ color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 9 }} />
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <TouchableOpacity onPress={()=>setPropDraft(current=>({...current,active:!current.active}))} style={{ flex: 1, borderRadius: 8, backgroundColor: propDraft.active?'#175642':'#513333', padding: 10, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{propDraft.active?'AVAILABLE':'HIDDEN'}</Text></TouchableOpacity>
-                <TouchableOpacity disabled={propSaving} onPress={savePropDraft} style={{ flex: 1, borderRadius: 8, backgroundColor: palette.accent, padding: 10, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{propSaving?'PUBLISHING...':'PUBLISH PROP'}</Text></TouchableOpacity>
-                <TouchableOpacity onPress={()=>setPropDraft(null)} style={{ borderRadius: 8, borderWidth: 1, borderColor: palette.line, padding: 10 }}><Text style={{ color: palette.text }}>Cancel</Text></TouchableOpacity>
-              </View>
-            </View>}
-            {propItems.map(item=><View key={item.id} style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: palette.line, paddingVertical: 8, gap: 8 }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: palette.text, fontSize: 12, fontWeight: '800' }}>{item.name}</Text>
-                <Text style={{ color: palette.muted, fontSize: 10 }}>{item.category} · {item.price == null ? 'Exclusive' : Number(item.price).toLocaleString('en-IN') + ' Gold'} · {item.active ? 'Live' : 'Hidden'}</Text>
-              </View>
-              <TouchableOpacity onPress={()=>setPropDraft({...item,price:String(item.price ?? '')})} style={{ padding: 8, borderRadius: 7, backgroundColor: '#30264D' }}><Text style={{ color: '#FFFFFF', fontSize: 11 }}>Edit</Text></TouchableOpacity>
-              <TouchableOpacity onPress={()=>setPropItems(current=>current.map(row=>row.id===item.id?{...row,active:!row.active}:row))} style={{ padding: 8, borderRadius: 7, borderWidth: 1, borderColor: palette.line }}><Text style={{ color: palette.text, fontSize: 11 }}>{item.active?'Hide':'Show'}</Text></TouchableOpacity>
-            </View>)}
-            <TouchableOpacity disabled={propSaving} onPress={publishPropCatalog} style={{ marginTop: 10, padding: 11, alignItems: 'center', borderRadius: 9, borderWidth: 1, borderColor: '#66518F' }}><Text style={{ color: '#D9C8FF', fontWeight: '900' }}>{propSaving?'SAVING...':'SAVE CATALOGUE CHANGES'}</Text></TouchableOpacity>
-          </View>
-
-          <View style={{ backgroundColor: palette.panel, borderRadius: 14, borderWidth: 1, borderColor: palette.line, padding: 14, marginBottom: 18 }}>
-            <Text style={{ color: '#E9D6FF', fontSize: 16, fontWeight: '900' }}>LIVE GIFT CATALOGUE</Text>
-            <Text style={{ color: palette.muted, fontSize: 12, marginTop: 5, marginBottom: 10 }}>Control the existing gifts used in Rooms and Moments, including both prices and artwork.</Text>
-            {giftItems.map((gift, index) => (
-              <View key={gift.gift_key || gift.gift_name} style={{ borderTopWidth: 1, borderTopColor: palette.line, paddingVertical: 10, gap: 7 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text style={{ color: palette.text, fontWeight: '900', fontSize: 13 }}>{gift.gift_name}</Text>
-                  <TouchableOpacity onPress={() => setGiftItems(current => current.map((item, i) => i === index ? { ...item, active: !item.active } : item))} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 7, backgroundColor: gift.active ? '#175642' : '#513333' }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>{gift.active ? 'LIVE' : 'HIDDEN'}</Text>
-                  </TouchableOpacity>
-                </View>
-                <View style={{ flexDirection: 'row', gap: 7 }}>
-                  <TextInput value={String(gift.room_price ?? 0)} onChangeText={value => setGiftItems(current => current.map((item, i) => i === index ? { ...item, room_price: value } : item))} keyboardType="numeric" placeholder="Room price" placeholderTextColor="#77809A" style={{ flex: 1, color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 8 }} />
-                  <TextInput value={String(gift.moment_price ?? 0)} onChangeText={value => setGiftItems(current => current.map((item, i) => i === index ? { ...item, moment_price: value } : item))} keyboardType="numeric" placeholder="Moment price" placeholderTextColor="#77809A" style={{ flex: 1, color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 8 }} />
-                </View>
-                <TextInput value={gift.image_url || ''} onChangeText={value => setGiftItems(current => current.map((item, i) => i === index ? { ...item, image_url: value } : item))} placeholder="Gift artwork HTTPS URL" placeholderTextColor="#77809A" autoCapitalize="none" style={{ color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 8 }} />
-              </View>
-            ))}
-            <TouchableOpacity disabled={giftSaving || !giftItems.length} onPress={saveGiftCatalog} style={{ marginTop: 8, padding: 11, alignItems: 'center', borderRadius: 9, backgroundColor: palette.accent, opacity: giftSaving || !giftItems.length ? 0.5 : 1 }}>
-              <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{giftSaving ? 'PUBLISHING...' : 'PUBLISH GIFT CATALOGUE'}</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={{ backgroundColor: palette.panel, borderRadius: 14, borderWidth: 1, borderColor: palette.line, padding: 14, marginBottom: 18 }}>
-            <Text style={{ color: '#E9D6FF', fontSize: 16, fontWeight: '900' }}>OFFICIAL EVENTS</Text>
-            <Text style={{ color: palette.muted, fontSize: 12, marginTop: 5, marginBottom: 10 }}>Create, edit, publish or cancel official events. Event content and rewards are managed live without an APK rebuild.</Text>
-            <TouchableOpacity onPress={emptyEventDraft} style={{ backgroundColor: '#30264D', borderRadius: 9, padding: 11, alignItems: 'center', marginBottom: 10 }}>
-              <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>+ CREATE EVENT</Text>
-            </TouchableOpacity>
-            {eventDraft && <View style={{ borderWidth: 1, borderColor: '#66518F', borderRadius: 10, padding: 10, marginBottom: 12, gap: 8 }}>
-              <Text style={{ color: '#E9D6FF', fontWeight: '900' }}>{eventDraft.id ? 'EDIT EVENT' : 'NEW EVENT'}</Text>
-              {[
-                ['event_name','Event name'],['poster_url','Poster image HTTPS URL'],['background_url','Background image HTTPS URL'],['border_url','Border image HTTPS URL'],['start_at','Start date/time (ISO 8601)'],['end_at','End date/time (ISO 8601)']
-              ].map(([key,label])=><TextInput key={key} value={String(eventDraft[key] || '')} onChangeText={value=>setEventDraft(current=>({...current,[key]:value}))} placeholder={label} placeholderTextColor="#77809A" autoCapitalize={key.endsWith('_url')?'none':'sentences'} style={{ color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 9 }} />)}
-              <TextInput value={eventDraft.rules || ''} onChangeText={value=>setEventDraft(current=>({...current,rules:value}))} placeholder="Event rules / description" placeholderTextColor="#77809A" multiline style={{ minHeight: 70, textAlignVertical: 'top', color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 9 }} />
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                {['7_days','1_month'].map(value=><TouchableOpacity key={value} onPress={()=>setEventDraft(current=>({...current,duration:value}))} style={{ flex: 1, padding: 9, borderRadius: 8, backgroundColor: eventDraft.duration===value?'#6D4BA6':'#080B18' }}><Text style={{ color: '#FFFFFF', textAlign: 'center', fontSize: 11 }}>{value==='7_days'?'7 Days':'1 Month'}</Text></TouchableOpacity>)}
-                {['draft','published'].map(value=><TouchableOpacity key={value} onPress={()=>setEventDraft(current=>({...current,status:value}))} style={{ flex: 1, padding: 9, borderRadius: 8, backgroundColor: eventDraft.status===value?'#175642':'#080B18' }}><Text style={{ color: '#FFFFFF', textAlign: 'center', fontSize: 11 }}>{value.toUpperCase()}</Text></TouchableOpacity>)}
-              </View>
-              <Text style={{ color: '#E9D6FF', fontWeight: '800', marginTop: 5 }}>Three event gifts (name, coin value, image URL)</Text>
-              {(eventDraft.gifts || []).map((gift,index)=><View key={index} style={{ borderTopWidth: 1, borderTopColor: palette.line, paddingTop: 7, gap: 6 }}>
-                <Text style={{ color: palette.muted, fontSize: 11 }}>Gift {index+1}</Text>
-                {['name','coin_value','image_url'].map(key=><TextInput key={key} value={String(gift[key] ?? '')} onChangeText={value=>setEventDraft(current=>({...current,gifts:current.gifts.map((row,i)=>i===index?{...row,[key]:key==='coin_value'?value:value}:row)}))} placeholder={key==='name'?'Gift name':key==='coin_value'?'Coin value':'Gift image HTTPS URL'} placeholderTextColor="#77809A" keyboardType={key==='coin_value'?'numeric':'default'} autoCapitalize={key==='image_url'?'none':'sentences'} style={{ color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 8 }} />)}
-              </View>)}
-              <Text style={{ color: '#E9D6FF', fontWeight: '800', marginTop: 5 }}>Three winner rewards</Text>
-              {(eventDraft.top_rewards || []).map((reward,index)=><TextInput key={index} value={reward.description || ''} onChangeText={value=>setEventDraft(current=>({...current,top_rewards:current.top_rewards.map((row,i)=>i===index?{description:value}:row)}))} placeholder={'Winner reward '+(index+1)} placeholderTextColor="#77809A" style={{ color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 8 }} />)}
-              <Text style={{ color: '#E9D6FF', fontWeight: '800', marginTop: 5 }}>Milestones (JSON array)</Text>
-              <TextInput value={eventMilestonesText} onChangeText={setEventMilestonesText} multiline autoCapitalize="none" placeholder='[{"target":1000,"reward_type":"gift","reward_description":"Reward"}]' placeholderTextColor="#77809A" style={{ minHeight: 90, textAlignVertical: 'top', color: palette.text, borderWidth: 1, borderColor: palette.line, borderRadius: 8, padding: 9, fontSize: 11 }} />
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <TouchableOpacity disabled={eventSaving} onPress={saveEvent} style={{ flex: 1, borderRadius: 8, backgroundColor: palette.accent, padding: 11, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{eventSaving?'SAVING...':'SAVE EVENT'}</Text></TouchableOpacity>
-                <TouchableOpacity onPress={()=>setEventDraft(null)} style={{ borderRadius: 8, borderWidth: 1, borderColor: palette.line, padding: 11 }}><Text style={{ color: palette.text }}>Cancel</Text></TouchableOpacity>
-              </View>
-            </View>}
-            {events.map(event=><View key={event.id} style={{ borderTopWidth: 1, borderTopColor: palette.line, paddingVertical: 9, gap: 6 }}>
-              <Text style={{ color: palette.text, fontWeight: '800', fontSize: 13 }}>{event.event_name}</Text>
-              <Text style={{ color: palette.muted, fontSize: 10 }}>{String(event.status || '').toUpperCase()} · {event.start_at || ''}</Text>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <TouchableOpacity onPress={()=>editEvent(event)} style={{ padding: 8, borderRadius: 7, backgroundColor: '#30264D' }}><Text style={{ color: '#FFFFFF', fontSize: 11 }}>Edit</Text></TouchableOpacity>
-                <TouchableOpacity onPress={()=>changeEventStatus(event,event.status==='published'?'draft':'published')} style={{ padding: 8, borderRadius: 7, borderWidth: 1, borderColor: palette.line }}><Text style={{ color: palette.text, fontSize: 11 }}>{event.status==='published'?'Unpublish':'Publish'}</Text></TouchableOpacity>
-                <TouchableOpacity onPress={()=>changeEventStatus(event,'cancelled')} style={{ padding: 8, borderRadius: 7, borderWidth: 1, borderColor: '#8A5B5B' }}><Text style={{ color: '#FFC3C3', fontSize: 11 }}>Cancel event</Text></TouchableOpacity>
-              </View>
-            </View>)}
-          </View>
-          <Text style={{ color: palette.text, fontSize: 16, fontWeight: '900', marginBottom: 5 }}>Live app settings</Text>
-          <Text style={{ color: palette.muted, fontSize: 12, marginBottom: 14 }}>These values are stored in Neon and read by the app through the API. Asset files are stored in Appwrite.</Text>
-          {fields.map(field => (
-            <View key={field.key} style={{ marginBottom: 13 }}>
-              <Text style={{ color: palette.muted, fontSize: 12, fontWeight: '700', marginBottom: 6 }}>{field.label}</Text>
-              <TextInput
-                value={String(settings?.[field.key] ?? '')}
-                onChangeText={value => setSettings(current => ({ ...(current || {}), [field.key]: value }))}
-                maxLength={field.max}
-                multiline={!!field.multiline}
-                autoCapitalize={field.key === 'logoUrl' ? 'none' : 'sentences'}
-                placeholder={field.label}
-                placeholderTextColor="#66718D"
-                style={{ minHeight: field.multiline ? 82 : 48, textAlignVertical: field.multiline ? 'top' : 'center', color: palette.text, backgroundColor: palette.panel, borderWidth: 1, borderColor: palette.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, fontSize: 14 }}
-              />
-            </View>
-          ))}
-          <TouchableOpacity disabled={saving} onPress={save} style={{ minHeight: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent, marginTop: 8, opacity: saving ? 0.65 : 1 }}>
-            {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 15 }}>Save live settings</Text>}
-          </TouchableOpacity>
-          <TouchableOpacity onPress={load} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
-            <Text style={{ color: palette.muted, fontWeight: '700' }}>Reload from server</Text>
-          </TouchableOpacity>
-          <Text style={{ color: '#7E8AA8', fontSize: 11, lineHeight: 17, marginTop: 14 }}>Dynamic artwork, icons, GIFs and Lottie JSON can be replaced here. Native layouts, new features, launcher icons and native splash screens still require an APK update.</Text>
-        </ScrollView>
-      )}
-    </View>
+    <HtmlFounderControlCenter
+      loading={loading}
+      saving={saving}
+      assetBusy={assetBusy}
+      settings={settings}
+      slots={ASSET_SLOTS}
+      propItems={propItems}
+      propDraft={propDraft}
+      propSaving={propSaving}
+      giftItems={giftItems}
+      giftSaving={giftSaving}
+      events={events}
+      eventDraft={eventDraft}
+      eventMilestonesText={eventMilestonesText}
+      eventSaving={eventSaving}
+      onAction={handleHtmlAction}
+    />
   );
 }
