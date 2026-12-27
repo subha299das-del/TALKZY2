@@ -46,6 +46,7 @@ HTML-backed UI components now present:
 - Family member directory and search (HtmlFamilyMembersList.js) rendered in HTML/CSS; role changes and member removal continue through the existing native API handlers.
 - Family joining appeals and exit history (HtmlFamilyActivityScreen.js) rendered in HTML/CSS; approve/reject actions remain connected to the existing API.
 - Family level navigation, EXP progress and privilege cards (HtmlFamilyLevelPanel.js) rendered in HTML/CSS; the existing Family Space banner artwork and family tier tag artwork are preserved.
+- CP Space summary header, live countdown, CP points and section tabs (HtmlCPSummary.js) rendered in HTML/CSS and bridged to the existing CP rules and section state. Existing CP heart, medals, certificates, animations, relationship APIs and ring purchase logic remain intact.
 
 Still not a full HTML application:
 - The main application shell and most screen navigation are still React Native.
