@@ -1,22 +1,8 @@
 -- Billionaire 9: server-authoritative three free spins after three FREE symbols.
-ALTER TABLE public.talkzy_billionaire9_spins
-  ADD COLUMN IF NOT EXISTS is_free_spin boolean NOT NULL DEFAULT false,
-  ADD COLUMN IF NOT EXISTS free_spins_awarded integer NOT NULL DEFAULT 0,
-  ADD COLUMN IF NOT EXISTS free_spins_remaining_after integer NOT NULL DEFAULT 0;
-ALTER TABLE public.talkzy_billionaire9_spins
-  DROP CONSTRAINT IF EXISTS talkzy_billionaire9_spins_bet_amount_check;
-ALTER TABLE public.talkzy_billionaire9_spins
-  ADD CONSTRAINT talkzy_billionaire9_spins_bet_amount_check
-  CHECK (bet_amount=0 OR bet_amount=line_bet*27);
-CREATE TABLE IF NOT EXISTS public.talkzy_billionaire9_free_spins (
-  user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  remaining integer NOT NULL DEFAULT 0 CHECK (remaining>=0 AND remaining<=300),
-  line_bet bigint NOT NULL DEFAULT 20 CHECK (line_bet>=1 AND line_bet<=100000),
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-ALTER TABLE public.talkzy_billionaire9_free_spins ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.talkzy_billionaire9_free_spins FROM public,anon,authenticated;
-GRANT ALL ON public.talkzy_billionaire9_free_spins TO service_role;
+ALTER TABLE public.talkzy_billionaire9_spins ADD COLUMN IF NOT EXISTS is_free_spin boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS free_spins_awarded integer NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS free_spins_remaining_after integer NOT NULL DEFAULT 0;
+ALTER TABLE public.talkzy_billionaire9_spins DROP CONSTRAINT IF EXISTS talkzy_billionaire9_spins_bet_amount_check;
+ALTER TABLE public.talkzy_billionaire9_spins ADD CONSTRAINT talkzy_billionaire9_spins_bet_amount_check CHECK (bet_amount=0 OR bet_amount=line_bet*27);
+CREATE TABLE IF NOT EXISTS public.talkzy_billionaire9_free_spins (user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE, remaining integer NOT NULL DEFAULT 0 CHECK (remaining>=0 AND remaining<=300), line_bet bigint NOT NULL DEFAULT 20 CHECK (line_bet>=1 AND line_bet<=100000), updated_at timestamptz NOT NULL DEFAULT now());
 CREATE OR REPLACE FUNCTION public.talkzy_billionaire9_spin(p_user_id uuid, p_line_bet bigint, p_request_key text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -78,19 +64,13 @@ begin
       'balance',v_balance,'today_wins',v_today
     );
   end if;
-  insert into public.talkzy_billionaire9_free_spins(user_id,remaining,line_bet)
-    values(p_user_id,0,p_line_bet) on conflict(user_id) do nothing;
-  select remaining,line_bet into v_free_spins,v_free_bet
-    from public.talkzy_billionaire9_free_spins where user_id=p_user_id for update;
+  insert into public.talkzy_billionaire9_free_spins(user_id,remaining,line_bet) values(p_user_id,0,p_line_bet) on conflict(user_id) do nothing;
+  select remaining,line_bet into v_free_spins,v_free_bet from public.talkzy_billionaire9_free_spins where user_id=p_user_id for update;
   if v_free_spins>0 then
     if p_line_bet<>v_free_bet then raise exception 'FREE_SPIN_BET_LOCKED'; end if;
-    v_is_free:=true;
-    v_bet_amount:=0;
-    update public.talkzy_billionaire9_free_spins set remaining=remaining-1,updated_at=v_now
-      where user_id=p_user_id returning remaining into v_free_spins;
-  elsif v_balance<v_bet_amount then
-    raise exception 'INSUFFICIENT_COINS';
-  end if;
+    v_is_free:=true; v_bet_amount:=0;
+    update public.talkzy_billionaire9_free_spins set remaining=remaining-1,updated_at=v_now where user_id=p_user_id returning remaining into v_free_spins;
+  elsif v_balance<v_bet_amount then raise exception 'INSUFFICIENT_COINS'; end if;
 
   -- One UTC epoch-second slot: every player's spin in this second shares this immutable grid.
   v_slot_key:=floor(extract(epoch from v_now))::bigint;
@@ -153,24 +133,12 @@ begin
     end if;
   end loop;
 
-  if not v_is_free then
-    update public.talkzy_wallets set balance=balance-v_bet_amount,updated_at=v_now
-      where user_id=p_user_id returning balance into v_balance;
-  end if;
+  if not v_is_free then update public.talkzy_wallets set balance=balance-v_bet_amount,updated_at=v_now where user_id=p_user_id returning balance into v_balance; end if;
   v_free_awarded:=case when (select count(*) from unnest(v_grid) symbol where symbol='F')>=3 then 3 else 0 end;
-  update public.talkzy_billionaire9_free_spins
-    set remaining=remaining+v_free_awarded,
-        line_bet=case when remaining=0 and v_free_awarded>0 then p_line_bet else line_bet end,
-        updated_at=v_now
-    where user_id=p_user_id returning remaining into v_free_spins;
+  update public.talkzy_billionaire9_free_spins set remaining=remaining+v_free_awarded,line_bet=case when remaining=0 and v_free_awarded>0 then p_line_bet else line_bet end,updated_at=v_now where user_id=p_user_id returning remaining into v_free_spins;
   insert into public.talkzy_billionaire9_spins(user_id,slot_id,line_bet,bet_amount,payout,winning_cells,request_key,is_free_spin,free_spins_awarded,free_spins_remaining_after)
-    values(p_user_id,v_slot.id,p_line_bet,v_bet_amount,v_payout,v_winning_cells,p_request_key,v_is_free,v_free_awarded,v_free_spins)
-    returning * into v_spin;
-  if not v_is_free then
-    insert into public.talkzy_coin_ledger(user_id,amount,balance_after,event_type,reference_id,note)
-      values(p_user_id,-v_bet_amount,v_balance,'billionaire9_bet',v_spin.id,
-        'Billionaire 9 spin #'||v_spin.spin_number||' bet across 27 paylines');
-  end if;
+    values(p_user_id,v_slot.id,p_line_bet,v_bet_amount,v_payout,v_winning_cells,p_request_key,v_is_free,v_free_awarded,v_free_spins) returning * into v_spin;
+  if not v_is_free then insert into public.talkzy_coin_ledger(user_id,amount,balance_after,event_type,reference_id,note) values(p_user_id,-v_bet_amount,v_balance,'billionaire9_bet',v_spin.id,'Billionaire 9 spin #'||v_spin.spin_number||' bet across 27 paylines'); end if;
 
   if v_payout>0 then
     update public.talkzy_wallets set balance=balance+v_payout,updated_at=v_now
@@ -189,9 +157,7 @@ begin
     'accepted',true,'duplicate',false,'spin_id',v_spin.id,'spin_number',v_spin.spin_number,
     'slot_key',v_slot_key,'line_bet',p_line_bet,'bet_amount',v_bet_amount,
     'grid',jsonb_build_array(to_jsonb(v_grid[1:3]),to_jsonb(v_grid[4:6]),to_jsonb(v_grid[7:9])),
-    'winning_cells',v_winning_cells,'payout',v_payout,'is_free_spin',v_is_free,
-    'free_spins_awarded',v_free_awarded,'free_spins_remaining',v_free_spins,
-    'balance',v_balance,'today_wins',v_today
+    'winning_cells',v_winning_cells,'payout',v_payout,'is_free_spin',v_is_free,'free_spins_awarded',v_free_awarded,'free_spins_remaining',v_free_spins,'balance',v_balance,'today_wins',v_today
   );
 end $function$
 ;
