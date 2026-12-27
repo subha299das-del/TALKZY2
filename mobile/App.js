@@ -1126,7 +1126,6 @@ const RoomApprovalRow = ({ title, subtitle, value, onChange }) => (
 export default function App() {
   const greedyIconAsset = useDynamicAsset('home.greedy.icon');
   const gamesIconAsset = useDynamicAsset('home.games.icon');
-
   const roomRocketLaunchPlayer = useAudioPlayer(require('./assets/rocket_launch.wav'));
   const giftShortcutShake = useRef(new Animated.Value(0)).current;
   useEffect(() => {
