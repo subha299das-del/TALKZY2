@@ -52,6 +52,7 @@ import HtmlFriendCenter from './HtmlFriendCenter';
 import HtmlDirectChat from './HtmlDirectChat';
 import HtmlFamilyChat from './HtmlFamilyChat';
 import HtmlNotificationDetails from './HtmlNotificationDetails';
+import HtmlMomentTopics from './HtmlMomentTopics';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
@@ -9410,34 +9411,29 @@ function renderEvents() {
   }
 
   function renderMomentContent() {
-    if (momentTab === 'Topic' && momentSelectedTopic) {
-      const topicFeed = momentRows.filter(row => row.topic === momentSelectedTopic.name);
-      return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#EEF1EF' }}>
-          <TouchableOpacity onPress={() => setMomentSelectedTopic(null)}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
-          <Text style={{ color: '#26312D', fontSize: 15, fontWeight: '900', flex: 1 }}>{momentSelectedTopic.name}</Text>
-          <TouchableOpacity onPress={() => toggleMomentTopic(momentSelectedTopic.name)} style={{ backgroundColor: '#20D9B5', borderRadius: 14, paddingHorizontal: 13, paddingVertical: 6 }}><Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>{momentJoinedTopics.includes(momentSelectedTopic.name) ? 'Joined' : '+ Join'}</Text></TouchableOpacity>
-        </View>
-        <View style={{ flexDirection: 'row', height: 38, alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#F0F2F1' }}>
-          {['Hot', 'New'].map(tab => <TouchableOpacity key={tab} onPress={() => setMomentTopicSubtab(tab)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: momentTopicSubtab === tab ? '#202A25' : '#8A9690', fontSize: 12, fontWeight: '800' }}>{tab}</Text>{momentTopicSubtab === tab && <View style={{ position: 'absolute', bottom: 0, width: 28, height: 2, backgroundColor: '#20D9B5' }} />}</TouchableOpacity>)}
-        </View>
-        {topicFeed.length ? topicFeed.slice().sort((a,b) => momentTopicSubtab === 'Hot' ? Number(b.like_count || 0) - Number(a.like_count || 0) : new Date(b.created_at) - new Date(a.created_at)).map(renderMomentPost) : <View style={{ alignItems: 'center', paddingTop: 65 }}><Text style={{ fontSize: 30 }}>{momentSelectedTopic.icon}</Text><Text style={{ color: '#4B5751', fontWeight: '800', marginTop: 8 }}>No posts in this topic yet</Text></View>}
-      </View>;
-    }
     if (momentTab === 'Topic') {
       const categories = ['Popular', 'New', 'Talkzy', 'Sports', 'Daily'];
       const topics = momentTopics.filter(item => momentTopicFilter === 'Joined' ? momentJoinedTopics.includes(item.name) : momentTopicFilter === 'Popular' ? true : momentTopicFilter === 'New' ? ['Happy new year', 'Spring', 'Music'].includes(item.name) : momentTopicFilter === 'Sports' ? item.category === 'Sports' : momentTopicFilter === 'Talkzy' ? item.category === 'Talkzy' : item.category === 'Daily');
-      return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 42 }} contentContainerStyle={{ paddingHorizontal: 10, alignItems: 'center' }}>
-          {['Joined', ...categories].map(name => <TouchableOpacity key={name} onPress={() => setMomentTopicFilter(name)} style={{ paddingHorizontal: 11, paddingVertical: 8, borderRadius: 15, backgroundColor: momentTopicFilter === name ? '#20D9B5' : '#F0F5F2', marginRight: 7 }}><Text style={{ color: momentTopicFilter === name ? '#FFFFFF' : '#65736D', fontSize: 11, fontWeight: '800' }}>{name}</Text></TouchableOpacity>)}
-        </ScrollView>
-        <View style={{ paddingHorizontal: 13, paddingTop: 7, paddingBottom: 3, flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: '#252E2B', fontSize: 13, fontWeight: '900' }}>Topics to explore</Text><Text style={{ color: '#9AA49F', fontSize: 10 }}>{topics.length} topics</Text></View>
-        {topics.map(item => <View key={item.name} style={{ minHeight: 66, paddingHorizontal: 13, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F1F3F2', flexDirection: 'row', alignItems: 'center' }}>
-          <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ width: 46, height: 46, borderRadius: 8, backgroundColor: '#EEF8F4', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ fontSize: 25 }}>{item.icon}</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#29312E', fontSize: 12, fontWeight: '800' }}>{item.name}</Text><Text numberOfLines={2} style={{ color: '#9AA49F', fontSize: 9, marginTop: 3 }}>{item.description}</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => toggleMomentTopic(item.name)} style={{ minWidth: 53, alignItems: 'center', borderWidth: 1, borderColor: '#20D9B5', borderRadius: 14, paddingHorizontal: 9, paddingVertical: 5, marginLeft: 5 }}><Text style={{ color: '#18B99B', fontSize: 10, fontWeight: '800' }}>{momentJoinedTopics.includes(item.name) ? 'Joined' : '+ Join'}</Text></TouchableOpacity>
-        </View>)}
-      </View>;
+      const topicFeed = momentSelectedTopic ? momentRows.filter(row => row.topic === momentSelectedTopic.name).slice().sort((a,b) => momentTopicSubtab === 'Hot' ? Number(b.like_count || 0) - Number(a.like_count || 0) : new Date(b.created_at) - new Date(a.created_at)) : [];
+      return (
+        <HtmlMomentTopics
+          topics={topics}
+          selectedTopic={momentSelectedTopic}
+          rows={topicFeed}
+          joinedTopics={momentJoinedTopics}
+          filter={momentTopicFilter}
+          subtab={momentTopicSubtab}
+          onBack={() => setMomentSelectedTopic(null)}
+          onFilter={setMomentTopicFilter}
+          onOpenTopic={item => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }}
+          onToggleJoin={toggleMomentTopic}
+          onSubtab={setMomentTopicSubtab}
+          onOpenProfile={item => item && openPublicProfile({ id:item.author_id, display_name:item.author_name, avatar_url:item.author_avatar })}
+          onMedia={(item,index) => { if(item){setMomentOpenPost({...item,_mediaIndex:index});setMomentImageVisible(true);} }}
+          onLike={item => item && toggleMomentLike(item)}
+          onComments={item => item && openMomentComments(item)}
+        />
+      );
     }
     const feed = momentTab === 'Follow' ? momentRows.filter(item => item.author_id === session?.user?.id || momentFollowingIds.includes(item.author_id)) : momentRows.slice().sort((a, b) => (Number(b.like_count || 0) + Number(b.comment_count || 0) * 2) - (Number(a.like_count || 0) + Number(a.comment_count || 0) * 2));
     return (
