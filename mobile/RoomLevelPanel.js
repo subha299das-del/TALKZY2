@@ -3,6 +3,7 @@ import { Modal, View, Text, TouchableOpacity, ScrollView, StatusBar, Dimensions,
 import Svg, { Defs, LinearGradient, Stop, Path, Polygon, Circle, Rect, G, Text as SvgText } from 'react-native-svg';
 import HtmlCssIcon from './HtmlCssIcon';
 import { DynamicAssetImage } from './DynamicAssets';
+import HtmlRoomLevelScreen from './HtmlRoomLevelScreen';
 
 const LEVELS = [
   { level: 0, name: 'Room Level 0', color: '#777777', glow: '#D0D0D0', mark: '0' },
@@ -85,100 +86,23 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
 
   const move = delta => setSelectedLevel(value => Math.max(1, Math.min(6, value + delta)));
 
+  const badgeUri = Image.resolveAssetSource(ROOM_LEVEL_BADGES[selectedLevel])?.uri || '';
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <StatusBar barStyle="light-content" backgroundColor="#080609" />
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.62)' }}>
-        <View style={{ height: Math.min(height * 0.80, 820), backgroundColor: '#090D18', borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden', borderWidth: 1, borderColor: '#5945A4' }}>
-          <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '65%', backgroundColor: '#11152A' }}>
-            <View style={{ position: 'absolute', top: 0, left: -80, width: width * 0.65, height: 190, borderRadius: 150, backgroundColor: 'rgba(124,92,252,0.25)' }} />
-            <View style={{ position: 'absolute', top: 0, right: -90, width: width * 0.7, height: 190, borderRadius: 150, backgroundColor: 'rgba(40,157,190,0.16)' }} />
-            <View style={{ position: 'absolute', top: 80, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.54)' }} />
-          </View>
-
-          <View style={{ height: 62, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, backgroundColor: 'rgba(20,27,43,0.96)', borderBottomWidth: 1, borderBottomColor: '#30285A' }}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close Room Level" onPress={onClose} style={{ width: 42, height: 42, justifyContent: 'center' }}><HtmlCssIcon name="back" size={27} color="#FFFFFF" /></TouchableOpacity>
-            <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '900', letterSpacing: 0.6 }}>ROOM LEVEL</Text>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Room level description" onPress={() => setShowRules(true)} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 22, borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 15, width: 27, height: 27, textAlign: 'center', fontWeight: '800' }}>?</Text></TouchableOpacity>
-          </View>
-
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 28 }}>
-
-            <View style={{ height: 54, marginTop: 1, position: 'relative' }}>
-              <View style={{ position: 'absolute', left: 25, right: 25, top: 11, height: 40, borderTopWidth: 2, borderTopColor: '#B9A17A', borderTopLeftRadius: 150, borderTopRightRadius: 150, opacity: 0.85 }} />
-              <TouchableOpacity onPress={() => move(-1)} disabled={selectedLevel === 1} style={{ position: 'absolute', left: 10, top: 22, alignItems: 'center' }}>
-                <Text style={{ color: '#C6B89E', fontSize: 14 }}>{selectedLevel > 1 ? 'Lv.' + (selectedLevel - 1) : ''}</Text>
-                <View style={{ width: 13, height: 13, borderRadius: 7, backgroundColor: '#7C5CFC', marginTop: 2 }} />
-              </TouchableOpacity>
-              <View style={{ position: 'absolute', top: 4, alignSelf: 'center', width: 17, height: 17, borderRadius: 10, backgroundColor: '#FFFFFF', borderWidth: 3, borderColor: '#7C5CFC', shadowColor: '#8B73FF', shadowOpacity: 1, shadowRadius: 9, elevation: 8 }} />
-              <TouchableOpacity onPress={() => move(1)} disabled={selectedLevel === 6} style={{ position: 'absolute', right: 10, top: 22, alignItems: 'center' }}>
-                <Text style={{ color: '#C6B89E', fontSize: 14 }}>{selectedLevel < 6 ? 'Lv.' + (selectedLevel + 1) : ''}</Text>
-                <View style={{ width: 13, height: 13, borderRadius: 7, backgroundColor: '#BFA36C', marginTop: 2 }} />
-              </TouchableOpacity>
-            </View>
-
-            <View style={{ alignItems: 'center', paddingTop: 0 }}>
-              <RoomLevelCrest level={selectedLevel} />
-              <Text style={{ color: active.glow, fontSize: 22, fontWeight: '900', letterSpacing: 2, marginTop: 8, textShadowColor: active.color, textShadowRadius: 12 }}>LV.{selectedLevel}</Text>
-              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900', marginTop: 4 }}>{active.name}</Text>
-            </View>
-
-            <View style={{ marginHorizontal: 16, marginTop: 22, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: '#51448C', backgroundColor: '#141B2B' }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                <View>
-                  <Text style={{ color: '#AFA8D5', fontSize: 11, fontWeight: '800', letterSpacing: 1.2 }}>ROOM EXPERIENCE</Text>
-                  <Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '900', marginTop: 3 }}>{fmt(roomExp)} <Text style={{ color: '#A995FF', fontSize: 12 }}>EXP</Text></Text>
-                </View>
-                <View style={{ paddingHorizontal: 11, paddingVertical: 7, borderRadius: 12, backgroundColor: '#272044', borderWidth: 1, borderColor: '#6553B2' }}>
-                  <Text style={{ color: '#D8CEFF', fontSize: 11, fontWeight: '900' }}>LV.{currentLevel} CURRENT</Text>
-                </View>
-              </View>
-              <View style={{ height: 10, borderRadius: 8, backgroundColor: '#292D42', overflow: 'hidden' }}>
-                <View style={{ width: (progress * 100) + '%', height: 10, borderRadius: 8, backgroundColor: '#8B73FF' }} />
-              </View>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 9 }}>
-                <Text style={{ color: '#AAA6C4', fontSize: 11 }}>{Math.round(progress * 100)}% progress</Text>
-                <Text style={{ color: '#E8DFFF', fontSize: 11, fontWeight: '800' }}>{fmt(required)} EXP target</Text>
-              </View>
-            </View>
-
-            <View style={{ marginHorizontal: 16, marginTop: 18, borderWidth: 1.3, borderColor: '#51448C', borderRadius: 22, backgroundColor: '#141B2B', paddingHorizontal: 13, paddingTop: 15, paddingBottom: 20 }}>
-              <View style={{ alignSelf: 'center', paddingHorizontal: 28, paddingVertical: 7, borderBottomLeftRadius: 18, borderBottomRightRadius: 18, backgroundColor: '#272044', borderWidth: 1, borderColor: '#6553B2', marginTop: -15, marginBottom: 22 }}>
-                <Text style={{ color: '#D8CEFF', fontSize: 18, fontWeight: '800' }}>Level Benefits</Text>
-              </View>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around' }}>
-                {BENEFITS.map(([icon, label, unlockLevel], benefitIndex) => {
-                  const unlocked = selectedLevel >= unlockLevel;
-                  return <View key={icon} style={{ width: '31%', minHeight: 102, alignItems: 'center', paddingTop: 10, opacity: unlocked ? 1 : 0.42 }}>
-                    <View style={{ width: 62, height: 62, borderRadius: 15, borderWidth: 1, borderColor: unlocked ? '#8B73FF' : '#41445A', backgroundColor: unlocked ? '#272044' : '#1C2232', alignItems: 'center', justifyContent: 'center' }}>
-                      <HtmlCssIcon name={['medal','members','theme','props','message','medal'][benefitIndex]} size={34} />
-                    </View>
-                    {label ? <Text style={{ color: '#E6E3F5', fontSize: 13, textAlign: 'center', marginTop: 9 }}>{label}</Text> : null}
-                  </View>;
-                })}
-              </View>
-            </View>
-          </ScrollView>
-        </View>
-      </View>
-      <Modal visible={showRules} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setShowRules(false)}>
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-          <View style={{ height: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: '#E8E8E8' }}>
-            <TouchableOpacity onPress={() => setShowRules(false)} style={{ width: 42, height: 42, justifyContent: 'center' }}><HtmlCssIcon name="back" size={26} color="#111111" /></TouchableOpacity>
-            <Text numberOfLines={1} style={{ color: '#111111', fontSize: 17, fontWeight: '800' }}>Room level description</Text>
-            <View style={{ width: 42 }} />
-          </View>
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 22, paddingBottom: 36 }}>
-            <Text style={{ color: '#111111', fontSize: 20, fontWeight: '900', marginBottom: 16 }}>1. Room Level</Text>
-            <Text style={{ color: '#252525', fontSize: 16, lineHeight: 27, marginBottom: 30 }}>The room level is divided into 6 levels. The room level is determined by the room level EXP within 30 days of validity. 1 EXP will be obtained for every 10 coins given in the room. Less than 10 coins will not be counted.</Text>
-            <Text style={{ color: '#111111', fontSize: 20, fontWeight: '900', marginBottom: 16 }}>2. Level Validity</Text>
-            <Text style={{ color: '#252525', fontSize: 16, lineHeight: 27, marginBottom: 18 }}>Each level is valid for 30 days. Within 30 days, if your room level EXP meets higher level requirements, the room level will be upgraded immediately and the new level will be valid for 30 days. The room EXP will be reset to 0.</Text>
-            <Text style={{ color: '#252525', fontSize: 16, lineHeight: 27, marginBottom: 30 }}>During the valid period, if the EXP meets the required conditions to retain the level, the room level will be retained in the next cycle; otherwise, it will be reduced to Level 1.</Text>
-            <Text style={{ color: '#111111', fontSize: 20, fontWeight: '900', marginBottom: 16 }}>3. Room Level EXP</Text>
-            <Text style={{ color: '#252525', fontSize: 16, lineHeight: 27 }}>All gift-giving activity in the room is counted. 1 EXP is obtained for every 10 coins given in the room. Any amount below 10 coins is not counted. Gifts sent by the room owner, admins, members and visitors all contribute to the same room total.</Text>
-          </ScrollView>
-        </View>
-      </Modal>
+      <HtmlRoomLevelScreen
+        level={selectedLevel}
+        currentLevel={currentLevel}
+        name={active.name}
+        color={active.color}
+        glow={active.glow}
+        roomExp={roomExp}
+        required={required}
+        progress={progress}
+        badgeUri={badgeUri}
+        onClose={onClose}
+        onMove={move}
+      />
     </Modal>
   );
 }
