@@ -13602,6 +13602,8 @@ if (screen === 'profile' || profileIncomplete) {
               topic={momentDraftTopic}
               media={momentMedia}
               posting={momentPosting}
+              onDraftChange={setMomentDraft}
+              onTopicChange={setMomentDraftTopic}
               onChooseMedia={chooseMomentMedia}
               onPublish={publishMoment}
               onClose={() => setMomentComposerVisible(false)}
