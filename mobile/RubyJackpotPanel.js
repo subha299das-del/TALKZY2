@@ -84,7 +84,14 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api, 
   const wheelSize = Math.max(220, Math.min(width - 34, height * 0.64, 920));
   const spinValue = useRef(new Animated.Value(0)).current;
   const [wheelRotation, setWheelRotation] = useState(0);
-  useEffect(() => {\n    let lastUpdate = 0;\n    const listener = spinValue.addListener(({ value }) => {\n      const now = Date.now();\n      if (now - lastUpdate >= 32) { lastUpdate = now; setWheelRotation(value); }\n    });\n    return () => spinValue.removeListener(listener);\n  }, [spinValue]);
+  useEffect(() => {
+    let lastUpdate = 0;
+    const listener = spinValue.addListener(({ value }) => {
+      const now = Date.now();
+      if (now - lastUpdate >= 32) { lastUpdate = now; setWheelRotation(value); }
+    });
+    return () => spinValue.removeListener(listener);
+  }, [spinValue]);
   const lightValue = useRef(new Animated.Value(0)).current;
   const winnerBlinkValue = useRef(new Animated.Value(0)).current;
   const [selectedBet, setSelectedBet] = useState(1000);
