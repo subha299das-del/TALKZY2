@@ -67,6 +67,7 @@ Still not a full HTML application:
 - Message navigation (Message / Friend tabs, detail back, clear-unread and add-friend actions) is HTML-backed (`HtmlMessageNavigation.js`).
 - Moment navigation (Follow / Trending / Topic) is HTML-backed (`HtmlMomentNavigation.js`).
 - Room section navigation and search (Mine / Popular / Discover / Events) are HTML-backed (`HtmlRoomNavigation.js`) and bridged to existing room handlers.
+- Room list filters for Mine (Recent / Join / Follow) and Popular (Hot / New) are HTML-backed (`HtmlRoomListTabs.js`) and retain the existing room loading handlers.
 - Remaining family subviews and family-space interactions still need migration and parity testing.
 - CP Space home, level animation, and reward-detail parity still need migration and parity testing; preserve all approved existing artwork and animations.
 - Room discovery/list/detail/settings and room interior still need HTML migration; live voice, microphone, audio routing, and seat lifecycle must remain native-backed.
