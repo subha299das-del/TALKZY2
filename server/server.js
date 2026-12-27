@@ -3076,6 +3076,102 @@ app.get('/api/events/live', userAuth, async (req, res) => {
   }
 });
 
+app.get('/api/events/:eventId/progress', userAuth, async (req, res) => {
+  const eventId = String(req.params.eventId || '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId)) {
+    return res.status(400).json({ error: 'Invalid event.' });
+  }
+  try {
+    const eventResult = await pool.query(
+      `SELECT id, start_at, end_at, gifts, milestones
+         FROM public.talkzy_official_events
+        WHERE id = $1::uuid AND status = 'published'`,
+      [eventId]
+    );
+    const event = eventResult.rows[0];
+    if (!event) return res.status(404).json({ error: 'Event not found.' });
+
+    // Event gifts are the exact gift names and coin values configured by the Founder.
+    // Contributions are counted from successful, server-recorded room gift transactions
+    // in any room during the event window; client-submitted totals are never trusted.
+    const eligibleGiftRows = await pool.query(
+      `WITH eligible_gifts AS (
+         SELECT value->>'name' AS gift_name,
+                (value->>'coin_value')::bigint AS unit_price
+           FROM jsonb_array_elements($1::jsonb)
+       ),
+       contributions AS (
+         SELECT t.sender_id,
+                SUM(t.total_coins)::bigint AS total_coins,
+                SUM(t.quantity)::bigint AS gift_count
+           FROM public.talkzy_room_gift_transactions t
+          WHERE t.created_at >= $2::timestamptz
+            AND t.created_at <= LEAST($3::timestamptz, clock_timestamp())
+            AND EXISTS (
+              SELECT 1 FROM eligible_gifts g
+               WHERE g.gift_name = t.gift_name AND g.unit_price = t.unit_price
+            )
+          GROUP BY t.sender_id
+       )
+       SELECT c.sender_id AS user_id, p.display_name, p.talkzy_id, p.avatar_url,
+              c.total_coins, c.gift_count
+         FROM contributions c
+         JOIN public.talkzy_profiles p ON p.id = c.sender_id
+        ORDER BY c.total_coins DESC, p.display_name ASC
+        LIMIT 30`,
+      [JSON.stringify(event.gifts || []), event.start_at, event.end_at]
+    );
+    const mineResult = await pool.query(
+      `WITH eligible_gifts AS (
+         SELECT value->>'name' AS gift_name,
+                (value->>'coin_value')::bigint AS unit_price
+           FROM jsonb_array_elements($1::jsonb)
+       )
+       SELECT COALESCE(SUM(t.total_coins), 0)::bigint AS total_coins,
+              COALESCE(SUM(t.quantity), 0)::bigint AS gift_count
+         FROM public.talkzy_room_gift_transactions t
+        WHERE t.sender_id = $4::uuid
+          AND t.created_at >= $2::timestamptz
+          AND t.created_at <= LEAST($3::timestamptz, clock_timestamp())
+          AND EXISTS (
+            SELECT 1 FROM eligible_gifts g
+             WHERE g.gift_name = t.gift_name AND g.unit_price = t.unit_price
+          )`,
+      [JSON.stringify(event.gifts || []), event.start_at, event.end_at, req.talkzyUser.id]
+    );
+    const mine = mineResult.rows[0] || { total_coins: 0, gift_count: 0 };
+    const totalCoins = Number(mine.total_coins || 0);
+    const milestones = (Array.isArray(event.milestones) ? event.milestones : []).map(item => {
+      const target = Math.max(1, Number(item.target) || 1);
+      return {
+        ...item,
+        progress: totalCoins,
+        progress_percent: Math.min(100, Math.floor(totalCoins / target * 100)),
+        completed: totalCoins >= target
+      };
+    });
+    res.set('Cache-Control', 'no-store').json({
+      leaderboard: eligibleGiftRows.rows.map((row, index) => ({
+        rank: index + 1,
+        user_id: row.user_id,
+        display_name: row.display_name,
+        talkzy_id: row.talkzy_id,
+        avatar_url: row.avatar_url,
+        total_coins: Number(row.total_coins || 0),
+        gift_count: Number(row.gift_count || 0)
+      })),
+      my_contribution: {
+        total_coins: totalCoins,
+        gift_count: Number(mine.gift_count || 0)
+      },
+      milestones
+    });
+  } catch (error) {
+    console.error('Could not load official event progress:', error.message);
+    res.status(503).json({ error: 'Live event progress is temporarily unavailable.' });
+  }
+});
+
 app.get('/api/owner/events', userAuth, founderAuth, async (req, res) => {
   try {
     const { data, error } = await db
