@@ -388,12 +388,12 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
               <Text style={{color:'#FFF',fontSize:14,textAlign:'center',marginTop:7}}>Choose any 3 different chests. Each selected multiplier is added to your reward.</Text>
               <Text style={{color:'#FFE7A3',fontSize:13,fontWeight:'900',textAlign:'center',marginTop:8}}>LINE BET: {money(chestPending.line_bet)} · SELECTED: {chestSelection.length}/3</Text>
               <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:9,marginTop:17}}>
-                {[10,20,40,50,60,70].map(value=>{const selected=chestSelection.includes(value);return <TouchableOpacity key={value} disabled={!selected&&chestSelection.length>=3} onPress={()=>setChestSelection(current=>selected?current.filter(x=>x!==value):[...current,value])} style={{width:'30%',minWidth:82,paddingVertical:15,borderRadius:13,borderWidth:2,borderColor:selected?'#FFF3A6':'#C68A42',backgroundColor:selected?'#B67A19':'#70203A',alignItems:'center',opacity:!selected&&chestSelection.length>=3?.45:1}}>
+                {[10,20,40,50,60,70].map(value=>{const selected=chestSelection.includes(value);return <TouchableOpacity key={value} disabled={!selected&&chestSelection.length>=3} onPress={()=>setChestSelection(current=>selected?current.filter(x=>x!==value):[...current,value])} style={{width:'30%',minWidth:82,paddingVertical:15,borderRadius:13,borderWidth:2,borderColor:selected?'#FFF3A6':'#C68A42',backgroundColor:selected?'#B67A19':'#70203A',alignItems:'center',opacity:!selected&&chestSelection.length >= 3 ? 0.45 : 1}}>
                   <Text style={{fontSize:23}}>🧰</Text><Text style={{color:'#FFF1B3',fontSize:18,fontWeight:'900'}}>{value}×</Text>{selected&&<Text style={{color:'#FFF',fontSize:10,fontWeight:'900'}}>SELECTED</Text>}
                 </TouchableOpacity>})}
               </View>
               <Text style={{color:'#FFE17A',fontSize:13,fontWeight:'900',textAlign:'center',marginTop:14}}>REWARD: {money(chestSelection.reduce((sum,x)=>sum+x,0)*Number(chestPending.line_bet||0))} COINS</Text>
-              <TouchableOpacity disabled={chestSelection.length!==3||claimingChest} onPress={claimTreasureChest} style={{marginTop:14,padding:14,borderRadius:14,backgroundColor:chestSelection.length===3?'#D9A83C':'#775A45',alignItems:'center',opacity:claimingChest?.65:1}}>
+              <TouchableOpacity disabled={chestSelection.length!==3||claimingChest} onPress={claimTreasureChest} style={{marginTop:14,padding:14,borderRadius:14,backgroundColor:chestSelection.length===3?'#D9A83C':'#775A45',alignItems:'center',opacity:claimingChest ? 0.65 : 1}}>
                 <Text style={{color:'#32101A',fontSize:16,fontWeight:'900'}}>{claimingChest?'CLAIMING…':'CLAIM TREASURE REWARD'}</Text>
               </TouchableOpacity>
             </View>
