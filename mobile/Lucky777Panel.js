@@ -337,4 +337,3 @@ export default function Lucky777Panel({ visible, onClose, onOpenWallet, api, wal
     </View>
   </Modal>;
 }
-}
