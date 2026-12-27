@@ -246,7 +246,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
             <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(4,10,18,0.28)'}}/>
             <View style={{flexDirection:'row',alignItems:'center'}}>
               <View style={{flex:1}}><Text style={{fontSize:10,fontWeight:'900',letterSpacing:1.2,color:'#FFF0BD'}}>FAMILY SPACE</Text><Text style={{fontSize:21,fontWeight:'900',color:'#fff',marginTop:3,textShadowColor:'#000',textShadowRadius:4}}>{familyProgress.current_level||familyLevelName+' I'} Level</Text></View>
-              <Image source={FAMILY_ART[familyLevelName]?.flag||FAMILY_ART.Bronze.flag} resizeMode="contain" style={{width:52,height:48}}/>
+              <Image source={FAMILY_ART[familyLevelName]?.flag||FAMILY_ART.Bronze.flag} resizeMode="contain" style={{width:92,height:88,marginRight:-4}}/>
             </View>
             <View>
               <Text style={{fontSize:12,fontWeight:'900',color:'#FFE39A',marginBottom:8,textShadowColor:'#000',textShadowRadius:4}}>{Number(familyProgress.total_gold_coins||0).toLocaleString('en-IN')} Gold family points</Text>
