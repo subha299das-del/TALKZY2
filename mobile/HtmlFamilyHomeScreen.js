@@ -15,7 +15,7 @@ export default function HtmlFamilyHomeScreen({
   totalExp = 0, expGained = 0, expNeeded = null, expProgress = 0,
   memberCount = 0, memberLimit = 300, permission = 'none', search = '',
   richRank = {}, giftRanks = {},
-  onMembers, onLevel, onAnnouncement, onRank, onRoom, onFamilyDetail,
+  onMembers, onChat, onLevel, onAnnouncement, onRank, onRoom, onFamilyDetail,
   onJoin, onRequestPermission, onSearch, height = 700
 }) {
   const payload = useMemo(() => ({
@@ -97,6 +97,7 @@ export default function HtmlFamilyHomeScreen({
       const roomHtml=d.rooms.length?d.rooms.map((r,i)=>'<button class="room" data-room="'+i+'">'+img(r.dp,'roomdp')+'<span style="flex:1;min-width:0"><span class="roomname">'+E(r.name)+(r.locked?' 🔒':'')+'</span><span class="roommeta">'+E(r.country)+(r.family?' · '+E(r.family):'')+'</span><span class="roomdesc">'+E(r.description)+'</span></span><span class="users">▂▄▆ '+r.users+'</span></button>').join(''):'<div class="empty">No rooms created by family members were found.</div>';
       app.innerHTML='<section class="card hero"><div class="crest"><span class="crown">♛</span>'+img(d.family.dp,'')+'</div><div style="min-width:0;flex:1"><div class="family-name">'+E(d.family.name)+'</div><div class="tag">'+tierTag(d.currentLevel,d.family.tag||'FAMILY')+'</div><div class="meta">ID: '+E(d.family.id)+'<br>Members: '+E(d.memberCount)+'/'+E(d.memberLimit)+'<br>Your role: '+E(d.family.role)+'</div></div></section>'+
       '<button class="card announcement" id="announcement">▣ &nbsp;'+E(d.family.announcement||'No family announcement')+' &nbsp; ›</button>'+
+      '<button class="card announcement" id="familychat">✉ &nbsp; Family Group Chat &nbsp; ›</button>'+ 
       '<section class="profile">'+img(d.profile.avatar,'avatar')+'<div style="flex:1;min-width:0"><div class="pname">'+E(d.profile.name)+'</div><div class="pid">ID '+E(d.profile.id)+' · '+E(d.profile.country)+'</div><div class="role">Role: '+E(d.family.role)+'</div></div><button class="link" id="members">Members ›</button></section>'+
       '<button class="level" id="level"><div class="leveltop"><div><div class="eyebrow">✦ &nbsp; FAMILY LEVEL SPACE &nbsp; ✦</div><div class="levelname">'+E(d.currentLevel)+'</div></div><div style="width:46px;height:46px;border:2px solid #f1d88e;border-radius:50%;background:linear-gradient(145deg,#e9cb77,#79531b 55%,#f8e5a6);display:flex;align-items:center;justify-content:center;color:#17462d;font-family:Georgia,serif;font-size:25px;font-weight:900;box-shadow:0 0 12px #f3d37c">'+(romans[String(d.currentLevel).trim().split(/\\s+/).pop()]||'Ⅰ')+'</div></div><div class="track"><div class="fill" style="width:'+d.expProgress+'%"></div></div><div class="exp">EXP: '+E(d.expGained)+' / '+(d.expNeeded==='—'?'MAX LEVEL':E(d.expNeeded))+'</div></button>'+
       '<div class="sectionhead"><strong>🏆 Family Ranks</strong><button class="viewall" id="viewrank">VIEW ALL ›</button></div><div class="rankgrid">
@@ -106,6 +107,7 @@ export default function HtmlFamilyHomeScreen({
       </div>'+
       '<div class="sectionhead"><strong>Family Rooms</strong></div>'+roomHtml;
       document.getElementById('announcement').onclick=()=>send('ANNOUNCEMENT');
+      document.getElementById('familychat').onclick=()=>send('CHAT');
       document.getElementById('members').onclick=()=>send('MEMBERS');
       document.getElementById('level').onclick=()=>send('LEVEL');
       document.getElementById('viewrank').onclick=()=>send('RANK','Rich');
@@ -127,6 +129,7 @@ export default function HtmlFamilyHomeScreen({
     try {
       const message = JSON.parse(event.nativeEvent.data || '{}');
       if (message.type === 'MEMBERS') onMembers?.();
+      else if (message.type === 'CHAT') onChat?.();
       else if (message.type === 'LEVEL') onLevel?.();
       else if (message.type === 'ANNOUNCEMENT') onAnnouncement?.();
       else if (message.type === 'RANK') onRank?.(message.index || 'Rich');
