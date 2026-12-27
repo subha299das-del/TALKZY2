@@ -1,6 +1,5 @@
-import React, { useMemo } from 'react';
-import { View } from 'react-native';
-import { WebView } from 'react-native-webview';
+import React from 'react';
+import { View, Text } from 'react-native';
 
 const ICONS = {
   music: ['♫', '#E8C56F', 'MUSIC'], youtube: ['▶', '#F0CE79', 'VIDEO'],
@@ -19,23 +18,35 @@ const ICONS = {
   game: ['✦', '#FFD27A', 'GAMES']
 };
 
-function buildHtml(type, size) {
-  const [glyph, color, label] = ICONS[type] || ICONS.activity;
-  const n = Math.max(24, Math.min(96, Number(size) || 54));
-  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
-  *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
-  .root{width:100%;height:100%;display:grid;place-items:center}
-  .tile{width:92%;height:92%;position:relative;display:grid;place-items:center;border-radius:25%;border:1.5px solid ${color};background:radial-gradient(circle at 35% 22%,#453a27 0%,#21180f 43%,#100d09 100%);box-shadow:0 0 10px ${color}66,inset 0 0 8px #ffffff1c}
-  .tile:before{content:"";position:absolute;inset:7%;border:1px solid ${color}66;border-radius:22%;box-shadow:inset 0 0 7px ${color}33}
-  .glyph{position:relative;color:${color};font:900 ${n*.53}px/1 Arial,sans-serif;text-shadow:0 0 9px ${color}99,0 2px 2px #000;animation:float 2.8s ease-in-out infinite}
-  .shine{position:absolute;width:16%;height:16%;border-radius:50%;top:13%;right:15%;background:#fff9;filter:blur(2px);animation:blink 2s ease-in-out infinite}
-  .label{position:absolute;bottom:7%;font:900 ${Math.max(5,n*.095)}px Arial;letter-spacing:1px;color:#fff0c5;text-shadow:0 1px 3px #000}
-  @keyframes float{0%,100%{transform:translateY(1px) scale(.96)}50%{transform:translateY(-2px) scale(1.04)}}
-  @keyframes blink{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.2)}}
-  </style></head><body><div class="root"><div class="tile"><span class="shine"></span><div class="glyph">${glyph}</div><div class="label">${label}</div></div></div></body></html>`;
-}
-
 export default function RoomShortcutIcon({ type, size = 54 }) {
-  const html = useMemo(() => buildHtml(type, size), [type, size]);
-  return <View style={{ width:size, height:size, overflow:'hidden' }}><WebView originWhitelist={['*']} source={{ html }} style={{ flex:1, backgroundColor:'transparent' }} scrollEnabled={false} javaScriptEnabled={false} showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} /></View>;
+  const [glyph, color, label] = ICONS[type] || ICONS.activity;
+  const dimension = Math.max(24, Math.min(96, Number(size) || 54));
+  return (
+    <View style={{ width: size, height: size, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{
+        width: '92%', height: '92%', position: 'relative', alignItems: 'center', justifyContent: 'center',
+        borderRadius: dimension * 0.25, borderWidth: 1.5, borderColor: color,
+        backgroundColor: '#21180F',
+        shadowColor: color, shadowOpacity: 0.28, shadowRadius: 8, shadowOffset: { width: 0, height: 0 },
+        elevation: 4
+      }}>
+        <View pointerEvents="none" style={{
+          position: 'absolute', left: '7%', top: '7%', right: '7%', bottom: '7%',
+          borderRadius: dimension * 0.2, borderWidth: 1, borderColor: color + '66'
+        }} />
+        <View pointerEvents="none" style={{
+          position: 'absolute', width: '16%', height: '16%', top: '13%', right: '15%',
+          borderRadius: 99, backgroundColor: '#FFFFFF', opacity: 0.58
+        }} />
+        <Text allowFontScaling={false} style={{
+          color, fontSize: dimension * 0.53, lineHeight: dimension * 0.62, fontWeight: '900',
+          textShadowColor: color, textShadowRadius: 7, textShadowOffset: { width: 0, height: 1 }
+        }}>{glyph}</Text>
+        <Text allowFontScaling={false} numberOfLines={1} style={{
+          position: 'absolute', bottom: '7%', color: '#FFF0C5', fontSize: Math.max(5, dimension * 0.095),
+          fontWeight: '900', letterSpacing: 1, textShadowColor: '#000000', textShadowRadius: 3
+        }}>{label}</Text>
+      </View>
+    </View>
+  );
 }
