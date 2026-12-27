@@ -41,6 +41,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { WebView } from 'react-native-webview';
+import HtmlAuthScreen from './HtmlAuthScreen';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
 import RoomGames, { GAMES as ROOM_GAME_CATALOG } from './RoomGames';
@@ -3431,25 +3432,25 @@ async function loadUserProfile(currentSession) {
   // EMAIL SIGNUP
   // ---------------------------------
 
-  async function signUp() {
-    if (!email.trim() || !password.trim()) {
+  async function signUp(emailValue = email, passwordValue = password, confirmValue = confirmPassword) {
+    if (!emailValue?.trim() || !passwordValue?.trim()) {
       Alert.alert('Missing details', 'Enter your email and password.');
       return;
     }
-    if (password.length < 8) {
+    if (passwordValue.length < 8) {
       Alert.alert('Weak password', 'Your password must contain at least 8 characters.');
       return;
     }
-    if (password !== confirmPassword) {
+    if (passwordValue !== confirmValue) {
       Alert.alert('Password mismatch', 'Both passwords must match.');
       return;
     }
     try {
       setSaving(true);
       const newSession = await appwriteSignUp(
-        email.trim().toLowerCase(),
-        password,
-        email.trim().split('@')[0]
+        emailValue.trim().toLowerCase(),
+        passwordValue,
+        emailValue.trim().split('@')[0]
       );
       authStateVersionRef.current += 1;
       activeAuthUserIdRef.current = newSession.user.id;
@@ -3466,14 +3467,14 @@ async function loadUserProfile(currentSession) {
   // EMAIL LOGIN
   // ---------------------------------
 
-  async function signIn() {
-    if (!email.trim() || !password.trim()) {
+  async function signIn(emailValue = email, passwordValue = password) {
+    if (!emailValue?.trim() || !passwordValue?.trim()) {
       Alert.alert('Missing details', 'Enter your email and password.');
       return;
     }
     try {
       setSaving(true);
-      const newSession = await appwriteSignIn(email.trim().toLowerCase(), password);
+      const newSession = await appwriteSignIn(emailValue.trim().toLowerCase(), passwordValue);
       authStateVersionRef.current += 1;
       activeAuthUserIdRef.current = newSession.user.id;
       setSession(newSession);
@@ -13860,7 +13861,7 @@ function renderMainContent() {
         }}
       >
         <StatusBar barStyle="light-content" />
-        {renderAuth()}
+        <HtmlAuthScreen onLogin={signIn} onSignup={signUp} onGoogle={signInWithGoogle} saving={saving} />
       </SafeAreaView>
     );
   }
