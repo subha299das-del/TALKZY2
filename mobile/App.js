@@ -62,6 +62,7 @@ import HtmlCountryRegionScreen from './HtmlCountryRegionScreen';
 import HtmlRoomDiscovery from './HtmlRoomDiscovery';
 import HtmlCreateRoomScreen from './HtmlCreateRoomScreen';
 import HtmlCreateRoomActivity from './HtmlCreateRoomActivity';
+import HtmlActivityPicker from './HtmlActivityPicker';
 import HtmlMyActivities from './HtmlMyActivities';
 import HtmlRoomActivityComposer from './HtmlRoomActivityComposer';
 import HtmlRoomActivityDetails from './HtmlRoomActivityDetails';
@@ -9581,28 +9582,8 @@ function renderCreateRoomActivity() {
         onWallet={() => openWallet()}
         onPublish={form => publishCommunityActivity({ ...form, poster: activityPoster || activityPosterTemplate?.image_url, date: activityDate, time: activityStartTime })}
       />
-      <Modal visible={showActivityDatePicker} transparent animationType="slide" onRequestClose={() => setShowActivityDatePicker(false)}>
-        <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.65)',justifyContent:'flex-end'}}>
-          <View style={{backgroundColor:C.panel,borderTopLeftRadius:20,borderTopRightRadius:20,padding:16,maxHeight:'72%'}}>
-            <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
-              <Text style={{color:C.text,fontSize:17,fontWeight:'900'}}>Select Activity Date</Text>
-              <Pressable onPress={()=>setShowActivityDatePicker(false)}><Text style={{color:C.primary,fontWeight:'900'}}>CLOSE</Text></Pressable>
-            </View>
-            <ScrollView>{Array.from({length:120},(_,index)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+index);const value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return <Pressable key={value} onPress={()=>{setActivityDate(value);setShowActivityDatePicker(false);}} style={{paddingVertical:13,paddingHorizontal:10,borderRadius:9,backgroundColor:activityDate===value?C.panel2:'transparent'}}><Text style={{color:activityDate===value?C.primary:C.text,fontWeight:activityDate===value?'900':'600'}}>{d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</Text></Pressable>;})}</ScrollView>
-          </View>
-        </View>
-      </Modal>
-      <Modal visible={showActivityTimePicker} transparent animationType="slide" onRequestClose={() => setShowActivityTimePicker(false)}>
-        <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.65)',justifyContent:'flex-end'}}>
-          <View style={{backgroundColor:C.panel,borderTopLeftRadius:20,borderTopRightRadius:20,padding:16,maxHeight:'72%'}}>
-            <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
-              <Text style={{color:C.text,fontSize:17,fontWeight:'900'}}>Select Start Time</Text>
-              <Pressable onPress={()=>setShowActivityTimePicker(false)}><Text style={{color:C.primary,fontWeight:'900'}}>CLOSE</Text></Pressable>
-            </View>
-            <ScrollView>{Array.from({length:48},(_,index)=>{const hour=Math.floor(index/2);const minute=index%2?30:0;const value=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');return <Pressable key={value} onPress={()=>{setActivityStartTime(value);setShowActivityTimePicker(false);}} style={{paddingVertical:13,paddingHorizontal:10,borderRadius:9,backgroundColor:activityStartTime===value?C.panel2:'transparent'}}><Text style={{color:activityStartTime===value?C.primary:C.text,fontWeight:activityStartTime===value?'900':'600'}}>{value}</Text></Pressable>;})}</ScrollView>
-          </View>
-        </View>
-      </Modal>
+      <HtmlActivityPicker visible={showActivityDatePicker} mode="date" value={activityDate} onClose={() => setShowActivityDatePicker(false)} onSelect={value => { setActivityDate(value); setShowActivityDatePicker(false); }} />
+      <HtmlActivityPicker visible={showActivityTimePicker} mode="time" value={activityStartTime} onClose={() => setShowActivityTimePicker(false)} onSelect={value => { setActivityStartTime(value); setShowActivityTimePicker(false); }} />
     </>
   );
 }
