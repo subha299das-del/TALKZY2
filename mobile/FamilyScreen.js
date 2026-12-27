@@ -14,6 +14,7 @@ import HtmlFamilyLevelPanel from './HtmlFamilyLevelPanel';
 import HtmlFamilyHeader from './HtmlFamilyHeader';
 import HtmlFamilyHomeScreen from './HtmlFamilyHomeScreen';
 import HtmlFamilyPublicDetail from './HtmlFamilyPublicDetail';
+import HtmlFamilyRankScreen from './HtmlFamilyRankScreen';
 
 const FAMILY_ART = {
   Bronze: { flag: require('./bronze flag.png') },
@@ -174,60 +175,15 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           <TouchableOpacity onPress={()=>{setMemberTab('exits');setSearch('');}} style={{flex:1,backgroundColor:'#F2F3F8',borderRadius:24,paddingVertical:12,paddingHorizontal:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{fontSize:12,fontWeight:'800',color:'#252733'}}>Exit list</Text><Text style={{fontSize:20,color:'#9298A5'}}>›</Text></TouchableOpacity>
         </View>
         {memberTab==='members'?<HtmlFamilyMembersList members={members} canManageAll={data.my_family.role==='owner'} canManageMembers={data.my_family.role==='admin'} onAction={memberOptions}/>:<HtmlFamilyActivityScreen mode={memberTab==='applications'?'applications':'exits'} records={memberTab==='applications'?joinRequests:exitHistory} busy={busy} onReview={reviewJoinRequest}/>}
-      </View> : familyPage==='rank' ? <View style={{backgroundColor:'#07150F',margin:-16,padding:16,minHeight:'100%'}}>
-        {(()=>{
-          const rankKey=selectedRank==='Rich'?'rich':selectedRank==='Honour'?'honor':'charm';
-          const rankData=rankKey==='rich'?richRank:giftRanks[rankKey]||{top_three:[],members:[]};
-          const title=selectedRank==='Rich'?'WEEKLY RECHARGE':'WEEKLY GIFTS '+(selectedRank==='Honour'?'SENT':'RECEIVED');
-          const empty=selectedRank==='Rich'?'No completed Coin Seller recharges this week yet.':selectedRank==='Honour'?'No eligible gifts have been sent this week yet.':'No eligible gifts have been received this week yet.';
-          const top=(rankData.top_three||[]);
-          const people=(rankData.members||[]);
-          const podiumOrder=[1,0,2].filter(i=>top[i]);
-          return <View>
-            <View style={{flexDirection:'row',alignItems:'center',marginBottom:18}}>
-              <TouchableOpacity onPress={()=>setFamilyPage('home')} style={{paddingRight:12,paddingVertical:4}}><Text style={{fontSize:27,color:'#F4D88A'}}>‹</Text></TouchableOpacity>
-              <View style={{flex:1}}>
-                <Text style={{fontSize:19,fontWeight:'900',color:'#FFF4D1'}}>FAMILY STAR</Text>
-                <Text style={{fontSize:10,color:'#B8C7BC',letterSpacing:2,marginTop:3}}>WEEKLY LEADERBOARD</Text>
-              </View>
-              <TouchableOpacity onPress={load} style={{padding:8}}><Text style={{fontSize:21,color:'#E6C77A'}}>⟳</Text></TouchableOpacity>
-            </View>
-            <View style={{flexDirection:'row',backgroundColor:'#10291D',borderRadius:14,padding:5,marginBottom:17,borderWidth:1,borderColor:'#315A40'}}>
-              {['Rich','Honour','Charm'].map((v,i)=><TouchableOpacity key={v} onPress={()=>setSelectedRank(v)} style={{flex:1,paddingVertical:12,borderRadius:10,alignItems:'center',backgroundColor:selectedRank===v?['#8B6A28','#176A42','#66358A'][i]:'transparent',borderWidth:selectedRank===v?1:0,borderColor:'#E6C77A'}}>
-                <Text style={{fontSize:13,fontWeight:'900',color:selectedRank===v?'#FFF5D8':'#B7C8BC'}}>{v}</Text>
-              </TouchableOpacity>)}
-            </View>
-            <View style={{borderRadius:16,padding:15,backgroundColor:'#10291D',borderWidth:1,borderColor:'#315A40',marginBottom:16}}>
-              <Text style={{fontSize:10,fontWeight:'900',letterSpacing:2,color:'#DCC27E',textAlign:'center'}}>{title}</Text>
-              <Text style={{fontSize:11,color:'#AFC2B5',textAlign:'center',marginTop:6}}>{selectedRank==='Rich'?'Gold Coins successfully recharged':'Gold Coins '+(selectedRank==='Honour'?'sent as gifts':'received from gifts')}</Text>
-              {top.length?<View style={{flexDirection:'row',alignItems:'flex-end',justifyContent:'center',marginTop:18}}>
-                {podiumOrder.map(i=>{const u=top[i];const first=i===0;const medal=i===0?'♛':i===1?'Ⅱ':'Ⅲ';return <View key={u.user_id||i} style={{flex:1,alignItems:'center',paddingHorizontal:4}}>
-                  <Text style={{fontSize:first?25:19,color:first?'#FFE18A':i===1?'#DCE7E5':'#D99A65',fontWeight:'900',marginBottom:5}}>{medal}</Text>
-                  {u.avatar_url?<Image source={{uri:u.avatar_url}} style={{width:first?68:58,height:first?68:58,borderRadius:40,borderWidth:2,borderColor:first?'#F4D47A':i===1?'#C9D8D4':'#C88B5C'}}/>:<View style={{width:first?68:58,height:first?68:58,borderRadius:40,backgroundColor:'#244535',borderWidth:2,borderColor:first?'#F4D47A':i===1?'#C9D8D4':'#C88B5C'}}/>}
-                  <Text numberOfLines={1} style={{fontSize:11,fontWeight:'900',color:'#F3F0E4',marginTop:8,width:'100%',textAlign:'center'}}>{u.display_name||'TALKZY User'}</Text>
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={{fontSize:11,fontWeight:'900',color:'#F0D17E',marginTop:5}}>{Number(u.total_coins||0).toLocaleString('en-IN')}</Text>
-                  <Text style={{fontSize:9,color:'#AFC2B5',marginTop:2}}>GOLD COINS</Text>
-                  <View style={{height:first?24:i===1?16:11,width:'100%',marginTop:10,borderTopLeftRadius:8,borderTopRightRadius:8,backgroundColor:first?'#9B762D':i===1?'#637C75':'#81563A',borderWidth:1,borderBottomWidth:0,borderColor:'#D9BD78'}}/>
-                </View>})}
-              </View>:<View style={{paddingVertical:25,alignItems:'center'}}><Text style={{fontSize:30,color:'#DCC27E'}}>✧</Text><Text style={{fontSize:12,color:'#D4DED6',textAlign:'center',marginTop:8}}>{empty}</Text></View>}
-            </View>
-            <View style={{flexDirection:'row',alignItems:'center',marginBottom:9}}>
-              <Text style={{fontSize:15,fontWeight:'900',color:'#FFF4D1',flex:1}}>ALL ACTIVE MEMBERS</Text>
-              <Text style={{fontSize:9,color:'#AFC2B5',letterSpacing:1}}>WEEKLY TOTAL</Text>
-            </View>
-            {people.length?people.map((u,index)=><View key={u.user_id||index} style={{flexDirection:'row',alignItems:'center',paddingVertical:11,paddingHorizontal:12,marginBottom:7,borderRadius:12,backgroundColor:'#10291D',borderWidth:1,borderColor:'#294A37'}}>
-              <Text style={{width:25,fontSize:11,fontWeight:'900',color:'#D8C17F'}}>{String(index+1).padStart(2,'0')}</Text>
-              {u.avatar_url?<Image source={{uri:u.avatar_url}} style={{width:42,height:42,borderRadius:22,borderWidth:1,borderColor:'#BDA15D'}}/>:<View style={{width:42,height:42,borderRadius:22,backgroundColor:'#244535',borderWidth:1,borderColor:'#BDA15D'}}/>}
-              <Text numberOfLines={1} style={{flex:1,marginLeft:10,fontSize:12,fontWeight:'800',color:'#F2F0E6'}}>{u.display_name||'TALKZY User'}</Text>
-              <View style={{alignItems:'flex-end',marginLeft:6}}>
-                <Text style={{fontSize:12,fontWeight:'900',color:'#F0D17E'}}>{Number(u.total_coins||0).toLocaleString('en-IN')}</Text>
-                <Text style={{fontSize:8,color:'#AFC2B5',letterSpacing:1}}>GOLD COINS</Text>
-              </View>
-            </View>):<View style={{padding:19,borderRadius:12,backgroundColor:'#10291D',borderWidth:1,borderColor:'#294A37'}}><Text style={{fontSize:11,color:'#B9C8BE',textAlign:'center'}}>{empty}</Text></View>}
-            <Text style={{fontSize:10,color:'#9EBAA8',textAlign:'center',marginTop:13}}>Weekly ranking resets every Monday at 12:00 AM IST.</Text>
-          </View>;
-        })()}
-      </View> : familyPage==='level' ? <View style={{flex:1,backgroundColor:'#06100A'}}>
+      </View> : familyPage==='rank' ? <HtmlFamilyRankScreen
+        selectedRank={selectedRank}
+        richRank={richRank}
+        giftRanks={giftRanks}
+        onBack={()=>setFamilyPage('home')}
+        onSelect={setSelectedRank}
+        onRefresh={load}
+        height={420+Math.max(richRank.members?.length||0,giftRanks.honor?.members?.length||0,giftRanks.charm?.members?.length||0)*66}
+      /> : familyPage==='level' ? <View style={{flex:1,backgroundColor:'#06100A'}}>
         {(()=>{
           const tierNames=FAMILY_LEVEL_ORDER.flatMap(group=>['I','II','III','IV','V'].map(roman=>group+' '+roman));
           const activeIndex=Math.max(0,tierNames.indexOf(selectedLevel));
