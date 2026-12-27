@@ -129,3 +129,5 @@ Do not describe the migration as complete until all remaining screens are conver
 ## Room discovery screens
 
 - Hot Rooms and New Rooms now use `HtmlRoomBrowsePage.js` for the page header, back/refresh actions, loading state and empty state. Existing HTML-backed room cards and the native room-entry/password/settings callbacks are retained; sorting remains by active users for Hot Rooms and creation date for New Rooms.
+
+- Country Rooms now also uses `HtmlRoomBrowsePage.js` for the header, back action and loading/empty states. Country filtering, public-before-private ordering, active-user sorting and existing room entry/password callbacks are unchanged.
