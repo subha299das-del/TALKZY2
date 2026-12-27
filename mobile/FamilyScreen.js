@@ -208,7 +208,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
                     <Text style={{fontSize:14,fontWeight:'900',color:'#FFF1A8'}}>{roman}</Text>
                   </View>
                 </View>
-                <View style={{position:'absolute',bottom:4,left:0,right:0,alignItems:'center'}}>
+                <View style={{position:'absolute',bottom:12,left:0,right:0,width:'100%',alignItems:'center',justifyContent:'center'}}>
                   <FamilyTierTag level={selectedLevel} label={selectedLevel+' family'} width={170} height={34}/>
                 </View>
               </FamilySpaceBanner>
