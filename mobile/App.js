@@ -6665,7 +6665,7 @@ function renderRoomInterior() {
 
       {/* Minimized music is rendered in the mic section, directly below its final right-side seat. */}
 
-{<HtmlRoomRightRail
+<HtmlRoomRightRail
   posterUrl={officialEvents[hotEventIndex]?.poster_url || ''}
   loading={loadingOfficialEvents}
   greedyUri={greedyIconAsset?.localUri || greedyIconAsset?.url || Image.resolveAssetSource(require('./assets/greedy icon.png')).uri}
