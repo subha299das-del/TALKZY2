@@ -119,6 +119,49 @@ function PrivilegeBadge({ type }) {
   );
 }
 
+function FamilyLevelEmblem({ tier, active }) {
+  const colors = {
+    Bronze: ['#087A43','#31D889','#FFE2A0'],
+    Silver: ['#2368A0','#A8DFFF','#FFFFFF'],
+    Amethyst: ['#7030A1','#E2AEFF','#F5DEFF'],
+    Gold: ['#A36A16','#FFE18A','#FFF6CB'],
+    Obsidian: ['#983E19','#FFAA70','#FFF0B0']
+  }[tier] || ['#087A43','#31D889','#FFE2A0'];
+  const [dark, light, trim] = colors;
+  return (
+    <View style={{width:active?54:48,height:active?54:48,borderRadius:active?16:14,alignItems:'center',justifyContent:'center',backgroundColor:active?dark:'#102318',borderWidth:active?2:1,borderColor:active?'#FFF0B0':'#B99A50',shadowColor:light,shadowOpacity:active?0.75:0.22,shadowRadius:active?12:5,elevation:active?7:3}}>
+      <Svg width={active?43:38} height={active?43:38} viewBox="0 0 64 64">
+        {tier === 'Bronze' ? <>
+          <Path d="M32 5L53 14L50 39Q44 52 32 59Q20 52 14 39L11 14Z" fill={dark} stroke={trim} strokeWidth="3"/>
+          <Path d="M32 13L45 19L43 37Q39 45 32 50Q25 45 21 37L19 19Z" fill={light} stroke="#D5FFDF" strokeWidth="1.5"/>
+          <Path d="M32 21L35 29L43 30L37 36L39 44L32 40L25 44L27 36L21 30L29 29Z" fill={trim} stroke="#B9852D"/>
+        </> : tier === 'Silver' ? <>
+          <Path d="M9 47L5 16L20 29L32 7L44 29L59 16L55 47Z" fill={light} stroke={trim} strokeWidth="2.5"/>
+          <Path d="M9 47H55V54H9Z" fill="#C9E9FF" stroke="#FFFFFF" strokeWidth="1.5"/>
+          <Circle cx="5" cy="14" r="4" fill="#FFFFFF"/><Circle cx="32" cy="6" r="4" fill="#FFFFFF"/><Circle cx="59" cy="14" r="4" fill="#FFFFFF"/>
+          <Path d="M18 37H46" stroke="#FFFFFF" strokeWidth="2"/>
+        </> : tier === 'Amethyst' ? <>
+          <Path d="M18 7H46L59 24L32 59L5 24Z" fill={dark} stroke={trim} strokeWidth="2.5"/>
+          <Path d="M18 7L32 24L5 24Z" fill="#E4B4FF"/><Path d="M46 7L32 24L59 24Z" fill="#B967ED"/>
+          <Path d="M18 7H46L32 24Z" fill="#F5DEFF"/><Path d="M5 24H59L32 59Z" fill="#7624B5"/>
+          <Path d="M32 24V59M18 7L32 24L46 7" fill="none" stroke={trim} strokeWidth="1.5"/>
+        </> : tier === 'Gold' ? <>
+          <Path d="M7 45L5 15L20 29L32 7L44 29L59 15L57 45Z" fill="#E5A928" stroke="#FFF0A5" strokeWidth="2.5"/>
+          <Path d="M10 46H54V54H10Z" fill="#FFDA65" stroke="#FFF2B5" strokeWidth="1.5"/>
+          <Path d="M14 39H50" stroke="#FFF5C7" strokeWidth="2"/>
+          <Circle cx="5" cy="13" r="4" fill="#FFF3B0"/><Circle cx="32" cy="6" r="4" fill="#FFF3B0"/><Circle cx="59" cy="13" r="4" fill="#FFF3B0"/>
+          <Path d="M32 19L35 27L43 28L37 34L39 42L32 38L25 42L27 34L21 28L29 27Z" fill="#FFF6CB"/>
+        </> : <>
+          <Path d="M32 59C4 45 15 26 28 5C27 22 43 19 39 31C48 23 52 17 51 12C67 36 51 54 32 59Z" fill="#A94217" stroke="#FFC08A" strokeWidth="2"/>
+          <Path d="M32 52C18 42 26 30 34 19C33 31 44 31 40 41C47 35 47 30 46 27C57 43 45 52 32 52Z" fill="#FFB04C"/>
+          <Path d="M32 47C26 40 34 33 36 28C39 38 44 41 32 47Z" fill="#FFF0B0"/>
+          <Path d="M17 49L10 57M47 49L54 57" stroke="#FFCA8C" strokeWidth="2.5" strokeLinecap="round"/>
+        </>}
+      </Svg>
+    </View>
+  );
+}
+
 const getFamilyLevelName = (family, fallback='Bronze I') =>
   family?.current_level || family?.level_name || family?.level || fallback;
 
@@ -215,13 +258,19 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           const changeTier=(delta)=>setSelectedLevel(tierNames[Math.max(0,Math.min(tierNames.length-1,activeIndex+delta))]);
           return <View style={{backgroundColor:palette.bg}}>
             <View style={{paddingHorizontal:16,paddingTop:14,paddingBottom:8,backgroundColor:palette.bg}}>
-              <View style={{height:30,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-                {FAMILY_LEVEL_ORDER.map(level=><TouchableOpacity key={level} onPress={()=>setSelectedLevel(level+' I')} style={{flex:1,alignItems:'center'}}>
-                  <View style={{width:9,height:9,backgroundColor:level===group?palette.accent:'#D7B65D',transform:[{rotate:'45deg'}],borderWidth:1,borderColor:'#FFF1A8'}}/>
-                  <Text numberOfLines={1} style={{fontSize:12,fontWeight:'900',color:level===group?'#FFF3A8':'#D9D5C8',marginTop:4}}>{level}</Text>
-                </TouchableOpacity>)}
+              <View style={{position:'relative',paddingTop:2,paddingBottom:5}}>
+                <View style={{position:'absolute',left:'10%',right:'10%',top:25,height:3,borderRadius:4,backgroundColor:'#B88B3E',borderTopWidth:1,borderTopColor:'#FFF0B0',shadowColor:'#FFD77A',shadowOpacity:0.55,shadowRadius:6,elevation:2}}/>
+                <View style={{flexDirection:'row',alignItems:'flex-start',justifyContent:'space-around'}}>
+                  {FAMILY_LEVEL_ORDER.map(level=>{
+                    const active=level===group;
+                    return <TouchableOpacity key={level} activeOpacity={0.82} onPress={()=>setSelectedLevel(level+' I')} style={{width:'20%',alignItems:'center',zIndex:2}}>
+                      <FamilyLevelEmblem tier={level} active={active}/>
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72} style={{fontSize:10,fontWeight:'900',letterSpacing:0.2,color:active?({Bronze:'#70E6A0',Silver:'#A8DFFF',Amethyst:'#E2AEFF',Gold:'#FFE18A',Obsidian:'#FFAA70'}[level]):'#D9D5C8',marginTop:8,textShadowColor:active?palette.accent:'transparent',textShadowRadius:5}}>{level}</Text>
+                      <View style={{width:active?27:15,height:2,borderRadius:3,marginTop:5,backgroundColor:active?palette.accent:'transparent',shadowColor:palette.accent,shadowOpacity:0.8,shadowRadius:5}}/>
+                    </TouchableOpacity>;
+                  })}
+                </View>
               </View>
-              <View style={{position:'absolute',left:24,right:24,top:27,height:2,backgroundColor:'rgba(255,219,119,.65)'}}/>
               <View style={{alignSelf:'flex-start',marginTop:18,paddingHorizontal:11,paddingVertical:5,borderRadius:5,backgroundColor:palette.accent,borderWidth:1,borderColor:'#FFE9A1'}}>
                 <Text numberOfLines={1} style={{fontSize:12,fontWeight:'900',color:'#fff'}}>{data.my_family.name}</Text>
               </View>
