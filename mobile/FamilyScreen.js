@@ -5,11 +5,11 @@ import Svg, { Defs, ClipPath, Polygon, Image as SvgImage, LinearGradient, Stop, 
 import { appwriteUploadMedia } from './appwrite';
 
 const FAMILY_ART = {
-  Bronze: { flag: require('./bronze flag.png'), page: require('./family level page bronze icon.png'), tag: require('./assets/bronze 1 tag frame.png') },
-  Silver: { flag: require('./silver flag.png'), page: require('./family level page silver icon.png'), tag: require('./assets/silver 1 tag frame.png') },
-  Amethyst: { flag: require('./amethyst flag.png'), page: require('./family level page amethyst icon.png'), tag: require('./assets/amethyst 1 tag frame.png') },
-  Gold: { flag: require('./gold flag.png'), page: require('./family level page gold icon.png'), tag: require('./assets/gold 1 tag frame.png') },
-  Obsidian: { flag: require('./obsidian flag.png'), page: require('./family level page obsidian icon.png'), tag: require('./assets/obsidian 1 tag frame.png') }
+  Bronze: { flag: require('./bronze flag.png'), page: require('./family level page bronze icon.png') },
+  Silver: { flag: require('./silver flag.png'), page: require('./family level page silver icon.png') },
+  Amethyst: { flag: require('./amethyst flag.png'), page: require('./family level page amethyst icon.png') },
+  Gold: { flag: require('./gold flag.png'), page: require('./family level page gold icon.png') },
+  Obsidian: { flag: require('./obsidian flag.png'), page: require('./family level page obsidian icon.png') }
 };
 const FAMILY_LEVEL_ORDER = ['Bronze', 'Silver', 'Amethyst', 'Gold', 'Obsidian'];
 const PURPLE = '#7955D9';
