@@ -61,6 +61,7 @@ import HtmlRoomNavigation from './HtmlRoomNavigation';
 import HtmlRoomHeader from './HtmlRoomHeader';
 import HtmlGameWalletHeader from './HtmlGameWalletHeader';
 import HtmlRoomChatFeed from './HtmlRoomChatFeed';
+import HtmlMicSeatRow from './HtmlMicSeatRow';
 import HtmlGamesScreen from './HtmlGamesScreen';
 import HtmlMessageNavigation from './HtmlMessageNavigation';
 import HtmlMomentNavigation from './HtmlMomentNavigation';
@@ -5624,39 +5625,32 @@ function renderRoomInterior() {
     const couplePairWidth = `${200 / maxSeatsPerRow}%`;
     return (
     <View key={rowIndex} onLayout={event => { const width = event.nativeEvent.layout.width; setMicRowWidths(current => current[rowIndex] === width ? current : { ...current, [rowIndex]: width }); }} style={{ width: isTopCoupleRow ? couplePairWidth : '100%', flexShrink: 0, alignSelf: 'center', flexDirection: 'row', justifyContent: 'center', alignItems: 'stretch', position: 'relative', backgroundColor: isTopCoupleRow ? 'transparent' : youtubeScreenVisible ? '#360D14' : 'transparent', borderWidth: isTopCoupleRow ? 0 : youtubeScreenVisible ? 1.5 : 0, borderColor: '#B88743', borderRadius: youtubeScreenVisible ? 10 : 0, paddingHorizontal: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, paddingTop: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, paddingBottom: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, marginBottom: micSeatRowGap, shadowColor: youtubeScreenVisible && !isTopCoupleRow ? '#D5A64E' : 'transparent', shadowOpacity: youtubeScreenVisible && !isTopCoupleRow ? 0.22 : 0, shadowRadius: youtubeScreenVisible && !isTopCoupleRow ? 7 : 0, elevation: youtubeScreenVisible && !isTopCoupleRow ? 4 : 0 }}>
-      {rowSeats.map((seat) => {
-
-    const occupiedSeat = micSeats.find(
-      item => item.seat_number === seat
-    );
-
-    const isMySeat =
-      occupiedSeat?.user_id === session?.user?.id;
-
-    const isOccupied = !!occupiedSeat;
-    const seatControl = micControls.find(item => item.seat_number === seat) || {};
-    const seatIsClosed = !!seatControl.seat_closed;
-    const seatMicIsClosed = !!seatControl.mic_closed;
-    const isRoomOwner = selectedRoom?.owner_id === session?.user?.id;
-    const isRoomAdmin = roomPresence.some(person => person.user_id === session?.user?.id && person.presence_role === 'admin');
-    const canControlMics = isRoomOwner || isRoomAdmin;
-
-    return (
-      <TouchableOpacity
-        key={seat}
-        disabled={isRoomTourist && !touristsOnMic && !canControlMics}
-        onPress={async () => {
+      <HtmlMicSeatRow
+        seats={rowSeats}
+        occupied={micSeats}
+        controls={micControls}
+        myUserId={session?.user?.id}
+        myDisplayName={displayName || profile?.display_name || 'You'}
+        micCount={micCount}
+        compact={youtubeScreenVisible}
+        game={micGame?.roomId === selectedRoom?.id ? micGame : null}
+        reactions={roomReactions}
+        onSeatPress={async seat => {
+          const occupiedSeat = micSeats.find(item => item.seat_number === seat);
+          const isMySeat = occupiedSeat?.user_id === session?.user?.id;
+          const isOccupied = !!occupiedSeat;
+          const seatControl = micControls.find(item => item.seat_number === seat) || {};
+          const seatIsClosed = !!seatControl.seat_closed;
+          const isRoomOwner = selectedRoom?.owner_id === session?.user?.id;
+          const isRoomAdmin = roomPresence.some(person => person.user_id === session?.user?.id && person.presence_role === 'admin');
+          const canControlMics = isRoomOwner || isRoomAdmin;
+          if (isRoomTourist && !touristsOnMic && !canControlMics) return;
           if (canControlMics) { setMicControlSeat(seat); setShowMicControlPopup(true); return; }
           if (seatIsClosed) { Alert.alert('Seat closed', 'The room owner or admin has closed this seat.'); return; }
-          // Occupied by another person: no request needed.
           if (isOccupied && !isMySeat) {
-            Alert.alert(
-              'Seat occupied',
-              `${occupiedSeat.display_name || 'Someone'} is already on this microphone.`
-            );
+            Alert.alert('Seat occupied', `${occupiedSeat.display_name || 'Someone'} is already on this microphone.`);
             return;
           }
-
           const roomId = selectedRoom.id;
           const userId = session?.user?.id;
           const previousSeats = micSeats;
@@ -5665,223 +5659,41 @@ function renderRoomInterior() {
             actionVersion === micSeatActionVersionRef.current &&
             activeAuthUserIdRef.current === userId &&
             roomChatActiveRoomIdRef.current === roomId;
-
-          // Invalidate any in-flight seat fetch before applying this tap.
           ++micSeatLoadVersionRef.current;
           if (roomChatActiveRoomIdRef.current !== roomId) return;
           beginMicSeatAction();
-
           try {
-            // Optimistic UI: update the seat immediately.
             if (isMySeat) {
-              setMicSeats(current => current.filter(
-                item => item.user_id !== userId
-              ));
+              setMicSeats(current => current.filter(item => item.user_id !== userId));
               setIsOnMic(false);
               setMyMicSeat(null);
               setIsMicMuted(false);
-
-              await api(`/api/rooms/${roomId}/mic-seats`, {
-                method: 'DELETE'
-              });
+              await api(`/api/rooms/${roomId}/mic-seats`, { method: 'DELETE' });
               return;
             }
-
             const preservedMute = isMicMuted;
             const optimisticSeat = {
-              room_id: roomId,
-              seat_number: seat,
-              user_id: userId,
+              room_id: roomId, seat_number: seat, user_id: userId,
               display_name: profile?.display_name || displayName || 'You',
               avatar_url: profile?.avatar_url || avatarUri || null,
               is_muted: preservedMute
             };
-
-            setMicSeats(current => [
-              ...current.filter(item => item.user_id !== userId),
-              optimisticSeat
-            ]);
+            setMicSeats(current => [...current.filter(item => item.user_id !== userId), optimisticSeat]);
             setIsOnMic(true);
             setMyMicSeat(seat);
             setIsMicMuted(preservedMute);
-
-            await api(
-              `/api/rooms/${roomId}/mic-seats/${seat}`,
-              { method: 'POST' }
-            );
-            // Realtime sync updates other participants. Avoid an extra GET here.
+            await api(`/api/rooms/${roomId}/mic-seats/${seat}`, { method: 'POST' });
           } catch (error) {
             if (!isCurrentRoomAction()) return;
-            // Restore authoritative server state if the action fails.
             setMicSeats(previousSeats);
             await loadRoomMicSeats(roomId);
-            if (isCurrentRoomAction()) Alert.alert(
-              'Microphone error',
-              error.message || 'Could not change microphone seat.'
-            );
+            if (isCurrentRoomAction()) Alert.alert('Microphone error', error.message || 'Could not change microphone seat.');
           } finally {
             endMicSeatAction();
           }
         }}
-        style={{
-          opacity: (isRoomTourist && !touristsOnMic) || (seatIsClosed && !canControlMics) ? 0.4 : 1,
-          width: isTopCoupleRow ? '50%' : `${100 / Math.max(...(MIC_LAYOUTS[micLayout] || MIC_LAYOUTS.eight).rows.map(row => row.length))}%`,
-          height: micSeatRowHeight,
-          flexShrink: 0,
-          alignItems: 'center',
-          justifyContent: 'flex-start',
-          marginBottom: 0,
-          paddingHorizontal: 1,
-          paddingTop: youtubeScreenVisible ? 0 : 2,
-          backgroundColor: youtubeScreenVisible ? '#581822' : 'transparent',
-          borderLeftWidth: youtubeScreenVisible ? 1 : 0,
-          borderRightWidth: youtubeScreenVisible ? 1 : 0,
-          borderColor: '#7E3B32',
-          borderTopLeftRadius: youtubeScreenVisible ? 15 : 0,
-          borderTopRightRadius: youtubeScreenVisible ? 15 : 0,
-          overflow: youtubeScreenVisible ? 'hidden' : 'visible'
-        }}
-      >
-        <View
-          style={{
-            width: youtubeScreenVisible ? 22 : (micCount >= 17 ? 52 : micCount >= 14 ? 56 : 58),
-            height: youtubeScreenVisible ? 22 : (micCount >= 17 ? 52 : micCount >= 14 ? 56 : 58),
-            borderRadius: youtubeScreenVisible ? 11 : (micCount >= 17 ? 26 : micCount >= 14 ? 28 : 29),
-            borderWidth: 0,
-            backgroundColor: 'rgba(255,255,255,0.4)',
-            shadowColor: '#D8B66D',
-            shadowOpacity: 0.18,
-            shadowRadius: 4,
-            elevation: 2,
-            alignItems: 'center',
-            justifyContent: 'center',
-            overflow: 'hidden'
-          }}
-        >
-          {isOccupied ? (
-            <>
-              <Image
-                source={
-                  occupiedSeat.avatar_url
-                    ? { uri: occupiedSeat.avatar_url }
-                    : MIC_ON_ICON
-                }
-                style={{
-                  width: youtubeScreenVisible ? 20 : (micCount >= 17 ? 49 : micCount >= 14 ? 53 : 55),
-                  height: youtubeScreenVisible ? 20 : (micCount >= 17 ? 49 : micCount >= 14 ? 53 : 57),
-                  borderRadius: youtubeScreenVisible ? 10 : (micCount >= 17 ? 24.5 : micCount >= 14 ? 26.5 : 27.5),
-                  resizeMode: 'cover',
-                  opacity: occupiedSeat.avatar_url ? 1 : 0.4
-                }}
-              />
-
-              {micGame?.roomId === selectedRoom?.id && micGame?.seat === seat && (
-                <View style={{
-                  position: 'absolute',
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  bottom: 0,
-                  backgroundColor: 'rgba(10,12,20,0.88)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: micCount >= 17 ? 25 : micCount >= 14 ? 27 : 29
-                }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: micGame.kind === 'Lucky Number' ? 15 : 22, fontWeight: '900' }}>
-                    {micGame.value}
-                  </Text>
-                  <Text style={{ color: '#FFD66B', fontSize: 7, fontWeight: '900', marginTop: 1 }}>
-                    {micGame.phase === 'spinning' ? 'SPINNING' : micGame.kind === 'Lucky Number' ? 'LUCKY' : 'DICE'}
-                  </Text>
-                </View>
-              )}
-
-              {occupiedSeat.is_muted && (
-                <View
-                  style={{
-                    position: 'absolute',
-                    bottom: 2,
-                    right: 2,
-                    backgroundColor: '#222222',
-                    borderRadius: 12,
-                    padding: 3
-                  }}
-                >
-                  <Image
-                    source={MIC_OFF_ICON}
-                    style={{
-                      width: 15,
-                      height: 15,
-                      resizeMode: 'contain',
-                      opacity: 0.4
-                    }}
-                  />
-                </View>
-              )}
-            </>
-          ) : (
-            <Image
-              source={MIC_ON_ICON}
-              style={{
-                width: 26,
-                height: 26,
-                resizeMode: 'contain',
-                opacity: 0.4
-              }}
-            />
-          )}
-          {seatIsClosed && (
-            <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(15,8,27,0.78)', alignItems: 'center', justifyContent: 'center', borderRadius: 30 }}>
-              <View style={{ width: 26, height: 20, borderWidth: 2, borderColor: '#D8B66D', borderRadius: 4, transform: [{ rotate: '-8deg' }] }}>
-                <View style={{ position: 'absolute', width: 33, height: 3, backgroundColor: '#FF6685', top: 8, left: -4, transform: [{ rotate: '42deg' }] }} />
-              </View>
-            </View>
-          )}
-          {seatMicIsClosed && !seatIsClosed && (
-            <View style={{ position: 'absolute', bottom: 2, right: 2, width: 20, height: 20, borderRadius: 10, backgroundColor: '#211A10', borderWidth: 1, borderColor: '#D8B66D', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#E8C982', fontSize: 11, fontWeight: '900' }}>×</Text>
-            </View>
-          )}
-        </View>
-
-          {isOccupied && roomReactions.filter(item => item.userId === occupiedSeat.user_id).slice(-1).map(item => (
-            <Animated.View key={item.id} pointerEvents="none" style={{
-              position: 'absolute', top: youtubeScreenVisible ? -18 : 2, alignSelf: 'center', zIndex: 30, elevation: 12,
-              backgroundColor: 'transparent', borderWidth: 0,
-              borderRadius: 0, paddingHorizontal: 0, paddingVertical: 0,
-              opacity: item.progress.interpolate({ inputRange: [0, 0.12, 0.82, 1], outputRange: [0, 1, 1, 0] }),
-              transform: [{ translateX: item.direction === 'left'
-                ? item.progress.interpolate({ inputRange: [0, 1], outputRange: [24, -24] })
-                : item.direction === 'right'
-                  ? item.progress.interpolate({ inputRange: [0, 1], outputRange: [-24, 24] })
-                  : item.progress.interpolate({ inputRange: [0, 1], outputRange: [0, 0] }) }]
-            }}>
-              <MicReactionSticker emoji={item.emoji} size={58} direction={item.direction} />
-            </Animated.View>
-          ))}
-
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.65}
-          style={{
-            color: isOccupied ? (isMySeat ? C.accent : C.text) : C.text,
-            fontSize: youtubeScreenVisible ? 7 : 11,
-            marginTop: youtubeScreenVisible ? 0 : 5,
-            fontWeight: 'bold',
-            width: '100%',
-            textAlign: 'center'
-          }}
-        >
-          {isOccupied
-            ? seatDisplayName(isMySeat ? (displayName || profile?.display_name || 'You') : (occupiedSeat.display_name || 'User'), true)
-            : seat}
-        </Text>
-        )}
-      </TouchableOpacity>
-    );
-      })}
-      {cpMicPairEffects.filter(pair => {
+      />
+            {cpMicPairEffects.filter(pair => {
         const leftIndex = rowSeats.indexOf(pair.leftSeat);
         return leftIndex >= 0 && rowSeats.indexOf(pair.rightSeat) === leftIndex + 1;
       }).map(pair => {
