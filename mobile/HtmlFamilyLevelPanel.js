@@ -14,8 +14,8 @@ export default function HtmlFamilyLevelPanel({variant='header',tier='Bronze',sel
  const levels=['Bronze','Silver','Amethyst','Gold','Obsidian'];
  const roman=['I','II','III','IV','V'];
  const items=[
-  {key:'member',title:'MEMBER',detail:'Limit: '+(privileges.member_limit??'Not configured'),icon:'♟'},
-  {key:'admin',title:'ADMIN',detail:'Limit: '+(privileges.admin_limit??'Not configured'),icon:'♟'},
+  {key:'member',title:'MEMBER',detail:'Limit: '+(privileges.member_limit??'Not configured'),icon:'<svg viewBox="0 0 100 80" width="68" height="58"><g fill="#eaffef" stroke="#0c633b" stroke-width="2"><circle cx="50" cy="17" r="10"/><circle cx="20" cy="28" r="7"/><circle cx="80" cy="28" r="7"/><path d="M31 67V51Q31 34 50 34Q69 34 69 51V67Z"/><path d="M4 66V51Q4 39 20 39Q29 39 33 46V66Z"/><path d="M67 46Q71 39 80 39Q96 39 96 51V66H67Z"/></g></svg>'},
+  {key:'admin',title:'ADMIN',detail:'Limit: '+(privileges.admin_limit??'Not configured'),icon:'<svg viewBox="0 0 100 80" width="68" height="58"><circle cx="50" cy="17" r="11" fill="#f4d4b0" stroke="#8b542b" stroke-width="2"/><path d="M24 72V52Q24 34 50 34Q76 34 76 52V72Z" fill="#6c3c8e" stroke="#e9c56b" stroke-width="3"/><path d="M50 36L39 48L50 72L61 48Z" fill="#f0d8a0"/><path d="M42 36L50 46L58 36" fill="none" stroke="#e9c56b" stroke-width="3"/></svg>'},
   {key:'nameplate',title:'FAMILY NAMEPLATE',detail:'',icon:'✧'},
   {key:'flag',title:'FAMILY FLAG',detail:'',icon:'⚑'}
  ];
