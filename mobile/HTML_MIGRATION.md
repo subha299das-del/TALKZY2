@@ -59,7 +59,7 @@ HTML-backed UI components now present:
 
 Still not a full HTML application:
 - The main application shell and most screen navigation are still React Native.
-- remaining family subviews, CP Space home/level animation and reward-detail parity, self-profile pages, room/live voice, games, messages, moments, profiles, notifications, and settings still require screen-by-screen migration and parity testing.
+- remaining family subviews, CP Space home/level animation and reward-detail parity, self-profile pages, room/live voice, games, Moment topic discovery/composer, notification detail screens, and remaining account screens still require screen-by-screen migration and parity testing.
 - Existing native APIs remain necessary for microphone/audio, media selection, notifications, and platform integration.
 - Each HTML screen must pass Android build and on-device interaction tests before its native route can be retired.
 
