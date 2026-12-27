@@ -65,7 +65,10 @@ export default function HtmlFruitCrownGame({
     </script></body></html>`;
   }, []);
 
-  useEffect(() => {\n    if (!loaded) return;\n    webRef.current?.injectJavaScript(`window.updateData && window.updateData(${data}); true;`);\n  }, [data, loaded]);
+  useEffect(() => {
+    if (!loaded) return;
+    webRef.current?.injectJavaScript(`window.updateData && window.updateData(${data}); true;`);
+  }, [data, loaded]);
 
   return <View style={{ flex: 1, minHeight: 0, backgroundColor: 'transparent' }}>
     <WebView ref={webRef} source={{ html }} onLoadEnd={() => setLoaded(true)} originWhitelist={['*']} javaScriptEnabled scrollEnabled
