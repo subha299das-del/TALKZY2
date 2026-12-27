@@ -12,13 +12,15 @@ export default function HtmlFruitCrownGame({
   history, historyLoading, historyHasMore, onLoadMore, topWinners, topWinnersLoading, onRefreshTop,
   money, formatHistoryDate, compactScreen
 }) {
+  const webRef = useRef(null);
+  const [loaded, setLoaded] = useState(false);
+  const data = safeJson({
+    activeSection, balance, todayWins, roundNumber, timer, phase, selectedFruit,
+    highlightedFruitIndex, fruitBetTotals, stake, recent,
+    winningFruit, winningAmount, roundWinners, history, historyLoading, historyHasMore,
+    topWinners, topWinnersLoading, compactScreen
+  });
   const html = useMemo(() => {
-    const data = safeJson({
-      activeSection, balance, todayWins, roundNumber, timer, phase, selectedFruit,
-      highlightedFruitIndex, fruitBetTotals, stake, recent,
-      winningFruit, winningAmount, roundWinners, history, historyLoading, historyHasMore,
-      topWinners, topWinnersLoading, compactScreen
-    });
     return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
       *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080503;color:#f3ebdd;font-family:Arial,sans-serif}
       body{background:radial-gradient(ellipse at 15% 0%,#32170d 0,transparent 38%),radial-gradient(ellipse at 100% 65%,#241008 0,transparent 42%),#080503}
@@ -61,7 +63,9 @@ export default function HtmlFruitCrownGame({
       window.updateData=next=>{d=next||{};render()};render();
       app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.tab)send('TAB',t.dataset.tab);if(t.dataset.stake)send('STAKE',Number(t.dataset.stake));if(t.dataset.fruit)send('BET',t.dataset.fruit);if(t.dataset.action)send(t.dataset.action.toUpperCase())});
     </script></body></html>`;
-  }, []);\n\n  useEffect(() => {\n    if (!loaded) return;\n    webRef.current?.injectJavaScript(`window.updateData && window.updateData(${data}); true;`);\n  }, [data, loaded]);
+  }, []);
+
+  useEffect(() => {\n    if (!loaded) return;\n    webRef.current?.injectJavaScript(`window.updateData && window.updateData(${data}); true;`);\n  }, [data, loaded]);
 
   return <View style={{ flex: 1, minHeight: 0, backgroundColor: 'transparent' }}>
     <WebView ref={webRef} source={{ html }} onLoadEnd={() => setLoaded(true)} originWhitelist={['*']} javaScriptEnabled scrollEnabled
