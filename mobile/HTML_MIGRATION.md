@@ -110,3 +110,5 @@ Do not describe the migration as complete until all remaining screens are conver
 - Room creation form (`renderCreateRoom`) now renders through `HtmlCreateRoomScreen.js`; picture picking and upload, password validation, Appwrite media upload, room creation API, room list refresh and navigation remain native-backed. Form values are passed directly into the native create request to avoid stale React state.
 
 - Room Settings screen now uses `HtmlRoomSettingsScreen.js` for owner/admin settings, room identity fields, access controls entry, member/admin/kick-list navigation, room rewards shortcuts, all room game permissions, visitor approval toggles and save. Native APIs, image upload, moderation subpages, password dialog and permission update actions remain native-backed.
+
+- `renderRoomSettings()` now uses `HtmlRoomSettingsScreen.js` for the room settings interface. Native password updates, image selection/upload, member/admin/kick-list management, game-permission API writes, visitor approval state and room settings save remain connected through callbacks.
