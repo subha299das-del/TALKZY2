@@ -1,6 +1,5 @@
-import React, { memo, useMemo } from 'react';
-import { View } from 'react-native';
-import { WebView } from 'react-native-webview';
+import React, { memo } from 'react';
+import { View, Text } from 'react-native';
 
 const ICONS = {
   back:['‹','#F7D98B'], close:['×','#F7D98B'], info:['i','#9EDCFF'],
@@ -19,13 +18,19 @@ function HtmlCssIcon({ name='info', size=24, color, style, accessibilityLabel })
   const [glyph, base] = ICONS[name] || ICONS.info;
   const tint = color || base;
   const dimension = Math.max(16, Number(size) || 24);
-  const html = useMemo(() => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
-  *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
-  body{display:grid;place-items:center}.icon{width:94%;height:94%;display:grid;place-items:center;position:relative;color:${tint};font:900 ${dimension*.82}px/1 Arial,sans-serif;text-shadow:0 0 5px ${tint}88,0 1px 2px #0008}
-  .icon:after{content:"";position:absolute;inset:12%;border:1px solid ${tint}55;border-radius:28%;box-shadow:0 0 5px ${tint}33;pointer-events:none}
-  </style></head><body><div class="icon">${glyph}</div></body></html>`, [glyph,tint,dimension]);
-  return <View accessible accessibilityLabel={accessibilityLabel || name} style={[{width:dimension,height:dimension,overflow:'hidden',backgroundColor:'transparent'},style]}>
-    <WebView originWhitelist={['*']} source={{html}} style={{flex:1,backgroundColor:'transparent'}} containerStyle={{backgroundColor:'transparent'}} scrollEnabled={false} javaScriptEnabled={false} showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} />
-  </View>;
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel || name}
+      style={[{width:dimension,height:dimension,overflow:'hidden',backgroundColor:'transparent',alignItems:'center',justifyContent:'center'},style]}>
+      <View pointerEvents="none" style={{
+        position:'absolute',width:'94%',height:'94%',alignItems:'center',justifyContent:'center',
+        borderRadius:dimension*.28,borderWidth:1,borderColor:tint+'55',
+        shadowColor:tint,shadowOpacity:.2,shadowRadius:4,elevation:1
+      }} />
+      <Text allowFontScaling={false} style={{
+        color:tint,fontSize:dimension*.82,lineHeight:dimension*.98,fontWeight:'900',
+        textShadowColor:tint+'88',textShadowRadius:5,textShadowOffset:{width:0,height:1}
+      }}>{glyph}</Text>
+    </View>
+  );
 }
 export default memo(HtmlCssIcon);
