@@ -193,14 +193,26 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           const total=Number(familyProgress.total_gold_coins||0);
           const levelConfigs=Array.isArray(familyProgress.levels)?familyProgress.levels:[];
           const selectedConfig=levelConfigs.find(item=>item.level_name===selectedLevel);
-          const selectedTarget=selectedConfig?.required_total_gold==null?null:Number(selectedConfig.required_total_gold);
-          const target=selectedTarget;
-          const nextLevel=tierNames[activeIndex+1]||null;
-          const previousConfig=levelConfigs.find(item=>item.level_order===activeIndex);
-          const previousTarget=Number(previousConfig?.required_total_gold||0);
-          const progress=target&&target>previousTarget?Math.max(0,Math.min(1,(total-previousTarget)/(target-previousTarget))):target?Math.max(0,Math.min(1,total/target)):0;
+          const selectedOrder=Number(selectedConfig?.level_order||activeIndex+1);
+          const nextConfig=levelConfigs.find(item=>Number(item.level_order)===selectedOrder+1);
+          const selectedThreshold=Number(selectedConfig?.required_total_gold||0);
+          const nextLevel=nextConfig?.level_name||null;
+          // Show progress from the selected level's threshold toward the next
+          // configured level. Bronze I and II share a threshold in the official
+          // progression table, so using the previous row would incorrectly show
+          // a full bar for Bronze II.
+          const target=nextConfig?.required_total_gold!=null
+            ? Number(nextConfig.required_total_gold)
+            : selectedConfig?.required_total_gold!=null
+              ? Number(selectedConfig.required_total_gold)
+              : null;
+          const startTarget=selectedOrder===1?0:selectedThreshold;
+          const progress=target==null
+            ? (total>=startTarget?1:0)
+            : target>startTarget
+              ? Math.max(0,Math.min(1,(total-startTarget)/(target-startTarget)))
+              : (total>=target?1:0);
           const privileges=selectedConfig?.privileges||{};
-          const privilegeValue=(key)=>privileges[key]===undefined||privileges[key]===null?'Not configured':String(privileges[key]);
           const changeTier=(delta)=>setSelectedLevel(tierNames[Math.max(0,Math.min(tierNames.length-1,activeIndex+delta))]);
           return <View style={{backgroundColor:palette.bg}}>
             <HtmlFamilyLevelPanel variant="header" tier={group} selectedLevel={selectedLevel} familyName={data.my_family.name} tierIcons={FAMILY_LEVEL_ICONS} onSelectLevel={setSelectedLevel}/>
