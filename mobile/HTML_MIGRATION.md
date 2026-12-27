@@ -131,3 +131,8 @@ Do not describe the migration as complete until all remaining screens are conver
 - Hot Rooms and New Rooms now use `HtmlRoomBrowsePage.js` for the page header, back/refresh actions, loading state and empty state. Existing HTML-backed room cards and the native room-entry/password/settings callbacks are retained; sorting remains by active users for Hot Rooms and creation date for New Rooms.
 
 - Country Rooms now also uses `HtmlRoomBrowsePage.js` for the header, back action and loading/empty states. Country filtering, public-before-private ordering, active-user sorting and existing room entry/password callbacks are unchanged.
+
+
+## Activity poster tools
+
+- Activity Poster Options, Upload My Own Poster, and Official TALKZY Posters now use `HtmlActivityPosterTools.js` for their HTML/CSS layouts. Gallery access remains bridged to the native image picker, selected poster preview updates from the native URI, and the Use This Poster validation remains in the native controller. The official template gallery continues to show its existing empty state until approved poster templates are supplied.
