@@ -60,6 +60,7 @@ import HtmlBottomNavigation from './HtmlBottomNavigation';
 import HtmlRoomNavigation from './HtmlRoomNavigation';
 import HtmlCountryRegionScreen from './HtmlCountryRegionScreen';
 import HtmlRoomDiscovery from './HtmlRoomDiscovery';
+import HtmlRoomBrowsePage from './HtmlRoomBrowsePage';
 import HtmlCreateRoomScreen from './HtmlCreateRoomScreen';
 import HtmlCreateRoomActivity from './HtmlCreateRoomActivity';
 import HtmlActivityPicker from './HtmlActivityPicker';
@@ -7410,86 +7411,40 @@ function renderCountryRooms() {
                  
 
 function renderHotRooms() {
+  const hotRooms = rooms.slice().sort((a, b) => (Number(b.active_users) || 0) - (Number(a.active_users) || 0));
   return (
-    <>
-      <TouchableOpacity
-        onPress={() => setScreen('main')}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          marginBottom: 18
-        }}
-      >
-        <HtmlCssIcon name="back" size={22} color="#F7D98B" />
-        <Text style={{ color: C.text, fontSize: 17, fontWeight: '900', marginLeft: 10 }}>
-          Hot Rooms
-        </Text>
-      </TouchableOpacity>
-
-      {loadingRooms ? (
-        <ActivityIndicator color={C.accent} />
-      ) : rooms.length === 0 ? (
-        <ComingSoon
-          title="No hot rooms yet"
-          description="Public rooms will appear here when owners create them."
-        />
-      ) : (
-        rooms.slice().sort((a, b) => (Number(b.active_users) || 0) - (Number(a.active_users) || 0)).map(room => renderRoomCard(room))
-      )}
-
-      <Button
-        title="Refresh Hot Rooms"
-        secondary
-        onPress={loadPublicRooms}
-      />
-    </>
+    <HtmlRoomBrowsePage
+      title="Hot Rooms"
+      loading={loadingRooms}
+      hasRooms={hotRooms.length > 0}
+      emptyTitle="No hot rooms yet"
+      emptyDescription="Public rooms will appear here when owners create them."
+      onBack={() => setScreen('main')}
+      onRefresh={loadPublicRooms}
+    >
+      {!loadingRooms && hotRooms.map(room => renderRoomCard(room))}
+    </HtmlRoomBrowsePage>
   );
 }
 
 function renderNewRooms() {
-  const newRooms = rooms
-    .slice()
-    .sort((a, b) =>
-      new Date(b.created_at || 0) -
-      new Date(a.created_at || 0)
-    );
-
+  const newRooms = rooms.slice().sort((a, b) =>
+    new Date(b.created_at || 0) - new Date(a.created_at || 0)
+  );
   return (
-    <>
-      <TouchableOpacity
-        onPress={() => setScreen('main')}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          marginBottom: 18
-        }}
-      >
-        <HtmlCssIcon name="back" size={22} color="#F7D98B" />
-        <Text style={{ color: C.text, fontSize: 17, fontWeight: '900', marginLeft: 10 }}>
-          New Rooms
-        </Text>
-      </TouchableOpacity>
-
-      {loadingRooms ? (
-        <ActivityIndicator color={C.accent} />
-      ) : newRooms.length === 0 ? (
-        <ComingSoon
-          title="No new rooms yet"
-          description="Recently created public rooms will appear here."
-        />
-      ) : (
-        newRooms.map(room => renderRoomCard(room))
-      )}
-
-      <Button
-        title="Refresh New Rooms"
-        secondary
-        onPress={loadPublicRooms}
-      />
-    </>
+    <HtmlRoomBrowsePage
+      title="New Rooms"
+      loading={loadingRooms}
+      hasRooms={newRooms.length > 0}
+      emptyTitle="No new rooms yet"
+      emptyDescription="Recently created public rooms will appear here."
+      onBack={() => setScreen('main')}
+      onRefresh={loadPublicRooms}
+    >
+      {!loadingRooms && newRooms.map(room => renderRoomCard(room))}
+    </HtmlRoomBrowsePage>
   );
 }
-
 
 // TEMPORARY COUNTRY TEST
   const countries = [
