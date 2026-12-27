@@ -13,11 +13,11 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;',
 
 export default function HtmlFamilyTierTag({ level='Bronze I', label='FAMILY NAME', width=116, height=28 }) {
   const html = useMemo(() => {
-    const match = String(level || 'Bronze I').trim().match(/^(Bronze|Silver|Amethyst|Gold|Obsidian)\\s+(I{1,3}|IV|V)$/i);
+    const match = String(level || 'Bronze I').trim().match(/^(Bronze|Silver|Amethyst|Gold|Obsidian)\s+(I{1,3}|IV|V)$/i);
     const tier = match ? Object.keys(PALETTES).find(k => k.toLowerCase() === match[1].toLowerCase()) : 'Bronze';
     const roman = match ? match[2].toUpperCase() : 'I';
     const p = PALETTES[tier];
-    const title = esc(label).replace(/\\s+/g, ' ').trim();
+    const title = esc(label).replace(/\s+/g, ' ').trim();
     return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
       *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
       .tag{width:100%;height:100%;position:relative;filter:drop-shadow(0 1px 2px ${p.glow})}
