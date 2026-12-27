@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {View,Image} from 'react-native';
+import {View,Image,useWindowDimensions} from 'react-native';
 import {WebView} from 'react-native-webview';
 const A={
  bg:Image.resolveAssetSource(require('./assets/greedy elephant background.jpg')).uri,
@@ -10,7 +10,7 @@ const A={
 const foods=[['Chicken','🍗',45],['Apple','🍎',5],['Lemon','🍋',5],['Strawberry','🍓',5],['Mango','🥭',5],['Fish','🐟',10],['Burger','🍔',15],['Pizza','🍕',25]];
 const enc=x=>JSON.stringify(x??null).replace(/</g,'\\u003c');
 export default function HtmlLuckyElephantWheel({countdown,roundNumber,phase,bets,stake,drawingIndex,accountBalance,todayWins,recentWinningSymbols,onBet,onStake,onWallet,onMenu,onSound,onClose}) {
- const ref=useRef(null),[loaded,setLoaded]=useState(false);
+ const ref=useRef(null),[loaded,setLoaded]=useState(false);const {width}=useWindowDimensions();const wheel=Math.min(width-16,700);const panelHeight=wheel+215;
  const data=enc({countdown,roundNumber,phase,bets,stake,drawingIndex,accountBalance,todayWins,recentWinningSymbols,assets:A,foods});
  const html=useMemo(()=>`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
  *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#211338;color:#fff;font-family:Arial,sans-serif}#root{height:100%;overflow:auto;background:linear-gradient(#26153bd9,#170d2bdc),var(--bg);background-size:cover;background-position:center;padding-bottom:14px}
@@ -31,11 +31,11 @@ export default function HtmlLuckyElephantWheel({countdown,roundNumber,phase,bets
  const specials='<div class="specials"><div class="special"><img src="'+d.assets.basket+'">FRUIT BASKET</div><div class="special"><img src="'+d.assets.biryani+'">CHICKEN BIRYANI</div></div>';
  const stake=[100,500,1000,5000].map(v=>'<button class="'+(d.stake===v?'on':'')+'" data-stake="'+v+'">'+(v>=1000?v/1000+'K':v)+'</button>').join('');
  const recent=(d.recentWinningSymbols||[]).slice(0,8).map(x=>'<span>'+(x.special==='fruit_basket'?'🧺':x.special==='chicken_biryani'?'🍛':x.emoji||'•')+'</span>').join('');
- root.innerHTML='<header class="head"><div class="tools"><button data-a="sound">◖))</button><button data-a="menu">⋮</button></div><div class="brand">Talkzy</div><div class="name">LUCKY ELEPHANT</div><div class="round">ROUND '+fmt(d.roundNumber)+'</div></header>'+wheel+'<div class="phase">'+(d.phase==='betting'?'PLACE YOUR BETS':d.phase==='drawing'?'DRAWING RESULT':'ROUND RESULT')+'</div>'+specials+'<div class="stats"><button class="stat" data-a="wallet">TOTAL COINS<b>'+fmt(d.accountBalance)+'</b></button><div class="stat">TODAY’S WINNING<b>'+fmt(d.todayWins)+'</b></div></div><div class="stakes">'+stake+'</div><section class="recent"><div class="label">RECENT WINNING SYMBOLS</div><div class="symbols">'+(recent||'<span>—</span>')+'</div></section>';
+ root.innerHTML=wheel+'<div class="phase">'+(d.phase==='betting'?'PLACE YOUR BETS':d.phase==='drawing'?'DRAWING RESULT':'ROUND RESULT')+'</div>'+specials+'<div class="stats"><button class="stat" data-a="wallet">TOTAL COINS<b>'+fmt(d.accountBalance)+'</b></button><div class="stat">TODAY’S WINNING<b>'+fmt(d.todayWins)+'</b></div></div><div class="stakes">'+stake+'</div><section class="recent"><div class="label">RECENT WINNING SYMBOLS</div><div class="symbols">'+(recent||'<span>—</span>')+'</div></section>';
  }
  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.food)send('BET:'+b.dataset.food);else if(b.dataset.stake)send('STAKE:'+b.dataset.stake);else if(b.dataset.a)send(b.dataset.a.toUpperCase())});
  window.updateData=x=>{d=x||{};render()};
  </script></body></html>`,[]);
  useEffect(()=>{if(loaded)ref.current?.injectJavaScript('window.updateData&&window.updateData('+data+');true;')},[loaded,data]);
- return <View style={{flex:1,minHeight:0}}><WebView ref={ref} source={{html}} onLoadEnd={()=>setLoaded(true)} originWhitelist={['*']} javaScriptEnabled scrollEnabled={true} bounces={false} androidLayerType="software" onMessage={e=>{const m=String(e.nativeEvent.data||'');if(m.startsWith('BET:'))onBet?.(m.slice(4));else if(m.startsWith('STAKE:'))onStake?.(Number(m.slice(6)));else if(m==='WALLET')onWallet?.();else if(m==='MENU')onMenu?.();else if(m==='SOUND')onSound?.();else if(m==='CLOSE')onClose?.();}} style={{flex:1,backgroundColor:'transparent'}}/></View>;
+ return <View style={{height:panelHeight,width:'100%'}}><WebView ref={ref} source={{html}} onLoadEnd={()=>setLoaded(true)} originWhitelist={['*']} javaScriptEnabled scrollEnabled={true} bounces={false} androidLayerType="software" onMessage={e=>{const m=String(e.nativeEvent.data||'');if(m.startsWith('BET:'))onBet?.(m.slice(4));else if(m.startsWith('STAKE:'))onStake?.(Number(m.slice(6)));else if(m==='WALLET')onWallet?.();else if(m==='MENU')onMenu?.();else if(m==='SOUND')onSound?.();else if(m==='CLOSE')onClose?.();}} style={{flex:1,backgroundColor:'transparent'}}/></View>;
 }
