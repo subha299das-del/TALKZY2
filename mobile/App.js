@@ -61,6 +61,7 @@ import HtmlRoomNavigation from './HtmlRoomNavigation';
 import HtmlCountryRegionScreen from './HtmlCountryRegionScreen';
 import HtmlRoomDiscovery from './HtmlRoomDiscovery';
 import HtmlCreateRoomScreen from './HtmlCreateRoomScreen';
+import HtmlRoomSettingsScreen from './HtmlRoomSettingsScreen';
 import HtmlRoomHeader from './HtmlRoomHeader';
 import HtmlGameWalletHeader from './HtmlGameWalletHeader';
 import HtmlRoomChatFeed from './HtmlRoomChatFeed';
@@ -7104,156 +7105,38 @@ function renderRoomInterior() {
   function renderRoomSettings() {
     if (!selectedRoom) {
       return (
-        <View style={{ flex: 1, backgroundColor: C.bg, padding: 18 }}>
-          <Button title="Back to Rooms" onPress={() => setScreen('main')} />
-        </View>
-      );
-    }
-
-
-
-    return (
-      <View style={{ flex: 1, backgroundColor: C.bg }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: '#10182A' }}>
-          <TouchableOpacity onPress={returnFromRoomSettings} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#202A40', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-            <HtmlCssIcon name="back" size={22} color="#F7D98B" />
-          </TouchableOpacity>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>Room Setting</Text>
-            <Text style={{ color: C.muted, fontSize: 11, marginTop: 2 }}>{roomSettingsAdminMode ? 'Moderate room chat without changing room membership' : 'Manage your room your way'}</Text>
-          </View>
-          <View style={{ backgroundColor: '#29234B', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 20 }}>
-            <Text style={{ color: '#C8BFFF', fontSize: 10, fontWeight: '900' }}>{roomSettingsAdminMode ? 'ADMIN' : 'OWNER'}</Text>
-          </View>
-        </View>
-
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 35 }} keyboardShouldPersistTaps="handled">
-          <View style={{ borderRadius: 20, padding: 17, marginBottom: 17, backgroundColor: '#211D42', borderWidth: 1, borderColor: '#5546A1' }}>
-            <Text style={{ color: '#C8BFFF', fontSize: 10, fontWeight: '900', letterSpacing: 1.5 }}>ROOM CONTROL CENTRE</Text>
-            <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900', marginTop: 7 }}>{roomSettingName || selectedRoom.room_name || selectedRoom.name || 'Your Room'}</Text>
-            <Text style={{ color: '#B9B4D8', fontSize: 12, marginTop: 5 }}>{roomSettingsAdminMode ? 'Manage chat access for members and visitors in this room.' : 'Personalise details, manage members and control room access.'}</Text>
-          </View>
-
-          {!roomSettingsAdminMode && <>
-          <RoomSettingCard icon="🏠" title="1. Room Information" subtitle="Update the identity and details of your room">
-            <TouchableOpacity onPress={chooseRoomDp} activeOpacity={0.8} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: 1, borderTopColor: '#26334A' }}>
-              {roomSettingDp || selectedRoom.room_dp_url ? <Image source={{ uri: roomSettingDp || selectedRoom.room_dp_url }} style={{ width: 48, height: 48, borderRadius: 14, marginRight: 12 }} /> : <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: '#29344A', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 22 }}>📷</Text></View>}
-              <View style={{ flex: 1 }}><Text style={{ color: C.text, fontWeight: '800', fontSize: 13 }}>Room DP</Text><Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>Change your room picture</Text></View>
-              <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-            </TouchableOpacity>
-            <View style={{ marginTop: 12 }}>
-              <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800', marginBottom: 6 }}>ROOM NAME</Text>
-              <TextInput value={roomSettingName} onChangeText={setRoomSettingName} placeholder={selectedRoom.room_name || 'Enter room name'} placeholderTextColor="#71809A" style={{ color: C.text, backgroundColor: '#0B1221', borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13 }} />
-            </View>
-            <View style={{ marginTop: 12 }}>
-              <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800', marginBottom: 6 }}>ROOM ANNOUNCEMENT</Text>
-              <TextInput value={roomSettingAnnouncement} onChangeText={setRoomSettingAnnouncement} multiline placeholder="Write an announcement for your room..." placeholderTextColor="#71809A" style={{ color: C.text, minHeight: 78, textAlignVertical: 'top', backgroundColor: '#0B1221', borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13 }} />
-            </View>
-            <TouchableOpacity onPress={() => { setRoomSettingsPassword(''); setShowRoomSettingsPasswordPopup(true); }} activeOpacity={0.8} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12, paddingVertical: 13, borderTopWidth: 1, borderTopColor: '#26334A' }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: C.text, fontSize: 13, fontWeight: '900' }}>Password</Text>
-                <Text style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>{roomSettingsType === 'locked' ? '🔒 Room is locked' : '🔓 Room is public'}</Text>
-              </View>
-              <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-            </TouchableOpacity>
-          </RoomSettingCard>
-          </>}
-
-          <RoomSettingCard icon="🛡️" title={roomSettingsAdminMode ? "Room Chat Moderation" : "3. Room Management"} subtitle={roomSettingsAdminMode ? "Chat-ban or restore members and current visitors" : "Manage trusted people and room access"}>
-            {!roomSettingsAdminMode && <RoomSettingRow icon="👑" title="Room Administrator List" hint="View and manage room administrators" onPress={() => loadRoomSettingsSubpage('admins')} />}
-            {!roomSettingsAdminMode && <RoomSettingRow icon="🚫" title="Kick List" hint="View members removed from this room" onPress={() => loadRoomSettingsSubpage('kicklist')} />}
-            <RoomSettingRow icon="👥" title={roomSettingsAdminMode ? "Manage Room Chat" : "Manage Room Members"} hint={roomSettingsAdminMode ? "Chat-ban or unban a member or visitor" : "Promote members or add administrators"} onPress={() => loadRoomSettingsSubpage('members')} />
-          </RoomSettingCard>
-
-          {!roomSettingsAdminMode && <RoomSettingCard icon="🎁" title="4. Room Rewards" subtitle="View your room coin earnings and manage room support" animateIcon>
-            <RoomSettingRow icon="🪙" title="Room Coins" hint="View room coin earnings and weekly limits" onPress={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('coins'); setScreen('roomCoins'); }} />
-            <RoomSettingRow icon="🌟" title="Room Support" hint="Manage room support rewards" onPress={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('support'); setScreen('roomSupport'); }} />
-          </RoomSettingCard>}
-
-          <RoomSettingCard icon="🎮" title="5. Tools Game Settings" subtitle="Choose who can start each normal room game">
-            <TouchableOpacity key="Ludo" onPress={() => setRoomGamePermissionPopup("Ludo")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Ludo</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Ludo"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="Carrom" onPress={() => setRoomGamePermissionPopup("Carrom")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Carrom</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Carrom"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="Playcards – Breez" onPress={() => setRoomGamePermissionPopup("Playcards – Breez")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Playcards-Breez</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Playcards – Breez"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="UNO" onPress={() => setRoomGamePermissionPopup("UNO")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>UNO</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["UNO"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="Monster Crush" onPress={() => setRoomGamePermissionPopup("Monster Crush")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Monster Crush</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Monster Crush"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="Truth and Dare" onPress={() => setRoomGamePermissionPopup("Truth and Dare")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Truth and Dare</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Truth and Dare"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="Snakes and Ladders" onPress={() => setRoomGamePermissionPopup("Snakes and Ladders")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Snakes and Ladders</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Snakes and Ladders"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="Jackaroo" onPress={() => setRoomGamePermissionPopup("Jackaroo")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Jackaroo</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Jackaroo"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="Brainstorm" onPress={() => setRoomGamePermissionPopup("Brainstorm")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Brainstorm</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Brainstorm"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="29" onPress={() => setRoomGamePermissionPopup("29")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>29</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["29"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-          </RoomSettingCard>
-
-          {!roomSettingsAdminMode && <>
-          <RoomSettingCard icon="🔐" title="5. Room Approval" subtitle="Choose what visitors are allowed to do">
-            <RoomApprovalRow title="Tourists on mic" subtitle="Allow visitors to take a microphone seat" value={touristsOnMic} onChange={setTouristsOnMic} />
-            <RoomApprovalRow title="Tourists send text" subtitle="Allow visitors to send chat messages" value={touristsSendText} onChange={setTouristsSendText} />
-            <RoomApprovalRow title="Tourists send pic" subtitle="Allow visitors to share pictures in chat" value={touristsSendPic} onChange={setTouristsSendPic} />
-          </RoomSettingCard>
-          </>}
-          {!roomSettingsAdminMode && <TouchableOpacity onPress={saveRoomSettings} disabled={roomSettingSaving} style={{ backgroundColor: '#7657F6', padding: 15, borderRadius: 14, alignItems: 'center', marginBottom: 14 }}>
-            <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{roomSettingSaving ? 'Saving...' : 'Save Room Settings'}</Text>
-          </TouchableOpacity>}
-        <Modal visible={!!roomGamePermissionPopup} transparent animationType="fade" onRequestClose={() => setRoomGamePermissionPopup(null)}>
+      <>
+        <HtmlRoomSettingsScreen
+          name={roomSettingName}
+          announcement={roomSettingAnnouncement}
+          dp={roomSettingDp || selectedRoom.room_dp_url}
+          roomName={selectedRoom.room_name || selectedRoom.name || 'Your Room'}
+          locked={roomSettingsType}
+          admin={roomSettingsAdminMode}
+          permissions={roomGameStartPermissions}
+          touristsOnMic={touristsOnMic}
+          touristsSendText={touristsSendText}
+          touristsSendPic={touristsSendPic}
+          saving={roomSettingSaving}
+          onBack={returnFromRoomSettings}
+          onChooseDp={chooseRoomDp}
+          onPassword={() => { setRoomSettingsPassword(''); setShowRoomSettingsPasswordPopup(true); }}
+          onSubpage={loadRoomSettingsSubpage}
+          onCoins={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('coins'); setScreen('roomCoins'); }}
+          onSupport={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('support'); setScreen('roomSupport'); }}
+          onGame={setRoomGamePermissionPopup}
+          onToggle={(key) => {
+            if (key === 'touristsOnMic') setTouristsOnMic(v => !v);
+            if (key === 'touristsSendText') setTouristsSendText(v => !v);
+            if (key === 'touristsSendPic') setTouristsSendPic(v => !v);
+          }}
+          onSave={(name, announcement) => {
+            setRoomSettingName(name);
+            setRoomSettingAnnouncement(announcement);
+            saveRoomSettings({ roomName: name, announcement });
+          }}
+        />
+        {<Modal visible={!!roomGamePermissionPopup} transparent animationType="fade" onRequestClose={() => setRoomGamePermissionPopup(null)}>
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.78)', justifyContent: 'center', padding: 22 }}>
             <View style={{ backgroundColor: C.panel, borderRadius: 20, padding: 18, borderWidth: 1, borderColor: C.line }}>
               <Text style={{ color: C.text, fontSize: 18, fontWeight: '900', marginBottom: 5 }}>{roomGamePermissionPopup || 'Game'} Settings</Text>
@@ -7347,9 +7230,7 @@ function renderRoomInterior() {
             </View>
           </View>
         </Modal>
-          <Text style={{ color: '#71809A', fontSize: 10, textAlign: 'center', marginTop: 2 }}>{roomSettingsAdminMode ? 'Admin actions are limited to room moderation. Room settings remain owner-only.' : 'Room settings are reserved for the room creator.'}</Text>
-        </ScrollView>
-      </View>
+      </>
     );
   }
 
@@ -13550,9 +13431,9 @@ if (screen === 'profile' || profileIncomplete) {
     }
   }
 
-  async function saveRoomSettings() {
+  async function saveRoomSettings(overrides = {}) {
     if (!selectedRoom?.id || selectedRoom.owner_id !== session?.user?.id) return;
-    if (!roomSettingName.trim()) return Alert.alert('Room name required', 'Enter a room name.');
+    if (!(overrides.roomName ?? roomSettingName).trim()) return Alert.alert('Room name required', 'Enter a room name.');
     try {
       setRoomSettingSaving(true);
       let roomDpUrl = roomSettingDp;
@@ -13561,7 +13442,7 @@ if (screen === 'profile' || profileIncomplete) {
       }
       const result = await api(`/api/rooms/${selectedRoom.id}/settings`, {
         method: 'PATCH',
-        body: JSON.stringify({ roomName: roomSettingName.trim(), announcement: roomSettingAnnouncement, roomDpUrl,
+        body: JSON.stringify({ roomName: (overrides.roomName ?? roomSettingName).trim(), announcement: overrides.announcement ?? roomSettingAnnouncement, roomDpUrl,
           roomType: roomSettingsType, password: roomSettingsPassword || undefined,
           touristsOnMic, touristsSendText, touristsSendPic, gameStartPermissions: roomGameStartPermissions })
       });
