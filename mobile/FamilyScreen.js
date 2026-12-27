@@ -92,6 +92,27 @@ function FamilyTierTag({ level='Bronze I', label='FAMILY NAME', width=116, heigh
   );
 }
 
+function MemberPrivilegeIcon() {
+  return (
+    <Svg width={58} height={58} viewBox="0 0 120 120">
+      <Defs>
+        <LinearGradient id="memberPrivilegeGreen" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#F2FFF4"/>
+          <Stop offset=".38" stopColor="#9AF0B2"/>
+          <Stop offset=".72" stopColor="#20A95C"/>
+          <Stop offset="1" stopColor="#075C36"/>
+        </LinearGradient>
+      </Defs>
+      <Circle cx="60" cy="31" r="14" fill="url(#memberPrivilegeGreen)" stroke="#E5FFEA" strokeWidth="1.5"/>
+      <Path d="M34 91 Q35 56 60 56 Q85 56 86 91 L86 101 H34Z" fill="url(#memberPrivilegeGreen)" stroke="#E5FFEA" strokeWidth="1.5"/>
+      <Circle cx="23" cy="43" r="10" fill="url(#memberPrivilegeGreen)" stroke="#E5FFEA" strokeWidth="1.2"/>
+      <Path d="M5 94 Q6 68 23 68 Q39 68 41 94 L41 101 H5Z" fill="url(#memberPrivilegeGreen)" stroke="#E5FFEA" strokeWidth="1.2"/>
+      <Circle cx="97" cy="43" r="10" fill="url(#memberPrivilegeGreen)" stroke="#E5FFEA" strokeWidth="1.2"/>
+      <Path d="M79 94 Q81 68 97 68 Q114 68 115 94 L115 101 H79Z" fill="url(#memberPrivilegeGreen)" stroke="#E5FFEA" strokeWidth="1.2"/>
+    </Svg>
+  );
+}
+
 function AdminPrivilegeIcon() {
   return (
     <Svg width={58} height={58} viewBox="0 0 120 120">
@@ -258,7 +279,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
               <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'}}>
                 {[['member',require('./assets/member.png'),'Member limit: '+privilegeValue('member_limit')],['admin',null,'Admin limit: '+privilegeValue('admin_limit')],['nameplate',null,'Family nameplate'],['flag',null,'Family flag']].map(([key,art,label])=><View key={key} style={{width:'33.1%',minHeight:116,alignItems:'center',justifyContent:'center',paddingHorizontal:3,paddingVertical:9}}>
                   <View style={{width:76,height:76,borderWidth:5,borderColor:palette.light,backgroundColor:'#101B25',transform:[{rotate:'45deg'}],alignItems:'center',justifyContent:'center',borderRadius:9,overflow:'hidden'}}>
-                    {key==='admin'?<View style={{transform:[{rotate:'-45deg'}]}}><AdminPrivilegeIcon/></View>:art?<Image source={art} resizeMode="contain" style={{width:58,height:58,transform:[{rotate:'-45deg'}]}}/>:<Text style={{fontSize:29,color:palette.accent,transform:[{rotate:'-45deg'}]}}>{key==='daily'?'◉':key==='nameplate'?'✧':'◈'}</Text>}
+                    {key==='admin'?<View style={{transform:[{rotate:'-45deg'}]}}><AdminPrivilegeIcon/></View>:key==='member'?<View style={{transform:[{rotate:'-45deg'}]}}><MemberPrivilegeIcon/></View>:<Text style={{fontSize:29,color:palette.accent,transform:[{rotate:'-45deg'}]}}>{key==='daily'?'◉':key==='nameplate'?'✧':'◈'}</Text>}
                   </View>
                   <Text style={{fontSize:12,color:'#E6E7ED',textAlign:'center',marginTop:10,fontWeight:'600'}}>{label}</Text>
                 </View>)}
