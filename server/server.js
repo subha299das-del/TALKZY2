@@ -1255,7 +1255,7 @@ const MOBILE_DATA_POLICIES = {
   talkzy_room_gift_transactions: { read: 'room' },
   talkzy_room_messages: { read: 'room' },
   talkzy_room_treasure_progress: { read: 'room' },
-  talkzy_gift_banner_events: { read: 'owner', owner: 'user_id' },
+  talkzy_gift_banner_events: { read: 'owner', owner: 'sender_id' },
   talkzy_rooms: { read: 'public' },
   talkzy_official_announcements: { read: 'published' },
   talkzy_moments: { read: 'public', insertOwner: 'author_id', insertFields: ['author_id','author_name','author_avatar','body','media_urls','topic'] },
