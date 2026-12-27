@@ -33,5 +33,19 @@ Migrate the app to an HTML/CSS/JavaScript interface hosted inside the existing E
 - No duplicate transaction or client-authoritative balance update is possible.
 - Existing native route remains available until parity is confirmed.
 
-## Status
-Foundation added only. No production screen has been replaced yet. APK/build and device validation are still required before enabling the migration.
+## Status (2026-12-27)
+
+HTML-backed UI components now present:
+- Login and signup form (HtmlAuthScreen.js) connected to existing Appwrite auth callbacks.
+- Profile setup form (HtmlProfileSetupScreen.js) connected to existing profile save and avatar picker callbacks.
+- Wallet overview (HtmlWalletOverview.js) while exchange, history, and transaction operations remain native/server-backed.
+- Family rank cards (HtmlFamilyRanksCards.js) connected to existing rank navigation.
+- Family tier tag artwork (HtmlFamilyTierTag.js) rendered in WebView HTML/SVG, preserving existing family tier colors and Roman numerals.
+
+Still not a full HTML application:
+- The main application shell and most screen navigation are still React Native.
+- Family management, CP Space, room/live voice, games, messages, moments, profiles, notifications, and settings still require screen-by-screen migration and parity testing.
+- Existing native APIs remain necessary for microphone/audio, media selection, notifications, and platform integration.
+- Each HTML screen must pass Android build and on-device interaction tests before its native route can be retired.
+
+Do not describe the migration as complete until all remaining screens are converted, API/bridge behavior is verified, and a release APK has passed device testing.
