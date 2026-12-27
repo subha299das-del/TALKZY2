@@ -170,7 +170,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
       onCreate={()=>setCreating(true)}
     />
     <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);load();}}/>} contentContainerStyle={{padding:familyPage==='level'||familyPage==='chat'?0:familyPage==='members'?14:16,paddingBottom:familyPage==='level'||familyPage==='chat'?0:32}}>
-      {data.my_family? (familyPage==='chat' ? <View style={{height:640}}><HtmlFamilyChat family={data.my_family} messages={familyMessages} currentUserId={String(profile?.id||'')} sending={familySending} onBack={()=>setFamilyPage('home')} onSend={sendFamilyMessage}/></View> : familyPage==='members' ? <View>
+      {data.my_family? (familyPage==='chat' ? <View style={{height:640}}><HtmlFamilyChat family={data.my_family} messages={familyMessages} currentUserId={String(profile?.id||'')} sending={familySending} onBack={()=>setFamilyPage('home')} onRefresh={loadFamilyMessages} onSend={sendFamilyMessage}/></View> : familyPage==='members' ? <View>
 
         <View style={{flexDirection:'row',gap:10,marginBottom:14}}>
           <TouchableOpacity onPress={()=>{setMemberTab('applications');setSearch('');loadJoinRequests();}} style={{flex:1,backgroundColor:'#F2F3F8',borderRadius:24,paddingVertical:12,paddingHorizontal:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{fontSize:12,fontWeight:'800',color:'#252733'}}>new application</Text><Text style={{fontSize:20,color:'#9298A5'}}>›</Text></TouchableOpacity>
