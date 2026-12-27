@@ -4735,19 +4735,22 @@ async function toggleFollowRoom(room) {
   // =========================================
 
   
-async function createRoom(requestedRoomType = roomType) {
-  const chosenRoomType = requestedRoomType || roomType;
-  if (!roomName.trim()) {
+async function createRoom(form = {}) {
+  const chosenRoomType = form.roomType || roomType;
+  const chosenRoomName = String(form.roomName ?? roomName).trim();
+  const chosenRoomDescription = String(form.roomDescription ?? roomDescription).trim();
+  const chosenRoomPassword = String(form.roomPassword ?? roomPassword).trim();
+  if (!chosenRoomName) {
     Alert.alert('Room name', 'Please enter a room name.');
     return;
   }
- if (chosenRoomType === 'locked' && !roomPassword.trim()) {
+ if (chosenRoomType === 'locked' && !chosenRoomPassword) {
   Alert.alert('Password required', 'Please create a password for your locked room.');
   return;
  }
  if (
   chosenRoomType === 'locked' &&
-(roomPassword.trim().length < 4 || roomPassword.trim().length > 64)
+(chosenRoomPassword.length < 4 || roomPassword.trim().length > 64)
 ) {
   Alert.alert(
     'Invalid password',
@@ -4785,10 +4788,10 @@ async function createRoom(requestedRoomType = roomType) {
         Authorization: `Bearer ${session.access_token}`
       },
       body: JSON.stringify({
-        roomName: roomName.trim(),
-        description: roomDescription.trim(),
+        roomName: chosenRoomName,
+        description: chosenRoomDescription,
         roomType: chosenRoomType,
-password: chosenRoomType === 'locked' ? roomPassword : null,
+password: chosenRoomType === 'locked' ? chosenRoomPassword : null,
         roomDpUrl
       })
     });
