@@ -130,7 +130,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
   const familyPreviousConfig = (familyProgress.levels || []).find(item=>Number(item.level_order)===familyCurrentOrder-1);
   const familyTotalExp = Number(familyProgress.total_gold_coins || 0);
   const familyPreviousTarget = Number(familyPreviousConfig?.required_total_gold || 0);
-  const familyNextTarget = familyCurrentConfig?.required_total_gold == null ? null : Number(familyCurrentConfig.required_total_gold);
+  const familyNextTarget = Object.prototype.hasOwnProperty.call(familyProgress, 'next_level_target') ? (familyProgress.next_level_target == null ? null : Number(familyProgress.next_level_target)) : (familyCurrentConfig?.required_total_gold == null ? null : Number(familyCurrentConfig.required_total_gold));
   const familyExpGained = Math.max(0, familyTotalExp-familyPreviousTarget);
   const familyExpNeeded = familyNextTarget == null ? null : Math.max(0, familyNextTarget-familyPreviousTarget);
   const familyExpProgress = familyExpNeeded > 0 ? Math.max(0,Math.min(1,familyExpGained/familyExpNeeded)) : 0;
