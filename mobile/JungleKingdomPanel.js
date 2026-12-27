@@ -10,9 +10,11 @@ const JUNGLE_ANIMAL_IMAGES = {
   Horse: require('./assets/horse.png')
 };
 const JUNGLE_ANIMAL_ASSET_URIS = Object.fromEntries(Object.entries(JUNGLE_ANIMAL_IMAGES).map(([name, asset]) => [name, Image.resolveAssetSource(asset).uri]));
+const JUNGLE_CENTER_IMAGE_URI = Image.resolveAssetSource(require('./assets/jungle kingdom.png')).uri;
 import { useFonts } from 'expo-font';
 import HtmlCasinoTitle from './HtmlCasinoTitle';
 import HtmlJungleKingdomControls from './HtmlJungleKingdomControls';
+import HtmlJungleKingdomWheel from './HtmlJungleKingdomWheel';
 import {
   Alert, Animated, Easing, Image, ImageBackground, Modal, SafeAreaView, ScrollView, StatusBar, Text,
   TouchableOpacity, View, useWindowDimensions, Platform
@@ -462,28 +464,20 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
 
 
           <View style={{ alignItems: 'center', marginTop: -3 }}>
-            <View style={{ width: wheelSize, height: wheelSize, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ position: 'absolute', width: wheelSize * 0.99, height: wheelSize * 0.99, borderRadius: wheelSize, backgroundColor: '#39D353', borderWidth: 3, borderColor: '#7CFC00', shadowColor: '#9A6338', shadowOpacity: 0.9, shadowRadius: 18, elevation: 15 }} />
-              <View style={{ position: 'absolute', width: wheelSize * 0.94, height: wheelSize * 0.94, borderRadius: wheelSize, borderWidth: 2, borderColor: '#B8FF70' }} />
-              <View style={{ position: 'absolute', width: wheelSize * 0.88, height: wheelSize * 0.88, borderRadius: wheelSize, borderWidth: 5, borderColor: '#32B943' }} />
-              <View style={{ position: 'absolute', width: wheelSize * 0.79, height: wheelSize * 0.79, borderRadius: wheelSize, borderWidth: 8, borderColor: '#168A2B', backgroundColor: '#145322' }} />
-              <View style={{ position: 'absolute', width: wheelSize * 0.70, height: wheelSize * 0.70, borderRadius: wheelSize, borderWidth: 2, borderColor: 'rgba(193,138,82,0.34)' }} />
-              <WheelDots diameter={wheelSize * 0.91} />
-              {ANIMALS.map((animal, index) => <View key={'cabin-'+animal.name} style={{ position: 'absolute', left: positions[index].left, top: positions[index].top }}>
-                <AnimalCabin animal={animal} size={cabinSize} selected={(bets[animal.name] || 0) > 0} highlighted={phase === 'drawing' && drawingIndex === index} dimmed={phase === 'drawing' && drawingIndex !== index} amount={bets[animal.name] || 0} onPress={() => addBet(animal.name)} />
-              </View>)}
-              <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#145322', borderWidth: 7, borderColor: '#7CFC00', alignItems: 'center', justifyContent: 'center', shadowColor: '#A96A35', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
-                <View style={{ position: 'absolute', left: 3, right: 3, top: 3, bottom: 3, borderRadius: (centerSize - 6) / 2, overflow: 'hidden', backgroundColor: '#145322' }}>
-                  <Image source={require("./assets/jungle kingdom.png")} resizeMode="cover" style={{ width: '100%', height: '100%', transform: [{ scale: 1.30 }] }} />
-                </View>
-                <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#8BEA43' }} />
-                <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: centerSize * 0.075, alignItems: 'center', justifyContent: 'center' }}>
-                  <View style={{ paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, backgroundColor: 'rgba(33,140,46,0.96)', borderWidth: 1.2, borderColor: '#C18A52', alignItems: 'center', justifyContent: 'center', shadowColor: '#A96A35', shadowOpacity: 0.65, shadowRadius: 7, elevation: 8 }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: Math.max(14, centerSize * 0.13), fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: 1, includeFontPadding: false }}>{countdown}</Text>
-                  </View>
-                </View>
-              </View>
-            </View>
+            <HtmlJungleKingdomWheel
+              size={wheelSize}
+              cabinSize={cabinSize}
+              centerSize={centerSize}
+              positions={positions}
+              animals={ANIMALS}
+              bets={bets}
+              phase={phase}
+              drawingIndex={drawingIndex}
+              countdown={countdown}
+              animalAssets={JUNGLE_ANIMAL_ASSET_URIS}
+              centerImage={JUNGLE_CENTER_IMAGE_URI}
+              onAnimalBet={addBet}
+            />
           </View>
 
           <HtmlJungleKingdomControls
