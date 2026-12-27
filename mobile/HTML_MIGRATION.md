@@ -68,6 +68,8 @@ Still not a full HTML application:
 - Moment navigation (Follow / Trending / Topic) is HTML-backed (`HtmlMomentNavigation.js`).
 - Room section navigation and search (Mine / Popular / Discover / Events) are HTML-backed (`HtmlRoomNavigation.js`) and bridged to existing room handlers.
 - Room list filters for Mine (Recent / Join / Follow) and Popular (Hot / New) are HTML-backed (`HtmlRoomListTabs.js`) and retain the existing room loading handlers.
+- Room interior identity header (DP, room name/family tag, ID, level, room actions and live-user preview) is HTML-backed (`HtmlRoomHeader.js`); all actions bridge to the existing native room handlers.
+- Games wallet/profile balance header is HTML-backed (`HtmlGameWalletHeader.js`); wallet navigation and balance source remain native/server-backed.
 - Remaining family subviews and family-space interactions still need migration and parity testing.
 - CP Space home, level animation, and reward-detail parity still need migration and parity testing; preserve all approved existing artwork and animations.
 - Room discovery/list/detail/settings and room interior still need HTML migration; live voice, microphone, audio routing, and seat lifecycle must remain native-backed.
