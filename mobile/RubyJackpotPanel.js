@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import HtmlRubyJackpotHeader from './HtmlRubyJackpotHeader';
+import HtmlRubyJackpotControls from './HtmlRubyJackpotControls';
 import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions, Animated, Easing, StatusBar, Image } from 'react-native';
 
 const GOLD = '#F4D88E';
@@ -519,60 +520,23 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api, 
                   </View>
                 </View>
 
-                <View style={[styles.roundOfDayWrap, styles.belowWheelShift]}>
-                  <Text style={styles.roundOfDayText}>ROUND {dailyRound}</Text>
-                </View>
-
-                <View style={[styles.coinSummaryRow, styles.belowWheelShift]}>
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Wallet" activeOpacity={0.8} onPress={onOpenWallet} style={styles.coinSummaryCard}>
-                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={styles.coinSummaryValue}>{balance === null ? '—' : money(balance)}</Text>
-                  </TouchableOpacity>
-                  <View style={styles.coinSummaryCard}>
-                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={styles.coinSummaryValue}>{todayWins === null ? '—' : money(todayWins)}</Text>
-                  </View>
-                </View>
-
-                <View style={[styles.betRow, styles.belowWheelShift]}>
-                  {BETS.map(amount => (
-                    <TouchableOpacity key={amount} onPress={() => setSelectedBet(amount)} disabled={phase !== 'bet'} style={[styles.betButton, styles['betColor' + BETS.indexOf(amount)], selectedBet === amount && styles.betSelected]}>
-                      <Text style={styles.betText}>{amount >= 1000 ? (amount / 1000) + 'K' : amount}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-                {!!betError && <Text accessibilityRole="alert" style={styles.betError}>{betError}</Text>}
-
-                <View style={[styles.tiles, styles.belowWheelShift]}>
-                  {TILE_INFO.map((tile, index) => (
-                    <TouchableOpacity key={tile.label} activeOpacity={0.9} onPress={() => addBet(index)} disabled={phase !== 'bet'} style={[
-                      styles.tile,
-                      index === 1 && styles.tileRuby,
-                      ((index === 1 && selected77) || (index !== 1 && selectedFruit === index)) && styles.tileSelected,
-                      (selected77 || selectedFruit !== -1) && !((index === 1 && selected77) || (index !== 1 && selectedFruit === index)) && styles.tileDimmed
-                    ]}>
-                      {index === 1 ? (
-                        <View style={styles.doubleSeven}>
-                          <View style={styles.sevenTile}><Text style={styles.sevenDigit}>7</Text></View>
-                          <View style={styles.sevenTile}><Text style={styles.sevenDigit}>7</Text></View>
-                        </View>
-                      ) : (
-                        <Text style={styles.tileSymbol}>{tile.icon}</Text>
-                      )}
-                      <Text style={styles.tileMultiplier}>{tile.multiplier}</Text>
-                      {tileBets[index] > 0 && (
-                        <View style={styles.tileBetAmountBox}>
-                          <Text numberOfLines={1} adjustsFontSizeToFit style={styles.tileBetAmount}>{money(tileBets[index])}</Text>
-                        </View>
-                      )}
-                    </TouchableOpacity>
-                  ))}
-                </View>
-
-
-                <View style={[styles.results, styles.belowWheelShift]}>
-                  <Text style={styles.resultsLabel}>Results:</Text>
-                  <Text numberOfLines={1} style={styles.resultsIcons}>{recent.join('  ')}</Text>
-                </View>
-
+                <HtmlRubyJackpotControls
+                  dailyRound={dailyRound}
+                  balance={balance}
+                  todayWins={todayWins}
+                  bets={BETS}
+                  selectedBet={selectedBet}
+                  phase={phase}
+                  selectedFruit={selectedFruit}
+                  selected77={selected77}
+                  tileBets={tileBets}
+                  recent={recent}
+                  betError={betError}
+                  onWallet={onOpenWallet}
+                  onSelectBet={setSelectedBet}
+                  onAddBet={addBet}
+                  height={245}
+                />
 
                 {showWinner && (
                   <View style={styles.winnerOverlay}>
