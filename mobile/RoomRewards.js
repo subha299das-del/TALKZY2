@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import HtmlCssIcon from './HtmlCssIcon';
+import HtmlRoomRewards from './HtmlRoomRewards';
 import {
   View, Text, ScrollView, TouchableOpacity, ActivityIndicator,
   Alert, RefreshControl, Animated
@@ -164,142 +165,30 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
     <Text style={{ color: C.muted, marginTop: 12 }}>Loading {title}…</Text>
   </View>;
 
-  return <View style={{ flex: 1, backgroundColor: '#F5F7FC' }}>
-    <View style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: '#E7EAF2', backgroundColor: '#FFFFFF' }}>
-      <TouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to room settings" style={{ width: 44, height: 48, justifyContent: 'center' }}>
-        <HtmlCssIcon name="back" size={30} color="#202536" />
-      </TouchableOpacity>
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
-        <Animated.Text style={{ fontSize: 22, marginRight: 8, transform: [{ rotate: giftMotion.interpolate({ inputRange: [-1, 1], outputRange: ['-9deg', '9deg'] }) }] }}>🎁</Animated.Text>
-        <Text style={{ color: '#202536', fontSize: 18, fontWeight: '900' }}>{title}</Text>
-      </View>
-      <TouchableOpacity onPress={() => load(true)} accessibilityRole="button" accessibilityLabel="Refresh" style={{ width: 44, height: 48, alignItems: 'flex-end', justifyContent: 'center' }}>
-        <Text style={{ color: '#7158D8', fontSize: 22 }}>↻</Text>
-      </TouchableOpacity>
-    </View>
-
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      style={{ backgroundColor: '#F5F7FC' }}
-      contentContainerStyle={{ padding: 16, paddingBottom: 34 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} tintColor="#C9B9FF" />}
-    >
-      {isCoins ? <>
-        <Panel style={isCoins ? { backgroundColor: '#FFFFFF', borderColor: '#DED9F5', borderRadius: 22, padding: 18, shadowColor: '#4D3A9B', shadowOpacity: 0.10, shadowRadius: 12, elevation: 3 } : { backgroundColor: '#211D3C', borderColor: '#66538F' }}>
-          <Text style={{ color: '#6D5AC2', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>ROOM ACCOUNT BALANCE  ·  {ratio}% GIFT SHARE</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 11 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: '#202536', fontSize: 31, fontWeight: '900' }}>{fmt(claimable)} 🪙</Text>
-              <Text style={[sub, { color: '#778197' }]}>Available to collect</Text>
-            </View>
-            <TouchableOpacity
-              disabled={busy || !data?.isOwner || claimable <= 0}
-              onPress={() => runAction(`/api/rooms/${roomId}/coins/claim`, 'Room Coins collected', `${fmt(claimable)} coins have been added to your main account balance.`)}
-              style={{ backgroundColor: '#7158D8', paddingHorizontal: 23, paddingVertical: 12, borderRadius: 13, opacity: !data?.isOwner || claimable <= 0 || busy ? 0.45 : 1 }}
-            >
-              {busy ? <ActivityIndicator color="#3D2A0B" /> : <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>GET</Text>}
-            </TouchableOpacity>
-          </View>
-          <View style={{ flexDirection: 'row', marginTop: 14 }}>
-            <Metric label="Today reward" value={data?.todayReward} accent={C.gold} />
-            <Metric label="This week" value={data?.weekReward} accent={C.green} />
-            <Metric label="Last week" value={data?.lastWeekReward} />
-          </View>
-          <Text style={{ color: '#778197', fontSize: 11, lineHeight: 17, marginTop: 12 }}>Room Coins accumulate in this room account and remain stored until the owner taps GET. The full available balance is then transferred to the owner’s Gold Coin account.</Text>
-          {!data?.isOwner && <Text style={{ color: '#9A7A35', fontSize: 11, marginTop: 8 }}>Only the room owner can collect these coins.</Text>}
-        </Panel>
-
-        <Panel style={{ backgroundColor: '#FFFFFF', borderColor: '#E1E5EF', borderRadius: 20, shadowColor: '#26334D', shadowOpacity: 0.06, shadowRadius: 10, elevation: 2 }}>
-          <Text style={{ color: '#252D40', fontSize: 16, fontWeight: '900', textAlign: 'center' }}>LIFETIME ROOM TROPHY · {fmt(trophy)}</Text>
-          <Text style={{ color: '#788297', fontSize: 10, textAlign: 'center', marginTop: 4 }}>Permanent lifetime Room Trophy determines the Room Coins percentage tier.</Text>
-          <View style={{ marginTop: 13 }}>
-            <DataTable
-              columns={[
-                { key: 'trophy_min', label: 'ROOM TROPHY', width: 125, render: row => row.trophy_min === 0 ? 'Starting tier' : fmt(row.trophy_min) },
-                { key: 'medal_key', label: 'MEDAL', width: 120, render: row => row.trophy_min === 0 ? '—' : (Number(row.trophy_min) >= 1000000000 ? `${Number(row.trophy_min) / 1000000000}B` : `${Number(row.trophy_min) / 1000000}M`) },
-                { key: 'reward_ratio', label: 'REWARD RATIO', width: 112, render: row => `${Math.round(Number(row.reward_ratio) * 100)}%` },
-                { key: 'weekly_limit', label: 'WEEKLY LIMIT', width: 125, render: row => fmt(row.weekly_limit) }
-              ]}
-              rows={coinRules}
-            />
-          </View>
-        </Panel>
-
-        <Panel style={isCoins ? { backgroundColor: '#FFFFFF', borderColor: '#E1E5EF', borderRadius: 18 } : undefined}>
-          <TouchableOpacity onPress={() => setShowRules(value => !value)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={[heading, isCoins ? { color: '#252D40' } : null]}>Room Coin Rules</Text>
-            <Text style={{ color: isCoins ? '#7158D8' : C.gold, fontWeight: '900' }}>{showRules ? '−' : '+'}</Text>
-          </TouchableOpacity>
-          {showRules && <View style={{ marginTop: 10 }}>
-            <Text style={[sub, isCoins ? { color: '#657087' } : null]}>• Room Coins stay stored in the room account until the owner taps GET.</Text>
-            <Text style={[sub, { marginTop: 6 }, isCoins ? { color: '#657087' } : null]}>• The percentage is selected by the permanent lifetime Room Trophy tier. Eligible Gold Coin gifts sent by anyone inside this room add Room Coins.</Text>
-            <Text style={[sub, { marginTop: 6 }, isCoins ? { color: '#657087' } : null]}>• Weekly earning limits still apply according to the current Room Coins rules.</Text>
-            <Text style={[sub, { marginTop: 6 }, isCoins ? { color: '#657087' } : null]}>• GET transfers the available balance once. After a successful transfer, the room balance becomes zero and new Room Coins continue accumulating.</Text>
-            <Text style={[sub, { marginTop: 8 }, isCoins ? { color: '#657087' } : null]}>• Medal tiers by room trophy: 40M, 120M, 400M, 1.2B, 2.4B, 4B, 20B and 40B. The starting 0 tier has no medal.</Text>
-            <Text style={[sub, { marginTop: 8 }, isCoins ? { color: '#657087' } : null]}>• Weekly limits by room trophy tier: 0 = 12M, 40M = 16M, 120M = 20M, 400M = 22M, 1.2B = 24M, 2.4B = 26M, 4B = 28M, 20B = 60M and 40B = 120M Room Coins.</Text>
-          </View>}
-        </Panel>
-      </> : <>
-        <Panel style={{ backgroundColor: '#FFFFFF', borderColor: '#DED9F5', borderRadius: 22, padding: 18, shadowColor: '#4D3A9B', shadowOpacity: 0.10, shadowRadius: 12, elevation: 3 }}>
-          <Text style={{ color: '#6D5AC2', fontSize: 18, fontWeight: '900', textAlign: 'center', letterSpacing: 1 }}>★ ROOM REWARDS ★</Text>
-          <Text style={{ color: '#657087', fontSize: 13, lineHeight: 21, marginTop: 11, textAlign: 'center' }}>
-            Register your room for weekly support rewards. The only registration requirement is at least 800,000 weekly room trophies.
-          </Text>
-          <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 14 }}>
-            <View style={{ backgroundColor: '#F0ECFF', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 22 }}>
-              <Text style={{ color: '#7158D8', fontWeight: '900' }}>800K WEEKLY MINIMUM</Text>
-            </View>
-          </View>
-        </Panel>
-
-        <Panel style={{ backgroundColor: '#FFFFFF', borderColor: '#E1E5EF', borderRadius: 20, shadowColor: '#26334D', shadowOpacity: 0.06, shadowRadius: 10, elevation: 2 }}>
-          <Text style={[heading, { color: '#252D40' }]}>This Week's Room Trophy</Text>
-          <Text style={{ color: '#7158D8', fontSize: 30, fontWeight: '900', marginTop: 7 }}>{fmt(trophy)}</Text>
-          <Text style={[sub, { color: '#788297' }]}>Registration requirement: 800,000 weekly room trophies</Text>
-          <View style={{ height: 8, borderRadius: 8, backgroundColor: '#E8EAF2', overflow: 'hidden', marginTop: 12 }}>
-            <View style={{ height: 8, width: `${Math.min(100, trophy / 800000 * 100)}%`, backgroundColor: '#7158D8', borderRadius: 8 }} />
-          </View>
-          <TouchableOpacity
-            disabled={busy || !canRegister}
-            onPress={() => runAction(`/api/rooms/${roomId}/support/register`, 'Registration successful', 'You have been added to this room’s weekly reward candidate list.')}
-            style={{ backgroundColor: '#7158D8', borderRadius: 13, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 15, opacity: busy || !canRegister ? 0.45 : 1 }}
-          >
-            {busy ? <ActivityIndicator color="#3D2A0B" /> : <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 15 }}>{registered ? 'REGISTERED' : trophy < 800000 ? 'NOT ELIGIBLE YET' : 'REGISTER NOW'}</Text>}
-          </TouchableOpacity>
-          {registered && <TouchableOpacity disabled={busy} onPress={() => Alert.alert('Quit registration?', 'You will leave this room’s weekly reward candidate list.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Quit', style: 'destructive', onPress: () => runAction(`/api/rooms/${roomId}/support/quit`, 'Registration removed', 'You have left the candidate list.') }])} style={{ padding: 12, alignItems: 'center' }}>
-            <Text style={{ color: '#C94B58', fontWeight: '800' }}>Quit registration</Text>
-          </TouchableOpacity>}
-        </Panel>
-
-
-
-        <Panel style={{ backgroundColor: '#FFFFFF', borderColor: '#E1E5EF', borderRadius: 20 }}>
-          <Text style={[heading, { color: '#252D40', marginBottom: 11 }]}>Weekly Reward Structure</Text>
-          <DataTable
-            columns={[
-              { key: 'trophy_min', label: 'WEEKLY TROPHY', width: 125, render: row => `${fmt(row.trophy_min)}+` },
-              { key: 'owner_reward', label: 'OWNER REWARD', width: 115, render: row => fmt(row.owner_reward) },
-              { key: 'admin_total', label: 'ADMIN TOTAL', width: 110, render: row => fmt(row.admin_total) },
-              { key: 'suggested_admins', label: 'SUGGESTED ADMINS', width: 125, render: row => `${row.suggested_admin_min}–${row.suggested_admin_max}` },
-              { key: 'admin_reward', label: 'EACH ADMIN', width: 125, render: row => `${fmt(row.admin_reward_low)}–${fmt(row.admin_reward_high)}` }
-            ]}
-            rows={supportRules}
-            light
-          />
-          {activeSupportRule && <Text style={[sub, { color: '#788297', marginTop: 10 }]}>Current tier: owner reward {fmt(activeSupportRule.owner_reward)} · admin reward {fmt(activeSupportRule.admin_reward_low)}–{fmt(activeSupportRule.admin_reward_high)} each.</Text>}
-        </Panel>
-
-        <Panel style={{ backgroundColor: '#FFFFFF', borderColor: '#E1E5EF', borderRadius: 20 }}>
-          <Text style={[heading, { color: '#252D40' }]}>Important Rules</Text>
-          <Text style={[sub, { color: '#657087', marginTop: 9 }]}>• Registration opens at 800K weekly room trophies.</Text>
-          <Text style={[sub, { marginTop: 6 }]}>• Owner Reward, Admin Total and Each Admin reward amounts shown above are 3 times the previous reward amounts.</Text>
-          <Text style={[sub, { color: '#657087', marginTop: 6 }]}>• Only the room owner and current room admins can register as candidates.</Text>
-          <Text style={[sub, { marginTop: 6 }]}>• A candidate can be active in only one room at a time.</Text>
-          <Text style={[sub, { marginTop: 6 }]}>• A room can have up to 20 registered candidates.</Text>
-          <Text style={[sub, { marginTop: 6 }]}>• The room owner can remove registered admin candidates.</Text>
-          <Text style={[sub, { marginTop: 6 }]}>• Rewards and eligibility are calculated by the server using the weekly room trophy rules.</Text>
-        </Panel>
-      </>}
-    </ScrollView>
-  </View>;
+  return (
+    <HtmlRoomRewards
+      isCoins={isCoins}
+      title={title}
+      data={data}
+      ratio={ratio}
+      claimable={claimable}
+      trophy={trophy}
+      registered={registered}
+      canRegister={canRegister}
+      busy={busy}
+      coinRules={coinRules}
+      supportRules={supportRules}
+      activeSupportRule={activeSupportRule}
+      showRules={showRules}
+      onBack={onBack}
+      onRefresh={() => { setRefreshing(true); load(true); }}
+      onToggleRules={() => setShowRules(value => !value)}
+      onClaim={() => runAction(`/api/rooms/${roomId}/coins/claim`, 'Room Coins collected', `${fmt(claimable)} coins have been added to your main account balance.`)}
+      onRegister={() => runAction(`/api/rooms/${roomId}/support/register`, 'Registration successful', 'You have been added to this room’s weekly reward candidate list.')}
+      onQuit={() => Alert.alert('Quit registration?', 'You will leave this room’s weekly reward candidate list.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Quit', style: 'destructive', onPress: () => runAction(`/api/rooms/${roomId}/support/quit`, 'Registration removed', 'You have left the candidate list.') }
+      ])}
+    />
+  );
 }
