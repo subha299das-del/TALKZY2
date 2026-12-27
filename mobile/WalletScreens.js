@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import HtmlCssIcon from './HtmlCssIcon';
 import HtmlWalletOverview from './HtmlWalletOverview';
+import HtmlWalletSellerRecharge from './HtmlWalletSellerRecharge';
 import HtmlWalletHeader from './HtmlWalletHeader';
 import { ActivityIndicator, Alert, FlatList, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
@@ -289,10 +290,11 @@ export default function WalletScreens({
           </ScrollView>
         ) : (
           <View style={{flex:1,backgroundColor:'#090D18'}}>
-            <ScrollView contentContainerStyle={{paddingBottom:24}}>
-              {balanceLine}
-              {sellerRechargePanel}
-            </ScrollView>
+            <HtmlWalletSellerRecharge
+              balance={walletBalance}
+              onRefresh={async()=>{try{const b=await api('/api/wallet/balances',{method:'GET'});setWalletBalance?.(Number(b.coin_balance||0));setDiamondBalance?.(Number(b.diamond_balance||0));}catch(e){Alert.alert('Wallet refresh failed',e.message||'Try again.');}}}
+              onHistory={()=>setScreen('walletHistory')}
+            />
           </View>
         )}
       </View>
