@@ -2792,10 +2792,18 @@ app.patch('/api/families/:id/join-requests/:requestId',userAuth,async(req,res)=>
   const request=await client.query("SELECT id,user_id FROM public.talkzy_family_join_requests WHERE id=$1 AND family_id=$2 AND status='pending' FOR UPDATE",[req.params.requestId,req.params.id]);
   if(!request.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Pending joining appeal not found.'});}
   if(approved){
+   await client.query('SELECT family_id FROM public.talkzy_families WHERE family_id=$1 FOR UPDATE',[req.params.id]);
    const already=await client.query('SELECT 1 FROM public.talkzy_family_members WHERE user_id=$1',[request.rows[0].user_id]);
    if(already.rowCount){await client.query("UPDATE public.talkzy_family_join_requests SET status='rejected',reviewed_by=$2,reviewed_at=now() WHERE id=$1",[req.params.requestId,req.talkzyUser.id]);await client.query('COMMIT');return res.status(409).json({error:'This user has already joined another family.'});}
-   const count=await client.query('SELECT count(*)::int AS total FROM public.talkzy_family_members WHERE family_id=$1',[req.params.id]);
-   if(Number(count.rows[0].total)>=300){await client.query('ROLLBACK');return res.status(409).json({error:'This family has reached its 300-member limit.'});}
+   const [count,progress]=await Promise.all([
+    client.query('SELECT count(*)::int AS total FROM public.talkzy_family_members WHERE family_id=$1',[req.params.id]),
+    client.query(`SELECT COALESCE((SELECT (c.privileges->>'member_limit')::int FROM public.talkzy_family_level_config c
+      WHERE c.required_total_gold<=COALESCE((SELECT total_gold_coins FROM public.talkzy_family_progress WHERE family_id=$1),0)
+      ORDER BY c.required_total_gold DESC,c.level_order DESC LIMIT 1),
+      (SELECT (privileges->>'member_limit')::int FROM public.talkzy_family_level_config ORDER BY level_order LIMIT 1),300) AS member_limit`,[req.params.id])
+   ]);
+   const memberLimit=Number(progress.rows[0]?.member_limit||300);
+   if(Number(count.rows[0].total)>=memberLimit){await client.query('ROLLBACK');return res.status(409).json({error:'This family has reached its '+memberLimit+'-member limit for the current level.'});}
    await client.query("INSERT INTO public.talkzy_family_members(family_id,user_id,role) VALUES($1,$2,'member')",[req.params.id,request.rows[0].user_id]);
   }
   await client.query("UPDATE public.talkzy_family_join_requests SET status=$2,reviewed_by=$3,reviewed_at=now() WHERE id=$1",[req.params.requestId,approved?'approved':'rejected',req.talkzyUser.id]);
