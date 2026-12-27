@@ -43,6 +43,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { WebView } from 'react-native-webview';
 import HtmlAuthScreen from './HtmlAuthScreen';
 import HtmlPublicProfileScreen from './HtmlPublicProfileScreen';
+import HtmlMeHomeScreen from './HtmlMeHomeScreen';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
@@ -10409,61 +10410,32 @@ function renderEvents() {
       </View>
     );
     return (
-      <View style={{flex:1,backgroundColor:'#F4F5FA',marginHorizontal:-15}}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:18}}>
-          <View style={{paddingHorizontal:17,paddingTop:18,paddingBottom:18,backgroundColor:'#F0FFF9'}}>
-            <View style={{flexDirection:'row',alignItems:'center'}}>
-              <TouchableOpacity onPress={()=>openPublicProfile(profile)}>
-                {profile?.avatar_url || avatarUri ? <Image source={{uri:avatarUri || profile.avatar_url}} style={{width:54,height:54,borderRadius:27,borderWidth:2,borderColor:'#31D0B0'}}/> : <View style={{width:54,height:54,borderRadius:27,backgroundColor:'#DDEBE7',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:28}}>👤</Text></View>}
-              </TouchableOpacity>
-              <TouchableOpacity onPress={()=>openPublicProfile(profile)} style={{flex:1,marginLeft:10}}>
-                <Text style={{fontSize:16,fontWeight:'900',color:'#17191D'}}>{profile?.display_name || displayName || 'TALKZY User'} ♂</Text>
-                <Text style={{fontSize:11,color:'#737A80',marginTop:4}}>ID:{profile?.talkzy_id || '—'}</Text>
-                <Text style={{fontSize:12,marginTop:5}}>🏅  {profile?.medal_count || 0} medals</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={()=>setMePage('settings')}><HtmlCssIcon name="profile" size={22} color="#F7D98B" /></TouchableOpacity>
-            </View>
-            <TouchableOpacity onPress={()=>setMePage('personal')} style={{marginTop:12,marginLeft:65}}><Text numberOfLines={1} style={{fontSize:11,color:'#A0A4A8'}}>✎ {profile?.bio || personalSignature || 'Add your personal signature'}</Text></TouchableOpacity>
-          </View>
-          <View style={{backgroundColor:'#FFFFFF',paddingVertical:16,flexDirection:'row',justifyContent:'space-around',marginBottom:12}}>
-            {[[String(profile?.visitor_count || 0),'Visitor'],[String(profile?.fans_count || 0),'Fans'],[String(profile?.follow_count || 0),'Follow']].map(([n,l])=><TouchableOpacity key={l} onPress={()=>Alert.alert(l,'Your '+l.toLowerCase()+' list')} style={{alignItems:'center',flex:1}}><Text style={{fontSize:22,fontWeight:'800',color:'#202226'}}>{n}</Text><Text style={{fontSize:12,color:'#A0A3A8',marginTop:5}}>{l}</Text></TouchableOpacity>)}
-          </View>
-          <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,padding:16,marginBottom:12}}>
-            <TouchableOpacity onPress={openWallet} style={{flexDirection:'row',alignItems:'center',marginBottom:14}}><Text style={{fontSize:15,color:'#202226',flex:1}}>Wallet</Text><Text style={{fontSize:11,color:'#FFFFFF',backgroundColor:'#FF9B34',overflow:'hidden',borderRadius:12,paddingHorizontal:9,paddingVertical:4}}>🎁 First Buy Offer</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>
-            <View style={{flexDirection:'row',gap:10}}>
-              {['VIP','SVIP'].map((v,i)=><TouchableOpacity key={v} onPress={()=>openMeDestination(v)} style={{flex:1,height:67,borderRadius:10,backgroundColor:i===0?'#FFF0BD':'#F9D7C5',flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:14}}><Text style={{fontSize:16,fontWeight:'900',color:'#79501D'}}>{v}</Text><Text style={{fontSize:30}}>{i===0?'👑':'🏆'}</Text></TouchableOpacity>)}
-            </View>
-          </View>
-          {isCoinSeller && <TouchableOpacity onPress={()=>setMePage('coinSeller')} style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:12,padding:15,marginBottom:12,flexDirection:'row',alignItems:'center'}}><Text style={{fontSize:14,color:'#202226',fontWeight:'700',flex:1}}>Coin Seller Panel</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>}
-          {isFounderAccount && (
-          <>
-          <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,paddingHorizontal:8,paddingVertical:14,marginBottom:12}}>
-            <View style={{flexDirection:'row',flexWrap:'wrap'}}>
-              {[
-                ['⭐','Achievement','#FFF1D9'],['👑','Influence','#F1EEFF'],['🏆','Game Level','#FFE9E2'],['💚','Level','#E4FFF0'],
-                ['🎭','Mystery','#F4E9FF'],['🛍️','Props store','#E1FFF7'],['🛡️','Special ID','#E4F7FF'],['🎖️','Title','#FFE9FB']
-              ].map(([ic,label,bg])=><TouchableOpacity key={label} onPress={()=>openMeDestination(label)} style={{width:'25%',alignItems:'center',paddingVertical:9}}>
-                <View style={{width:50,height:50,borderRadius:17,backgroundColor:bg,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:26}}>{ic}</Text></View>
-                <Text style={{fontSize:12,fontWeight:'700',color:'#25272B',marginTop:7}}>{label}</Text>
-              </TouchableOpacity>)}
-            </View>
-          </View>
-          <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,overflow:'hidden'}}>
-            {row('♡','CP','',()=>openMeDestination('CP'))}
-            {row('♙','Gift received','',()=>openMeDestination('Gift received'))}
-            {row('♧','Invite friends','',()=>openMeDestination('Invite friends'))}
-            {row('?','Help and feedback','',()=>openMeDestination('Help and feedback'))}
-            {row('▤','Ticket Center','View all tickets',()=>openMeDestination('Ticket Center'))}
-            {row('⚙','Setting','',()=>setMePage('settings'))}
-            {isFounderAccount && row('🎨','Founder Control Center','Manage prices, Prop Store, events, artwork and live content',()=>setMePage('assetStudio'))}
-          </View>
-          </>
-          )}
-          <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,overflow:'hidden',marginBottom:12}}>
-            {row('♧','Family','Explore and join families',()=>openMeDestination('Family'))}
-          </View>
-        </ScrollView>
-      </View>
+      <HtmlMeHomeScreen
+        profile={profile}
+        avatarUri={avatarUri}
+        displayName={displayName}
+        personalSignature={personalSignature}
+        isFounder={isFounderAccount}
+        isCoinSeller={isCoinSeller}
+        onOpenProfile={() => openPublicProfile(profile)}
+        onOpenSettings={() => setMePage('settings')}
+        onOpenWallet={openWallet}
+        onOpenVip={() => openMeDestination('VIP')}
+        onOpenSvip={() => openMeDestination('SVIP')}
+        onOpenSeller={() => setMePage('coinSeller')}
+        onOpenFamily={() => openMeDestination('Family')}
+        onOpenItem={label => {
+          if (label === 'Personal Data') { setMePage('personal'); return; }
+          if (label === 'Setting') { setMePage('settings'); return; }
+          if (label === 'Invite friends') { openMeDestination('Invite friends'); return; }
+          if (label === 'CP') { openMeDestination('CP'); return; }
+          if (label === 'Props store') { openMeDestination('Props store'); return; }
+          if (label === 'Special ID') { openMeDestination('Special ID'); return; }
+          if (label === 'Level') { openMeDestination('Level'); return; }
+          if (label === 'Gift received' || label === 'Achievement' || label === 'Influence' || label === 'Game Level' || label === 'Mystery' || label === 'Title' || label === 'Help and feedback' || label === 'Ticket Center') { openMeDestination(label); return; }
+          Alert.alert(label, 'Your ' + label.toLowerCase() + ' list');
+        }}
+      />
     );
   }
 
