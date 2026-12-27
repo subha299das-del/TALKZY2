@@ -133,6 +133,7 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
   const [balance, setBalance] = useState(null);
   useEffect(() => { setBalance(Number(walletBalance) || 0); }, [walletBalance]);
   const [todayWins, setTodayWins] = useState(null);
+  const [freeSpinsRemaining, setFreeSpinsRemaining] = useState(0);
   const [busy, setBusy] = useState(false);
   const [auto, setAuto] = useState(false);
   const [page, setPage] = useState('game');
@@ -171,6 +172,8 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
       if (!active) return;
       if (Number.isFinite(Number(data?.balance))) setBalance(Number(data.balance));
       if (Number.isFinite(Number(data?.today_wins))) setTodayWins(Number(data.today_wins));
+      setFreeSpinsRemaining(Math.max(0, Number(data?.free_spins_remaining || 0)));
+      if (Number(data?.free_spins_remaining || 0) > 0 && Number.isFinite(Number(data?.free_spin_line_bet))) setLineBet(Number(data.free_spin_line_bet));
       if (Array.isArray(data?.top_winners)) setLeaderboard(data.top_winners);
     }).catch(() => {});
     refreshGameState();
@@ -206,7 +209,7 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
     }
 
     const spinCost = lineBet * 27;
-    if (balance !== null && balance < spinCost) {
+    if (freeSpinsRemaining <= 0 && balance !== null && balance < spinCost) {
       setMessage('Insufficient coins');
       return;
     }
@@ -219,7 +222,7 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
     winningPulse.setValue(0);
     setWinningCells([]);
     setMessage('Spinning…');
-    setBalance(current => current === null ? current : Math.max(0, current - spinCost));
+    if (freeSpinsRemaining <= 0) setBalance(current => current === null ? current : Math.max(0, current - spinCost));
 
     setReelResult(null);
     setReelsSpinning(true);
@@ -261,7 +264,11 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
           winningPulseAnimation.current.start();
         }
         const win = Number(result.payout || 0);
-        setMessage(win > 0 ? 'WIN ' + money(win) : 'No win');
+        const remainingFree = Math.max(0, Number(result.free_spins_remaining || 0));
+        setFreeSpinsRemaining(remainingFree);
+        if (remainingFree > 0 && Number.isFinite(Number(result.line_bet))) setLineBet(Number(result.line_bet));
+        const bonusText = Number(result.free_spins_awarded || 0) > 0 ? '3 FREE SPINS AWARDED' : result.is_free_spin ? 'FREE SPIN · ' + remainingFree + ' LEFT' : '';
+        setMessage([bonusText, win > 0 ? 'WIN ' + money(win) : ''].filter(Boolean).join(' · ') || 'No win');
         setBalance(Number(result.balance ?? 0));
         setTodayWins(Number(result.today_wins || 0));
         setBusy(false);
@@ -344,7 +351,8 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
             compact={compact}
             onSpin={spin}
             onToggleAuto={toggleAuto}
-            onChangeBet={delta=>setLineBet(value=>Math.max(10,Math.min(100000,value+Number(delta||0))))}
+            onChangeBet={delta=>{if(freeSpinsRemaining>0){setMessage('Complete your free spins first');return;}setLineBet(value=>Math.max(10,Math.min(100000,value+Number(delta||0))));}}
+            freeSpinsRemaining={freeSpinsRemaining}
             onOpenWallet={onOpenWallet}
             onMenu={()=>setPage('menu')}
           />
@@ -385,10 +393,10 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>8. WILD SYMBOL</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>The Lion 🦁 is Wild. It can stand in for J, Q, K, A, Eagle or Tiger to complete a three-symbol winning line. Three Lions form a Wild line and use the ×200 multiplier.</Text>
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>9. SPECIAL SYMBOL STATUS</Text>
-                  <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>🧰 Treasure Chest, 🎟️ FREE and 🏆 Jackpot symbols may appear in the grid, but their bonus/mini-game/free-spin/jackpot features are not active in this current build. They do not pay a line multiplier here.</Text>
+                  <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>🎟️ Three FREE symbols anywhere in the 3×3 grid award 3 free spins. Each free spin uses the triggering paid spin's line bet and does not deduct coins. The line bet stays locked until all free spins are used. 🧰 Treasure Chest and 🏆 Jackpot bonus features are not active yet.</Text>
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginTop:13,marginBottom:5}}>10. SPIN & AUTO</Text>
-                  <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>Tap SPIN to place one paid bet and play one round. AUTO immediately starts repeated paid spins using the selected line bet. Every AUTO round deducts the full line bet × 27 paylines from your wallet. Tap STOP AUTO to prevent the next round; a round already accepted by the server will still settle.</Text>
-                  <Text style={{color:'#FFCF75',fontSize:12,lineHeight:18,marginTop:14,fontStyle:'italic'}}>Important: Chest, FREE and Jackpot bonuses are inactive. No jackpot pool is currently funded or distributed. The displayed top winner is based on actual recorded payouts today.</Text>
+                  <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>Tap SPIN to play one round. A paid round deducts line bet × 27 paylines. A free round uses the locked triggering line bet and deducts nothing. AUTO uses available free spins first, then resumes paid spins. Tap STOP AUTO to prevent the next round; a round already accepted by the server will still settle.</Text>
+                  <Text style={{color:'#FFCF75',fontSize:12,lineHeight:18,marginTop:14,fontStyle:'italic'}}>Important: FREE spins are active. Treasure Chest and Jackpot bonuses remain inactive until their reward and trigger rules are finalized. The displayed top winner is based on actual recorded payouts today.</Text>
                 </>:page==='history'?(history.length?history.map((h,i)=>{const stamp=h.created_at||h.time;const dateTime=stamp?new Date(stamp).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'Date/time unavailable';return <View key={h.id||i} style={{paddingVertical:10,borderBottomWidth:1,borderBottomColor:'#A8794B',gap:4}}><Text style={{color:'#FFE17A',fontSize:12,fontWeight:'900'}}>{dateTime}</Text><Text style={{color:'#FFF',fontSize:13,fontWeight:'800'}}>Betting option: {money(h.line_bet??h.bet_per_line??h.bet_amount??0)}</Text><Text style={{color:'#FFE66B',fontSize:14,fontWeight:'900'}}>Total winning this round: {money(h.win_amount??h.win??0)}</Text></View>}):<Text style={{color:'#FFF',fontSize:14}}>No game history available.</Text>):(leaderboard.length?leaderboard.slice(0,30).map((w,i)=><View key={w.user_id||w.id||i} style={{flexDirection:'row',alignItems:'center',paddingVertical:9,borderBottomWidth:1,borderBottomColor:'#71808D',gap:10}}><Text style={{width:30,color:'#FFE17A',fontWeight:'900',fontSize:15}}>#{i+1}</Text><View style={{flex:1}}><Text numberOfLines={1} style={{color:'#FFF',fontSize:14,fontWeight:'900'}}>{w.display_name||w.user_name||w.name||w.username||'Talkzy User'}</Text><Text style={{color:'#DDBBFF',fontSize:11}}>{w.talkzy_id||w.user_code||''}</Text></View><Text style={{color:'#FFE66B',fontWeight:'900'}}>{money(w.coins??w.total_wins??w.total_win??w.winnings??w.amount??0)}</Text></View>):<Text style={{color:'#FFF',fontSize:14}}>No winners recorded today yet.</Text>)}
               </ScrollView>}
             </View>
