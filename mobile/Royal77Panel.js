@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import HtmlCssIcon from './HtmlCssIcon';
+import HtmlCasinoTitle from './HtmlCasinoTitle';
 import { Modal, SafeAreaView, ScrollView, View, Text, TouchableOpacity, Pressable, StatusBar, Alert, useWindowDimensions, Animated, Easing, Image, ImageBackground, Platform } from 'react-native';
 
 const C = { bg: '#003F20', panel: '#00652D', panel2: '#07823C', gold: '#F4C94E', gold2: '#FFF3B8', pink: '#FF2B83', white: '#FFF8EC', green: '#27C978' };
@@ -262,8 +263,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
 
           <View style={{ alignItems: 'center', justifyContent: 'center' }}>
             
-            <Text style={{ color: '#FFD36A', fontSize: compact ? 27 : 32, fontWeight: '900', letterSpacing: 2.5, textShadowColor: '#A34E18', textShadowRadius: 7, textShadowOffset: { width: 0, height: 2 } }}>Talkzy lucky 77</Text>
-            <View style={{ height: 1, width: compact ? 150 : 180, backgroundColor: '#B98A43', marginTop: 2 }} />
+            <HtmlCasinoTitle title="Talkzy lucky 77" compact={compact} height={50} />
             
           </View>
 
