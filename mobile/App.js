@@ -61,6 +61,7 @@ import HtmlRoomNavigation from './HtmlRoomNavigation';
 import HtmlCountryRegionScreen from './HtmlCountryRegionScreen';
 import HtmlRoomDiscovery from './HtmlRoomDiscovery';
 import HtmlCreateRoomScreen from './HtmlCreateRoomScreen';
+import HtmlCreateRoomActivity from './HtmlCreateRoomActivity';
 import HtmlRoomSettingsScreen from './HtmlRoomSettingsScreen';
 import HtmlRoomHeader from './HtmlRoomHeader';
 import HtmlGameWalletHeader from './HtmlGameWalletHeader';
@@ -3709,34 +3710,42 @@ async function loadUserProfile(currentSession) {
     } catch (error) { Alert.alert('Activities', error.message || 'Could not update subscription.'); }
   }
 
-  async function uploadCommunityActivityPoster() {
-    if (!activityPoster || activityPoster.startsWith('https://')) return activityPoster;
+  async function uploadCommunityActivityPoster(posterUri = activityPoster) {
+    if (!posterUri || /^https:\/\//i.test(posterUri)) return posterUri;
     const userId = session?.user?.id;
     if (!userId) throw new Error('Please sign in again.');
-    return await appwriteUploadMedia(activityPoster, 'community-activity-' + Date.now() + '.jpg', 'image/jpeg', 10 * 1024 * 1024);
+    return await appwriteUploadMedia(posterUri, 'community-activity-' + Date.now() + '.jpg', 'image/jpeg', 10 * 1024 * 1024);
   }
 
-  async function publishCommunityActivity() {
+  async function publishCommunityActivity(form = {}) {
+    const chosenTitle = String(form.title ?? activityTitle).trim();
+    const chosenWelcome = String(form.welcome ?? activityWelcomeMessage).trim();
+    const chosenDescription = String(form.description ?? activityDescription).trim();
+    const chosenGuests = String(form.guests ?? activityGuestTalkzyIds);
+    const chosenDate = String(form.date ?? activityDate);
+    const chosenTime = String(form.time ?? activityStartTime);
+    const chosenDuration = String(form.duration ?? activityDuration);
+    const chosenPoster = String(form.poster ?? activityPoster ?? activityPosterTemplate?.image_url ?? '');
     const hostRoom = activitySelectedRoom || (selectedRoom?.owner_id === session?.user?.id ? selectedRoom : myRooms.find(room => room.owner_id === session?.user?.id && room.status === 'active'));
     if (!hostRoom?.id) return Alert.alert('Room required', 'Only your own active room can host an activity.');
-    if (!activityTitle.trim()) return Alert.alert('Activity name required', 'Enter an activity name.');
-    if (!activityPoster) return Alert.alert('Poster required', 'Please upload an activity poster.');
+    if (!chosenTitle) return Alert.alert('Activity name required', 'Enter an activity name.');
+    if (!chosenPoster) return Alert.alert('Poster required', 'Please upload an activity poster.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(activityDate) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(activityStartTime) || !['2','3','4'].includes(activityDuration)) {
       return Alert.alert('Schedule required', 'Select an activity date, start time and duration.');
     }
-    const startsAt = new Date(activityDate + 'T' + activityStartTime + ':00');
-    const endsAt = new Date(startsAt.getTime() + Number(activityDuration) * 60 * 60 * 1000);
+    const startsAt = new Date(chosenDate + 'T' + chosenTime + ':00');
+    const endsAt = new Date(startsAt.getTime() + Number(chosenDuration) * 60 * 60 * 1000);
     if (Number.isNaN(startsAt.getTime()) || startsAt <= new Date()) {
       return Alert.alert('Invalid schedule', 'Choose a future start date and time.');
     }
     setCreatingCommunityActivity(true);
     try {
-      const posterUrl = await uploadCommunityActivityPoster();
+      const posterUrl = await uploadCommunityActivityPoster(chosenPoster);
       const created = await api('/api/community-activities', { method: 'POST', body: JSON.stringify({
-        roomId: hostRoom.id, title: activityTitle.trim(), welcomeMessage: activityWelcomeMessage.trim(),
-        description: activityDescription.trim(), posterUrl, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString()
+        roomId: hostRoom.id, title: chosenTitle, welcomeMessage: chosenWelcome,
+        description: chosenDescription, posterUrl, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString()
       }) });
-      const guestIds = activityGuestTalkzyIds.split(/[\s,;]+/).map(value => value.trim()).filter(Boolean);
+      const guestIds = chosenGuests.split(/[\s,;]+/).map(value => value.trim()).filter(Boolean);
       if (guestIds.length && created?.activity?.id) {
         try {
           await api('/api/community-activities/' + created.activity.id + '/invites', {
@@ -9576,90 +9585,55 @@ function renderPosterTemplates() {
 
 function renderCreateRoomActivity() {
   const hostRoom = activitySelectedRoom || (selectedRoom?.owner_id === session?.user?.id ? selectedRoom : myRooms.find(room => room.owner_id === session?.user?.id && room.status === 'active'));
-  const fieldLabel = { color: C.text, fontSize: 14, fontWeight: '900', marginBottom: 7, marginTop: 15 };
-  const fieldStyle = { backgroundColor: C.panel2, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 11, paddingHorizontal: 13, paddingVertical: 12, fontSize: 14 };
   return (
-    <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: Platform.OS === 'android' ? 40 : 16, paddingBottom: 16, backgroundColor: '#263D5C' }}>
-      <Modal visible={showActivityDatePicker} transparent animationType="slide" onRequestClose={()=>setShowActivityDatePicker(false)}>
+    <>
+      <HtmlCreateRoomActivity
+        poster={activityPoster}
+        template={activityPosterTemplate?.image_url}
+        title={activityTitle}
+        welcome={activityWelcomeMessage}
+        description={activityDescription}
+        date={activityDate}
+        time={activityStartTime}
+        duration={activityDuration}
+        guests={activityGuestTalkzyIds}
+        roomName={hostRoom?.room_name || hostRoom?.name || 'Your Room'}
+        balance={walletBalance}
+        saving={creatingCommunityActivity}
+        onBack={() => setShowCreateRoomActivity(false)}
+        onPoster={() => setShowPosterOptions(true)}
+        onDate={() => setShowActivityDatePicker(true)}
+        onTime={() => setShowActivityTimePicker(true)}
+        onWallet={() => openWallet()}
+        onPublish={form => publishCommunityActivity({ ...form, poster: activityPoster || activityPosterTemplate?.image_url, date: activityDate, time: activityStartTime })}
+      />
+      <Modal visible={showActivityDatePicker} transparent animationType="slide" onRequestClose={() => setShowActivityDatePicker(false)}>
         <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.65)',justifyContent:'flex-end'}}>
           <View style={{backgroundColor:C.panel,borderTopLeftRadius:20,borderTopRightRadius:20,padding:16,maxHeight:'72%'}}>
             <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
               <Text style={{color:C.text,fontSize:17,fontWeight:'900'}}>Select Activity Date</Text>
               <Pressable onPress={()=>setShowActivityDatePicker(false)}><Text style={{color:C.primary,fontWeight:'900'}}>CLOSE</Text></Pressable>
             </View>
-            <ScrollView>
-              {Array.from({length:120},(_,index)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+index);const value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return <Pressable key={value} onPress={()=>{setActivityDate(value);setShowActivityDatePicker(false);}} style={{paddingVertical:13,paddingHorizontal:10,borderRadius:9,backgroundColor:activityDate===value?C.panel2:'transparent'}}><Text style={{color:activityDate===value?C.primary:C.text,fontWeight:activityDate===value?'900':'600'}}>{d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</Text></Pressable>;})}
-            </ScrollView>
+            <ScrollView>{Array.from({length:120},(_,index)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+index);const value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return <Pressable key={value} onPress={()=>{setActivityDate(value);setShowActivityDatePicker(false);}} style={{paddingVertical:13,paddingHorizontal:10,borderRadius:9,backgroundColor:activityDate===value?C.panel2:'transparent'}}><Text style={{color:activityDate===value?C.primary:C.text,fontWeight:activityDate===value?'900':'600'}}>{d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</Text></Pressable>;})}</ScrollView>
           </View>
         </View>
       </Modal>
-      <Modal visible={showActivityTimePicker} transparent animationType="slide" onRequestClose={()=>setShowActivityTimePicker(false)}>
+      <Modal visible={showActivityTimePicker} transparent animationType="slide" onRequestClose={() => setShowActivityTimePicker(false)}>
         <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.65)',justifyContent:'flex-end'}}>
           <View style={{backgroundColor:C.panel,borderTopLeftRadius:20,borderTopRightRadius:20,padding:16,maxHeight:'72%'}}>
             <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
               <Text style={{color:C.text,fontSize:17,fontWeight:'900'}}>Select Start Time</Text>
               <Pressable onPress={()=>setShowActivityTimePicker(false)}><Text style={{color:C.primary,fontWeight:'900'}}>CLOSE</Text></Pressable>
             </View>
-            <ScrollView>
-              {Array.from({length:48},(_,index)=>{const hour=Math.floor(index/2);const minute=index%2?30:0;const value=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');return <Pressable key={value} onPress={()=>{setActivityStartTime(value);setShowActivityTimePicker(false);}} style={{paddingVertical:13,paddingHorizontal:10,borderRadius:9,backgroundColor:activityStartTime===value?C.panel2:'transparent'}}><Text style={{color:activityStartTime===value?C.primary:C.text,fontWeight:activityStartTime===value?'900':'600'}}>{value}</Text></Pressable>;})}
-            </ScrollView>
+            <ScrollView>{Array.from({length:48},(_,index)=>{const hour=Math.floor(index/2);const minute=index%2?30:0;const value=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');return <Pressable key={value} onPress={()=>{setActivityStartTime(value);setShowActivityTimePicker(false);}} style={{paddingVertical:13,paddingHorizontal:10,borderRadius:9,backgroundColor:activityStartTime===value?C.panel2:'transparent'}}><Text style={{color:activityStartTime===value?C.primary:C.text,fontWeight:activityStartTime===value?'900':'600'}}>{value}</Text></Pressable>;})}</ScrollView>
           </View>
         </View>
       </Modal>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 18 }}>
-        <Pressable onPress={() => setShowCreateRoomActivity(false)} style={{ position: 'absolute', left: 0, padding: 5 }}><Text style={{ color: C.primary, fontSize: 25, fontWeight: '900' }}>←</Text></Pressable>
-        <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>Create Activity</Text>
-      </View>
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 28 }}>
-        <View style={{ backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 13 }}>
-          <Text style={{ color: C.text, fontSize: 16, fontWeight: '900', marginBottom: 10 }}>Activity Poster</Text>
-          <Pressable onPress={() => setShowPosterOptions(true)} style={{ height: 165, borderRadius: 12, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            {activityPoster || activityPosterTemplate?.image_url ? <Image source={{ uri: activityPoster || activityPosterTemplate.image_url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> :
-              <><Text style={{ fontSize: 38 }}>🖼️</Text><Text style={{ color: C.primary, fontWeight: '900', marginTop: 8 }}>Upload Activity Poster</Text><Text style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>16:9 image · JPG, PNG or WEBP · max 5 MB</Text></>}
-          </Pressable>
-          <Text style={fieldLabel}>Activity Name</Text>
-          <TextInput value={activityTitle} onChangeText={setActivityTitle} placeholder="Enter activity name" placeholderTextColor={C.muted} maxLength={100} style={fieldStyle} />
-          <Text style={fieldLabel}>Welcome Message</Text>
-          <TextInput value={activityWelcomeMessage} onChangeText={setActivityWelcomeMessage} placeholder="Write a welcome message" placeholderTextColor={C.muted} maxLength={500} style={fieldStyle} />
-          <Text style={fieldLabel}>Activity Description</Text>
-          <TextInput value={activityDescription} onChangeText={setActivityDescription} placeholder="Describe your activity..." placeholderTextColor={C.muted} multiline numberOfLines={4} maxLength={2000} textAlignVertical="top" style={[fieldStyle, { minHeight: 95 }]} />
-        </View>
-        <View style={{ backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 13, marginTop: 13 }}>
-          <Text style={{ color: C.text, fontSize: 16, fontWeight: '900' }}>Activity Schedule</Text>
-          <Text style={fieldLabel}>Activity Date</Text>
-          <Pressable onPress={() => setShowActivityDatePicker(true)} style={[fieldStyle,{justifyContent:'center'}]}>
-            <Text style={{color:activityDate?C.text:C.muted}}>{activityDate || 'Select date'}</Text>
-          </Pressable>
-          <Text style={fieldLabel}>Start Time</Text>
-          <Pressable onPress={() => setShowActivityTimePicker(true)} style={[fieldStyle,{justifyContent:'center'}]}>
-            <Text style={{color:activityStartTime?C.text:C.muted}}>{activityStartTime || 'Select start time'}</Text>
-          </Pressable>
-          <Text style={fieldLabel}>Duration</Text>
-          <View style={{flexDirection:'row',gap:8,marginTop:4}}>
-            {['2','3','4'].map(hours=><Pressable key={hours} onPress={()=>setActivityDuration(hours)} style={{flex:1,paddingVertical:12,borderRadius:10,alignItems:'center',backgroundColor:activityDuration===hours?C.accent:C.panel2,borderWidth:1,borderColor:activityDuration===hours?C.primary:C.line}}>
-              <Text style={{color:C.text,fontWeight:'900'}}>{hours} hrs</Text>
-            </Pressable>)}
-          </View>
-        </View>
-        <View style={{ backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 13, marginTop: 13 }}>
-          <Text style={{ color: C.text, fontSize: 16, fontWeight: '900' }}>Invite Guests</Text>
-          <Text style={{ color: C.muted, fontSize: 11, marginTop: 5 }}>Optional · Enter TALKZY IDs separated by commas or spaces (up to 100).</Text>
-          <TextInput value={activityGuestTalkzyIds} onChangeText={setActivityGuestTalkzyIds} placeholder="e.g. 1234567, 2345678" placeholderTextColor={C.muted} autoCapitalize="none" style={[fieldStyle, { marginTop: 10 }]} />
-        </View>
-        <TouchableOpacity activeOpacity={0.85} onPress={() => openWallet()} style={{ backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line, padding: 13, marginTop: 13 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ color: C.text, fontWeight: '900' }}>Creation Fee</Text><View style={{ flex: 1 }} /><Text style={{ color: C.gold, fontWeight: '900' }}>🪙 200 Gold Coins</Text></View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 7 }}><Text style={{ color: C.muted, fontSize: 11 }}>Available wallet balance</Text><Text style={{ color: C.gold, fontSize: 12, fontWeight: '900' }}>{Number(walletBalance || 0).toLocaleString('en-IN')} coins</Text></View>
-          <Text style={{ color: C.muted, fontSize: 10, marginTop: 5 }}>Tap to open Wallet. Fee is deducted only when publishing succeeds.</Text>
-        </TouchableOpacity>
-        <Pressable disabled={creatingCommunityActivity} onPress={publishCommunityActivity} style={{ backgroundColor: creatingCommunityActivity ? C.panel2 : C.accent, padding: 15, borderRadius: 12, alignItems: 'center', marginTop: 16, opacity: creatingCommunityActivity ? 0.7 : 1 }}>
-          {creatingCommunityActivity ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 15 }}>CREATE NOW</Text>}
-        </Pressable>
-      </ScrollView>
-    </View>
+    </>
   );
 }
 
-function calculateEventEndAt() {
+  function calculateEventEndAt() {
   if (!eventDraft.start_at) return '';
 
   const match =
