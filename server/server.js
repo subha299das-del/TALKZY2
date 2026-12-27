@@ -2166,6 +2166,7 @@ app.post('/api/games/divine-jackpot/spin', userAuth, divineSpinLimiter, async (r
       const message = String(error.message || '');
       if (/INSUFFICIENT_COINS/i.test(message)) return res.status(409).json({ error: 'Not enough coins in your main balance.' });
       if (/INVALID_BET_AMOUNT|INVALID_REQUEST_KEY/i.test(message)) return res.status(400).json({ error: 'Invalid spin request.' });
+      if (/FREE_SPIN_BET_LOCKED/i.test(message)) return res.status(409).json({ error: 'Use the locked line bet until all free spins are complete.' });
       throw error;
     }
     res.set('Cache-Control', 'no-store').json(data || {});
