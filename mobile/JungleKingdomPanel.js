@@ -10,6 +10,7 @@ const JUNGLE_ANIMAL_IMAGES = {
   Horse: require('./assets/horse.png')
 };
 import { useFonts } from 'expo-font';
+import HtmlCasinoTitle from './HtmlCasinoTitle';
 import {
   Alert, Animated, Easing, Image, ImageBackground, Modal, SafeAreaView, ScrollView, StatusBar, Text,
   TouchableOpacity, View, useWindowDimensions, Platform
@@ -447,10 +448,8 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
                 </View>
               )}
             </View>
-            <View style={{ alignItems: 'center', marginTop: 17, paddingHorizontal: 58 }}>
-              <Text style={{ color: GOLD, fontFamily: fontsLoaded ? 'DelicatePenScript' : 'serif', fontSize: Math.min(48, screenWidth * 0.115), fontWeight: '400', lineHeight: Math.min(58, screenWidth * 0.135), letterSpacing: 0.2, textShadowColor: '#1B7A28', textShadowRadius: 9, textShadowOffset: { width: 0, height: 2 } }}>Talkzy</Text>
-              <Text style={{ color: '#C18A52', fontFamily: 'serif', fontSize: 20, fontWeight: '900', letterSpacing: 0.15, marginTop: -1, textShadowColor: '#4A2C1A', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5 }}>𝐉𝐔𝐍𝐆𝐋𝐄 𝐊𝐈𝐍𝐆𝐃𝐎𝐌</Text>
-              <Text style={{ color: '#E6FFD2', fontSize: 11, fontWeight: '900', letterSpacing: 1.4, marginTop: 5 }}>ROUND {roundNumber}</Text>
+            <View style={{ width: '100%', marginTop: 17, paddingHorizontal: 58 }}>
+              <HtmlCasinoTitle title="TALKZY" subtitle="JUNGLE KINGDOM" caption={'ROUND ' + roundNumber} compact={screenWidth < 380} height={88} />
             </View>
           </View>
 
