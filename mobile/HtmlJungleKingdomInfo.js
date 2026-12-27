@@ -3,7 +3,7 @@ import {View} from 'react-native';
 import {WebView} from 'react-native-webview';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=v=>Number(v||0).toLocaleString('en-IN');
-const safeImg=v=>/^(https?:|file:|content:|data:image\\/)/i.test(String(v||''))?String(v):'';
+const safeImg=v=>/^(https?:|file:|content:|data:image\/)/i.test(String(v||''))?String(v):'';
 export default function HtmlJungleKingdomInfo({section='rules',historyRows=[],historyLoading=false,historyError='',historyHasMore=false,topWinners=[],topWinnersLoading=false,topWinnersError='',onLoadMore,onRefresh}){
  const ref=useRef(null),[loaded,setLoaded]=useState(false);
  const payload=useMemo(()=>({section,historyRows:(historyRows||[]).map(x=>({round:x.round_number,date:x.started_at?new Date(x.started_at).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}):'',bets:(Array.isArray(x.bets)?x.bets:[]).map(b=>({animal:b.animal,amount:b.amount})),result:x.winning_animal,won:x.winning_amount})),historyLoading,historyError,historyHasMore,topWinners:(topWinners||[]).map(x=>({rank:x.rank,name:x.display_name||'Player',id:x.talkzy_id||'—',coins:x.coins,avatar:safeImg(x.avatar_url)})),topWinnersLoading,topWinnersError}),[section,historyRows,historyLoading,historyError,historyHasMore,topWinners,topWinnersLoading,topWinnersError]);
