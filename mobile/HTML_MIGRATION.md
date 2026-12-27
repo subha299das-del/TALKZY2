@@ -93,3 +93,5 @@ Do not describe the migration as complete until all remaining screens are conver
 - Family home and discovery pages: migrated the family overview, announcement, member shortcut, level progress, rank shortcuts, room list, searchable family directory, join requests, and permission-request entry to `HtmlFamilyHomeScreen`; existing API, navigation, create/settings, member, rank and level handlers remain native-backed.
 
 - Family public detail and weekly Rich/Honour/Charm leaderboard: moved the family detail view and rank podium/list to HTML WebViews; join, back, refresh, and rank-tab actions continue through existing native handlers and API calls.
+
+- Ruby Jackpot: migrated the round label, wallet/today-win cards, bet denomination selector, three betting tiles, live bet totals, recent results and round-winner overlay to HTML WebViews. Existing server-authoritative bet placement, wallet navigation, timing, wheel animation and payout state remain native-backed.
