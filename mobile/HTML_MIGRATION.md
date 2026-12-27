@@ -106,3 +106,5 @@ Do not describe the migration as complete until all remaining screens are conver
 
 - Room Discover dashboard (`HtmlRoomDiscovery.js`) now renders Big Wins, Hot Games, rank shortcut, country recommendations, and community activity cards in HTML/CSS. Game launch, country room loading, activity detail, rank navigation and subscription actions remain bridged to existing native handlers.
 - Country room directory now reuses the existing HTML-backed room cards (`renderRoomCard`) for room identity, lock status, family label, active users, room entry/password flow and owner settings; the legacy native card layout was removed from this list.
+
+- Room creation form (`renderCreateRoom`) now renders through `HtmlCreateRoomScreen.js`; picture picking and upload, password validation, Appwrite media upload, room creation API, room list refresh and navigation remain native-backed. Form values are passed directly into the native create request to avoid stale React state.
