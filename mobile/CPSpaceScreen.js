@@ -466,7 +466,21 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
   );
 
   return (
-    <ImageBackground source={require('./assets/cp background.png')} resizeMode="cover" imageStyle={s.fullScreenBackgroundImage} style={s.fullScreenBackground}>
+    <View style={s.fullScreenBackground}>
+      <WebView
+        source={{ html: '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#FFEAF6}.bg{position:absolute;inset:0;background:#FFEAF6 url("https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20background.png") center/cover no-repeat}</style></head><body><div class="bg"></div></body></html>' }}
+        style={StyleSheet.absoluteFillObject}
+        originWhitelist={['*']}
+        javaScriptEnabled={false}
+        domStorageEnabled={false}
+        scrollEnabled={false}
+        bounces={false}
+        overScrollMode="never"
+        setSupportMultipleWindows={false}
+        backgroundColor="transparent"
+        androidLayerType="software"
+        pointerEvents="none"
+      />
       <HtmlCPSummary days={cpCountdownDays} hours={cpCountdownHours} minutes={cpCountdownMinutes} seconds={cpCountdownSeconds} points={cpTotalPoints.toLocaleString('en-IN')} active={activeSection} onRules={()=>setShowIntro(true)} onSection={setActiveSection}/>
       <View style={{ flex: 1 }}>
         {loading && <ActivityIndicator color={PINK} style={{ marginTop: 4 }}/>}
@@ -484,7 +498,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
         </View>
       </View>
       <HtmlCPIntroModal visible={showIntro} onClose={() => setShowIntro(false)} />
-    </ImageBackground>
+    </View>
   );
 }
 
