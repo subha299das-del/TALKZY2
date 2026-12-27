@@ -105,6 +105,13 @@ jobs:
           npx expo-modules-autolinking resolve --platform android --json > /tmp/talkzy-autolinking-android.json
           node -e 'const fs=require("fs"); const raw=fs.readFileSync("/tmp/talkzy-autolinking-android.json","utf8"); const c=JSON.parse(raw); for (const [i,m] of (c.modules||[]).entries()) { console.log(JSON.stringify({index:i,packageName:m.packageName,packageVersion:m.packageVersion,projects:m.projects},null,2)); }'
 
+      - name: Configure global Maven Central mirror for Gradle
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cp .github/gradle/maven_central_mirror.gradle "$HOME/.gradle/init.d/maven_central_mirror.gradle"
+          test -s "$HOME/.gradle/init.d/maven_central_mirror.gradle"
+          echo "Installed global Gradle repository routing: Google mirror first, Maven Central fallback."
+
       - name: Build Android APK
         working-directory: mobile
         timeout-minutes: 30
