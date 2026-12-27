@@ -61,6 +61,7 @@ import HtmlRoomNavigation from './HtmlRoomNavigation';
 import HtmlGamesScreen from './HtmlGamesScreen';
 import HtmlMessageNavigation from './HtmlMessageNavigation';
 import HtmlMomentNavigation from './HtmlMomentNavigation';
+import HtmlRoomListTabs from './HtmlRoomListTabs';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
 import RoomGames, { GAMES as ROOM_GAME_CATALOG } from './RoomGames';
@@ -8096,14 +8097,12 @@ function renderRoomInterior() {
           : !roomCreationEligibilityLoaded ? <View style={{ paddingVertical: 12, alignItems: 'center' }}><ActivityIndicator color="#20B99A" /></View>
           : !hasEverCreatedRoom ? <TouchableOpacity onPress={() => setScreen('createRoom')} style={{ backgroundColor: '#20B99A', borderRadius: 7, paddingVertical: 10, marginBottom: 9, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>＋ Create Your Room</Text></TouchableOpacity>
           : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#E7E9EC', marginBottom: 8 }}>
-          {[{ label: 'Recent', value: 'Recent' }, { label: 'Join', value: 'Joined' }, { label: 'Follow', value: 'Follow' }].map(item => {
-            const active = mineTab === item.value;
-            return <TouchableOpacity key={item.value} onPress={() => { setMineTab(item.value); if (item.value === 'Joined') loadJoinedRooms(); if (item.value === 'Follow') loadFollowedRooms(); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 34 }}>
-              <Text style={{ color: active ? '#252A30' : '#929AA2', fontSize: active ? 12 : 11, fontWeight: active ? '900' : '600' }}>{item.label}</Text>
-              {active && <View style={{ width: 22, height: 2, borderRadius: 2, backgroundColor: '#20B99A', marginTop: 4 }} />}
-            </TouchableOpacity>;
-          })}
+        <View style={{ marginBottom: 8 }}>
+          <HtmlRoomListTabs mode="mine" activeTab={mineTab} onChange={value => {
+            setMineTab(value);
+            if (value === 'Joined') loadJoinedRooms();
+            if (value === 'Follow') loadFollowedRooms();
+          }} />
         </View>
         {currentRooms.length === 0 ? <View style={{ paddingVertical: 22, alignItems: 'center' }}>
           <Text style={{ color: '#A2A9B0', fontSize: 12 }}>{emptyTitle}</Text>
@@ -8164,8 +8163,8 @@ function renderPopular() {
           <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center'}}>{(index===0?['🥈','👑','🥉']:index===1?['👩','💗','👨']:['🏅','👑','🏅']).map((face,i)=><View key={i} style={{width:26,height:26,borderRadius:13,backgroundColor:'#FFFFFF',borderWidth:1.5,borderColor:i===1?'#E8B94F':'#C8D4DC',alignItems:'center',justifyContent:'center',marginHorizontal:1}}><Text style={{fontSize:13}}>{face}</Text></View>)}</View>
         </Pressable>)}
       </View>
-      <View style={{flexDirection:'row',alignItems:'center',marginBottom:9}}>
-        {['Hot','New'].map(tab=>{const active=popularRoomFilter===tab;return <TouchableOpacity key={tab} onPress={()=>setPopularRoomFilter(tab)} style={{marginRight:24,paddingBottom:7,borderBottomWidth:active?3:0,borderBottomColor:'#20C99A'}}><Text style={{color:active?'#22282D':'#A0A7AE',fontSize:16,fontWeight:active?'900':'500'}}>{tab}</Text></TouchableOpacity>;})}
+      <View style={{height:34,marginBottom:9}}>
+        <HtmlRoomListTabs mode="popular" activeTab={popularRoomFilter} onChange={setPopularRoomFilter} />
       </View>
       {loadingRooms?<ActivityIndicator color="#20B99A" style={{padding:20}}/>:visibleRooms.length===0?<Text style={{color:'#929AA2',textAlign:'center',padding:20,fontSize:12}}>No {popularRoomFilter.toLowerCase()} rooms available.</Text>:
         visibleRooms.map((room,index)=><React.Fragment key={(popularRoomFilter==='Hot'?'hot-':'new-')+room.id}>
