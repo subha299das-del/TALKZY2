@@ -3834,7 +3834,7 @@ setActivityPosterTemplate(null);
     if (!submitted.gender || !submitted.country || !submitted.language) {
       return Alert.alert('Incomplete profile', 'Please complete your gender, country and language.');
     }
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(submitted.dateOfBirth) || submitted.dateOfBirth > new Date().toISOString().slice(0, 10)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(submitted.dateOfBirth) || submitted.dateOfBirth > new Date().toISOString().slice(0, 10)) {
       return Alert.alert('Invalid date', 'Select a valid date of birth that is not in the future.');
     }
     setDisplayName(submitted.displayName);
