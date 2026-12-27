@@ -12,6 +12,7 @@ import HtmlFamilyMembersList from './HtmlFamilyMembersList';
 import HtmlFamilyActivityScreen from './HtmlFamilyActivityScreen';
 import HtmlFamilyLevelPanel from './HtmlFamilyLevelPanel';
 import HtmlFamilyHeader from './HtmlFamilyHeader';
+import HtmlFamilyHomeScreen from './HtmlFamilyHomeScreen';
 
 const FAMILY_ART = {
   Bronze: { flag: require('./bronze flag.png') },
@@ -266,61 +267,33 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
             <HtmlFamilyLevelPanel variant="footer" tier={group} total={total} target={target} nextLevel={nextLevel} progress={progress} privileges={privileges} onInfo={()=>Alert.alert('Family EXP','Eligible Gold gifts from family Owners, Admins and Members in any TALKZY room contribute their full Gold value to family EXP. Visitor gifts do not count.')}/>
           </View>;
         })()}
-      </View> : <View>
-        <View style={{backgroundColor:'#101B2D',borderRadius:16,minHeight:178,padding:16,flexDirection:'row',alignItems:'center'}}>
-          <View style={{width:174,height:200,marginRight:14,alignItems:'center',justifyContent:'center'}}>
-            <Image source={FAMILY_ART[familyLevelName]?.flag||FAMILY_ART.Bronze.flag} resizeMode="stretch" style={{position:'absolute',width:174,height:200}}/>
-            <Svg width={78} height={86} viewBox="0 0 100 100" style={{position:'absolute',top:47,alignSelf:'center'}}>
-              <Defs><ClipPath id="familyDpHex"><Polygon points="50,3 91,26 91,73 50,97 9,73 9,26"/></ClipPath></Defs>
-              {data.my_family.dp_url ? <SvgImage href={{uri:data.my_family.dp_url}} x="9" y="3" width="82" height="94" preserveAspectRatio="xMidYMid slice" clipPath="url(#familyDpHex)"/> : <Polygon points="50,3 91,26 91,73 50,97 9,73 9,26" fill="#193A32"/>}
-              <Polygon points="50,3 91,26 91,73 50,97 9,73 9,26" fill="none" stroke="#F2D27A" strokeWidth="3"/>
-            </Svg>
-          </View>
-          <View style={{flex:1,marginLeft:2}}><Text style={{fontSize:20,fontWeight:'900',color:'#fff'}}>{data.my_family.name}</Text><View style={{flexDirection:'row',alignItems:'center',marginTop:5}}><HtmlFamilyTierTag level={getFamilyLevelName(familyProgress, getFamilyLevelName(data.my_family))} label={String(data.my_family.tag||'').replace(/^#/,'').toUpperCase()} width={116} height={28}/><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} includeFontPadding={false} style={{position:'absolute',left:5,right:5,textAlign:'center',fontSize:11,color:'#fff',fontWeight:'900',paddingHorizontal:3}}>{String(data.my_family.tag||'').replace(/^#/,'').toUpperCase()}</Text></View><Text style={{fontSize:12,color:'#E7EAF0',marginTop:12}}>ID: {data.my_family.family_id}</Text><Text style={{fontSize:12,color:'#E7EAF0',marginTop:5}}>♟ {data.my_family.member_count||members.length}/{Number((familyProgress.levels||[]).find(x=>x.level_name===familyProgress.current_level)?.privileges?.member_limit||300)}</Text><Text style={{fontSize:11,color:'#C4CBD8',marginTop:6}}>Your role: {data.my_family.role}</Text></View>
-        </View>
-        <TouchableOpacity onPress={()=>Alert.alert('Family announcement',data.my_family.announcement||'No announcement yet.')} style={{backgroundColor:'#F5F5F7',padding:14,marginBottom:14,borderBottomLeftRadius:12,borderBottomRightRadius:12}}><Text numberOfLines={1} style={{color:'#666'}}>▣  {data.my_family.announcement||'No family announcement'}     ›</Text></TouchableOpacity>
-        <View style={{flexDirection:'row',alignItems:'center',paddingVertical:12,borderBottomWidth:1,borderColor:'#eee',marginBottom:14}}>
-          {profile?.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:62,height:62,borderRadius:32}}/>:<View style={{width:62,height:62,borderRadius:32,backgroundColor:'#EEE9F8'}}/>}
-          <View style={{flex:1,marginLeft:12}}><Text style={{fontSize:16,fontWeight:'900',color:'#292433'}}>{profile?.display_name||'Your profile'}</Text><Text style={{color:'#888',fontSize:12,marginTop:4}}>ID {profile?.talkzy_id||'—'} · {profile?.country||'—'}</Text><Text style={{color:PURPLE,fontSize:12,fontWeight:'800',marginTop:4}}>Role: {data.my_family.role}</Text></View>
-          <TouchableOpacity onPress={()=>setFamilyPage('members')}><Text style={{color:PURPLE,fontWeight:'800'}}>Members ›</Text></TouchableOpacity>
-        </View>
-        <TouchableOpacity activeOpacity={0.92} onPress={()=>{setSelectedLevel(familyProgress.current_level||familyLevelName+' I');setFamilyPage('level');}} style={{marginBottom:20,borderRadius:14,overflow:'hidden'}}>
-          <FamilySpaceBanner tier={familyLevelName} style={{width:'100%'}}>
-            <View style={{flex:1,flexDirection:'row',alignItems:'center',paddingHorizontal:16,paddingVertical:10}}>
-              <View style={{flex:1,justifyContent:'center',paddingRight:10}}>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{fontSize:19,fontWeight:'900',color:'#fff',textShadowColor:'#000',textShadowRadius:5}}>{familyCurrentLevel}</Text>
-                <View style={{height:8,borderRadius:8,backgroundColor:'rgba(8,15,24,0.82)',marginTop:10,justifyContent:'center',overflow:'visible'}}>
-                  <View style={{height:4,width:(familyExpProgress*100)+'%',marginLeft:2,borderRadius:5,backgroundColor:'#FFE39A'}}/>
-                  <View style={{position:'absolute',left:(familyExpProgress*100)+'%',marginLeft:-7,width:14,height:14,borderRadius:8,backgroundColor:'#FFE39A',borderWidth:1.5,borderColor:'#fff',shadowColor:'#FFD66E',shadowOpacity:.9,shadowRadius:6,elevation:4}}/>
-                </View>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{fontSize:10,fontWeight:'900',color:'#FFF0BD',marginTop:8,textShadowColor:'#000',textShadowRadius:4}}>EXP: {familyExpGained.toLocaleString('en-IN')} / {familyCurrentOrder>=25?'MAX LEVEL':familyExpNeeded==null?'—':familyExpNeeded.toLocaleString('en-IN')}</Text>
-              </View>
-              <Image source={FAMILY_ART[familyLevelName]?.flag||FAMILY_ART.Bronze.flag} resizeMode="contain" style={{width:62,height:62}}/>
-            </View>
-          </FamilySpaceBanner>
-        </TouchableOpacity>
-        <View style={{marginBottom:18}}>
-          <View style={{flexDirection:'row',alignItems:'center',marginBottom:12}}>
-            <Text style={{fontSize:20,fontWeight:'900',color:'#292433',flex:1}}>🏆 Family Ranks</Text>
-            <TouchableOpacity onPress={()=>{setSelectedRank('Rich');setFamilyPage('rank');}}>
-              <Text style={{color:'#B18A43',fontWeight:'900',fontSize:11}}>VIEW ALL ›</Text>
-            </TouchableOpacity>
-          </View>
-          <HtmlFamilyRanksCards onSelect={rank=>{setSelectedRank(rank);setFamilyPage('rank');}} />
-        </View>
-        <View style={{marginBottom:12}}><Text style={{fontSize:20,fontWeight:'900',color:'#292433',marginBottom:12}}>Family Rooms</Text>{familyRooms.length===0?<View style={{padding:16,backgroundColor:'#F7F5FC',borderRadius:12}}><Text style={{color:'#888',textAlign:'center'}}>No rooms created by family members were found.</Text></View>:familyRooms.map(room=>{const flag=countries.find(item=>String(item[1]).toLowerCase()===String(room.country_name||'').toLowerCase())?.[0]||'🌍';return <TouchableOpacity key={room.id} activeOpacity={0.86} onPress={()=>onOpenRoom?.(room)} style={{flexDirection:'row',alignItems:'center',padding:6,minHeight:74,marginBottom:7,borderRadius:10,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#EEF0F2',shadowColor:'#000000',shadowOpacity:.035,shadowRadius:3,elevation:1}}><View style={{width:62,height:62,marginRight:10}}>{room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:62,height:62,borderRadius:9}} resizeMode="cover"/>:<View style={{width:62,height:62,borderRadius:9,backgroundColor:'#E1F7F2',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:29}}>🏠</Text></View>}{room.room_type==='locked'&&<View style={{position:'absolute',right:-2,bottom:-2,width:19,height:19,borderRadius:10,backgroundColor:'#68727A',borderWidth:1,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#FFFFFF',fontSize:10}}>🔒</Text></View>}</View><View style={{flex:1,minWidth:0,justifyContent:'center',marginRight:6}}><View style={{flexDirection:'row',alignItems:'center',minWidth:0}}><Text numberOfLines={1} style={{color:'#242A30',fontSize:14,fontWeight:'700',flexShrink:1}}>{room.room_name||'TALKZY Room'}</Text>{!!room.family_name&&<View style={{marginLeft:5,backgroundColor:'#FFF2D6',borderRadius:10,paddingHorizontal:5,paddingVertical:2,maxWidth:116}}><Text numberOfLines={1} style={{color:'#B8791D',fontSize:8,fontWeight:'900'}}>👑 {room.family_name}</Text></View>}</View><View style={{flexDirection:'row',alignItems:'center',marginTop:5}}><Text style={{fontSize:13}}>{flag}</Text>{!!room.country_name&&<Text numberOfLines={1} style={{color:'#A0A7AE',fontSize:9,marginLeft:4}}>{room.country_name}</Text>}</View><Text numberOfLines={1} ellipsizeMode="tail" style={{color:'#9AA1A8',fontSize:10,marginTop:7}}>{room.description||'welcome'}</Text></View><View style={{flexDirection:'row',alignItems:'center',alignSelf:'flex-start',marginTop:5}}><Text style={{color:'#20C99A',fontSize:14,fontWeight:'900',letterSpacing:-3}}>▂▄▆</Text><Text style={{color:'#777F87',fontSize:11,marginLeft:6}}>{room.active_users??room.people_count??0}</Text></View></TouchableOpacity>})}</View>
-      </View>) : familyPage==='public-detail'&&publicFamily?<>
+      </View> : <HtmlFamilyHomeScreen
+        mode="home" family={data.my_family} profile={profile} rooms={familyRooms}
+        familyLevel={familyLevelName} currentLevel={familyCurrentLevel}
+        familyFlag={Image.resolveAssetSource(FAMILY_ART[familyLevelName]?.flag||FAMILY_ART.Bronze.flag).uri}
+        totalExp={familyTotalExp} expGained={familyExpGained} expNeeded={familyExpNeeded} expProgress={familyExpProgress}
+        memberCount={data.my_family.member_count||members.length}
+        memberLimit={Number((familyProgress.levels||[]).find(x=>x.level_name===familyProgress.current_level)?.privileges?.member_limit||300)}
+        onMembers={()=>setFamilyPage('members')}
+        onLevel={()=>{setSelectedLevel(familyProgress.current_level||familyLevelName+' I');setFamilyPage('level');}}
+        onAnnouncement={()=>Alert.alert('Family announcement',data.my_family.announcement||'No announcement yet.')}
+        onRank={rank=>{setSelectedRank(rank);setFamilyPage('rank');}}
+        onRoom={index=>{const room=familyRooms[index];if(room)onOpenRoom?.(room);}}
+        height={700+familyRooms.length*82}
+      />) : familyPage==='public-detail'&&publicFamily?<>
         <View style={{flexDirection:'row',alignItems:'center',marginBottom:14}}><TouchableOpacity onPress={()=>setFamilyPage('home')}><Text style={{fontSize:26,color:'#333'}}>‹</Text></TouchableOpacity><Text style={{fontSize:19,fontWeight:'900',color:'#292433',marginLeft:12}}>Family details</Text></View>
         <View style={{backgroundColor:'#101B2D',borderRadius:16,padding:16,alignItems:'center'}}>{publicFamily.dp_url?<Image source={{uri:publicFamily.dp_url}} style={{width:112,height:112,borderRadius:18,borderWidth:2,borderColor:'#D7B65B'}}/>:<View style={{width:112,height:112,borderRadius:18,backgroundColor:'#193A32',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:42,color:'#E6C56D'}}>♛</Text></View>}<Text style={{fontSize:22,fontWeight:'900',color:'#fff',marginTop:12}}>{publicFamily.name}</Text><View style={{marginTop:6,width:116,height:28,justifyContent:'center'}}><HtmlFamilyTierTag level={getFamilyLevelName(publicFamily)} label={String(publicFamily.tag||'').replace(/^#/,'').toUpperCase()} width={116} height={28}/><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} includeFontPadding={false} style={{position:'absolute',left:6,right:6,textAlign:'center',fontSize:11,color:'#fff',fontWeight:'900',paddingHorizontal:3}}>{String(publicFamily.tag||'').replace(/^#/ ,'').toUpperCase()}</Text></View><Text style={{fontSize:12,color:'#E7EAF0',marginTop:12}}>Family ID: {publicFamily.family_id}</Text><Text style={{fontSize:12,color:'#E7EAF0',marginTop:5}}>{publicFamily.member_count||0}/300 members · {publicFamily.owner_country||'Country unavailable'}</Text></View>
         <View style={[soft,{marginTop:12}]}><Text style={{fontWeight:'900',color:'#332B43'}}>Family announcement</Text><Text style={{color:'#666',marginTop:7}}>{publicFamily.announcement||'No announcement yet.'}</Text></View>
         <View style={[soft,{alignItems:'center'}]}><Text style={{fontWeight:'800',color:'#665D73'}}>Family members are visible only after your joining appeal is accepted.</Text></View>
         <View style={{paddingVertical:14}}>{btn(publicFamily.join_request_pending?'Appeal pending':'Request to join family',()=>join(publicFamily.family_id),!!publicFamily.join_request_pending)}</View>
-      </>:<>
-        <Text style={{fontSize:20,fontWeight:'900',color:'#292433'}}>Discover families</Text><Text style={{fontSize:13,color:'#888',marginTop:4,marginBottom:14}}>Find a community and send a joining appeal.</Text>
-        <TextInput value={search} onChangeText={setSearch} placeholder="Search family name, tag or ID" style={{backgroundColor:'#F5F3F8',borderRadius:12,padding:13,color:'#222',marginBottom:14}}/>
-        {filtered.length===0?<View style={soft}><Text style={{color:'#777',textAlign:'center'}}>No families found yet.</Text></View>:filtered.map(f=><View key={f.family_id} style={[soft,{flexDirection:'row',alignItems:'center',padding:12,minHeight:86}]}><TouchableOpacity onPress={()=>join(f.family_id)} disabled={!!f.join_request_pending||busy} style={{backgroundColor:f.join_request_pending?'#B8B3C2':PURPLE,borderRadius:9,paddingHorizontal:10,paddingVertical:9,marginRight:10,minWidth:68,alignItems:'center'}}><Text style={{color:'#fff',fontWeight:'900',fontSize:11}}>{f.join_request_pending?'Pending':'Join'}</Text></TouchableOpacity><TouchableOpacity activeOpacity={0.85} onPress={()=>{setPublicFamily(f);setFamilyPage('public-detail');}} style={{flex:1,flexDirection:'row',alignItems:'center'}}>{f.dp_url?<Image source={{uri:f.dp_url}} style={{width:62,height:62,borderRadius:12}}/>:<View style={{width:62,height:62,borderRadius:12,backgroundColor:'#E9E2FA',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:26}}>♧</Text></View>}<View style={{flex:1,marginLeft:11,justifyContent:'center'}}><View style={{flexDirection:'row',alignItems:'center'}}><Text numberOfLines={1} style={{fontWeight:'900',fontSize:15,color:'#292433',flexShrink:1}}>{f.name}</Text>{!!f.tag&&<View style={{width:88,height:21,marginLeft:6,justifyContent:'center'}}><HtmlFamilyTierTag level={getFamilyLevelName(f)} label={String(f.tag||'').replace(/^#/,'').toUpperCase()} width={88} height={21}/><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} includeFontPadding={false} style={{position:'absolute',left:5,right:5,textAlign:'center',fontSize:9,color:'#fff',fontWeight:'900',paddingHorizontal:2}}>{String(f.tag||'').replace(/^#/ ,'').toUpperCase()}</Text></View>}</View><Text numberOfLines={1} style={{fontSize:11,color:'#888',marginTop:3}}>{f.member_count||0} members · {f.owner_country||'Country unavailable'}</Text><Text numberOfLines={1} ellipsizeMode="tail" style={{fontSize:11,color:'#777',marginTop:4}}>{f.announcement||'No announcement'}</Text></View></TouchableOpacity></View>)}
-        <View style={[soft,{marginTop:8}]}><Text style={{fontWeight:'900',color:'#292433'}}>Create a family</Text>{data.permission==='approved'?<Text style={{color:'#666',marginTop:6}}>Your creation permission is approved. Tap ＋ above to create your family.</Text>:data.permission==='pending'?<Text style={{color:'#8A6B2D',marginTop:6}}>Your permission request is awaiting official management approval.</Text>:<><Text style={{color:'#777',marginTop:6,marginBottom:12}}>Creation is available only after official management grants permission.</Text>{btn('Request permission',requestPermission)}</>}</View>
-      </>}
+      </>:<HtmlFamilyHomeScreen
+        mode="discover" families={filtered} permission={data.permission} search={search}
+        onSearch={setSearch}
+        onJoin={index=>{const f=filtered[index];if(f)join(f.family_id);}}
+        onFamilyDetail={index=>{const f=filtered[index];if(f){setPublicFamily(f);setFamilyPage('public-detail');}}}
+        onRequestPermission={requestPermission}
+        height={420+filtered.length*108}
+      />      </>}
       {data.management&&data.permission_requests?.length>0&&<View style={soft}><Text style={{fontWeight:'900',color:'#292433',marginBottom:10}}>Family creation requests</Text>{data.permission_requests.map(r=><View key={r.id} style={{paddingVertical:10,borderTopWidth:1,borderColor:'#ebe8f1'}}><Text style={{fontWeight:'800',color:'#333'}}>{r.display_name||r.email||r.user_id}</Text><Text style={{fontSize:11,color:'#888'}}>TALKZY ID: {r.talkzy_id||'—'}</Text><View style={{flexDirection:'row',gap:8,marginTop:8}}>{btn('Approve',()=>approve(r.id,true))}{btn('Reject',()=>approve(r.id,false))}</View></View>)}</View>}
     </ScrollView>
     <HtmlFamilyCreateScreen visible={creating} busy={busy} dpUri={dp} onChooseDp={chooseDp} onCreate={create} onClose={()=>setCreating(false)} />
