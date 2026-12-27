@@ -20,6 +20,13 @@ const FAMILY_ART = {
   Obsidian: { flag: require('./obsidian flag.png') }
 };
 const FAMILY_LEVEL_ORDER = ['Bronze', 'Silver', 'Amethyst', 'Gold', 'Obsidian'];
+const FAMILY_LEVEL_ICONS = {
+  Bronze: Image.resolveAssetSource(require('./family level page bronze icon.png')).uri,
+  Silver: Image.resolveAssetSource(require('./family level page silver icon.png')).uri,
+  Amethyst: Image.resolveAssetSource(require('./family level page amethyst icon.png')).uri,
+  Gold: Image.resolveAssetSource(require('./family level page gold icon.png')).uri,
+  Obsidian: Image.resolveAssetSource(require('./family level page obsidian icon.png')).uri
+};
 const PURPLE = '#7955D9';
 const soft = { backgroundColor: '#F7F5FC', borderRadius: 14, padding: 14, marginBottom: 12 };
 
@@ -232,7 +239,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           const privilegeValue=(key)=>privileges[key]===undefined||privileges[key]===null?'Not configured':String(privileges[key]);
           const changeTier=(delta)=>setSelectedLevel(tierNames[Math.max(0,Math.min(tierNames.length-1,activeIndex+delta))]);
           return <View style={{backgroundColor:palette.bg}}>
-            <HtmlFamilyLevelPanel variant="header" tier={group} selectedLevel={selectedLevel} familyName={data.my_family.name} onSelectLevel={setSelectedLevel}/>
+            <HtmlFamilyLevelPanel variant="header" tier={group} selectedLevel={selectedLevel} familyName={data.my_family.name} tierIcons={FAMILY_LEVEL_ICONS} onSelectLevel={setSelectedLevel}/>
             <View style={{alignItems:'center',justifyContent:'center',backgroundColor:palette.bg,overflow:'hidden',paddingVertical:12}}>
               <FamilySpaceBanner tier={group} style={{width:'94%'}}>
                 <View style={{position:'absolute',top:7,left:0,right:0,alignItems:'center'}}>
