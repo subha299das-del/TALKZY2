@@ -62,6 +62,7 @@ import HtmlCountryRegionScreen from './HtmlCountryRegionScreen';
 import HtmlRoomDiscovery from './HtmlRoomDiscovery';
 import HtmlCreateRoomScreen from './HtmlCreateRoomScreen';
 import HtmlCreateRoomActivity from './HtmlCreateRoomActivity';
+import HtmlMyActivities from './HtmlMyActivities';
 import HtmlRoomSettingsScreen from './HtmlRoomSettingsScreen';
 import HtmlRoomHeader from './HtmlRoomHeader';
 import HtmlGameWalletHeader from './HtmlGameWalletHeader';
@@ -9176,55 +9177,28 @@ function renderEvents() {
   
 function renderMySubscription() {
   const hostRoom = selectedRoom?.owner_id === session?.user?.id ? selectedRoom : myRooms.find(room => room.owner_id === session?.user?.id && room.status === 'active');
-  const renderActivityCard = activity => (
-    <View key={activity.id} style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: 15, overflow: 'hidden', marginBottom: 14 }}>
-      {activity.poster_url ? <Image source={{ uri: activity.poster_url }} style={{ width: '100%', height: 145 }} resizeMode="cover" /> : null}
-      <View style={{ padding: 13 }}>
-        <Text style={{ color: C.text, fontSize: 16, fontWeight: '900' }}>{activity.title}</Text>
-        <Text style={{ color: C.muted, fontSize: 12, marginTop: 5 }}>{activity.hosting_room?.room_name || 'TALKZY Room'}</Text>
-        <Text style={{ color: C.muted, fontSize: 11, marginTop: 6 }}>{activity.starts_at ? new Date(activity.starts_at).toLocaleString() : 'Schedule pending'}</Text>
-        {!!activity.welcome_message && <Text style={{ color: C.text, fontSize: 13, marginTop: 9 }}>{activity.welcome_message}</Text>}
-        {!!activity.description && <Text style={{ color: C.muted, fontSize: 12, marginTop: 5 }}>{activity.description}</Text>}
-        {showActivityDiscover ? <Pressable onPress={() => subscribeToCommunityActivity(activity, !activity.is_subscribed)} style={{ backgroundColor: activity.is_subscribed ? C.panel2 : C.accent, padding: 11, borderRadius: 10, alignItems: 'center', marginTop: 12 }}>
-          <Text style={{ color: C.text, fontWeight: '900' }}>{activity.is_subscribed ? 'Subscribed ✓' : 'Subscribe'}</Text>
-        </Pressable> : subscriptionTab === 'My Subscription' ? <Pressable onPress={() => subscribeToCommunityActivity(activity, false)} style={{ backgroundColor: C.panel2, padding: 10, borderRadius: 10, alignItems: 'center', marginTop: 12 }}>
-          <Text style={{ color: C.text, fontWeight: '800' }}>Unsubscribe</Text>
-        </Pressable> : null}
-      </View>
-    </View>
-  );
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#263D5C' }}>
       <StatusBar barStyle="light-content" backgroundColor="#263D5C" />
-      <View style={{ flex: 1, padding: 16, backgroundColor: '#263D5C' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-        <Pressable onPress={() => { setShowMySubscription(false); setShowActivityDiscover(false); }} style={{ padding: 5 }}><Text style={{ color: C.primary, fontSize: 25, fontWeight: '900' }}>←</Text></Pressable>
-        <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>{showActivityDiscover ? 'Subscribe Activity' : 'Activities'}</Text>
-        <Pressable onPress={() => {
+      <HtmlMyActivities
+        items={communityActivities}
+        loading={loadingCommunityActivities}
+        discover={showActivityDiscover}
+        tab={subscriptionTab}
+        roomName={hostRoom?.room_name || hostRoom?.name || 'Your Room'}
+        canCreate={!!hostRoom}
+        onBack={() => { setShowMySubscription(false); setShowActivityDiscover(false); }}
+        onAdd={() => {
           if (!hostRoom) return Alert.alert('Room required', 'Only your own room can host an activity.');
           setActivitySelectedRoom(hostRoom); setActivityPoster(null); setActivityPosterTemplate(null);
           setActivityTitle(''); setActivityWelcomeMessage(''); setActivityDescription(''); setActivityGuestTalkzyIds('');
           setActivityDate(''); setActivityStartTime(''); setActivityDuration('2');
           setShowPosterOptions(false); setShowPosterTemplates(false); setShowPosterEditor(false); setShowCreateRoomActivity(true);
-        }} style={{ padding: 5 }}><Text style={{ color: C.primary, fontSize: 29, fontWeight: '900' }}>＋</Text></Pressable>
-      </View>
-      {!showActivityDiscover && <View style={{ flexDirection: 'row', marginBottom: 16 }}>
-        {['My Subscription', 'My Post'].map(tab => <Pressable key={tab} onPress={() => {
-          setSubscriptionTab(tab); loadCommunityActivities(tab === 'My Post' ? 'posts' : 'subscriptions');
-        }} style={{ flex: 1, paddingVertical: 13, borderRadius: 11, alignItems: 'center', marginHorizontal: 4, backgroundColor: subscriptionTab === tab ? C.accent : C.panel2, borderWidth: 1, borderColor: subscriptionTab === tab ? C.accent : C.line }}>
-          <Text style={{ color: C.text, fontWeight: '900', fontSize: 13 }}>{tab}</Text>
-        </Pressable>)}
-      </View>}
-      {showActivityDiscover && <Pressable onPress={() => { setShowActivityDiscover(false); loadCommunityActivities('subscriptions'); }} style={{ alignSelf: 'flex-start', paddingVertical: 8, marginBottom: 8 }}>
-        <Text style={{ color: C.primary, fontWeight: '800' }}>← Back to My Subscription</Text>
-      </Pressable>}
-      {loadingCommunityActivities ? <ActivityIndicator color={C.accent} style={{ marginTop: 28 }} /> : communityActivities.length ? communityActivities.map(renderActivityCard) :
-        <View style={{ alignItems: 'center', padding: 28, marginTop: 18 }}>
-          <Text style={{ fontSize: 38 }}>{subscriptionTab === 'My Post' ? '📝' : '🎉'}</Text>
-          <Text style={{ color: C.text, fontWeight: '900', fontSize: 16, marginTop: 10 }}>{showActivityDiscover ? 'No live activities right now' : subscriptionTab === 'My Post' ? 'No activities posted yet' : 'No subscriptions yet'}</Text>
-          <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginTop: 6 }}>{showActivityDiscover ? 'Live community activities will appear here.' : subscriptionTab === 'My Post' ? 'Tap + to create an activity for your room.' : 'Subscribe to live community activities to see them here.'}</Text>
-        </View>}
-      </View>
+        }}
+        onTab={tab => { setSubscriptionTab(tab); loadCommunityActivities(tab === 'My Post' ? 'posts' : 'subscriptions'); }}
+        onSubscribe={(id, subscribed) => { const item = communityActivities.find(x => String(x.id) === String(id)); if (item) subscribeToCommunityActivity(item, !!subscribed); }}
+        onUnsubscribe={id => { const item = communityActivities.find(x => String(x.id) === String(id)); if (item) subscribeToCommunityActivity(item, false); }}
+      />
     </SafeAreaView>
   );
 }
