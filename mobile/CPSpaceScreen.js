@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import HtmlCssIcon from './HtmlCssIcon';
+import HtmlCPSummary from './HtmlCPSummary';
 import { DynamicAssetImage, DynamicAssetImageBackground } from './DynamicAssets';
 
 const PINK = '#F45AB5';
@@ -574,10 +575,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
 
   return (
     <ImageBackground source={require('./assets/cp background.png')} resizeMode="cover" imageStyle={s.fullScreenBackgroundImage} style={s.fullScreenBackground}>
-      <View style={s.cpTopbar}>
-        <TouchableOpacity style={s.cpTopTabActive}><Text style={s.cpTopTabActiveText}>CP</Text></TouchableOpacity>
-        <TouchableOpacity style={s.rulesButton} onPress={() => setShowIntro(true)}><Text style={s.rulesButtonText}>Rules</Text></TouchableOpacity>
-      </View>
+      <HtmlCPSummary days={cpCountdownDays} hours={cpCountdownHours} minutes={cpCountdownMinutes} seconds={cpCountdownSeconds} points={cpTotalPoints.toLocaleString('en-IN')} active={activeSection} onRules={()=>setShowIntro(true)} onSection={setActiveSection}/>
       <View style={{ flex: 1 }}>
         {loading && <ActivityIndicator color={PINK} style={{ marginTop: 4 }}/>}
         <View style={{ flex: 1, minHeight: 132, justifyContent: 'center' }}>
@@ -604,32 +602,6 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
           {outgoingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>Waiting for response</Text>{outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}</View>}
         </ScrollView>
         <View style={[s.referenceBottomPanel,{marginTop:65}]}>
-          <View style={s.cpProgressStrip}>
-            <View style={s.cpCountdownBlock}>
-              <Text style={s.cpProgressEyebrow}>TIME LEFT</Text>
-              <View style={s.cpCountdownValues}>
-                <View style={s.cpCountdownUnit}><Text style={s.cpCountdownNumber}>{cpCountdownDays}</Text><Text style={s.cpCountdownLabel}>D</Text></View>
-                <Text style={s.cpCountdownColon}>:</Text>
-                <View style={s.cpCountdownUnit}><Text style={s.cpCountdownNumber}>{cpCountdownHours}</Text><Text style={s.cpCountdownLabel}>H</Text></View>
-                <Text style={s.cpCountdownColon}>:</Text>
-                <View style={s.cpCountdownUnit}><Text style={s.cpCountdownNumber}>{cpCountdownMinutes}</Text><Text style={s.cpCountdownLabel}>M</Text></View>
-                <Text style={s.cpCountdownColon}>:</Text>
-                <View style={s.cpCountdownUnit}><Text style={s.cpCountdownNumber}>{cpCountdownSeconds}</Text><Text style={s.cpCountdownLabel}>S</Text></View>
-              </View>
-            </View>
-            <View style={s.cpProgressDetails}>
-              <View style={s.cpProgressTopLine}>
-                <Text style={s.cpProgressEyebrow}>TOTAL CP POINTS</Text>
-                <Text style={s.cpProgressTotal}>{cpTotalPoints.toLocaleString('en-IN')}</Text>
-              </View>
-              <View style={s.cpProgressTrack}><View style={[s.cpProgressPointer,{left:0}]} /></View>
-              <Text style={s.cpPointsRemaining}>Points to next level: Waiting for level targets</Text>
-            </View>
-          </View>
-          <View style={s.referenceSectionTabs}>
-            <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
-          </View>
           {activeSection === 'Privileges' ? renderLevel() : renderInlineRingGallery()}
         </View>
       </View>
