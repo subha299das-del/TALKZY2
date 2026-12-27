@@ -191,13 +191,14 @@ async function mapAppwriteIdentity(user) {
         );
       }
     } else if(!profile.rows.length) {
-      let created=false;
-      for(let i=0;i<20&&!created;i++) {
-        const talkzyId=String(1000000+crypto.randomInt(0,9000000));
-        const ins=await client.query('INSERT INTO public.talkzy_profiles(id,talkzy_id,display_name) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id',[authId,talkzyId,String(user.name||'TALKZY User').slice(0,80)]);
-        created=ins.rowCount===1;
-      }
-      if(!created)throw new Error('Could not allocate unique TALKZY ID');
+      // IDs are allocated from one database sequence so concurrent sign-ins
+      // cannot receive duplicate or out-of-order random IDs.
+      const allocated=await client.query("SELECT nextval('public.talkzy_id_sequence')::text AS talkzy_id");
+      const talkzyId=String(allocated.rows[0].talkzy_id);
+      await client.query(
+        'INSERT INTO public.talkzy_profiles(id,talkzy_id,display_name) VALUES($1,$2,$3)',
+        [authId,talkzyId,String(user.name||'TALKZY User').slice(0,80)]
+      );
     }
     await client.query('INSERT INTO public.talkzy_wallets(user_id,balance) VALUES($1,0) ON CONFLICT(user_id) DO NOTHING',[authId]);
     await client.query('INSERT INTO public.talkzy_appwrite_identity_map(appwrite_user_id,auth_user_id) VALUES($1,$2)',[user.$id,authId]);
