@@ -101,3 +101,5 @@ Do not describe the migration as complete until all remaining screens are conver
 - Room Music player, playlist, local-device music selection, upload queue, stream status, playback controls, volume, shuffle and repeat now render through `HtmlRoomMusicPanel.js`; Expo Audio, Media Library permissions, file picking, media uploads and room stream synchronization remain in the native controller.
 - Room Coins and Room Rewards screens now render through `HtmlRoomRewards.js`; room coin claims, candidate registration/quit, refresh and server-side reward calculations remain connected to the existing API controller.
 - Founder Control Center now uses `HtmlFounderControlCenter.js` for the asset studio, VIP price editor, Prop Store catalogue, gift catalogue, official event editor and live settings form. Appwrite media/document picking, upload/publish operations, validation, and the existing Founder APIs remain in the native controller.
+
+- Country and Region selector now renders through `HtmlCountryRegionScreen.js`; searchable country catalogue and hot-country shortcuts are HTML/CSS, with selection and back navigation bridged to the existing room-country loader.
