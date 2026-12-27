@@ -276,7 +276,13 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
         const chestTriggered = Boolean(result.chest_pending?.triggered || result.chest_pending?.pending);
         const jackpotMultiplier = Math.max(0, Number(result.jackpot_multiplier || 0));
         const jackpotPayout = Math.max(0, Number(result.jackpot_payout || 0));
-        if (jackpotMultiplier > 0) setJackpotPopup({ multiplier: jackpotMultiplier, payout: jackpotPayout });
+        if (jackpotMultiplier > 0) {
+          setJackpotPopup({ multiplier: jackpotMultiplier, payout: jackpotPayout });
+          // Pause auto-spin so the Jackpot reward is seen and collected before another spin.
+          setAuto(false);
+          autoRef.current = false;
+          if (autoTimeoutRef.current) { clearTimeout(autoTimeoutRef.current); autoTimeoutRef.current = null; }
+        }
         if (chestTriggered) { setChestPending(result.chest_pending); setChestSelection([]); setAuto(false); autoRef.current = false; }
         const bonusText = [jackpotMultiplier > 0 ? 'JACKPOT ' + jackpotMultiplier + 'X · WIN ' + money(jackpotPayout) : '', chestTriggered ? 'TREASURE CHEST BONUS · SELECT 3' : '', Number(result.free_spins_awarded || 0) > 0 ? '3 FREE SPINS AWARDED' : result.is_free_spin ? 'FREE SPIN · ' + remainingFree + ' LEFT' : ''].filter(Boolean).join(' · ');
         setMessage([bonusText, win > 0 ? 'WIN ' + money(win) : ''].filter(Boolean).join(' · ') || 'No win');
@@ -284,7 +290,7 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
         setTodayWins(Number(result.today_wins || 0));
         setBusy(false);
 
-        if (autoRef.current && visibleRef.current && !chestTriggered) {
+        if (autoRef.current && visibleRef.current && !chestTriggered && jackpotMultiplier <= 0) {
           autoTimeoutRef.current = setTimeout(() => {
             autoTimeoutRef.current = null;
             if (autoRef.current && visibleRef.current) spin();
