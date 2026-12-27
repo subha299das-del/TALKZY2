@@ -54,6 +54,7 @@ HTML-backed UI components now present:
 - Personal Data editor (HtmlPersonalDataScreen.js) now renders the background/DP selection controls, nickname, gender, birthday, country, language and signature form in HTML/CSS; photo picking, Appwrite uploads and the profile update API remain native and server-backed.
 - Settings page (HtmlSettingsScreen.js) now renders account, broadcast display, mic medal display, privacy, blacklist, language, appeals, version, agreements, cache and logout controls in HTML/CSS; state changes, native dialogs and sign-out remain bridged to existing handlers.
 - Friend request and friend search pages (HtmlFriendCenter.js) now render request cards, accept/decline controls, user search, results and add-friend actions in HTML/CSS; existing search and friend-request APIs and public-profile navigation remain bridged.
+- Direct one-to-one conversation (HtmlDirectChat.js) now renders the conversation header, dated message bubbles and composer in HTML/CSS; message loading, send transactions, read state and profile navigation continue through the existing native data layer.
 
 Still not a full HTML application:
 - The main application shell and most screen navigation are still React Native.
