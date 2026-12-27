@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import HtmlCssIcon from './HtmlCssIcon';
 import HtmlWalletOverview from './HtmlWalletOverview';
+import HtmlWalletHeader from './HtmlWalletHeader';
 import { ActivityIndicator, Alert, FlatList, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 const GOLD = '#F4B927';
@@ -125,22 +126,18 @@ export default function WalletScreens({
   }
 
   const header = (title, back = onBack) => (
-    <View style={{height:48,flexDirection:'row',alignItems:'center',paddingHorizontal:14,backgroundColor:'#FFFFFF'}}>
-      <TouchableOpacity onPress={back} hitSlop={12} style={{width:34}}><HtmlCssIcon name="back" size={25} color="#222222" /></TouchableOpacity>
-      <Text style={{flex:1,textAlign:'center',fontSize:16,fontWeight:'800',color:DARK}}>{title}</Text>
-      <View style={{width:34}} />
-    </View>
+    <HtmlWalletHeader title={title} onBack={back} />
   );
 
   const tabHeader = (
-    <View style={{height:48,flexDirection:'row',alignItems:'center',paddingHorizontal:12,backgroundColor:isDiamond?'#DFF2FF':'#FFF0C4',borderBottomWidth:1,borderBottomColor:'#F0F0F0'}}>
-      <TouchableOpacity onPress={onBack} style={{width:30}}><HtmlCssIcon name="back" size={24} color="#252525" /></TouchableOpacity>
-      <View style={{flex:1,flexDirection:'row',justifyContent:'center',gap:32}}>
-        <TouchableOpacity onPress={()=>{setExchangeOpen(false);setScreen('wallet');}}><Text style={{fontSize:15,fontWeight:!isDiamond?'900':'500',color:!isDiamond?'#222':'#888'}}>Coins</Text></TouchableOpacity>
-        <TouchableOpacity onPress={()=>{setExchangeOpen(false);setScreen('walletDiamond');}}><Text style={{fontSize:15,fontWeight:isDiamond?'900':'500',color:isDiamond?'#222':'#888'}}>Diamonds</Text></TouchableOpacity>
-      </View>
-      <TouchableOpacity onPress={()=>{setDetailsCategory('');setScreen('walletHistory');}} style={{width:30,alignItems:'flex-end'}}><HtmlCssIcon name="history" size={22} color="#333333" /></TouchableOpacity>
-    </View>
+    <HtmlWalletHeader
+      tabs
+      active={isDiamond?'diamond':'coin'}
+      onBack={onBack}
+      onCoins={()=>{setExchangeOpen(false);setScreen('wallet');}}
+      onDiamonds={()=>{setExchangeOpen(false);setScreen('walletDiamond');}}
+      onHistory={()=>{setDetailsCategory('');setScreen('walletHistory');}}
+    />
   );
 
   const balanceLine = (
