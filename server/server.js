@@ -6714,7 +6714,7 @@ if (require.main === module) {
       const databaseUrl = new URL(DATABASE_URL);
       console.log('TALKZY database target:', JSON.stringify({
         host: databaseUrl.hostname,
-        database: databaseUrl.pathname.replace(/^\\//, ''),
+        database: databaseUrl.pathname.slice(1),
         provider: databaseUrl.hostname.endsWith('.neon.tech') ? 'neon' : 'other'
       }));
     } catch {
