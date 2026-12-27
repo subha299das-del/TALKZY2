@@ -51,6 +51,11 @@
           "react-native-appwrite"
         ]
       }
+    },
+    "autolinking": {
+      "exclude": [
+        "@expo/dom-webview"
+      ]
     }
   }
 }
