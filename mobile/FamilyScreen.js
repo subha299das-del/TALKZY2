@@ -206,7 +206,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
             : selectedConfig?.required_total_gold!=null
               ? Number(selectedConfig.required_total_gold)
               : null;
-          const startTarget=selectedOrder===1?0:selectedThreshold;
+          const startTarget=nextConfig?(selectedOrder===1?0:selectedThreshold):0;
           const progress=target==null
             ? (total>=startTarget?1:0)
             : target>startTarget
