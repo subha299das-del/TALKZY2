@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18">
+<title>TALKZY</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#141b2b;--panel2:#1b2540;--line:#293653;--text:#f5f7ff;--muted:#9ba8c4;--accent:#7c5cfc;--gold:#f4c76b}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}button{font:inherit;color:inherit}.app{min-height:100dvh;display:flex;flex-direction:column;max-width:720px;margin:auto}.top{padding:18px 18px 12px;display:flex;align-items:center;justify-content:space-between}.brand{font-size:22px;font-weight:900;letter-spacing:1.5px}.brand span{color:var(--accent)}.status{font-size:11px;color:var(--muted)}main{flex:1;padding:12px 16px 92px}.welcome{padding:22px;border:1px solid #4d3c91;border-radius:20px;background:radial-gradient(circle at 90% 10%,#7c5cfc44,transparent 45%),linear-gradient(135deg,#1b2540,#111827);box-shadow:0 12px 34px #0005}.eyebrow{font-size:11px;letter-spacing:1.7px;color:#c6baff;font-weight:800}.welcome h1{font-size:26px;margin:9px 0 7px}.welcome p{font-size:13px;line-height:1.55;color:#bdc7dc;margin:0}.section-title{margin:24px 2px 12px;font-size:15px;font-weight:800}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile{min-height:104px;text-align:left;border:1px solid var(--line);border-radius:16px;padding:16px;background:linear-gradient(145deg,var(--panel2),var(--panel));cursor:pointer}.tile:active{transform:scale(.985)}.tile .emoji{font-size:24px}.tile strong{display:block;margin-top:10px;font-size:14px}.tile small{display:block;margin-top:4px;color:var(--muted);font-size:11px}.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,720px);padding:10px 8px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#0c1220ee;border-top:1px solid var(--line);backdrop-filter:blur(18px)}.nav{border:0;background:transparent;color:var(--muted);padding:7px 2px;font-size:10px;cursor:pointer}.nav b{display:block;font-size:19px;margin-bottom:3px}.nav[aria-current=page]{color:#c9bbff}.notice{margin-top:16px;padding:12px 14px;border-radius:12px;background:#111a2b;color:var(--muted);font-size:11px;line-height:1.5;border:1px solid #24324d}.screen{display:none}.screen.active{display:block}.back{border:0;background:transparent;color:#c9bbff;padding:8px 0;cursor:pointer}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin:10px 0}.card h3{font-size:14px;margin:0 0 6px}.card p{font-size:12px;color:var(--muted);margin:0;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top"><div class="brand">TALK<span>ZY</span></div><div class="status" id="connection">App interface preview</div></header>
+<main>
+<section class="screen active" id="home" aria-labelledby="home-title">
+<div class="welcome"><div class="eyebrow">TALK. CONNECT. BELONG.</div><h1 id="home-title">Your world, your people.</h1><p>The HTML interface foundation for TALKZY. Existing native features remain active while screens are migrated and connected one by one.</p></div>
+<div class="section-title">Explore TALKZY</div>
+<div class="grid">
+<button class="tile" data-screen="rooms"><span class="emoji">🎙️</span><strong>Voice Rooms</strong><small>Rooms and live conversations</small></button>
+<button class="tile" data-screen="family"><span class="emoji">👑</span><strong>Family</strong><small>Family space, ranks and members</small></button>
+<button class="tile" data-screen="games"><span class="emoji">🎮</span><strong>Games</strong><small>Greedy games and room games</small></button>
+<button class="tile" data-screen="wallet"><span class="emoji">💎</span><strong>Wallet</strong><small>Gold, diamonds and history</small></button>
+<button class="tile" data-screen="messages"><span class="emoji">💬</span><strong>Messages</strong><small>Chats and notifications</small></button>
+<button class="tile" data-screen="profile"><span class="emoji">👤</span><strong>My Profile</strong><small>Profile and account settings</small></button>
+</div>
+<div class="notice">Migration safety: this starter is not connected to account, payment, voice or wallet operations. Those will be bridged to the existing native app and backend before each screen replaces its current version.</div>
+</section>
+<section class="screen" id="rooms"><button class="back" data-screen="home">← Back</button><h2>Voice Rooms</h2><div class="card"><h3>Native voice integration required</h3><p>Room lists, microphone permissions, audio sessions and live voice will be connected through the Android bridge before this screen is enabled.</p></div></section>
+<section class="screen" id="family"><button class="back" data-screen="home">← Back</button><h2>Family</h2><div class="card"><h3>Family Space</h3><p>Family data, ranks, roles, progression and existing artwork will be connected to the current Family APIs.</p></div></section>
+<section class="screen" id="games"><button class="back" data-screen="home">← Back</button><h2>Games</h2><div class="card"><h3>Game integration</h3><p>Existing game rules, balances, history and server-side results must remain authoritative during conversion.</p></div></section>
+<section class="screen" id="wallet"><button class="back" data-screen="home">← Back</button><h2>Wallet</h2><div class="card"><h3>Secure wallet bridge required</h3><p>Balances and transactions will load from the authenticated backend. This preview never changes coin or diamond balances.</p></div></section>
+<section class="screen" id="messages"><button class="back" data-screen="home">← Back</button><h2>Messages</h2><div class="card"><h3>Messaging integration</h3><p>Existing chat and notification behavior will be preserved when this screen is migrated.</p></div></section>
+<section class="screen" id="profile"><button class="back" data-screen="home">← Back</button><h2>My Profile</h2><div class="card"><h3>Account integration</h3><p>Appwrite session and profile data will be supplied by the native host. No sign-in state is simulated here.</p></div></section>
+</main>
+<nav class="bottom" aria-label="Main navigation">
+<button class="nav" data-screen="home" aria-current="page"><b>⌂</b>Home</button>
+<button class="nav" data-screen="rooms"><b>◉</b>Rooms</button>
+<button class="nav" data-screen="games"><b>♜</b>Games</button>
+<button class="nav" data-screen="messages"><b>✉</b>Messages</button>
+<button class="nav" data-screen="profile"><b>☺</b>Me</button>
+</nav>
+</div>
+<script>
+(function(){
+  const screens=[...document.querySelectorAll('.screen')];
+  function show(id){
+    if(!document.getElementById(id)) id='home';
+    screens.forEach(s=>s.classList.toggle('active',s.id===id));
+    document.querySelectorAll('[data-screen]').forEach(b=>{
+      if(b.classList.contains('nav')) b.setAttribute('aria-current',b.dataset.screen===id?'page':'false');
+    });
+    window.scrollTo(0,0);
+    try{window.ReactNativeWebView?.postMessage(JSON.stringify({type:'TALKZY_NAVIGATE',screen:id}));}catch(_){}
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-screen]');
+    if(b) show(b.dataset.screen);
+  });
+  window.TALKZYBridge={
+    openScreen:show,
+    receive(message){
+      let data=message;
+      try{if(typeof message==='string') data=JSON.parse(message);}catch(_){}
+      if(data?.type==='NAVIGATE') show(data.screen);
+      if(data?.type==='HOST_STATUS') document.getElementById('connection').textContent=data.label||'Connected to TALKZY';
+    }
+  };
+  document.getElementById('connection').textContent=window.ReactNativeWebView?'Native host detected':'HTML migration foundation';
+})();
+</script>
+</body>
+</html>
