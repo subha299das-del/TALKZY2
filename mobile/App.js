@@ -4226,20 +4226,36 @@ useEffect(() => {
     return undefined;
   }
   let active = true;
+  let firstLoad = true;
+  let requestInFlight = false;
   setEventStats(null);
   setEventStatsError('');
   setEventStatsLoading(true);
-  api(`/api/events/${encodeURIComponent(eventId)}/progress`)
-    .then(result => {
-      if (active) setEventStats(result || null);
-    })
-    .catch(error => {
+  const refreshEventStats = async () => {
+    if (requestInFlight) return;
+    requestInFlight = true;
+    try {
+      const result = await api(`/api/events/${encodeURIComponent(eventId)}/progress`);
+      if (active) {
+        setEventStats(result || null);
+        setEventStatsError('');
+      }
+    } catch (error) {
       if (active) setEventStatsError(error?.message || 'Live event progress is unavailable.');
-    })
-    .finally(() => {
-      if (active) setEventStatsLoading(false);
-    });
-  return () => { active = false; };
+    } finally {
+      requestInFlight = false;
+      if (active && firstLoad) {
+        firstLoad = false;
+        setEventStatsLoading(false);
+      }
+    }
+  };
+  refreshEventStats();
+  const refreshTimer = setInterval(refreshEventStats, 15000);
+  return () => {
+    active = false;
+    clearInterval(refreshTimer);
+  };
 }, [screen, selectedOfficialEvent?.id, session?.access_token]);
 
  
