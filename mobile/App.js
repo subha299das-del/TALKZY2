@@ -59,6 +59,7 @@ import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import HtmlBottomNavigation from './HtmlBottomNavigation';
 import HtmlRoomNavigation from './HtmlRoomNavigation';
 import HtmlRoomHeader from './HtmlRoomHeader';
+import HtmlGameWalletHeader from './HtmlGameWalletHeader';
 import HtmlGamesScreen from './HtmlGamesScreen';
 import HtmlMessageNavigation from './HtmlMessageNavigation';
 import HtmlMomentNavigation from './HtmlMomentNavigation';
@@ -8834,29 +8835,11 @@ function renderEvents() {
 
   function renderGameCoinBalance() {
     return (
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, marginHorizontal: -15, paddingHorizontal: 15, backgroundColor: '#E4F8F2' }}>
-        <View accessible={false}>
-          {profile?.avatar_url ? (
-            <Image source={{ uri: profile.avatar_url }} style={{ width: 42, height: 42, borderRadius: 21 }} />
-          ) : (
-            <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 21 }}>👤</Text>
-            </View>
-          )}
-        </View>
-        <View style={{ flex: 1 }} />
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={`Open wallet. ${Number(walletBalance || 0).toLocaleString()} gold coins`}
-          onPress={() => openWallet()}
-          activeOpacity={0.82}
-          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#252B3B', borderColor: '#D5A743', borderWidth: 1, borderRadius: 18, paddingHorizontal: 9, paddingVertical: 6, marginRight: 12 }}
-        >
-          <Text style={{ fontSize: 16, width: 23, textAlign: 'center', marginRight: 3, includeFontPadding: false }}>🪙</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{Number(walletBalance || 0).toLocaleString('en-IN')}</Text>
-          <Text style={{ color: '#C8D0E0', fontSize: 13, marginLeft: 4 }}>＋</Text>
-        </TouchableOpacity>
-      </View>
+      <HtmlGameWalletHeader
+        avatar={profile?.avatar_url}
+        balance={walletBalance}
+        onOpenWallet={() => openWallet()}
+      />
     );
   }
 
