@@ -2234,7 +2234,9 @@ app.get('/api/games/billionaire9/state', userAuth, async (req, res) => {
   try {
     const { data, error } = await db.rpc('talkzy_billionaire9_get_state', { p_user_id: req.talkzyUser.id });
     if (error) throw error;
-    res.set('Cache-Control', 'no-store').json(data || {});
+    const chest = await db.rpc('talkzy_billionaire9_get_chest_pending', { p_user_id: req.talkzyUser.id });
+    if (chest.error) throw chest.error;
+    res.set('Cache-Control', 'no-store').json({ ...(data || {}), chest_pending: chest.data || { pending: false } });
   } catch (error) {
     console.error('Billionaire 9 state error:', error.message);
     res.status(503).json({ error: 'Billionaire 9 is temporarily unavailable.' });
@@ -2278,19 +2280,47 @@ app.post('/api/games/billionaire9/spin', userAuth, divineSpinLimiter, async (req
     return res.status(400).json({ error: 'Invalid spin request.' });
   }
   try {
+    const existingChest = await db.rpc('talkzy_billionaire9_get_chest_pending', { p_user_id: req.talkzyUser.id });
+    if (existingChest.error) throw existingChest.error;
+    if (existingChest.data?.pending) return res.status(409).json({ error: 'Choose your three Treasure Chests before spinning again.' });
     const { data, error } = await db.rpc('talkzy_billionaire9_spin', {
       p_user_id: req.talkzyUser.id, p_line_bet: lineBet, p_request_key: requestKey
     });
     if (error) {
       const message = String(error.message || '');
       if (/INSUFFICIENT_COINS/i.test(message)) return res.status(409).json({ error: 'Not enough coins in your main balance.' });
+      if (/FREE_SPIN_BET_LOCKED/i.test(message)) return res.status(409).json({ error: 'Finish your locked free spins first.' });
       if (/INVALID_BET_AMOUNT|INVALID_REQUEST_KEY/i.test(message)) return res.status(400).json({ error: 'Invalid spin request.' });
+      throw error;
+    }
+    let chestPending = { triggered: false };
+    if (data?.spin_id) {
+      const chest = await db.rpc('talkzy_billionaire9_create_chest_pending', { p_user_id: req.talkzyUser.id, p_spin_id: data.spin_id });
+      if (chest.error) throw chest.error;
+      chestPending = chest.data || chestPending;
+    }
+    res.set('Cache-Control', 'no-store').json({ ...(data || {}), chest_pending: chestPending });
+  } catch (error) {
+    console.error('Billionaire 9 spin error:', error.message);
+    res.status(503).json({ error: 'Your spin could not be processed. Refresh and check your balance before trying again.' });
+  }
+});
+
+app.post('/api/games/billionaire9/chest/select', userAuth, divineSpinLimiter, async (req, res) => {
+  const multipliers = req.body?.multipliers;
+  if (!Array.isArray(multipliers) || multipliers.length !== 3
+    || multipliers.some(value => !Number.isInteger(value) || ![10,20,40,50,60,70].includes(value))
+    || new Set(multipliers).size !== 3) return res.status(400).json({ error: 'Select exactly three different Treasure Chests.' });
+  try {
+    const { data, error } = await db.rpc('talkzy_billionaire9_claim_chest', { p_user_id: req.talkzyUser.id, p_multipliers: multipliers });
+    if (error) {
+      if (/NO_PENDING_CHEST|INVALID_CHEST_SELECTION/i.test(String(error.message || ''))) return res.status(409).json({ error: 'This Treasure Chest selection is no longer available.' });
       throw error;
     }
     res.set('Cache-Control', 'no-store').json(data || {});
   } catch (error) {
-    console.error('Billionaire 9 spin error:', error.message);
-    res.status(503).json({ error: 'Your spin could not be processed. Refresh and check your balance before trying again.' });
+    console.error('Billionaire 9 Treasure Chest claim error:', error.message);
+    res.status(503).json({ error: 'Your Treasure Chest reward could not be claimed.' });
   }
 });
 
