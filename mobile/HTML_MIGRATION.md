@@ -124,3 +124,8 @@ Do not describe the migration as complete until all remaining screens are conver
 - The application root in `App.js` remains the native navigation and capability host. Its route switching, authentication/session lifecycle, keyboard handling, native media/audio, permissions, and overlays cannot safely be replaced by a standalone HTML document without reimplementing the native bridge. HTML-backed screen components are mounted by that host; this is an intentional boundary, not an unfinished visual panel.
 
 - Family Rankings completion: the Rich, Honour and Charm shortcut cards are now square 1:1 cards. Weekly ranking APIs return every current family member (including zero-activity members) in descending weekly-total order; only members with positive totals enter the top-three podium. Rich counts completed Coin Seller recharges only; Honour and Charm count weekly Gold Coins sent and received from gifts. The week boundary remains Monday 12:00 AM Asia/Kolkata. The leaderboard displays only each member's avatar, name and weekly Gold Coin total.
+
+
+## Room discovery screens
+
+- Hot Rooms and New Rooms now use `HtmlRoomBrowsePage.js` for the page header, back/refresh actions, loading state and empty state. Existing HTML-backed room cards and the native room-entry/password/settings callbacks are retained; sorting remains by active users for Hot Rooms and creation date for New Rooms.
