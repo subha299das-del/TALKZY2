@@ -74,6 +74,7 @@ Still not a full HTML application:
 - Room bottom action bar (`HtmlRoomBottomControls.js`) renders the message entry shortcut, mic mute, emoji reactions, speaker, room-message options, tools and gift shortcut in HTML/CSS. Each action bridges to the existing native state/API behavior, and the bar retains the original platform-specific height.
 - Family page header (`HtmlFamilyHeader.js`) now renders the title, back, refresh, settings and create-family actions in HTML/CSS; the original family navigation and management callbacks remain connected.
 - CP Introduction modal (`HtmlCPIntroModal.js`) now renders its complete scrollable guidance and close action in HTML/CSS inside the existing modal presentation.
+- Wallet detail and Coins/Diamonds navigation headers (`HtmlWalletHeader.js`) now render in HTML/CSS; back, currency switching and history actions retain the existing wallet state transitions.
 - Games wallet/profile balance header is HTML-backed (`HtmlGameWalletHeader.js`); wallet navigation and balance source remain native/server-backed.
 - Remaining family subviews and family-space interactions still need migration and parity testing.
 - CP Space home, level animation, and reward-detail parity still need migration and parity testing; preserve all approved existing artwork and animations.
