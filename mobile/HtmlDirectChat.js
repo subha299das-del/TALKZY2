@@ -2,10 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
-export default function HtmlDirectChat({person={},messages=[],myAvatar='',sending=false,onBack,onSend,onProfile}) {
+export default function HtmlDirectChat({person={},messages=[],myAvatar='',currentUserId='',sending=false,onBack,onSend,onProfile}) {
  const [draft,setDraft]=useState('');
  const html=useMemo(()=>{
-  const data={person,messages,myAvatar,sending};
+  const data={person,messages,myAvatar,currentUserId,sending};
   const json=JSON.stringify(data).replace(/</g,'\\u003c');
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
   *{box-sizing:border-box}html,body{margin:0;height:100%;background:#fff;color:#202923;font-family:Arial,sans-serif}.top{height:62px;display:flex;align-items:center;padding:0 14px;gap:12px;border-bottom:1px solid #edf0ef;background:#fff}.back{border:0;background:none;color:#b9964e;font-size:25px}.avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#e9f8f2}.person{font-size:14px;font-weight:900;flex:1}.messages{height:calc(100dvh - 132px);overflow:auto;padding:15px 14px 20px}.day{text-align:center;color:#a6afaa;font-size:10px;margin:18px 0}.line{display:flex;align-items:flex-end;gap:8px;margin-bottom:16px}.line.mine{justify-content:flex-end}.bubble{max-width:76%;padding:10px 13px;border-radius:13px;background:#f1f4f3;color:#27332d;font-size:14px;line-height:20px;overflow-wrap:anywhere}.mine .bubble{background:#e4f8f0}.mini{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#e9f8f2}.empty{text-align:center;color:#a3ada7;font-size:12px;margin-top:40px}.composer{height:70px;display:flex;align-items:center;gap:8px;padding:9px 12px;border-top:1px solid #edf0ef;background:white}.composer textarea{flex:1;min-width:0;max-height:92px;min-height:42px;resize:none;border:0;outline:0;border-radius:22px;background:#f1f4f3;padding:12px 15px;font:14px Arial;color:#26332d}.send{height:42px;width:44px;border:0;border-radius:22px;background:#20c7a3;color:white;font-size:19px;font-weight:900}.send:disabled{background:#d8e2dd}
