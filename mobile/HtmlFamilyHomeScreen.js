@@ -1,0 +1,136 @@
+import React, { useMemo } from 'react';
+import { View } from 'react-native';
+import { WebView } from 'react-native-webview';
+
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeImage = value => {
+  const s = String(value || '');
+  return /^(https?:|file:|content:|data:image\/)/i.test(s) ? s : '';
+};
+const money = value => Number(value || 0).toLocaleString('en-IN');
+
+export default function HtmlFamilyHomeScreen({
+  mode = 'home', family = {}, profile = {}, families = [], rooms = [],
+  familyLevel = 'Bronze', currentLevel = 'Bronze I', familyFlag = '',
+  totalExp = 0, expGained = 0, expNeeded = null, expProgress = 0,
+  memberCount = 0, memberLimit = 300, permission = 'none', search = '',
+  onMembers, onLevel, onAnnouncement, onRank, onRoom, onFamilyDetail,
+  onJoin, onRequestPermission, onSearch
+}) {
+  const payload = useMemo(() => ({
+    mode, family: {
+      name: family.name || 'TALKZY Family', tag: String(family.tag || '').replace(/^#/, ''),
+      id: family.family_id || '—', role: family.role || 'member',
+      dp: safeImage(family.dp_url), announcement: family.announcement || '',
+      country: family.owner_country || 'Country unavailable'
+    },
+    profile: { name: profile.display_name || 'Your profile', id: profile.talkzy_id || '—', avatar: safeImage(profile.avatar_url), country: profile.country || '—' },
+    families: (families || []).map(f => ({
+      name: f.name || 'TALKZY Family', tag: String(f.tag || '').replace(/^#/, ''),
+      id: f.family_id, dp: safeImage(f.dp_url), members: Number(f.member_count || 0),
+      country: f.owner_country || 'Country unavailable', announcement: f.announcement || '',
+      pending: !!f.join_request_pending, level: f.current_level || f.level_name || f.level || 'Bronze I'
+    })),
+    rooms: (rooms || []).map(r => ({
+      name: r.room_name || 'TALKZY Room', dp: safeImage(r.room_dp_url),
+      country: r.country_name || '', locked: r.room_type === 'locked',
+      family: r.family_name || '', users: Number(r.active_users ?? r.people_count ?? 0),
+      description: r.description || 'welcome'
+    })),
+    familyLevel, currentLevel, familyFlag: safeImage(familyFlag),
+    totalExp: money(totalExp), expGained: money(expGained),
+    expNeeded: expNeeded == null ? '—' : money(expNeeded),
+    expProgress: Math.max(0, Math.min(1, Number(expProgress || 0))) * 100,
+    memberCount, memberLimit, permission, search
+  }), [mode, family, profile, families, rooms, familyLevel, currentLevel, familyFlag, totalExp, expGained, expNeeded, expProgress, memberCount, memberLimit, permission, search]);
+
+  const html = useMemo(() => {
+    const data = JSON.stringify(payload).replace(/</g, '\\u003c');
+    return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
+    *{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;background:#fff;font-family:Arial,sans-serif;color:#252333}
+    body{padding:14px 14px 28px}.card{border-radius:16px;margin-bottom:13px;overflow:hidden}
+    .hero{display:flex;align-items:center;gap:13px;padding:15px;background:linear-gradient(135deg,#142b25,#101b2d);color:#fff;min-height:144px}
+    .crest{width:104px;height:118px;flex:none;position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#2b7651,#092e20 58%,#06170f);clip-path:polygon(50% 0,95% 22%,91% 75%,50% 100%,9% 75%,5% 22%);border:2px solid #e5c574}
+    .crest img{width:69px;height:79px;object-fit:cover;clip-path:polygon(50% 0,95% 22%,91% 75%,50% 100%,9% 75%,5% 22%);border:2px solid #f3d88b}
+    .crest .crown{position:absolute;top:4px;color:#f5d98d;font-size:15px;text-shadow:0 1px 5px #000}
+    .family-name{font-size:19px;font-weight:900;line-height:1.2;overflow-wrap:anywhere}
+    .tag{display:inline-flex;margin-top:7px;padding:5px 10px;border-radius:7px;border:1px solid #f1d58c;background:linear-gradient(100deg,#174d35,#0b2d20);color:#fff4c7;font-size:10px;font-weight:900;letter-spacing:1px}
+    .meta{font-size:11px;color:#e2e8e4;margin-top:8px;line-height:1.55}
+    .announcement{width:100%;padding:13px 14px;background:#f4f4f7;text-align:left;color:#676474;font-size:12px;line-height:1.4;border:0}
+    .profile{display:flex;align-items:center;gap:11px;padding:10px 2px 14px;border-bottom:1px solid #ecebf0;margin-bottom:14px}
+    .avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#ece8f5;flex:none}
+    .pname{font-weight:900;font-size:14px}.pid{font-size:10px;color:#888;margin-top:4px}.role{font-size:11px;color:#7955d9;font-weight:800;margin-top:4px}
+    button{font:inherit;cursor:pointer}.link{border:0;background:none;color:#7955d9;font-size:12px;font-weight:900;padding:10px 4px}
+    .level{width:100%;padding:15px;border:1px solid #c5a45e;border-radius:14px;background:radial-gradient(ellipse at 50% 20%,#27634a,#102d20 55%,#06150f);color:#fff;text-align:left;box-shadow:0 5px 14px #091d1540}
+    .leveltop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .eyebrow{font-size:9px;font-weight:900;letter-spacing:2px;color:#ffe7a4}.levelname{font-size:19px;font-weight:900;margin-top:5px;color:#fff4ce}
+    .flag{width:54px;height:54px;object-fit:contain;flex:none}.track{height:8px;border-radius:10px;background:#05150f;margin-top:12px;overflow:hidden;border:1px solid #9c864b}
+    .fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#c99739,#fff0a5);box-shadow:0 0 8px #f4d77c}
+    .exp{font-size:10px;font-weight:900;color:#ffedb5;margin-top:8px}
+    .sectionhead{display:flex;align-items:center;margin:19px 0 10px}.sectionhead strong{font-size:18px;flex:1}.viewall{border:0;background:none;color:#a47a2e;font-weight:900;font-size:10px}
+    .rankgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .rank{border:1px solid #d7c38e;border-radius:11px;background:linear-gradient(145deg,#142c22,#0b1712);color:#f7e7b7;padding:13px 4px;font-size:11px;font-weight:900}
+    .rank b{display:block;font-size:18px;margin-bottom:5px}
+    .room{display:flex;align-items:center;gap:10px;padding:8px;margin-bottom:8px;border:1px solid #eceef0;border-radius:12px;background:#fff;text-align:left;width:100%;color:#242a30}
+    .roomdp{width:58px;height:58px;flex:none;object-fit:cover;border-radius:9px;background:#e1f7f2}
+    .roomname{font-size:13px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .roommeta{font-size:10px;color:#89919a;margin-top:5px}.roomdesc{font-size:10px;color:#9aa1a8;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .users{font-size:11px;color:#20a985;font-weight:900;white-space:nowrap}
+    .empty{padding:17px;background:#f6f4f9;border-radius:12px;text-align:center;color:#888;font-size:12px}
+    .intro{font-size:13px;color:#888;margin:5px 0 14px}.search{width:100%;padding:13px;border:1px solid #e8e4ef;border-radius:12px;background:#f6f4f9;font-size:14px;margin:0 0 13px;outline:none}
+    .discover{display:flex;align-items:center;gap:10px;padding:11px;border-radius:13px;background:#f7f5fc;margin-bottom:10px;min-height:82px}
+    .discoverdp{width:57px;height:57px;object-fit:cover;border-radius:12px;background:#e9e2fa;flex:none}
+    .dname{font-size:14px;font-weight:900}.dmeta{font-size:10px;color:#888;margin-top:4px}.dtag{font-size:9px;color:#7955d9;font-weight:900;margin-top:4px}
+    .join{border:0;border-radius:9px;background:#7955d9;color:white;font-size:10px;font-weight:900;padding:10px 12px;min-width:65px}
+    .join.pending{background:#b8b3c2}.createbox{padding:15px;background:#f7f5fc;border-radius:13px;margin-top:15px}.createbox strong{font-size:14px}.createbox p{font-size:11px;color:#777;line-height:1.5}.request{border:0;border-radius:10px;background:#7955d9;color:#fff;font-weight:900;padding:11px 16px}
+    </style></head><body><main id="app"></main><script>
+    const d=${data};const send=(type,index)=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type,index}));
+    const img=(src,cls,alt='')=>src?'<img class="'+cls+'" src="'+String(src).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" alt="'+alt+'">':'<div class="'+cls+'"></div>';
+    const app=document.getElementById('app');
+    if(d.mode==='home'){
+      const roomHtml=d.rooms.length?d.rooms.map((r,i)=>'<button class="room" data-room="'+i+'">'+img(r.dp,'roomdp')+'<span style="flex:1;min-width:0"><span class="roomname">'+r.name+(r.locked?' 🔒':'')+'</span><span class="roommeta">'+(r.country||'')+(r.family?' · '+r.family:'')+'</span><span class="roomdesc">'+r.description+'</span></span><span class="users">▂▄▆ '+r.users+'</span></button>').join(''):'<div class="empty">No rooms created by family members were found.</div>';
+      app.innerHTML='<section class="card hero"><div class="crest"><span class="crown">♛</span>'+img(d.family.dp,'')+'</div><div style="min-width:0;flex:1"><div class="family-name">'+d.family.name+'</div><div class="tag">'+(d.family.tag||'FAMILY')+'</div><div class="meta">ID: '+d.family.id+'<br>Members: '+d.memberCount+'/'+d.memberLimit+'<br>Your role: '+d.family.role+'</div></div></section>'+
+      '<button class="card announcement" id="announcement">▣ &nbsp;'+(d.family.announcement||'No family announcement')+' &nbsp; ›</button>'+
+      '<section class="profile">'+img(d.profile.avatar,'avatar')+'<div style="flex:1;min-width:0"><div class="pname">'+d.profile.name+'</div><div class="pid">ID '+d.profile.id+' · '+d.profile.country+'</div><div class="role">Role: '+d.family.role+'</div></div><button class="link" id="members">Members ›</button></section>'+
+      '<button class="level" id="level"><div class="leveltop"><div><div class="eyebrow">FAMILY LEVEL SPACE</div><div class="levelname">'+d.currentLevel+'</div></div>'+img(d.familyFlag,'flag')+'</div><div class="track"><div class="fill" style="width:'+d.expProgress+'%"></div></div><div class="exp">EXP: '+d.expGained+' / '+(d.expNeeded==='—'?'MAX LEVEL':d.expNeeded)+'</div></button>'+
+      '<div class="sectionhead"><strong>🏆 Family Ranks</strong><button class="viewall" id="viewrank">VIEW ALL ›</button></div><div class="rankgrid"><button class="rank" data-rank="Rich"><b>♛</b>Rich</button><button class="rank" data-rank="Honour"><b>✦</b>Honour</button><button class="rank" data-rank="Charm"><b>♡</b>Charm</button></div>'+
+      '<div class="sectionhead"><strong>Family Rooms</strong></div>'+roomHtml;
+      document.getElementById('announcement').onclick=()=>send('ANNOUNCEMENT');
+      document.getElementById('members').onclick=()=>send('MEMBERS');
+      document.getElementById('level').onclick=()=>send('LEVEL');
+      document.getElementById('viewrank').onclick=()=>send('RANK','Rich');
+      document.querySelectorAll('[data-rank]').forEach(b=>b.onclick=()=>send('RANK',b.dataset.rank));
+      document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>send('ROOM',Number(b.dataset.room)));
+    }else{
+      app.innerHTML='<h2 style="font-size:20px;margin:2px 0 0">Discover families</h2><p class="intro">Find a community and send a joining appeal.</p><input class="search" id="search" placeholder="Search family name, tag or ID" value="'+d.search.replace(/"/g,'&quot;')+'">'+
+      (d.families.length?d.families.map((f,i)=>'<section class="discover">'+img(f.dp,'discoverdp')+'<div style="flex:1;min-width:0"><div class="dname">'+f.name+'</div><div class="dtag">'+(f.tag||'')+' · '+f.level+'</div><div class="dmeta">'+f.members+' members · '+f.country+'</div></div><button class="join '+(f.pending?'pending':'')+'" data-join="'+i+'" '+(f.pending?'disabled':'')+'>'+(f.pending?'Pending':'Join')+'</button><button class="link" data-detail="'+i+'">›</button></section>').join(''):'<div class="empty">No families found yet.</div>')+
+      '<section class="createbox"><strong>Create a family</strong><p>'+(d.permission==='approved'?'Your creation permission is approved. Tap ＋ above to create your family.':d.permission==='pending'?'Your permission request is awaiting official management approval.':'Creation is available only after official management grants permission.')+'</p>'+(d.permission==='approved'?'':'<button class="request" id="request">Request permission</button>')+'</section>';
+      document.getElementById('search').addEventListener('input',e=>send('SEARCH',e.target.value));
+      document.querySelectorAll('[data-join]').forEach(b=>b.onclick=()=>send('JOIN',Number(b.dataset.join)));
+      document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>send('DETAIL',Number(b.dataset.detail)));
+      const request=document.getElementById('request');if(request)request.onclick=()=>send('REQUEST_PERMISSION');
+    }
+    </script></body></html>`;
+  }, [payload]);
+
+  const handleMessage = event => {
+    try {
+      const message = JSON.parse(event.nativeEvent.data || '{}');
+      if (message.type === 'MEMBERS') onMembers?.();
+      else if (message.type === 'LEVEL') onLevel?.();
+      else if (message.type === 'ANNOUNCEMENT') onAnnouncement?.();
+      else if (message.type === 'RANK') onRank?.(message.index || 'Rich');
+      else if (message.type === 'ROOM') onRoom?.(Number(message.index));
+      else if (message.type === 'DETAIL') onFamilyDetail?.(Number(message.index));
+      else if (message.type === 'JOIN') onJoin?.(Number(message.index));
+      else if (message.type === 'REQUEST_PERMISSION') onRequestPermission?.();
+      else if (message.type === 'SEARCH') onSearch?.(String(message.index || ''));
+    } catch (_) {}
+  };
+
+  return <View style={{ flex: 1, width: '100%', backgroundColor: '#fff' }}>
+    <WebView source={{ html }} originWhitelist={['*']} javaScriptEnabled domStorageEnabled
+      scrollEnabled={false} onMessage={handleMessage}
+      style={{ flex: 1, backgroundColor: 'transparent' }} containerStyle={{ backgroundColor: 'transparent' }} />
+  </View>;
+}
