@@ -7356,59 +7356,29 @@ function renderCountryRooms() {
     .sort((a, b) => {
       const aLocked = a.room_type === 'private';
       const bLocked = b.room_type === 'private';
-
-      if (aLocked !== bLocked) {
-        return aLocked ? 1 : -1;
-      }
-
-      return (Number(b.active_users) || 0) -
-             (Number(a.active_users) || 0);
+      if (aLocked !== bLocked) return aLocked ? 1 : -1;
+      return (Number(b.active_users) || 0) - (Number(a.active_users) || 0);
     });
-
   return (
-    <>
-      {/* COUNTRY ROOMS HEADER */}
-      <TouchableOpacity
-        onPress={() => {
-  setShowCountryRooms(false);
-
-  if (countryRoomsFromRegion) {
-    setShowCountryRegion(true);
-    setCountryRoomsFromRegion(false);
-  }
-}}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          marginBottom: 18
-        }}
-      >
-        <HtmlCssIcon name="back" size={22} color="#F7D98B" />
-
-        <Text style={{
-          color: C.text,
-          fontSize: 18,
-          fontWeight: '900',
-          marginLeft: 10
-        }}>
-          {selectedCountry?.flag} {selectedCountry?.name} Rooms
-        </Text>
-      </TouchableOpacity>
-
-      {loadingRooms ? (
-        <ActivityIndicator color={C.accent} />
-      ) : countryRooms.length === 0 ? (
-        <ComingSoon
-          title="No rooms yet"
-          description={`No rooms are available in ${selectedCountry?.name || 'this country'} yet.`}
-        />
-      ) : (
-        countryRooms.map(room => renderRoomCard(room)))
-      )}
-    </>
+    <HtmlRoomBrowsePage
+      title={`${selectedCountry?.flag || ''} ${selectedCountry?.name || 'Country'} Rooms`}
+      loading={loadingRooms}
+      hasRooms={countryRooms.length > 0}
+      emptyTitle="No rooms yet"
+      emptyDescription={`No rooms are available in ${selectedCountry?.name || 'this country'} yet.`}
+      showRefresh={false}
+      onBack={() => {
+        setShowCountryRooms(false);
+        if (countryRoomsFromRegion) {
+          setShowCountryRegion(true);
+          setCountryRoomsFromRegion(false);
+        }
+      }}
+    >
+      {!loadingRooms && countryRooms.map(room => renderRoomCard(room))}
+    </HtmlRoomBrowsePage>
   );
-                 }
-                 
+}
 
 function renderHotRooms() {
   const hotRooms = rooms.slice().sort((a, b) => (Number(b.active_users) || 0) - (Number(a.active_users) || 0));
