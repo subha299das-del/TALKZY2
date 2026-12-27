@@ -95,3 +95,5 @@ Do not describe the migration as complete until all remaining screens are conver
 - Family public detail and weekly Rich/Honour/Charm leaderboard: moved the family detail view and rank podium/list to HTML WebViews; join, back, refresh, and rank-tab actions continue through existing native handlers and API calls.
 
 - Wallet Gold/coin details: moved the balance strip, refresh/history shortcuts, Coin Seller recharge instructions, payment safety notice and recharge-history action into an HTML WebView. Balance refresh and recharge-history navigation still use the existing native API handlers.
+
+- Wallet Diamond details: moved the diamond balance card, bundled diamond artwork, gift-receipt hint and Exchange action into HTML; the existing native exchange validation and API transaction remain unchanged.
