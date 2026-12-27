@@ -52,16 +52,6 @@ jobs:
         timeout-minutes: 10
         run: npm install --no-audit --no-fund
 
-      - name: Commit refreshed mobile lockfile
-        run: |
-          if ! git diff --quiet -- mobile/package-lock.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add mobile/package-lock.json
-            git commit -m "chore(deps): sync mobile lockfile for Appwrite migration"
-            git push origin HEAD:migration/remove-supabase
-          fi
-
       - name: Diagnose Expo Android autolinking publications
         working-directory: mobile
         timeout-minutes: 5
