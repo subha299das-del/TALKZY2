@@ -64,6 +64,7 @@ import HtmlCreateRoomScreen from './HtmlCreateRoomScreen';
 import HtmlCreateRoomActivity from './HtmlCreateRoomActivity';
 import HtmlMyActivities from './HtmlMyActivities';
 import HtmlRoomActivityComposer from './HtmlRoomActivityComposer';
+import HtmlRoomActivityDetails from './HtmlRoomActivityDetails';
 import HtmlRoomSettingsScreen from './HtmlRoomSettingsScreen';
 import HtmlRoomHeader from './HtmlRoomHeader';
 import HtmlGameWalletHeader from './HtmlGameWalletHeader';
@@ -12920,64 +12921,23 @@ if (screen === 'profile' || profileIncomplete) {
       <Modal visible={roomActivityDetailsVisible} transparent animationType="slide" onRequestClose={() => setRoomActivityDetailsVisible(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', justifyContent: 'flex-end' }}>
           <View style={{ height: '92%', backgroundColor: C.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: C.line }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', padding: 15, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <TouchableOpacity onPress={() => setRoomActivityDetailsVisible(false)} style={{ paddingRight: 14 }}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
-              <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>Activity details</Text>
-            </View>
-            {roomActivityDetailsLoading ? <ActivityIndicator color={C.accent} style={{ marginTop: 30 }} /> : (
-              <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28 }}>
-                {roomActivityDetails?.poster_url ? <Image source={{ uri: roomActivityDetails.poster_url }} style={{ width: '100%', height: 190, borderRadius: 15 }} resizeMode="cover" /> : <View style={{ height: 150, borderRadius: 15, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 52 }}>🎉</Text></View>}
-                <Text style={{ color: C.text, fontSize: 21, fontWeight: '900', marginTop: 15 }}>{roomActivityDetails?.title || 'Activity'}</Text>
-                {!!roomActivityDetails?.description && <Text style={{ color: C.muted, fontSize: 13, lineHeight: 20, marginTop: 9 }}>{roomActivityDetails.description}</Text>}
-                <View style={{ backgroundColor: C.panel, borderRadius: 14, padding: 13, marginTop: 14 }}>
-                  <Text style={{ color: C.gold, fontWeight: '900', fontSize: 12 }}>EVENT DATE & TIME</Text>
-                  <Text style={{ color: C.text, marginTop: 6 }}>{roomActivityDetails?.starts_at ? new Date(roomActivityDetails.starts_at).toLocaleString() : 'Not scheduled'}</Text>
-                  {!!roomActivityDetails?.ends_at && <Text style={{ color: C.muted, marginTop: 4 }}>Ends: {new Date(roomActivityDetails.ends_at).toLocaleString()}</Text>}
-                </View>
-                <View style={{ backgroundColor: C.panel, borderRadius: 14, padding: 13, marginTop: 12 }}>
-                  <Text style={{ color: C.text, fontWeight: '900' }}>Hosting Room</Text>
-                  <Text style={{ color: C.muted, marginTop: 5 }}>{roomActivityDetailsData?.hosting_room?.room_name || selectedRoom?.room_name || 'Room'}</Text>
-                  <Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>Room ID: {roomActivityDetailsData?.hosting_room?.room_number || selectedRoom?.room_number || '—'}</Text>
-                  <TouchableOpacity onPress={() => { const host=roomDetails; setRoomActivityDetailsVisible(false); setRoomDetailsVisible(false); if(host?.id){ if(host.room_type==='locked'){setJoinTargetRoom(host);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);} else {submitRoomVisit(host,'');} } }} style={{ alignSelf: 'flex-start', backgroundColor: C.accent, borderRadius: 10, paddingHorizontal: 20, paddingVertical: 9, marginTop: 10 }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>GO</Text></TouchableOpacity>
-                </View>
-                <Text style={{ color: C.text, fontSize: 15, fontWeight: '900', marginTop: 18 }}>Invited Guests ({roomActivityDetailsData?.invited_guests?.length || 0})</Text>
-                {(roomActivityDetailsData?.invited_guests || []).length ? roomActivityDetailsData.invited_guests.map(guest => (
-                  <View key={guest.user_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8 }}>
-                    {guest.avatar_url ? <Image source={{ uri: guest.avatar_url }} style={{ width: 34, height: 34, borderRadius: 17 }} /> : <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.panel2 }} />}
-                    <View style={{ marginLeft: 10, flex: 1 }}><Text style={{ color: C.text, fontWeight: '800' }}>{guest.display_name || 'User'}</Text><Text style={{ color: C.muted, fontSize: 10 }}>TALKZY ID: {guest.talkzy_id || '—'}</Text></View>
-                  </View>
-                )) : <Text style={{ color: C.muted, marginTop: 7 }}>No guests invited yet.</Text>}
-                {roomActivityDetailsData?.can_manage && roomActivityDetailsData?.can_edit && <View style={{ marginTop:10,padding:12,backgroundColor:C.panel,borderRadius:12 }}>
-                  <Text style={{ color:C.text,fontWeight:'900',marginBottom:8 }}>Manage invited guests</Text>
-                  {(roomDetailMembers||[]).filter(member=>member.user_id!==session?.user?.id).map(member=>{
-                    const uid=member.user_id||member.id;
-                    const checked=roomActivityInviteIds.includes(uid);
-                    return <TouchableOpacity key={uid} onPress={()=>setRoomActivityInviteIds(current=>checked?current.filter(id=>id!==uid):[...current,uid])} style={{ flexDirection:'row',alignItems:'center',paddingVertical:7 }}>
-                      <Text style={{ color:checked?C.gold:C.muted,width:24 }}>{checked?'☑':'□'}</Text>
-                      <Text style={{ color:C.text,flex:1,fontSize:12 }}>{member.display_name||'User'} · {member.talkzy_id||'—'}</Text>
-                    </TouchableOpacity>;
-                  })}
-                  <TouchableOpacity disabled={roomActivityInviteSaving} onPress={saveRoomActivityInvites} style={{ backgroundColor:C.accent,padding:10,borderRadius:9,alignItems:'center',marginTop:8 }}><Text style={{ color:'#FFFFFF',fontWeight:'900' }}>{roomActivityInviteSaving?'Saving...':'Save Guest List'}</Text></TouchableOpacity>
-                </View>}
-                {roomActivityDetailsData?.can_edit && <TouchableOpacity onPress={editRoomActivity} style={{ backgroundColor:C.panel2,padding:12,borderRadius:10,alignItems:'center',marginTop:12 }}><Text style={{ color:C.text,fontWeight:'900' }}>Edit Activity</Text></TouchableOpacity>}
-                {roomActivityDetailsData?.activity?.starts_at && Date.parse(roomActivityDetailsData.activity.starts_at)>Date.now() && <View style={{ backgroundColor:C.panel,borderRadius:13,padding:12,marginTop:16 }}>
-                  <Text style={{ color:C.text,fontWeight:'900',marginBottom:9 }}>Contribute to this event</Text>
-                  <View style={{ flexDirection:'row',flexWrap:'wrap',gap:7 }}>{['Rose','Heart','Diamond','Cake','Guitar','Crown','Car','Gift Box'].map(gift=><TouchableOpacity key={gift} onPress={()=>setRoomActivityGift(gift)} style={{ paddingHorizontal:10,paddingVertical:7,borderRadius:9,backgroundColor:roomActivityGift===gift?C.accent:C.panel2 }}><Text style={{ color:C.text,fontSize:11,fontWeight:'800' }}>{gift}</Text></TouchableOpacity>)}</View>
-                  <TextInput value={roomActivityGiftQuantity} onChangeText={setRoomActivityGiftQuantity} keyboardType="number-pad" placeholder="Quantity" placeholderTextColor={C.muted} style={{ color:C.text,backgroundColor:C.bg,borderRadius:9,padding:10,marginTop:9 }} />
-                  <TouchableOpacity onPress={sendRoomActivityContribution} style={{ backgroundColor:C.accent,padding:11,borderRadius:10,alignItems:'center',marginTop:9 }}><Text style={{ color:'#FFFFFF',fontWeight:'900' }}>Send Event Gift · 20 coins each</Text></TouchableOpacity>
-                </View>}
-                <Text style={{ color: C.text, fontSize: 15, fontWeight: '900', marginTop: 18 }}>Activity Ranking</Text>
-                {(roomActivityDetailsData?.ranking || []).length ? roomActivityDetailsData.ranking.map(person => (
-                  <View key={person.user_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.line }}>
-                    <Text style={{ color: C.gold, width: 25, fontWeight: '900' }}>#{person.rank}</Text>
-                    {person.avatar_url ? <Image source={{ uri: person.avatar_url }} style={{ width: 36, height: 36, borderRadius: 18 }} /> : <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: C.panel2 }} />}
-                    <View style={{ marginLeft: 9, flex: 1 }}><Text style={{ color: C.text, fontWeight: '800' }}>{person.display_name}</Text><Text style={{ color: C.muted, fontSize: 10 }}>TALKZY ID: {person.talkzy_id || '—'}</Text></View>
-                    <Text style={{ color: C.gold, fontWeight: '900' }}>{Number(person.total_coins || 0).toLocaleString()} 🪙</Text>
-                  </View>
-                )) : <Text style={{ color: C.muted, marginTop: 7 }}>No event contributions yet.</Text>}
-                {roomActivityDetailsData?.can_end && <TouchableOpacity onPress={() => endRoomActivity(roomActivityDetails?.id)} style={{ backgroundColor: '#54233A', borderColor: C.danger, borderWidth: 1, borderRadius: 13, padding: 14, alignItems: 'center', marginTop: 22 }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>End</Text></TouchableOpacity>}
-              </ScrollView>
-            )}
+            <HtmlRoomActivityDetails
+              activity={roomActivityDetails}
+              data={{ ...(roomActivityDetailsData || {}), members: roomDetailMembers || [], current_user_id: session?.user?.id }}
+              loading={roomActivityDetailsLoading}
+              inviteIds={roomActivityInviteIds}
+              saving={roomActivityInviteSaving}
+              gift={roomActivityGift}
+              quantity={roomActivityGiftQuantity}
+              onClose={() => setRoomActivityDetailsVisible(false)}
+              onGo={() => { const host=roomDetails; setRoomActivityDetailsVisible(false); setRoomDetailsVisible(false); if(host?.id){ if(host.room_type==='locked'){setJoinTargetRoom(host);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);} else {submitRoomVisit(host,'');} } }}
+              onToggleInvite={id => setRoomActivityInviteIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current,id])}
+              onSaveInvites={saveRoomActivityInvites}
+              onEdit={editRoomActivity}
+              onGift={setRoomActivityGift}
+              onContribute={quantity => { setRoomActivityGiftQuantity(String(quantity || '1')); sendRoomActivityContribution(); }}
+              onEnd={() => endRoomActivity(roomActivityDetails?.id)}
+            />
           </View>
         </View>
       </Modal>
