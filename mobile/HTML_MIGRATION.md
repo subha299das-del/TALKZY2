@@ -58,6 +58,7 @@ HTML-backed UI components now present:
 - Family group conversation (HtmlFamilyChat.js) now renders the family header, member identity, message bubbles and composer in HTML/CSS; group message loading and sending remain connected to the existing family API.
 - Notification detail pages (HtmlNotificationDetails.js) now render system, official and Moment notification cards in HTML/CSS; mark-as-read mutations and actor profile navigation remain connected to the existing handlers.
 - Moment topic discovery and topic feeds (HtmlMomentTopics.js) now render category filters, topic cards, join controls, Hot/New feed tabs, post content/media and like/comment actions in HTML/CSS; all topic membership and post actions remain bridged to the existing handlers.
+- Moment creation composer (HtmlMomentComposer.js) now renders the text editor, topic chips, photo preview, photo picker trigger and publish control in HTML/CSS; native media permission, Appwrite uploads and the existing post transaction remain authoritative.
 
 Still not a full HTML application:
 - The main application shell and most screen navigation are still React Native.
