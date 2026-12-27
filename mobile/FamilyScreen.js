@@ -242,6 +242,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
         totalExp={familyTotalExp} expGained={familyExpGained} expNeeded={familyExpNeeded} expProgress={familyExpProgress}
         memberCount={data.my_family.member_count||members.length}
         memberLimit={Number((familyProgress.levels||[]).find(x=>x.level_name===familyProgress.current_level)?.privileges?.member_limit||300)}
+        richRank={richRank} giftRanks={giftRanks}
         onMembers={()=>setFamilyPage('members')}
         onLevel={()=>{setSelectedLevel(familyProgress.current_level||familyLevelName+' I');setFamilyPage('level');}}
         onAnnouncement={()=>Alert.alert('Family announcement',data.my_family.announcement||'No announcement yet.')}
