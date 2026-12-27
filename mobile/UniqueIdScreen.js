@@ -151,7 +151,7 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
     onTier={changeTier}
     onTab={changeTab}
     onGroup={value=>{setGroup(value);setSelected(null);}}
-    onSelect={id=>{const item=items.find(x=>String(x.id)===String(id));if(item)setSelected(item);}}
+    onSelect={id=>{const item=(Array.isArray(catalog)?catalog:[]).find(x=>String(x.id)===String(id)&&String(x.level||'L1')===tier&&String(x.type||'Digit')===tab&&String(x.category||groups[0])===group);if(item)setSelected(item);}}
     onApply={apply}
     onRefresh={()=>setRefreshKey(v=>v+1)}
     onRules={setShowRules}
