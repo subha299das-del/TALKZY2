@@ -7,6 +7,7 @@ import { WebView } from 'react-native-webview';
 import HtmlCssIcon from './HtmlCssIcon';
 import HtmlCPSummary from './HtmlCPSummary';
 import HtmlCPManagementScreen from './HtmlCPManagementScreen';
+import HtmlCPRelationshipPanel from './HtmlCPRelationshipPanel';
 import { DynamicAssetImage, DynamicAssetImageBackground } from './DynamicAssets';
 
 const PINK = '#F45AB5';
@@ -540,29 +541,15 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
       <HtmlCPSummary days={cpCountdownDays} hours={cpCountdownHours} minutes={cpCountdownMinutes} seconds={cpCountdownSeconds} points={cpTotalPoints.toLocaleString('en-IN')} active={activeSection} onRules={()=>setShowIntro(true)} onSection={setActiveSection}/>
       <View style={{ flex: 1 }}>
         {loading && <ActivityIndicator color={PINK} style={{ marginTop: 4 }}/>}
-        <View style={{ flex: 1, minHeight: 132, justifyContent: 'center' }}>
-          <View style={[s.cpPartnerRow, { marginTop: 0, marginBottom: 0 }]}>
-            <View style={s.cpPartnerItem}>
-              <View style={s.cpAvatarCircle}>
-                {(profile?.avatar_url || profile?.photo_url || profile?.avatar) ? <Image source={{ uri: profile.avatar_url || profile.photo_url || profile.avatar }} style={s.cpAvatarImage} resizeMode="cover" /> : <Text style={s.cpAvatarFallback}>👤</Text>}
-              </View>
-              <Text numberOfLines={1} style={s.cpPartnerName}>{displayName}</Text>
-            </View>
-            <View style={s.cpCenterHeart}>
-              <WebView source={{ html: cpHeartHtml(level) }} originWhitelist={['*']} javaScriptEnabled scrollEnabled={false} style={s.cpCenterHeartWeb} />
-            </View>
-            <View style={s.cpPartnerItem}>
-              <View style={s.cpAvatarCircle}>
-                {relationship?.partner ? ((relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar) ? <Image source={{ uri: relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar }} style={s.cpAvatarImage} resizeMode="cover" /> : <Text style={s.cpAvatarFallback}>👤</Text>) : null}
-              </View>
-              {relationship?.partner ? <Text numberOfLines={1} style={s.cpPartnerName}>{relationship.partner.display_name || relationship.partner.name || 'CP Partner'}</Text> : <Text style={s.cpPartnerName}> </Text>}
-            </View>
-          </View>
-        </View>
-        <ScrollView style={{ maxHeight: 110, flexGrow: 0 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 4 }}>
-          {incomingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>CP invitations</Text>{incomingRequests.map(request => <View key={request.id} style={s.requestRow}><Text style={s.requestName}>{request.display_name || 'TALKZY User'} wants to bind CP with you</Text><View style={s.requestActions}><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, true)} style={s.acceptButton}><Text style={s.requestActionText}>Accept</Text></TouchableOpacity><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, false)} style={s.declineButton}><Text style={s.requestActionText}>Decline</Text></TouchableOpacity></View></View>)}</View>}
-          {outgoingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>Waiting for response</Text>{outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}</View>}
-        </ScrollView>
+        <HtmlCPRelationshipPanel
+          profile={profile}
+          partner={relationship?.partner}
+          incomingRequests={incomingRequests}
+          outgoingRequests={outgoingRequests}
+          busy={busy}
+          level={level}
+          onRespond={(index, accept) => { const request=incomingRequests[index]; if(request?.id) respondToRequest(request.id, accept); }}
+        />
         <View style={[s.referenceBottomPanel,{marginTop:65}]}>
           {activeSection === 'Privileges' ? renderLevel() : renderInlineRingGallery()}
         </View>
