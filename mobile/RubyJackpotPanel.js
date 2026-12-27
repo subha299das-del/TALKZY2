@@ -3,6 +3,8 @@ import Svg, { Path } from 'react-native-svg';
 import HtmlRubyJackpotHeader from './HtmlRubyJackpotHeader';
 import HtmlRubyJackpotControls from './HtmlRubyJackpotControls';
 import HtmlRubyJackpotWinnerOverlay from './HtmlRubyJackpotWinnerOverlay';
+import HtmlRubyJackpotWheel from './HtmlRubyJackpotWheel';
+import HtmlRubyJackpotInfo from './HtmlRubyJackpotInfo';
 import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions, Animated, Easing, StatusBar, Image } from 'react-native';
 
 const GOLD = '#F4D88E';
@@ -81,8 +83,16 @@ function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
 export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api, walletBalance = 0 }) {
   const { width, height } = useWindowDimensions();
   const wheelSize = Math.max(220, Math.min(width - 34, height * 0.64, 920));
-  const [wheelContentSize, setWheelContentSize] = useState(0);
   const spinValue = useRef(new Animated.Value(0)).current;
+  const [wheelRotation, setWheelRotation] = useState(0);
+  useEffect(() => {
+    let lastUpdate = 0;
+    const listener = spinValue.addListener(({ value }) => {
+      const now = Date.now();
+      if (now - lastUpdate >= 32) { lastUpdate = now; setWheelRotation(value); }
+    });
+    return () => spinValue.removeListener(listener);
+  }, [spinValue]);
   const lightValue = useRef(new Animated.Value(0)).current;
   const winnerBlinkValue = useRef(new Animated.Value(0)).current;
   const [selectedBet, setSelectedBet] = useState(1000);
@@ -494,31 +504,14 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api, 
                   </View>
                 )}
                 <View style={[styles.wheelZone, compact && styles.wheelZoneCompact]}>
-                  <Animated.View style={[styles.pointer, { marginTop: -wheelSize / 2 - 25, opacity: spinning ? lightOpacity : 1 }]}>
-                    <View style={styles.pointerCrown}>
-                      <View style={styles.pointerCrownGem} />
-                    </View>
-                    <View style={styles.pointerStem} />
-                    <View style={styles.pointerTipOuter}>
-                      <View style={styles.pointerTipInner} />
-                    </View>
-                  </Animated.View>
-                  <View style={[styles.wheelFrame, { width: wheelSize, height: wheelSize, padding: wheelSize * 0.018 }]}>
-                    <View style={styles.wheelOuterGold}>
-                      <View style={styles.wheelInnerGold}>
-                        <View style={styles.wheelDarkLip}>
-                          <Animated.View onLayout={({ nativeEvent }) => { const measured = Math.min(nativeEvent.layout.width, nativeEvent.layout.height); setWheelContentSize(previous => previous === measured ? previous : measured); }} style={[styles.wheel, { transform: [{ rotate }] }]}>
-                            <WheelSectors />
-                            {Array.from({ length: 9 }, (_, index) => <View key={'spoke-'+index} pointerEvents="none" style={[styles.wheelSpoke, { transform: [{ rotate: `${index * 40}deg` }] }]}><View style={styles.wheelSpokeLine} /></View>)}
-                            {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelContentSize} highlight={phase === 'reveal' && index === winningIndex} blinkOpacity={winnerBlinkValue} />)}
-                          </Animated.View>
-                        </View>
-                      </View>
-                    </View>
-                    <Animated.View style={styles.hubOuter}>
-                      <View style={styles.hub}><Text style={styles.timer}>{phase === 'bet' ? countdown : phase === 'spin' ? '' : 'WIN'}</Text></View>
-                    </Animated.View>
-                  </View>
+                  <HtmlRubyJackpotWheel
+                    size={wheelSize}
+                    phase={phase}
+                    countdown={countdown}
+                    winningIndex={winningIndex}
+                    rotationDegrees={wheelRotation}
+                    spinning={spinning}
+                  />
                 </View>
 
                 <HtmlRubyJackpotControls
@@ -548,49 +541,15 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api, 
                 />
               </View>
             ) : (
-              <View style={styles.infoPage}>
-                <View style={styles.infoHeader}>
-                  <Text style={styles.infoTitle}>{page === 'rules' ? 'RUBY JACKPOT RULES' : page === 'history' ? 'GAME RECORDS' : 'TODAY’S TOP 30 WINNERS'}</Text>
-                  <TouchableOpacity onPress={() => setPage('game')}><Text style={styles.backText}>BACK</Text></TouchableOpacity>
-                </View>
-                <ScrollView showsVerticalScrollIndicator={false}>
-                  {page === 'rules' ? (
-                    <>
-                      <Text style={styles.infoText}>• Select a coin amount before placing a bet.</Text>
-                      <Text style={styles.infoText}>• Select Watermelon or Mango (only one fruit per round). You may combine that one fruit with Lucky 77, or select Lucky 77 alone.</Text>
-                      <Text style={styles.infoText}>• Watermelon and Mango show ×2; Lucky 77 shows ×7 in this panel reference.</Text>
-                      <Text style={styles.infoText}>• Bets close when the round timer ends. The wheel then spins and displays the result.</Text>
-                      <Text style={styles.infoText}>• The server selects and records one shared result for every player in the same round. Winning bets are paid automatically: ×2 for either fruit and ×7 for Lucky 77.</Text>
-                    </>
-                  ) : infoLoading ? <Text style={styles.infoText}>Loading…</Text>
-                  : infoError ? <Text style={styles.infoText}>{infoError}</Text>
-                  : page === 'history' ? (
-                    history.length ? history.map((item, index) => (
-                      <View key={item.id || index} style={styles.infoListCard}>
-                        <Text style={styles.infoText}>Round {item.round || index + 1} · {item.result || 'Result'}</Text>
-                        <Text style={styles.infoSubText}>
-                          {Array.isArray(item.bets) && item.bets.length
-                            ? 'Bets: ' + item.bets.map(bet => (bet.symbol === '77' ? '77' : bet.symbol) + ' ' + money(bet.amount)).join(' · ')
-                            : 'Your bets'}
-                        </Text>
-                        <Text style={styles.infoSubText}>Total bet {money(item.bet)} · Won {money(item.win)}</Text>
-                        <Text style={styles.infoSubText}>{formatHistoryDate(item.created_at)} IST</Text>
-                      </View>
-                    )) : <Text style={styles.infoText}>No game records yet.</Text>
-                  ) : topWinners.length ? topWinners.slice(0, 30).map((winner, index) => (
-                    <View key={winner.user_id || index} style={styles.infoListCard}>
-                      <View style={styles.winnerRow}>
-                        <Text style={styles.winnerRank}>#{winner.rank || index + 1}</Text>
-                        <View style={styles.winnerIdentity}>
-                          <Text numberOfLines={1} style={styles.winnerName}>{winner.display_name || 'Player'}</Text>
-                          <Text style={styles.infoSubText}>TALKZY ID: {winner.talkzy_id || '—'}</Text>
-                        </View>
-                        <Text style={styles.winnerCoins}>{money(winner.coins)} coins</Text>
-                      </View>
-                    </View>
-                  )) : <Text style={styles.infoText}>No winners yet today.</Text>}
-                </ScrollView>
-              </View>
+              <HtmlRubyJackpotInfo
+                page={page}
+                history={history}
+                topWinners={topWinners}
+                loading={infoLoading}
+                error={infoError}
+                onBack={() => setPage('game')}
+              />
+
             )}
           </View>
         </SafeAreaView>
