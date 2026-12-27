@@ -3,7 +3,7 @@ import {View} from 'react-native';
 import {WebView} from 'react-native-webview';
 
 export default function HtmlRoomSettingsScreen(p){
- const html=useMemo(()=>{
+  const esc=(v)=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const esc=(v)=>String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));
   const data=JSON.stringify({name:p.name||'',announcement:p.announcement||'',dp:p.dp||'',roomName:p.roomName||'Your Room',locked:p.locked==='locked',admin:!!p.admin,permissions:p.permissions||{},touristsOnMic:!!p.touristsOnMic,touristsSendText:!!p.touristsSendText,touristsSendPic:!!p.touristsSendPic,saving:!!p.saving}).replace(/</g,'\\u003c');
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
