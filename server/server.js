@@ -2744,6 +2744,18 @@ app.get('/api/families', userAuth, async (req, res) => {
       SELECT f.family_id,f.name,f.tag,f.dp_url,f.announcement,
         (SELECT count(*)::int FROM public.talkzy_family_members m WHERE m.family_id=f.family_id) AS member_count,
         (SELECT p.country FROM public.talkzy_profiles p WHERE p.id=f.owner_id) AS owner_country,
+        COALESCE((
+          SELECT (cfg.privileges->>'member_limit')::int
+            FROM public.talkzy_family_progress fp
+            CROSS JOIN LATERAL (
+              SELECT c.privileges
+                FROM public.talkzy_family_level_config c
+               WHERE c.required_total_gold <= fp.total_gold_coins
+               ORDER BY c.level_order DESC
+               LIMIT 1
+            ) cfg
+           WHERE fp.family_id=f.family_id
+        ),300) AS member_limit,
         EXISTS(SELECT 1 FROM public.talkzy_family_join_requests jr WHERE jr.family_id=f.family_id AND jr.user_id=$1 AND jr.status='pending') AS join_request_pending
       FROM public.talkzy_families f ORDER BY f.created_at DESC LIMIT 100
     `,[userId]);
