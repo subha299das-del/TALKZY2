@@ -95,3 +95,5 @@ Do not describe the migration as complete until all remaining screens are conver
 - Family public detail and weekly Rich/Honour/Charm leaderboard: moved the family detail view and rank podium/list to HTML WebViews; join, back, refresh, and rank-tab actions continue through existing native handlers and API calls.
 
 - Android build compatibility: exclude the unused `@expo/dom-webview` native module from SDK 54 autolinking and keep secure `tar@8.1.10` with the Expo CLI tar-stream compatibility patch; the app continues using `react-native-webview` for its HTML panels.
+
+- Room Music panel: `HtmlRoomMusicPanel.js` renders the player, playlist, local audio selection, upload controls, volume, repeat/shuffle and room stream list in HTML/CSS; Expo Audio playback, Media Library permissions/file access, uploads and server synchronization remain native.
