@@ -45,10 +45,11 @@ HTML-backed UI components now present:
 - Family settings form (HtmlFamilySettingsScreen.js) rendered in HTML/CSS and bridged to the existing native image picker, Appwrite media upload, and family update API.
 - Family member directory and search (HtmlFamilyMembersList.js) rendered in HTML/CSS; role changes and member removal continue through the existing native API handlers.
 - Family joining appeals and exit history (HtmlFamilyActivityScreen.js) rendered in HTML/CSS; approve/reject actions remain connected to the existing API.
+- Family level navigation, EXP progress and privilege cards (HtmlFamilyLevelPanel.js) rendered in HTML/CSS; the existing Family Space banner artwork and family tier tag artwork are preserved.
 
 Still not a full HTML application:
 - The main application shell and most screen navigation are still React Native.
-- Family level detail/progression page and remaining family subviews, CP Space, room/live voice, games, messages, moments, profiles, notifications, and settings still require screen-by-screen migration and parity testing.
+- remaining family subviews, CP Space, room/live voice, games, messages, moments, profiles, notifications, and settings still require screen-by-screen migration and parity testing.
 - Existing native APIs remain necessary for microphone/audio, media selection, notifications, and platform integration.
 - Each HTML screen must pass Android build and on-device interaction tests before its native route can be retired.
 
