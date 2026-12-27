@@ -7233,6 +7233,8 @@ function renderRoomInterior() {
           saving={roomSettingSaving}
           onBack={returnFromRoomSettings}
           onChooseDp={chooseRoomDp}
+          onNameChange={setRoomSettingName}
+          onAnnouncementChange={setRoomSettingAnnouncement}
           onPassword={()=>{setRoomSettingsPassword('');setShowRoomSettingsPasswordPopup(true);}}
           onAdmins={()=>loadRoomSettingsSubpage('admins')}
           onKicklist={()=>loadRoomSettingsSubpage('kicklist')}
