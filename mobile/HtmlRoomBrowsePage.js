@@ -10,6 +10,7 @@ export default function HtmlRoomBrowsePage({
   emptyDescription,
   onBack,
   onRefresh,
+  showRefresh = true,
   children
 }) {
   const payload = JSON.stringify({
@@ -17,7 +18,8 @@ export default function HtmlRoomBrowsePage({
     loading: Boolean(loading),
     hasRooms: Boolean(hasRooms),
     emptyTitle: String(emptyTitle || 'No rooms yet'),
-    emptyDescription: String(emptyDescription || 'Public rooms will appear here.')
+    emptyDescription: String(emptyDescription || 'Public rooms will appear here.'),
+    showRefresh: Boolean(showRefresh)
   }).replace(/</g, '\\u003c');
 
   const html = `<!doctype html><html><head>
@@ -41,6 +43,7 @@ function send(type){if(window.ReactNativeWebView)window.ReactNativeWebView.postM
 document.getElementById('title').textContent=p.title;
 document.getElementById('back').addEventListener('click',()=>send('BACK'));
 document.getElementById('refresh').addEventListener('click',()=>send('REFRESH'));
+if(!p.showRefresh)document.getElementById('refresh').style.display='none';
 const state=document.getElementById('state');
 if(p.loading){state.innerHTML='<div class="state"><div class="spinner"></div><span>Loading rooms…</span></div>';}
 else if(!p.hasRooms){state.innerHTML='<div class="state"><b></b><span></span></div>';state.querySelector('b').textContent=p.emptyTitle;state.querySelector('span').textContent=p.emptyDescription;}
