@@ -62,6 +62,7 @@ import HtmlRoomHeader from './HtmlRoomHeader';
 import HtmlGameWalletHeader from './HtmlGameWalletHeader';
 import HtmlRoomChatFeed from './HtmlRoomChatFeed';
 import HtmlMicSeatRow from './HtmlMicSeatRow';
+import HtmlRoomBottomControls from './HtmlRoomBottomControls';
 import HtmlGamesScreen from './HtmlGamesScreen';
 import HtmlMessageNavigation from './HtmlMessageNavigation';
 import HtmlMomentNavigation from './HtmlMomentNavigation';
@@ -6896,48 +6897,21 @@ function renderRoomInterior() {
   </KeyboardAvoidingView>
 </Modal>
 
-{/* ROOM BOTTOM CONTROLS — centered left controls with fixed right actions */}
-<View
-  style={{
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    backgroundColor: 'rgba(4,19,32,0.96)',
-    paddingHorizontal: 7,
-    paddingTop: 4,
-    paddingBottom: Platform.OS === 'android' ? 14 : 6
-  }}
- >
-  <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingRight: 8 }}>
-  {/* CHAT ENTRY — centered in flexible left area. */}
-  {!isOnMic ? (
-    <TouchableOpacity
-      onPress={() => { roomChatKeyboardShownRef.current = false; setIsRoomChatMinimized(false); setShowRoomChatActionMenu(false); setShowRoomChatComposer(true); }}
-      activeOpacity={0.85}
-      accessibilityRole="button"
-      accessibilityLabel="Write a room message"
-      style={{ width: '100%', flexGrow: 1, flexShrink: 1, minWidth: 0, height: 36, borderRadius: 18, marginRight: 0, paddingHorizontal: 12, backgroundColor: '#0B2B43', alignItems: 'center', flexDirection: 'row', borderWidth: 1.2, borderColor: '#3D9BB8' }}
-    >
-      <Text style={{ fontSize: 15, marginRight: 8 }}>💬</Text>
-      <Text numberOfLines={1} style={{ color: '#B9DCEB', fontSize: 11, flexShrink: 1 }}>Write a message...</Text>
-    </TouchableOpacity>
-  ) : (
-    <TouchableOpacity
-      onPress={() => { roomChatKeyboardShownRef.current = false; setIsRoomChatMinimized(false); setShowRoomChatActionMenu(false); setShowRoomChatComposer(true); }}
-      activeOpacity={0.85}
-      accessibilityRole="button"
-      accessibilityLabel="Open room chat composer"
-      style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}
-    >
-      <Text style={{ fontSize: 15 }}>💬</Text>
-    </TouchableOpacity>
-  )}
-
-  {/* MIC - MUTE / UNMUTE WHILE REMAINING ON SEAT */}
-{isOnMic && (
-  <TouchableOpacity
-    onPress={async () => {
+<HtmlRoomBottomControls
+  isOnMic={isOnMic}
+  isMicMuted={isMicMuted}
+  isRoomSpeakerOn={isRoomSpeakerOn}
+  isRoomTourist={isRoomTourist}
+  touristsSendText={touristsSendText}
+  onAction={async action => {
+    if (action === 'CHAT') {
+      roomChatKeyboardShownRef.current = false;
+      setIsRoomChatMinimized(false);
+      setShowRoomChatActionMenu(false);
+      setShowRoomChatComposer(true);
+      return;
+    }
+    if (action === 'MUTE') {
       const nextMuted = !isMicMuted;
       const previousMuted = isMicMuted;
       const roomId = selectedRoom.id;
@@ -6947,200 +6921,46 @@ function renderRoomInterior() {
         actionVersion === micSeatActionVersionRef.current &&
         activeAuthUserIdRef.current === userId &&
         roomChatActiveRoomIdRef.current === roomId;
-
-      // Immediate visual response while the server saves the mute state.
       if (roomChatActiveRoomIdRef.current !== roomId) return;
       beginMicSeatAction();
       ++micSeatLoadVersionRef.current;
       setIsMicMuted(nextMuted);
-      setMicSeats(current => current.map(item =>
-        item.user_id === userId
-          ? { ...item, is_muted: nextMuted }
-          : item
-      ));
-
+      setMicSeats(current => current.map(item => item.user_id === userId ? { ...item, is_muted: nextMuted } : item));
       try {
-        const result = await api(
-          `/api/rooms/${roomId}/mic-seats/mute`,
-          {
-            method: 'PATCH',
-            body: JSON.stringify({ isMuted: nextMuted })
-          }
-        );
-
+        const result = await api(`/api/rooms/${roomId}/mic-seats/mute`, {
+          method: 'PATCH', body: JSON.stringify({ isMuted: nextMuted })
+        });
         if (!isCurrentRoomAction()) return;
         if (result?.seat) {
-          setMicSeats(current => current.map(item =>
-            item.user_id === userId
-              ? { ...item, is_muted: !!result.seat.is_muted }
-              : item
-          ));
+          setMicSeats(current => current.map(item => item.user_id === userId ? { ...item, is_muted: !!result.seat.is_muted } : item));
           setIsMicMuted(!!result.seat.is_muted);
         }
       } catch (error) {
         if (!isCurrentRoomAction()) return;
         setIsMicMuted(previousMuted);
-        setMicSeats(current => current.map(item =>
-          item.user_id === userId
-            ? { ...item, is_muted: previousMuted }
-            : item
-        ));
+        setMicSeats(current => current.map(item => item.user_id === userId ? { ...item, is_muted: previousMuted } : item));
         await loadRoomMicSeats(roomId);
-        if (isCurrentRoomAction()) Alert.alert(
-          'Microphone',
-          error.message || 'Could not change mute status.'
-        );
+        if (isCurrentRoomAction()) Alert.alert('Microphone', error.message || 'Could not change mute status.');
       } finally {
         endMicSeatAction();
       }
-    }}
-    style={{
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: '#0B2B43',
-      borderWidth: 1.2,
-      borderColor: '#3D9BB8',
-      alignItems: 'center',
-      justifyContent: 'center',
-      shadowColor: '#2CB8DF',
-      shadowOpacity: 0.24,
-      shadowRadius: 5,
-      elevation: 4
-    }}
-  >
-    <Image
-  source={isMicMuted ? MIC_OFF_ICON : MIC_ON_ICON}
-  style={{
-    width: 15,
-    height: 15,
-    resizeMode: 'contain'
-  }}
-/>
-  </TouchableOpacity>
-)}
-
-  {/* MIC EMOJI REACTIONS — visible only while seated on mic */}
-{isOnMic && (
-  <TouchableOpacity onPress={() => setShowMicEmojiPicker(true)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}>
-    <Text style={{ fontSize: 15 }}>😊</Text>
-  </TouchableOpacity>
-)}
-
-  </View>
-  <View style={{ width: 148, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-  {/* SPEAKER */}
-  <TouchableOpacity
-    onPress={() => setIsRoomSpeakerOn(!isRoomSpeakerOn)}
-    style={{
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: '#0B2B43',
-      borderWidth: 1.2,
-      borderColor: '#3D9BB8',
-      alignItems: 'center',
-      justifyContent: 'center',
-      shadowColor: '#2CB8DF',
-      shadowOpacity: 0.24,
-      shadowRadius: 5,
-      elevation: 4
-    }}
-  >
-    <Text style={{ fontSize: 15 }}>
-      {isRoomSpeakerOn ? '🔊' : '🔇'}
-    </Text>
-  </TouchableOpacity>
-
-  {/* BELL - OPEN ROOM MESSAGE OPTIONS */}
-  <TouchableOpacity
-    onPress={() => setShowRoomMessageMenu(true)}
-    style={{
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: '#0B2B43',
-      borderWidth: 1.2,
-      borderColor: '#3D9BB8',
-      alignItems: 'center',
-      justifyContent: 'center',
-      shadowColor: '#2CB8DF',
-      shadowOpacity: 0.24,
-      shadowRadius: 5,
-      elevation: 4
-    }}
-  >
-    <Text style={{ fontSize: 15 }}>🔔</Text>
-  </TouchableOpacity>
-
-  {/* FOUR-SQUARE TOOLS */}
-  <TouchableOpacity
-    onPress={() => {
-      setShowRoomTools(!showRoomTools);
-      setShowRoomGiftPanel(false);
-    }}
-    style={{
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: '#0B2B43',
-      borderWidth: 1.2,
-      borderColor: '#3D9BB8',
-      alignItems: 'center',
-      justifyContent: 'center',
-      shadowColor: '#2CB8DF',
-      shadowOpacity: 0.24,
-      shadowRadius: 5,
-      elevation: 4
-    }}
-  >
-    <Text style={{ fontSize: 15 }}>⊞</Text>
-  </TouchableOpacity>
-
-  {/* GIFT — horizontal chat bar shortcut */}
-  <TouchableOpacity
-    accessibilityRole="button"
-    accessibilityLabel="Open gifts"
-    onPress={() => {
+      return;
+    }
+    if (action === 'EMOJI') { setShowMicEmojiPicker(true); return; }
+    if (action === 'SPEAKER') { setIsRoomSpeakerOn(value => !value); return; }
+    if (action === 'BELL') { setShowRoomMessageMenu(true); return; }
+    if (action === 'TOOLS') { setShowRoomTools(value => !value); setShowRoomGiftPanel(false); return; }
+    if (action === 'GIFT') {
       setShowRoomTools(false);
-      
       setShowRoomGamePanel(false);
       setShowRocketPanel(false);
       setShowHotEventsPopup(false);
       setShowRoomGiftPanel(value => !value);
-    }}
-    style={{
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      marginLeft: 0,
-      backgroundColor: '#0B2B43',
-      borderWidth: 1.2,
-      borderColor: '#75DDF2',
-      alignItems: 'center',
-      justifyContent: 'center',
-      shadowColor: '#2CB8DF',
-      shadowOpacity: 0.28,
-      shadowRadius: 5,
-      elevation: 4
-    }}
-  >
-    <Animated.View style={{ transform: [
-      { rotate: giftShortcutShake.interpolate({ inputRange: [-1, 1], outputRange: ['-11deg', '11deg'] }) },
-      { scale: giftShortcutShake.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.04, 1.12, 1.04] }) }
-    ] }}>
-      <Text style={{ fontSize: 18, lineHeight: 21 }}>🎁</Text>
-    </Animated.View>
-  </TouchableOpacity>
-  </View>
+    }
+  }}
+/>
 
-
-</View>
-        
-            
-  
-
-      {/* POWER MENU */}
+{/* POWER MENU */}
       {showRoomMenu && (
         <View
           style={{
