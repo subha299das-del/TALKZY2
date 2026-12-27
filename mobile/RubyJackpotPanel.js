@@ -3,6 +3,7 @@ import Svg, { Path } from 'react-native-svg';
 import HtmlRubyJackpotHeader from './HtmlRubyJackpotHeader';
 import HtmlRubyJackpotControls from './HtmlRubyJackpotControls';
 import HtmlRubyJackpotWinnerOverlay from './HtmlRubyJackpotWinnerOverlay';
+import HtmlRubyJackpotWheel from './HtmlRubyJackpotWheel';
 import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions, Animated, Easing, StatusBar, Image } from 'react-native';
 
 const GOLD = '#F4D88E';
@@ -81,8 +82,9 @@ function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
 export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api, walletBalance = 0 }) {
   const { width, height } = useWindowDimensions();
   const wheelSize = Math.max(220, Math.min(width - 34, height * 0.64, 920));
-  const [wheelContentSize, setWheelContentSize] = useState(0);
   const spinValue = useRef(new Animated.Value(0)).current;
+  const [wheelRotation, setWheelRotation] = useState(0);
+  useEffect(() => {\n    let lastUpdate = 0;\n    const listener = spinValue.addListener(({ value }) => {\n      const now = Date.now();\n      if (now - lastUpdate >= 32) { lastUpdate = now; setWheelRotation(value); }\n    });\n    return () => spinValue.removeListener(listener);\n  }, [spinValue]);
   const lightValue = useRef(new Animated.Value(0)).current;
   const winnerBlinkValue = useRef(new Animated.Value(0)).current;
   const [selectedBet, setSelectedBet] = useState(1000);
@@ -494,31 +496,14 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api, 
                   </View>
                 )}
                 <View style={[styles.wheelZone, compact && styles.wheelZoneCompact]}>
-                  <Animated.View style={[styles.pointer, { marginTop: -wheelSize / 2 - 25, opacity: spinning ? lightOpacity : 1 }]}>
-                    <View style={styles.pointerCrown}>
-                      <View style={styles.pointerCrownGem} />
-                    </View>
-                    <View style={styles.pointerStem} />
-                    <View style={styles.pointerTipOuter}>
-                      <View style={styles.pointerTipInner} />
-                    </View>
-                  </Animated.View>
-                  <View style={[styles.wheelFrame, { width: wheelSize, height: wheelSize, padding: wheelSize * 0.018 }]}>
-                    <View style={styles.wheelOuterGold}>
-                      <View style={styles.wheelInnerGold}>
-                        <View style={styles.wheelDarkLip}>
-                          <Animated.View onLayout={({ nativeEvent }) => { const measured = Math.min(nativeEvent.layout.width, nativeEvent.layout.height); setWheelContentSize(previous => previous === measured ? previous : measured); }} style={[styles.wheel, { transform: [{ rotate }] }]}>
-                            <WheelSectors />
-                            {Array.from({ length: 9 }, (_, index) => <View key={'spoke-'+index} pointerEvents="none" style={[styles.wheelSpoke, { transform: [{ rotate: `${index * 40}deg` }] }]}><View style={styles.wheelSpokeLine} /></View>)}
-                            {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelContentSize} highlight={phase === 'reveal' && index === winningIndex} blinkOpacity={winnerBlinkValue} />)}
-                          </Animated.View>
-                        </View>
-                      </View>
-                    </View>
-                    <Animated.View style={styles.hubOuter}>
-                      <View style={styles.hub}><Text style={styles.timer}>{phase === 'bet' ? countdown : phase === 'spin' ? '' : 'WIN'}</Text></View>
-                    </Animated.View>
-                  </View>
+                  <HtmlRubyJackpotWheel
+                    size={wheelSize}
+                    phase={phase}
+                    countdown={countdown}
+                    winningIndex={winningIndex}
+                    rotationDegrees={wheelRotation}
+                    spinning={spinning}
+                  />
                 </View>
 
                 <HtmlRubyJackpotControls
