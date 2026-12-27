@@ -93,3 +93,5 @@ Do not describe the migration as complete until all remaining screens are conver
 - Family home and discovery pages: migrated the family overview, announcement, member shortcut, level progress, rank shortcuts, room list, searchable family directory, join requests, and permission-request entry to `HtmlFamilyHomeScreen`; existing API, navigation, create/settings, member, rank and level handlers remain native-backed.
 
 - Family public detail and weekly Rich/Honour/Charm leaderboard: moved the family detail view and rank podium/list to HTML WebViews; join, back, refresh, and rank-tab actions continue through existing native handlers and API calls.
+
+- Prop Store and Backpack: migrated the catalogue, category/subcategory navigation, item selection, product grid, owned/equipped states, loading/error/empty states, balance display and action footer to `HtmlPropStore`. Purchase confirmation, server purchase/equip requests, inventory/balance updates and native alerts remain in `PropStoreScreen.js`.
