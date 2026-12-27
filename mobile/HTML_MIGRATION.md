@@ -64,6 +64,7 @@ HTML-backed UI components now present:
 
 Still not a full HTML application:
 - The main application shell, most screen layouts, and the main content routing are still React Native. The five-item bottom navigation is now HTML-backed (`HtmlBottomNavigation.js`) and sends tab changes through the WebView bridge.
+- Room section navigation and search (Mine / Popular / Discover / Events) are HTML-backed (`HtmlRoomNavigation.js`) and bridged to existing room handlers.
 - Remaining family subviews and family-space interactions still need migration and parity testing.
 - CP Space home, level animation, and reward-detail parity still need migration and parity testing; preserve all approved existing artwork and animations.
 - Room discovery/list/detail/settings and room interior still need HTML migration; live voice, microphone, audio routing, and seat lifecycle must remain native-backed.
