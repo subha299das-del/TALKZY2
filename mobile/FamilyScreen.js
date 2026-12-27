@@ -11,6 +11,7 @@ import HtmlFamilySettingsScreen from './HtmlFamilySettingsScreen';
 import HtmlFamilyMembersList from './HtmlFamilyMembersList';
 import HtmlFamilyActivityScreen from './HtmlFamilyActivityScreen';
 import HtmlFamilyLevelPanel from './HtmlFamilyLevelPanel';
+import HtmlFamilyHeader from './HtmlFamilyHeader';
 
 const FAMILY_ART = {
   Bronze: { flag: require('./bronze flag.png') },
@@ -153,11 +154,16 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
   const btn=(label,onPress,disabled=false)=> <TouchableOpacity disabled={disabled||busy} onPress={onPress} style={{backgroundColor:disabled?'#C8C3D2':PURPLE,paddingHorizontal:16,paddingVertical:10,borderRadius:10,alignItems:'center'}}><Text style={{color:'#fff',fontWeight:'800'}}>{label}</Text></TouchableOpacity>;
   if(loading)return <View style={{flex:1,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'}}><ActivityIndicator color={PURPLE}/><Text style={{color:'#777',marginTop:8}}>Loading families…</Text></View>;
   return <View style={{flex:1,backgroundColor:'#fff'}}>
-    <View style={{height:56,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderColor:'#ECECEC'}}>
-      <TouchableOpacity onPress={familyPage==='level'||familyPage==='members'?()=>setFamilyPage('home'):onClose}><Text style={{fontSize:27,color:'#222'}}>‹</Text></TouchableOpacity>
-      <Text style={{fontSize:18,fontWeight:'900',color:'#242424',flex:1,textAlign:familyPage==='level'?'center':'left',marginLeft:familyPage==='level'?0:12,marginRight:familyPage==='level'?26:0}}>{familyPage==='level'?'Family level':familyPage==='members'?'Family Members':'Family'}</Text>
-      {familyPage==='level'?<TouchableOpacity onPress={load}><Text style={{fontSize:24,color:'#333'}}>⟳</Text></TouchableOpacity>:familyPage==='members'?null:<>{data.my_family&&<TouchableOpacity onPress={openFamilyOptions} style={{padding:8}}><Text style={{fontSize:22,color:'#393342'}}>⚙</Text></TouchableOpacity>}{data.permission==='approved'&&!data.my_family&&<TouchableOpacity onPress={()=>setCreating(true)}><Text style={{fontSize:30,color:PURPLE,fontWeight:'700'}}>＋</Text></TouchableOpacity>}</>}
-    </View>
+    <HtmlFamilyHeader
+      title={familyPage==='level'?'Family level':familyPage==='members'?'Family Members':'Family'}
+      centered={familyPage==='level'}
+      showSettings={familyPage!=='level'&&familyPage!=='members'&&!!data.my_family}
+      showCreate={familyPage!=='level'&&familyPage!=='members'&&data.permission==='approved'&&!data.my_family}
+      onBack={familyPage==='level'||familyPage==='members'?()=>setFamilyPage('home'):onClose}
+      onRefresh={load}
+      onSettings={openFamilyOptions}
+      onCreate={()=>setCreating(true)}
+    />
     <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);load();}}/>} contentContainerStyle={{padding:familyPage==='level'?0:familyPage==='members'?14:16,paddingBottom:familyPage==='level'?0:32}}>
       {data.my_family? (familyPage==='members' ? <View>
 
