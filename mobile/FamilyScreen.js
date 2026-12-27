@@ -179,6 +179,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           const selectedConfig=levelConfigs.find(item=>item.level_name===selectedLevel);
           const selectedTarget=selectedConfig?.required_total_gold==null?null:Number(selectedConfig.required_total_gold);
           const target=selectedTarget;
+          const nextLevel=tierNames[activeIndex+1]||null;
           const previousConfig=levelConfigs.find(item=>item.level_order===activeIndex);
           const previousTarget=Number(previousConfig?.required_total_gold||0);
           const progress=target&&target>previousTarget?Math.max(0,Math.min(1,(total-previousTarget)/(target-previousTarget))):target?Math.max(0,Math.min(1,total/target)):0;
@@ -217,8 +218,8 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
             </View>
             <View style={{marginHorizontal:20,marginBottom:20,padding:18,borderRadius:17,backgroundColor:palette.light}}>
               <TouchableOpacity onPress={()=>Alert.alert('Family EXP','Eligible Gold gifts from family Owners, Admins and Members in any TALKZY room contribute their full Gold value to family EXP. Visitor gifts do not count.')} style={{position:'absolute',right:12,top:12,width:22,height:22,borderRadius:11,borderWidth:1.5,borderColor:palette.text,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:13,fontWeight:'900',color:palette.text}}>?</Text></TouchableOpacity>
-              <Text style={{fontSize:21,fontWeight:'900',color:palette.text}}>{selectedLevel} family</Text>
-              <Text style={{fontSize:16,fontWeight:'800',color:palette.text,marginTop:6}}>{target?('Next level target: '+target.toLocaleString('en-IN')+' · Remaining: '+Math.max(0,target-total).toLocaleString('en-IN')):'Next level EXP target is awaiting the confirmed tier value'}</Text>
+              <Text style={{fontSize:21,fontWeight:'900',color:palette.text}}>Exp: {total.toLocaleString('en-IN')}</Text>
+              <Text style={{fontSize:16,fontWeight:'800',color:palette.text,marginTop:6}}>{target&&nextLevel?(Math.max(0,target-total).toLocaleString('en-IN')+' Experience needed for the '+nextLevel+' level'):!nextLevel?'Maximum family level reached':'Experience needed for the next level is awaiting the confirmed target'}</Text>
               <View style={{height:12,backgroundColor:'#FFFFFF',borderRadius:8,marginTop:12,overflow:'hidden',justifyContent:'center'}}>
                 <View style={{height:7,width:(progress*100)+'%',backgroundColor:palette.accent,borderRadius:7}}/>
               </View>
