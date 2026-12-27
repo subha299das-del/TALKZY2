@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Image, ImageBackground, ActivityIndicator, Alert, RefreshControl } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Image, ActivityIndicator, Alert, RefreshControl } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Svg, { Defs, ClipPath, Polygon, Image as SvgImage, LinearGradient, Stop, Path, Circle } from 'react-native-svg';
 import { appwriteUploadMedia } from './appwrite';
 import FamilySpaceBanner from './FamilySpaceBanner';
 
 const FAMILY_ART = {
-  Bronze: { flag: require('./bronze flag.png'), page: require('./family level page bronze icon.png') },
-  Silver: { flag: require('./silver flag.png'), page: require('./family level page silver icon.png') },
-  Amethyst: { flag: require('./amethyst flag.png'), page: require('./family level page amethyst icon.png') },
-  Gold: { flag: require('./gold flag.png'), page: require('./family level page gold icon.png') },
-  Obsidian: { flag: require('./obsidian flag.png'), page: require('./family level page obsidian icon.png') }
+  Bronze: { flag: require('./bronze flag.png') },
+  Silver: { flag: require('./silver flag.png') },
+  Amethyst: { flag: require('./amethyst flag.png') },
+  Gold: { flag: require('./gold flag.png') },
+  Obsidian: { flag: require('./obsidian flag.png') }
 };
 const FAMILY_LEVEL_ORDER = ['Bronze', 'Silver', 'Amethyst', 'Gold', 'Obsidian'];
 const PURPLE = '#7955D9';
@@ -164,7 +164,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           const activeIndex=Math.max(0,tierNames.indexOf(selectedLevel));
           const group=FAMILY_LEVEL_ORDER.find(g=>selectedLevel.startsWith(g))||'Bronze';
           const roman=selectedLevel.slice(group.length).trim()||'I';
-          const palette={Bronze:{bg:'#00200B',deep:'#003A12',accent:'#35B94B',light:'#D7F8E7',text:'#126B20'},Silver:{bg:'#071426',deep:'#17283F',accent:'#5C9DDE',light:'#DCEAFF',text:'#285B9C'},Amethyst:{bg:'#21003D',deep:'#3D075C',accent:'#B65BEA',light:'#F2D9FF',text:'#7931C8'},Gold:{bg:'#321300',deep:'#5B2100',accent:'#F3A33A',light:'#FFE2D4',text:'#D6532F'},Obsidian:{bg:'#282000',deep:'#514100',accent:'#F6C84A',light:'#FFF4C9',text:'#D66A00'}}[group];
+          const palette={Bronze:{bg:'#00200B',deep:'#003A12',accent:'#35B94B',light:'#D7F8E7',text:'#126B20'},Silver:{bg:'#071426',deep:'#17283F',accent:'#5C9DDE',light:'#DCEAFF',text:'#285B9C'},Amethyst:{bg:'#21003D',deep:'#3D075C',accent:'#B65BEA',light:'#F2D9FF',text:'#7931C8'},Gold:{bg:'#321300',deep:'#5B2100',accent:'#F3A33A',light:'#FFE2D4',text:'#D6532F'},Obsidian:{bg:'#281006',deep:'#572006',accent:'#F28B32',light:'#FFE0C2',text:'#A9430C'}}[group];
           const total=Number(familyProgress.total_gold_coins||0);
           const levelConfigs=Array.isArray(familyProgress.levels)?familyProgress.levels:[];
           const selectedConfig=levelConfigs.find(item=>item.level_name===selectedLevel);
