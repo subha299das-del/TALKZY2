@@ -63,6 +63,7 @@ import HtmlGameWalletHeader from './HtmlGameWalletHeader';
 import HtmlRoomChatFeed from './HtmlRoomChatFeed';
 import HtmlMicSeatRow from './HtmlMicSeatRow';
 import HtmlRoomBottomControls from './HtmlRoomBottomControls';
+import HtmlRoomMicControlPopup from './HtmlRoomMicControlPopup';
 import HtmlGamesScreen from './HtmlGamesScreen';
 import HtmlMessageNavigation from './HtmlMessageNavigation';
 import HtmlMomentNavigation from './HtmlMomentNavigation';
@@ -5769,45 +5770,35 @@ function renderRoomInterior() {
 })()}
 
 <Modal visible={showMicControlPopup} transparent animationType="fade" onRequestClose={() => setShowMicControlPopup(false)}>
-  <View style={{ flex: 1, backgroundColor: 'rgba(3,5,14,0.78)', justifyContent: 'center', padding: 22 }}>
-    <View style={{ backgroundColor: '#14110D', borderRadius: 24, borderWidth: 1, borderColor: '#A9874A', padding: 18, shadowColor: '#D8B66D', shadowOpacity: 0.4, shadowRadius: 18, elevation: 14 }}>
-      <View style={{ alignItems: 'center', marginBottom: 14 }}>
-        <Text style={{ color: '#F5F6FF', fontSize: 18, fontWeight: '900' }}>MIC CONTROL · {micControlSeat}</Text>
-        <Text style={{ color: '#9CA9C9', fontSize: 11, marginTop: 4 }}>Room owner / admin controls</Text>
-      </View>
-      <TouchableOpacity onPress={() => {
-        setShowMicControlPopup(false);
-        const actionRoomId = selectedRoom?.id;
-        const actionUserId = session?.user?.id;
-        if (!actionRoomId || !actionUserId) return;
-        const actionVersion = ++micSeatActionVersionRef.current;
-        const isCurrentAction = () =>
-          actionVersion === micSeatActionVersionRef.current &&
-          activeAuthUserIdRef.current === actionUserId &&
-          roomChatActiveRoomIdRef.current === actionRoomId;
-        const occupied = micSeats.find(item => item.seat_number === micControlSeat);
-        if (micControls.find(x => x.seat_number === micControlSeat)?.seat_closed) { Alert.alert('Seat closed', 'Open the seat first before taking it.'); return; }
-        if (occupied && occupied.user_id !== actionUserId) { Alert.alert('Seat occupied', 'This mic is already occupied. Takeover is not enabled.'); return; }
+  <HtmlRoomMicControlPopup
+    seat={micControlSeat}
+    occupied={micSeats.some(item => item.seat_number === micControlSeat)}
+    seatClosed={!!micControls.find(x => x.seat_number === micControlSeat)?.seat_closed}
+    micClosed={!!micControls.find(x => x.seat_number === micControlSeat)?.mic_closed}
+    onAction={action => {
+      if (action === 'cancel') { setShowMicControlPopup(false); return; }
+      const actionRoomId = selectedRoom?.id;
+      const actionUserId = session?.user?.id;
+      if (!actionRoomId || !actionUserId) return;
+      const actionVersion = ++micSeatActionVersionRef.current;
+      const isCurrentAction = () =>
+        actionVersion === micSeatActionVersionRef.current &&
+        activeAuthUserIdRef.current === actionUserId &&
+        roomChatActiveRoomIdRef.current === actionRoomId;
+      const occupiedSeat = micSeats.find(item => item.seat_number === micControlSeat);
+      const control = micControls.find(x => x.seat_number === micControlSeat);
+      if (action === 'take') {
+        if (control?.seat_closed) { Alert.alert('Seat closed', 'Open the seat first before taking it.'); return; }
+        if (occupiedSeat && occupiedSeat.user_id !== actionUserId) { Alert.alert('Seat occupied', 'This mic is already occupied. Takeover is not enabled.'); return; }
         (async () => { try {
           if (!isCurrentAction()) return;
-          if (occupied?.user_id === actionUserId) await api(`/api/rooms/${actionRoomId}/mic-seats`, { method: 'DELETE' });
+          if (occupiedSeat?.user_id === actionUserId) await api(`/api/rooms/${actionRoomId}/mic-seats`, { method: 'DELETE' });
           else await api(`/api/rooms/${actionRoomId}/mic-seats/${micControlSeat}`, { method: 'POST' });
           if (isCurrentAction()) await loadRoomMicSeats(actionRoomId);
         } catch (e) { if (isCurrentAction()) Alert.alert('Mic error', e.message); } })();
-      }} style={{ flexDirection: 'row', alignItems: 'center', padding: 13, borderRadius: 15, backgroundColor: '#211A10', borderWidth: 1, borderColor: '#B99755', marginBottom: 9 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#342818', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 23, color: '#E8C982' }}>♬</Text></View>
-        <View style={{ flex: 1 }}><Text style={{ color: '#F5F6FF', fontWeight: '900', fontSize: 14 }}>Take the mic</Text><Text style={{ color: '#D9C18F', fontSize: 11, marginTop: 2 }}>Join this seat or leave it if it's yours</Text></View>
-      </TouchableOpacity>
-      {micSeats.some(item => item.seat_number === micControlSeat) ? (
-      <TouchableOpacity onPress={() => {
-        const actionRoomId = selectedRoom?.id;
-        const actionUserId = session?.user?.id;
-        if (!actionRoomId || !actionUserId) return;
-        const actionVersion = ++micSeatActionVersionRef.current;
-        const isCurrentAction = () =>
-          actionVersion === micSeatActionVersionRef.current &&
-          activeAuthUserIdRef.current === actionUserId &&
-          roomChatActiveRoomIdRef.current === actionRoomId;
+        return;
+      }
+      if (action === 'remove') {
         Alert.alert('Remove from microphone?', 'This person will leave the mic seat but will remain in the room.', [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Remove', style: 'destructive', onPress: async () => {
@@ -5821,67 +5812,31 @@ function renderRoomInterior() {
             } catch (e) { if (isCurrentAction()) Alert.alert('Remove failed', e.message); }
           }}
         ]);
-      }} style={{ flexDirection: 'row', alignItems: 'center', padding: 13, borderRadius: 15, backgroundColor: '#351A22', borderWidth: 1, borderColor: '#E46B79', marginBottom: 9 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#51232D', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-          <Text style={{ color: '#FF9AA5', fontSize: 24, fontWeight: '900' }}>↘</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: '#F5F6FF', fontWeight: '900', fontSize: 14 }}>Remove user from mic</Text>
-          <Text style={{ color: '#F0A7B0', fontSize: 11, marginTop: 2 }}>Unseat them without removing them from the room</Text>
-        </View>
-      </TouchableOpacity>
-      ) : null}
-      <TouchableOpacity onPress={async () => {
-        const actionRoomId = selectedRoom?.id;
-        const actionUserId = session?.user?.id;
-        if (!actionRoomId || !actionUserId) return;
-        const actionVersion = ++micSeatActionVersionRef.current;
-        const isCurrentAction = () =>
-          actionVersion === micSeatActionVersionRef.current &&
-          activeAuthUserIdRef.current === actionUserId &&
-          roomChatActiveRoomIdRef.current === actionRoomId;
-        const closed = !!micControls.find(x => x.seat_number === micControlSeat)?.seat_closed; const action = closed ? 'open_seat' : 'close_seat';
-        try {
-          await api(`/api/rooms/${actionRoomId}/mic-seats/${micControlSeat}/control`, { method: 'PATCH', body: JSON.stringify({ action }) });
-          if (!isCurrentAction()) return;
-          await loadRoomMicSeats(actionRoomId);
-          if (isCurrentAction()) setShowMicControlPopup(false);
-        } catch (e) { if (isCurrentAction()) Alert.alert('Control failed', e.message); }
-      }} style={{ flexDirection: 'row', alignItems: 'center', padding: 13, borderRadius: 15, backgroundColor: '#211A10', borderWidth: 1, borderColor: '#A9874A', marginBottom: 9 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#342818', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-          <View style={{ width: 24, height: 18, borderWidth: 2, borderColor: '#E8C982', borderRadius: 4 }}><View style={{ position: 'absolute', width: 30, height: 3, backgroundColor: '#B85B52', top: 7, left: -4, transform: [{ rotate: '42deg' }] }} /></View>
-        </View>
-        <View style={{ flex: 1 }}><Text style={{ color: '#F5F6FF', fontWeight: '900', fontSize: 14 }}>{micControls.find(x => x.seat_number === micControlSeat)?.seat_closed ? 'Open seat' : 'Close seat'}</Text><Text style={{ color: '#D3A5FF', fontSize: 11, marginTop: 2 }}>{micControls.find(x => x.seat_number === micControlSeat)?.seat_closed ? 'Allow anyone to sit again' : 'Block everyone, including owner/admin'}</Text></View>
-        <Text style={{ color: '#E8C982', fontSize: 18 }}>{micControls.find(x => x.seat_number === micControlSeat)?.seat_closed ? '↗' : '⛔'}</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={async () => {
-        const actionRoomId = selectedRoom?.id;
-        const actionUserId = session?.user?.id;
-        if (!actionRoomId || !actionUserId) return;
-        const actionVersion = ++micSeatActionVersionRef.current;
-        const isCurrentAction = () =>
-          actionVersion === micSeatActionVersionRef.current &&
-          activeAuthUserIdRef.current === actionUserId &&
-          roomChatActiveRoomIdRef.current === actionRoomId;
-        const closed = !!micControls.find(x => x.seat_number === micControlSeat)?.mic_closed; const action = closed ? 'open_mic' : 'close_mic';
-        try {
-          await api(`/api/rooms/${actionRoomId}/mic-seats/${micControlSeat}/control`, { method: 'PATCH', body: JSON.stringify({ action }) });
-          if (!isCurrentAction()) return;
-          await loadRoomMicSeats(actionRoomId);
-          if (isCurrentAction()) setShowMicControlPopup(false);
-        } catch (e) { if (isCurrentAction()) Alert.alert('Control failed', e.message); }
-      }} style={{ flexDirection: 'row', alignItems: 'center', padding: 13, borderRadius: 15, backgroundColor: '#142B3B', borderWidth: 1, borderColor: '#43DCC5', marginBottom: 9 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#1A4051', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><HtmlCssIcon name="mic" size={22} color="#F7D98B" /><View style={{ position: 'absolute', width: 28, height: 2, backgroundColor: '#FF6685', transform: [{ rotate: '45deg' }] }} /></View>
-        <View style={{ flex: 1 }}><Text style={{ color: '#F5F6FF', fontWeight: '900', fontSize: 14 }}>{micControls.find(x => x.seat_number === micControlSeat)?.mic_closed ? 'Open mic' : 'Close mic'}</Text><Text style={{ color: '#A6E8F1', fontSize: 11, marginTop: 2 }}>{micControls.find(x => x.seat_number === micControlSeat)?.mic_closed ? 'Allow the seated user to unmute' : 'Force mute this seat, even for owner'}</Text></View>
-        <Text style={{ color: '#43DCC5', fontSize: 18 }}>{micControls.find(x => x.seat_number === micControlSeat)?.mic_closed ? '↗' : '🔇'}</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={() => setShowMicControlPopup(false)} style={{ alignItems: 'center', paddingVertical: 11 }}><Text style={{ color: '#9CA9C9', fontWeight: '800' }}>Cancel</Text></TouchableOpacity>
-    </View>
-  </View>
+        return;
+      }
+      if (action === 'seat' || action === 'mic') {
+        const closed = action === 'seat' ? !!control?.seat_closed : !!control?.mic_closed;
+        const nextAction = action === 'seat'
+          ? (closed ? 'open_seat' : 'close_seat')
+          : (closed ? 'open_mic' : 'close_mic');
+        (async () => {
+          try {
+            await api(`/api/rooms/${actionRoomId}/mic-seats/${micControlSeat}/control`, {
+              method: 'PATCH', body: JSON.stringify({ action: nextAction })
+            });
+            if (!isCurrentAction()) return;
+            await loadRoomMicSeats(actionRoomId);
+            if (isCurrentAction()) setShowMicControlPopup(false);
+          } catch (e) {
+            if (isCurrentAction()) Alert.alert('Control failed', e.message);
+          }
+        })();
+      }
+    }}
+  />
 </Modal>
 
-                    
-            {/* The chat feed below the microphone seats owns the flexible remaining room height. */}
+    {/* The chat feed below the microphone seats owns the flexible remaining room height. */}
 
       {/* ROOM POPUPS: overlay the room without resizing or scrolling the full screen */}
       {(showRoomGiftPanel || showRoomTools) && (
