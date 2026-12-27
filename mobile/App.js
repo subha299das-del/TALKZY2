@@ -35,6 +35,7 @@ import HtmlCssIcon from './HtmlCssIcon';
 import PropStoreScreen from './PropStoreScreen';
 import UniqueIdScreen from './UniqueIdScreen';
 import CoinSellerPanel from './CoinSellerPanel';
+import HtmlCoinSellerPanel from './HtmlCoinSellerPanel';
 import RoomRewards from './RoomRewards';
 import RoomLevelPanel from './RoomLevelPanel'; // Shared live room EXP and level progression
 import * as ImagePicker from 'expo-image-picker';
@@ -10032,7 +10033,7 @@ function renderEvents() {
     if (mePage === 'propStore') return <PropStoreScreen onClose={() => setMePage('home')} userId={session?.user?.id} api={api} profile={profile} />;
     if (mePage === 'cp' || mePage === 'cpSpace') return <CPSpaceScreen onClose={() => setMePage('home')} userId={session?.user?.id} api={api} profile={profile} />;
     if (mePage === 'uniqueId') return <UniqueIdScreen onClose={() => setMePage('home')} api={api} />;
-    if (mePage === 'coinSeller') return <CoinSellerPanel onClose={() => setMePage('home')} api={api} />;
+    if (mePage === 'coinSeller') return <HtmlCoinSellerPanel onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'vip') return <VipScreen onClose={() => setMePage('home')} profile={profile} api={api} />;
     if (mePage === 'svip') return <HtmlSVIPScreen onClose={() => setMePage('home')} profile={profile} />;
   if (mePage === 'family') return <FamilyScreen onClose={() => setMePage('home')} api={api} profile={profile} countries={countries} onOpenRoom={room => { const isOwner = room?.owner_id === session?.user?.id; if (room?.room_type === 'locked' && !isOwner) { setJoinTargetRoom(room); setJoinMode('tourist'); setJoinPassword(''); setShowJoinPassword(true); return; } submitRoomVisit(room, ''); }} />;
