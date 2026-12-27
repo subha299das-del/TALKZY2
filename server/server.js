@@ -6708,6 +6708,18 @@ app.use((error, req, res, next) => {
 if (require.main === module) {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`TALKZY owner backend listening on port ${PORT}`);
+    // Log only the database host/name (never credentials) so production target
+    // mismatches can be diagnosed from Render logs without exposing secrets.
+    try {
+      const databaseUrl = new URL(DATABASE_URL);
+      console.log('TALKZY database target:', JSON.stringify({
+        host: databaseUrl.hostname,
+        database: databaseUrl.pathname.replace(/^\\//, ''),
+        provider: databaseUrl.hostname.endsWith('.neon.tech') ? 'neon' : 'other'
+      }));
+    } catch {
+      console.warn('TALKZY database target could not be parsed.');
+    }
     startGreedyGameClockDriver();
     startThreePattiClockDriver();
     // Crash Rocket is already advanced by talkzy_game_clock_dispatcher();
