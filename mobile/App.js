@@ -46,6 +46,7 @@ import HtmlPublicProfileScreen from './HtmlPublicProfileScreen';
 import HtmlMeHomeScreen from './HtmlMeHomeScreen';
 import HtmlMessageInbox from './HtmlMessageInbox';
 import HtmlMomentFeed from './HtmlMomentFeed';
+import HtmlPersonalDataScreen from './HtmlPersonalDataScreen';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
@@ -10115,27 +10116,20 @@ function renderEvents() {
         {extra || <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />}
       </TouchableOpacity>
     );
-    const savePersonalData = async () => {
+    const savePersonalData = async (values = {}) => {
       if (!session?.user?.id) return Alert.alert('Login required','Please sign in again.');
+      const form = { displayName: values.displayName ?? displayName, gender: values.gender ?? gender, country: values.country ?? country, language: values.language ?? language, personalSignature: values.personalSignature ?? personalSignature, dateOfBirth: values.dateOfBirth ?? dateOfBirth };
+      setDisplayName(form.displayName); setGender(form.gender); setCountry(form.country); setLanguage(form.language); setPersonalSignature(form.personalSignature); setDateOfBirth(form.dateOfBirth);
       try {
         setProfileSaving(true);
         const uploadedAvatar = avatarUri && avatarUri !== profile?.avatar_url ? await uploadAvatar(session.user.id) : null;
         const uploadedBackground = backgroundUri && backgroundUri !== profile?.background_url ? await uploadProfileImage(backgroundUri, session.user.id, 'background') : null;
-        const payload = {
-          display_name: displayName.trim() || profile?.display_name || 'TALKZY User',
-          gender, country: country.trim() || profile?.country || 'India',
-          language: language.trim() || profile?.language || 'English',
-          bio: personalSignature.trim() || profile?.bio || '',
-          date_of_birth: dateOfBirth || profile?.date_of_birth || ''
-        };
+        const payload = { display_name: form.displayName.trim() || profile?.display_name || 'TALKZY User', gender: form.gender, country: form.country.trim() || profile?.country || 'India', language: form.language.trim() || profile?.language || 'English', bio: form.personalSignature.trim() || profile?.bio || '', date_of_birth: form.dateOfBirth || profile?.date_of_birth || '' };
         if (uploadedAvatar) payload.avatar_url = uploadedAvatar;
         if (uploadedBackground) payload.background_url = uploadedBackground;
         const result = await api('/api/profile',{method:'PUT',body:JSON.stringify(payload)});
         const updated = result?.profile || result;
-        setProfile(updated);
-        setAvatarUri(updated?.avatar_url || avatarUri);
-        setBackgroundUri(updated?.background_url || backgroundUri);
-        setPersonalSignature(payload.bio);
+        setProfile(updated); setAvatarUri(updated?.avatar_url || avatarUri); setBackgroundUri(updated?.background_url || backgroundUri); setPersonalSignature(payload.bio);
         Alert.alert('Saved','Your personal data has been updated.');
       } catch(e) { Alert.alert('Save failed',e?.message || 'Please try again.'); }
       finally { setProfileSaving(false); }
@@ -10351,60 +10345,17 @@ function renderEvents() {
       );
     }
     if (mePage === 'personal') return (
-      <View style={lightPage}>
-        {pageHeader('Personal Data',()=>setMePage('home'))}
-        <ScrollView contentContainerStyle={{paddingBottom:24}} keyboardShouldPersistTaps="handled">
-          <View style={{paddingHorizontal:16,paddingTop:18,paddingBottom:18,borderBottomWidth:1,borderBottomColor:'#F0F0F2'}}>
-            <Text style={{fontSize:14,color:'#34363A',fontWeight:'800',marginBottom:12}}>Home Page Background</Text>
-            <TouchableOpacity onPress={chooseBackground} style={{height:112,borderRadius:10,backgroundColor:'#F3F4F5',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
-              {backgroundUri || profile?.background_url ? <Image source={{uri:backgroundUri || profile.background_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/> : <Text style={{fontSize:28,color:'#9DA2A8'}}>＋ Select background photo</Text>}
-              <View style={{position:'absolute',right:8,bottom:8,backgroundColor:'#27C7A3',paddingHorizontal:10,paddingVertical:6,borderRadius:14}}><Text style={{color:'#FFFFFF',fontSize:11,fontWeight:'800'}}>Change background</Text></View>
-            </TouchableOpacity>
-          </View>
-          <TouchableOpacity onPress={chooseAvatar} style={{height:82,paddingHorizontal:16,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:'#F2F2F4'}}>
-            <View><Text style={{fontSize:14,color:'#34363A',fontWeight:'800'}}>Profile DP</Text><Text style={{fontSize:11,color:'#9A9DA2',marginTop:4}}>Shown in your profile header</Text></View>
-            {avatarUri || profile?.avatar_url ? <Image source={{uri:avatarUri || profile.avatar_url}} style={{width:58,height:58,borderRadius:29}}/> : <Text style={{fontSize:22}}>＋</Text>}
-          </TouchableOpacity>
-          {row('','Nickname',displayName || profile?.display_name || 'Add nickname',()=>{setProfileEditField('Nickname');setProfileEditValue(displayName || profile?.display_name || '');})}
-          {row('','Sex',gender === 'Male' ? 'Boy' : gender === 'Female' ? 'Girl' : gender,()=>Alert.alert('Sex','Choose your gender.',[{text:'Boy',onPress:()=>setGender('Male')},{text:'Girl',onPress:()=>setGender('Female')},{text:'Other',onPress:()=>setGender('Other')},{text:'Cancel',style:'cancel'}]))}
-          {row('','Birthday',dateOfBirth || 'Select date',()=>{const d=dateOfBirth?new Date(dateOfBirth+'T00:00:00'):new Date();setDobCalendarMonth(new Date(d.getFullYear(),d.getMonth(),1));setShowDobCalendar(true);})}
-          {row('','Country',country || 'Select country',()=>{setProfileEditField('Country');setProfileEditValue(country || profile?.country || 'India');})}
-          {row('','Personal Signature',personalSignature || 'Add personal signature',()=>{setProfileEditField('Personal Signature');setProfileEditValue(personalSignature || profile?.bio || '');})}
-          <View style={{paddingHorizontal:16,paddingTop:18}}>
-            <TextInput value={personalSignature} onChangeText={setPersonalSignature} placeholder="Enter your personal signature" placeholderTextColor="#A8ADB2" maxLength={100} style={{color:'#33383D',fontSize:13,paddingVertical:10,borderBottomWidth:1,borderBottomColor:'#E9EAEC'}}/>
-            <Text style={{color:'#A3A7AC',fontSize:10,textAlign:'right'}}>{personalSignature.length}/100</Text>
-            <TouchableOpacity disabled={profileSaving} onPress={savePersonalData} style={{backgroundColor:'#28C7A4',padding:13,borderRadius:8,alignItems:'center',marginTop:14}}><Text style={{color:'#FFFFFF',fontWeight:'800'}}>{profileSaving?'Saving…':'Save'}</Text></TouchableOpacity>
-          </View>
-        </ScrollView>
-        <Modal visible={!!profileEditField} transparent animationType="fade" onRequestClose={()=>setProfileEditField(null)}>
-          <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'center',padding:24}}>
-            <View style={{backgroundColor:'#FFFFFF',borderRadius:14,padding:18}}>
-              <Text style={{fontSize:17,fontWeight:'800',color:'#222',marginBottom:12}}>{profileEditField}</Text>
-              <TextInput value={profileEditValue} onChangeText={setProfileEditValue} autoFocus placeholder={'Enter '+String(profileEditField||'').toLowerCase()} placeholderTextColor="#A8ADB2" style={{borderBottomWidth:1,borderBottomColor:'#DDE0E3',paddingVertical:10,color:'#222',fontSize:15}}/>
-              <View style={{flexDirection:'row',justifyContent:'flex-end',marginTop:18}}>
-                <TouchableOpacity onPress={()=>setProfileEditField(null)} style={{padding:10}}><Text style={{color:'#777'}}>Cancel</Text></TouchableOpacity>
-                <TouchableOpacity onPress={()=>{if(profileEditField==='Nickname')setDisplayName(profileEditValue);else if(profileEditField==='Country')setCountry(profileEditValue);else if(profileEditField==='Personal Signature')setPersonalSignature(profileEditValue);setProfileEditField(null);}} style={{padding:10}}><Text style={{color:'#25C7A3',fontWeight:'800'}}>Confirm</Text></TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
-        <Modal visible={showDobCalendar} transparent animationType="slide" onRequestClose={()=>setShowDobCalendar(false)}>
-          <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'flex-end'}}>
-            <View style={{backgroundColor:'#FFFFFF',padding:18,borderTopLeftRadius:18,borderTopRightRadius:18}}>
-              <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
-                <TouchableOpacity onPress={()=>setDobCalendarMonth(m=>new Date(m.getFullYear(),m.getMonth()-1,1))}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
-                <Text style={{fontWeight:'800',fontSize:16,color:'#222'}}>{dobCalendarMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
-                <TouchableOpacity onPress={()=>setDobCalendarMonth(m=>new Date(m.getFullYear(),m.getMonth()+1,1))}><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>
-              </View>
-              <View style={{flexDirection:'row',flexWrap:'wrap'}}>
-                {Array.from({length:new Date(dobCalendarMonth.getFullYear(),dobCalendarMonth.getMonth(),1).getDay()},(_,i)=><View key={'blank'+i} style={{width:'14.28%',height:42}}/>)}
-                {Array.from({length:new Date(dobCalendarMonth.getFullYear(),dobCalendarMonth.getMonth()+1,0).getDate()},(_,i)=>{const day=i+1;const val=dobCalendarMonth.getFullYear()+'-'+String(dobCalendarMonth.getMonth()+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');return <TouchableOpacity key={val} onPress={()=>{setDateOfBirth(val);setShowDobCalendar(false);}} style={{width:'14.28%',height:42,alignItems:'center',justifyContent:'center'}}><Text style={{color:val===dateOfBirth?'#28C7A4':'#333',fontWeight:val===dateOfBirth?'900':'500'}}>{day}</Text></TouchableOpacity>;})}
-              </View>
-              <TouchableOpacity onPress={()=>setShowDobCalendar(false)} style={{padding:12,alignItems:'center'}}><Text style={{color:'#28C7A4',fontWeight:'800'}}>Cancel</Text></TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
-      </View>
+      <HtmlPersonalDataScreen
+        profile={profile} displayName={displayName} gender={gender} country={country}
+        language={language} personalSignature={personalSignature} dateOfBirth={dateOfBirth}
+        avatarUri={avatarUri} backgroundUri={backgroundUri} busy={profileSaving}
+        onChange={values => {
+          setDisplayName(values.displayName); setGender(values.gender); setCountry(values.country);
+          setLanguage(values.language); setPersonalSignature(values.personalSignature); setDateOfBirth(values.dateOfBirth);
+        }}
+        onChooseAvatar={chooseAvatar} onChooseBackground={chooseBackground}
+        onSave={savePersonalData} onBack={() => setMePage('home')}
+      />
     );
     if (mePage === 'settings') return (
       <View style={lightPage}>
