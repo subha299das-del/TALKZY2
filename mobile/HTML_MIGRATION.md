@@ -136,3 +136,7 @@ Do not describe the migration as complete until all remaining screens are conver
 ## Activity poster tools
 
 - Activity Poster Options, Upload My Own Poster, and Official TALKZY Posters now use `HtmlActivityPosterTools.js` for their HTML/CSS layouts. Gallery access remains bridged to the native image picker, selected poster preview updates from the native URI, and the Use This Poster validation remains in the native controller. The official template gallery continues to show its existing empty state until approved poster templates are supplied.
+
+- Me-section detail placeholder pages now use `HtmlMeDetailScreen.js` for the header, information card, empty state and Achievement medal count; the existing native Me navigation and back action remain connected.
+
+- Me Level (Wealth, Charm and Activity) now renders through `HtmlLevelScreen.js`. Current level/EXP values and Activity progression thresholds remain calculated in the native controller and passed into the HTML view; tab changes and back navigation are bridged. The Activity reward catalogue and existing level-range/entry-effect visuals are retained in HTML/SVG.
