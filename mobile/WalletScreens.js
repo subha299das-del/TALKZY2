@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import HtmlCssIcon from './HtmlCssIcon';
+import HtmlWalletOverview from './HtmlWalletOverview';
 import { ActivityIndicator, Alert, FlatList, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 const GOLD = '#F4B927';
@@ -219,6 +220,30 @@ export default function WalletScreens({
       {item.payment_provider ? <Text style={{fontSize:10,color:'#AAA',marginTop:3}}>{item.payment_provider}</Text> : null}
     </View>
   );
+
+  if ((screen === 'wallet' || screen === 'walletGold' || isDiamond) && !(isDiamond && exchangeOpen)) {
+    return (
+      <HtmlWalletOverview
+        isDiamond={isDiamond}
+        coinBalance={walletBalance}
+        diamondBalance={diamondBalance}
+        onBack={onBack}
+        onNavigate={next => { setExchangeOpen(false); setScreen(next); }}
+        onHistory={() => { setDetailsCategory(''); setScreen('walletHistory'); }}
+        onRefresh={async () => {
+          try {
+            const balances = await api('/api/wallet/balances', { method: 'GET' });
+            setWalletBalance?.(Number(balances.coin_balance || 0));
+            setDiamondBalance?.(Number(balances.diamond_balance || 0));
+          } catch (error) {
+            Alert.alert('Wallet refresh failed', error.message || 'Try again.');
+          }
+        }}
+        onExchange={() => { setAmount(''); setRequestId(''); setExchangeOpen(true); }}
+        onRecharge={() => setScreen('walletRecharge')}
+      />
+    );
+  }
 
   if (screen === 'wallet' || screen === 'walletGold' || isDiamond) {
     if (isDiamond && exchangeOpen) {
