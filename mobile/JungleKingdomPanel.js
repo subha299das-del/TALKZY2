@@ -9,8 +9,10 @@ const JUNGLE_ANIMAL_IMAGES = {
   Wolf: require('./assets/wolf.png'),
   Horse: require('./assets/horse.png')
 };
+const JUNGLE_ANIMAL_ASSET_URIS = Object.fromEntries(Object.entries(JUNGLE_ANIMAL_IMAGES).map(([name, asset]) => [name, Image.resolveAssetSource(asset).uri]));
 import { useFonts } from 'expo-font';
 import HtmlCasinoTitle from './HtmlCasinoTitle';
+import HtmlJungleKingdomControls from './HtmlJungleKingdomControls';
 import {
   Alert, Animated, Easing, Image, ImageBackground, Modal, SafeAreaView, ScrollView, StatusBar, Text,
   TouchableOpacity, View, useWindowDimensions, Platform
@@ -484,52 +486,18 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
             </View>
           </View>
 
-          <View style={{ marginHorizontal: 12, marginTop: 3, marginBottom: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <View style={{ width: 96, height: 96, borderRadius: 13, borderWidth: 1.5, borderColor: '#9A6338', backgroundColor: '#174F22', alignItems: 'center', justifyContent: 'center', padding: 5, shadowColor: '#39D353', shadowOpacity: 0.22, shadowRadius: 6, elevation: 4 }}>
-              <Text style={{ fontSize: 48 }}>🥗</Text>
-              <Text numberOfLines={1} style={{ color: '#C18A52', fontSize: 10, fontWeight: '900', letterSpacing: 0.5, marginTop: 1 }}>SALAD</Text>
-            </View>
-            <View style={{ width: 96, height: 96, borderRadius: 13, borderWidth: 1.5, borderColor: '#9A6338', backgroundColor: '#174F22', alignItems: 'center', justifyContent: 'center', padding: 5, shadowColor: '#39D353', shadowOpacity: 0.22, shadowRadius: 6, elevation: 4 }}>
-              <Text style={{ fontSize: 48 }}>🍖</Text>
-              <Text numberOfLines={1} style={{ color: '#C18A52', fontSize: 10, fontWeight: '900', letterSpacing: 0.5, marginTop: 1 }}>MEAT</Text>
-            </View>
-          </View>
-
-          <View style={{ marginHorizontal: 12, marginTop: 5, marginBottom: 0, flexDirection: 'row', gap: 0 }}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Wallet" activeOpacity={0.8} onPress={onOpenWallet} style={{ flex: 1, minHeight: 48, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 11, borderWidth: 1.2, borderColor: '#66D943', backgroundColor: '#174F22', justifyContent: 'center', alignItems: 'center' }}>
-              <Text style={{ color: '#C5FF9B', fontSize: 9, fontWeight: '900', letterSpacing: 0.7, marginBottom: 2 }}>TOTAL COINS</Text>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: '#E6FFD2', fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'], textAlign: 'center' }}>{accountBalance === null ? '—' : accountBalance.toLocaleString('en-IN')}</Text>
-            </TouchableOpacity>
-            <View style={{ flex: 1, minHeight: 48, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 11, borderWidth: 1.2, borderColor: '#66D943', backgroundColor: '#174F22', justifyContent: 'center', alignItems: 'center' }}>
-              <Text style={{ color: '#C5FF9B', fontSize: 9, fontWeight: '900', letterSpacing: 0.7, marginBottom: 2 }}>TODAY’S WINNING</Text>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: '#E6FFD2', fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'], textAlign: 'center' }}>{todayWins === null ? '—' : todayWins.toLocaleString('en-IN')}</Text>
-            </View>
-          </View>
-
-          <View style={{ marginHorizontal: 10, marginTop: 0, paddingHorizontal: 5, paddingVertical: 4, borderRadius: 12, borderWidth: 1.5, borderColor: '#8BEA43', backgroundColor: '#174F22', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.42)', shadowColor: '#39D353', shadowOpacity: 0.18, shadowRadius: 6, elevation: 4, opacity: phase === 'betting' ? 1 : 0.72 }}>
-            <View style={{ flexDirection: 'row', gap: 5 }}>
-              {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, height: 32, borderRadius: 9, borderWidth: stake === value ? 2 : 1, borderColor: stake === value ? '#B8FF70' : '#8BEA43', backgroundColor: stake === value ? '#32CD32' : '#218C2E', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: stake === value ? '#F2FFE8' : '#F2FFE8', fontSize: 15, fontWeight: '900' }}>{value >= 1000 ? (value / 1000) + 'K' : value}</Text>
-              </TouchableOpacity>)}
-            </View>
-          </View>
-
-          <View style={{ marginHorizontal: 12, marginTop: 0, marginBottom: 0, padding: 8, borderRadius: 18, borderWidth: 1.5, borderColor: '#66D943', backgroundColor: '#174F22', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#39D353', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5 }}>
-            <Text style={{ color: '#E6FFD2', fontSize: 10, fontWeight: '900', letterSpacing: 1.1, marginBottom: 3 }}>RECENT WINNING SYMBOLS</Text>
-            <View style={{ minHeight: 42, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 0 }}>
-              {recentWinningSymbols.slice(0, 8).map((animal, index) => (
-                <View key={animal.name + '-' + index} style={{ flex: 1, minWidth: 0, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-                  {animal.special === 'salad' ? (
-                    <Text style={{ fontSize: 29 }}>🥗</Text>
-                  ) : animal.special === 'meat' ? (
-                    <Text style={{ fontSize: 29 }}>🍖</Text>
-                  ) : (
-                    <AnimalArtwork animalName={animal.name} size={38} />
-                  )}
-                </View>
-              ))}
-            </View>
-          </View>
+          <HtmlJungleKingdomControls
+            balance={accountBalance}
+            todayWins={todayWins}
+            stake={stake}
+            coinAmounts={COIN_AMOUNTS}
+            phase={phase}
+            recent={recentWinningSymbols}
+            animalAssets={JUNGLE_ANIMAL_ASSET_URIS}
+            onWallet={onOpenWallet}
+            onStake={setStake}
+            height={270}
+          />
           </>
           )}
 
