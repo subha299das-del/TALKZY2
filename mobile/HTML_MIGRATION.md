@@ -71,6 +71,7 @@ Still not a full HTML application:
 - Room interior identity header (DP, room name/family tag, ID, level, room actions and live-user preview) is HTML-backed (`HtmlRoomHeader.js`); all actions bridge to the existing native room handlers.
 - Room chat message and gift-activity feed (`HtmlRoomChatFeed.js`) is rendered in HTML/CSS inside the room; message and gift data continue to come from the existing native data layer.
 - Interactive microphone seat rows (`HtmlMicSeatRow.js`) render avatars, occupied/empty states, muted/closed indicators, game overlays and reaction animation in HTML/CSS; seat actions still call the existing native handlers.
+- Room bottom action bar (`HtmlRoomBottomControls.js`) renders the message entry shortcut, mic mute, emoji reactions, speaker, room-message options, tools and gift shortcut in HTML/CSS. Each action bridges to the existing native state/API behavior, and the bar retains the original platform-specific height.
 - Games wallet/profile balance header is HTML-backed (`HtmlGameWalletHeader.js`); wallet navigation and balance source remain native/server-backed.
 - Remaining family subviews and family-space interactions still need migration and parity testing.
 - CP Space home, level animation, and reward-detail parity still need migration and parity testing; preserve all approved existing artwork and animations.
