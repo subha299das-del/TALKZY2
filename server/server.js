@@ -2967,21 +2967,24 @@ app.get('/api/families/:id/rich-rank',userAuth,async(req,res)=>{
     const access=await pool.query('SELECT 1 FROM public.talkzy_family_members WHERE family_id=$1 AND user_id=$2',[req.params.id,req.talkzyUser.id]);
     if(!access.rowCount)return res.status(403).json({error:'Join this family to view its Rich ranking.'});
     const result=await pool.query(`
+      WITH weekly_recharges AS (
+        SELECT user_id,SUM(coins)::bigint AS total_coins
+          FROM public.talkzy_recharge_history
+         WHERE lower(status)='completed'
+           AND payment_provider='coin_seller'
+           AND created_at >= (date_trunc('week',now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')
+         GROUP BY user_id
+      )
       SELECT m.user_id,p.display_name,p.avatar_url,
-             COALESCE(SUM(r.coins),0)::bigint AS total_coins
+             COALESCE(r.total_coins,0)::bigint AS total_coins
         FROM public.talkzy_family_members m
         JOIN public.talkzy_profiles p ON p.id=m.user_id
-        JOIN public.talkzy_recharge_history r ON r.user_id=m.user_id
-          AND lower(r.status)='completed'
-          AND r.payment_provider='coin_seller'
-          AND r.created_at >= (date_trunc('week', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')
+        LEFT JOIN weekly_recharges r ON r.user_id=m.user_id
        WHERE m.family_id=$1
-       GROUP BY m.user_id,p.display_name,p.avatar_url
-      HAVING COALESCE(SUM(r.coins),0)>0
-       ORDER BY COALESCE(SUM(r.coins),0) DESC
+       ORDER BY COALESCE(r.total_coins,0) DESC,m.joined_at ASC,m.user_id ASC
     `,[req.params.id]);
     const members=result.rows.map(x=>({...x,total_coins:Number(x.total_coins||0)}));
-    res.set('Cache-Control','no-store').json({top_three:members.slice(0,3),members});
+    res.set('Cache-Control','no-store').json({top_three:members.filter(x=>x.total_coins>0).slice(0,3),members});
   }catch(e){console.error('Family Rich ranking failed:',e.message);res.status(503).json({error:'Verified family recharge ranking is temporarily unavailable.'});}
 });
 app.get('/api/families/:id/star-rank',userAuth,async(req,res)=>{
@@ -3000,18 +3003,21 @@ app.get('/api/families/:id/star-rank',userAuth,async(req,res)=>{
         SELECT ${personColumn} AS user_id,total_coins
           FROM public.talkzy_moment_gifts
          WHERE created_at >= (date_trunc('week',now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')
+      ), weekly_gifts AS (
+        SELECT user_id,SUM(total_coins)::bigint AS total_coins
+          FROM gift_events
+         GROUP BY user_id
       )
-      SELECT m.user_id,p.display_name,p.avatar_url,COALESCE(SUM(g.total_coins),0)::bigint AS total_coins
+      SELECT m.user_id,p.display_name,p.avatar_url,
+             COALESCE(g.total_coins,0)::bigint AS total_coins
         FROM public.talkzy_family_members m
         JOIN public.talkzy_profiles p ON p.id=m.user_id
-        JOIN gift_events g ON g.user_id=m.user_id
+        LEFT JOIN weekly_gifts g ON g.user_id=m.user_id
        WHERE m.family_id=$1
-       GROUP BY m.user_id,p.display_name,p.avatar_url
-      HAVING COALESCE(SUM(g.total_coins),0)>0
-       ORDER BY SUM(g.total_coins) DESC
+       ORDER BY COALESCE(g.total_coins,0) DESC,m.joined_at ASC,m.user_id ASC
     `,[req.params.id]);
     const members=result.rows.map(x=>({...x,total_coins:Number(x.total_coins||0)}));
-    res.set('Cache-Control','no-store').json({category,top_three:members.slice(0,3),members});
+    res.set('Cache-Control','no-store').json({category,top_three:members.filter(x=>x.total_coins>0).slice(0,3),members});
   }catch(e){console.error('Family Star ranking failed:',e.message);res.status(503).json({error:'Verified family gift ranking is temporarily unavailable.'});}
 });
 app.get('/api/families/:id/progress',userAuth,async(req,res)=>{
