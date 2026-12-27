@@ -3078,7 +3078,7 @@ app.get('/api/events/live', userAuth, async (req, res) => {
 
 app.get('/api/events/:eventId/progress', userAuth, async (req, res) => {
   const eventId = String(req.params.eventId || '');
-  if (!/^[0-9a-f-]{36}$/i.test(eventId)) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId)) {
     return res.status(400).json({ error: 'Invalid event.' });
   }
   try {
