@@ -95,3 +95,5 @@ Do not describe the migration as complete until all remaining screens are conver
 - Family public detail and weekly Rich/Honour/Charm leaderboard: moved the family detail view and rank podium/list to HTML WebViews; join, back, refresh, and rank-tab actions continue through existing native handlers and API calls.
 
 - Android build compatibility: exclude the unused `@expo/dom-webview` native module from SDK 54 autolinking and keep secure `tar@8.1.10` with the Expo CLI tar-stream compatibility patch; the app continues using `react-native-webview` for its HTML panels.
+
+- Special ID Apply Center: `HtmlSpecialIdScreen.js` renders the complete Apply Center and rules page in HTML/CSS; historical recharge eligibility, catalogue filtering, locked-level checks, application chance and submission remain in the native screen/API bridge.
