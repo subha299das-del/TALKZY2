@@ -47,6 +47,7 @@ import HtmlMeHomeScreen from './HtmlMeHomeScreen';
 import HtmlMessageInbox from './HtmlMessageInbox';
 import HtmlMomentFeed from './HtmlMomentFeed';
 import HtmlPersonalDataScreen from './HtmlPersonalDataScreen';
+import HtmlSettingsScreen from './HtmlSettingsScreen';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
@@ -10358,26 +10359,37 @@ function renderEvents() {
       />
     );
     if (mePage === 'settings') return (
-      <View style={lightPage}>
-        {pageHeader('Setting',()=>setMePage('home'))}
-        <ScrollView contentContainerStyle={{paddingTop:6,paddingBottom:25}}>
-          {row('♧','Account','🔴 Unprotected',()=>Alert.alert('Account','Your account is signed in and protected by TALKZY account authentication.'))}
-          <View style={{height:10,backgroundColor:'#F5F5F7'}}/>
-          {row('♧','Broadcast display',broadcastDisplay?'On':'Off',()=>setBroadcastDisplay(v=>!v))}
-          {row('♙','Mic medal display',micMedalDisplay,()=>Alert.alert('Mic medal display','Choose medal display.',[{text:'VIP',onPress:()=>setMicMedalDisplay('VIP')},{text:'SVIP',onPress:()=>setMicMedalDisplay('SVIP')},{text:'Hide',onPress:()=>setMicMedalDisplay('Off')},{text:'Cancel',style:'cancel'}]))}
-          {row('♧','Privacy',privacyMode?'Enabled':'',()=>setPrivacyMode(v=>!v))}
-          {row('♙','BlackList','',()=>Alert.alert('BlackList','Your blocked users will appear here.'))}
-          {row('◎','Language',language,()=>Alert.alert('Language','Choose a language.',[{text:'English',onPress:()=>setLanguage('English')},{text:'Hindi',onPress:()=>setLanguage('Hindi')},{text:'Cancel',style:'cancel'}]))}
-          <View style={{height:10,backgroundColor:'#F5F5F7'}}/>
-          {row('▧','Appeal Center','',()=>Alert.alert('Appeal Center','No appeals to display.'))}
-          {row('▱','Version','V1.0.1',()=>Alert.alert('TALKZY','Version V1.0.1'))}
-          {row('▤','Other agreements','',()=>Alert.alert('Agreements','Terms and privacy agreements.'))}
-          <View style={{height:10,backgroundColor:'#F5F5F7'}}/>
-          {row('♜','clear cache','',()=>Alert.alert('Clear cache','Clear temporary app cache?', [{text:'Cancel',style:'cancel'},{text:'Clear',onPress:()=>Alert.alert('Cache','Temporary cache cleared.')}]))}
-          <TouchableOpacity onPress={signOut} style={{height:58,alignItems:'center',justifyContent:'center',backgroundColor:'#FFFFFF',marginTop:10}}><Text style={{fontSize:16,color:'#25C7A3'}}>Logout</Text></TouchableOpacity>
-        </ScrollView>
-      </View>
+      <HtmlSettingsScreen
+        broadcastDisplay={broadcastDisplay}
+        micMedalDisplay={micMedalDisplay}
+        privacyMode={privacyMode}
+        language={language}
+        onBack={() => setMePage('home')}
+        onToggleBroadcast={() => setBroadcastDisplay(v => !v)}
+        onTogglePrivacy={() => setPrivacyMode(v => !v)}
+        onSetMicMedal={() => Alert.alert('Mic medal display','Choose medal display.',[
+          {text:'VIP',onPress:()=>setMicMedalDisplay('VIP')},
+          {text:'SVIP',onPress:()=>setMicMedalDisplay('SVIP')},
+          {text:'Hide',onPress:()=>setMicMedalDisplay('Off')},
+          {text:'Cancel',style:'cancel'}
+        ])}
+        onSetLanguage={() => Alert.alert('Language','Choose a language.',[
+          {text:'English',onPress:()=>setLanguage('English')},
+          {text:'Hindi',onPress:()=>setLanguage('Hindi')},
+          {text:'Cancel',style:'cancel'}
+        ])}
+        onOpenAccount={() => Alert.alert('Account','Your account is signed in and protected by TALKZY account authentication.')}
+        onOpenBlacklist={() => Alert.alert('Blacklist','Your blocked users will appear here.')}
+        onOpenAppeals={() => Alert.alert('Appeal Center','No appeals to display.')}
+        onOpenAgreements={kind => Alert.alert('TALKZY',kind==='version'?'Version V1.0.1':'Terms and privacy agreements.')}
+        onClearCache={() => Alert.alert('Clear cache','Clear temporary app cache?',[
+          {text:'Cancel',style:'cancel'},
+          {text:'Clear',onPress:()=>Alert.alert('Cache','Temporary cache cleared.')}
+        ])}
+        onLogout={signOut}
+      />
     );
+
     return (
       <HtmlMeHomeScreen
         profile={profile}
