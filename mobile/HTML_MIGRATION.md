@@ -64,12 +64,14 @@ HTML-backed UI components now present:
 
 Still not a full HTML application:
 - The main application shell, most screen layouts, and the main content routing are still React Native. The five-item bottom navigation is now HTML-backed (`HtmlBottomNavigation.js`) and sends tab changes through the WebView bridge.
+- Message navigation (Message / Friend tabs, detail back, clear-unread and add-friend actions) is HTML-backed (`HtmlMessageNavigation.js`).
+- Moment navigation (Follow / Trending / Topic) is HTML-backed (`HtmlMomentNavigation.js`).
 - Room section navigation and search (Mine / Popular / Discover / Events) are HTML-backed (`HtmlRoomNavigation.js`) and bridged to existing room handlers.
 - Remaining family subviews and family-space interactions still need migration and parity testing.
 - CP Space home, level animation, and reward-detail parity still need migration and parity testing; preserve all approved existing artwork and animations.
 - Room discovery/list/detail/settings and room interior still need HTML migration; live voice, microphone, audio routing, and seat lifecycle must remain native-backed.
-- Greedy game catalog and individual game panels still need HTML migration and server-authoritative transaction testing; preserve all existing game artwork and payout rules.
-- The main application shell and main tab content routing remain React Native; only the bottom navigation and selected section headers/catalogues are HTML-backed. Remaining account/utility screens and routing need migration and parity testing.
+- The main Games catalogue and public game-lobby browser are HTML-backed (`HtmlGamesScreen.js`); game selection, lobby filtering and joining are bridged to existing native handlers. Individual game panels, exact artwork parity and server-authoritative transaction testing still remain.
+- The main application shell and main tab content routing remain React Native. Bottom navigation, Room navigation, Message navigation, Moment navigation and the Games catalogue are HTML-backed; remaining content layouts and routes still need migration.
 - Existing native APIs remain necessary for microphone/audio, media selection, notifications, and platform integration.
 - Each HTML screen must pass Android build and on-device interaction tests before its native route can be retired.
 
