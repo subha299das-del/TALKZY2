@@ -67,14 +67,16 @@ const fieldLimits = {
 const colourFields = ['primary', 'background', 'card'];
 
 async function readConfig() {
+  // A fresh Neon database may not have a settings row yet. Treat that as the
+  // normal default configuration instead of failing every manifest request.
   const { data, error } = await db
     .from('talkzy_config')
     .select('settings')
     .eq('id', 1)
-    .single();
+    .maybeSingle();
 
   if (error) throw error;
-  return { ...initial, ...(data.settings || {}) };
+  return { ...initial, ...(data?.settings || {}) };
 }
 
 async function writeConfig(config) {
@@ -1273,10 +1275,10 @@ const MOBILE_DATA_POLICIES = {
 };
 
 app.post('/api/data/query', userAuth, async (req, res) => {
+  const body = req.body || {};
+  const table = String(body.table || '');
+  const action = String(body.action || 'select');
   try {
-    const body = req.body || {};
-    const table = String(body.table || '');
-    const action = String(body.action || 'select');
     const policy = MOBILE_DATA_POLICIES[table];
     if (!policy || !['select','insert','upsert','update','delete'].includes(action)) {
       return res.status(400).json({ error: 'This data operation is not available.' });
@@ -1349,7 +1351,13 @@ app.post('/api/data/query', userAuth, async (req, res) => {
     if (result.error) throw result.error;
     return res.json(result);
   } catch (error) {
-    console.error('Mobile data API failed:', error.message);
+    const filterColumns = Array.isArray(body.filters)
+      ? body.filters.map(filter => filter?.raw ? 'raw-or' : String(filter?.column || 'unknown')).slice(0, 30)
+      : [];
+    console.error('Mobile data API failed:', JSON.stringify({
+      table, action, code: error.code || null, message: error.message,
+      filterColumns
+    }));
     return res.status(400).json({ error: error.message || 'Data request failed.' });
   }
 });
