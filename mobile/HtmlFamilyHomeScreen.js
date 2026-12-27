@@ -69,7 +69,7 @@ export default function HtmlFamilyHomeScreen({
     .exp{font-size:10px;font-weight:900;color:#ffedb5;margin-top:8px}
     .sectionhead{display:flex;align-items:center;margin:19px 0 10px}.sectionhead strong{font-size:18px;flex:1}.viewall{border:0;background:none;color:#a47a2e;font-weight:900;font-size:10px}
     .rankgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-    .rank{border:1px solid #d7c38e;border-radius:11px;background:linear-gradient(145deg,#142c22,#0b1712);color:#f7e7b7;padding:13px 4px;font-size:11px;font-weight:900}
+    .rank{aspect-ratio:1;width:100%;min-width:0;border:1px solid #d7c38e;border-radius:14px;background:linear-gradient(145deg,#1b3c2c,#0b1712);color:#f7e7b7;padding:7px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:900;box-shadow:inset 0 1px 0 #ffffff18,0 5px 12px #0003}
     .rank b{display:block;font-size:18px;margin-bottom:5px}
     .room{display:flex;align-items:center;gap:10px;padding:8px;margin-bottom:8px;border:1px solid #eceef0;border-radius:12px;background:#fff;text-align:left;width:100%;color:#242a30}
     .roomdp{width:58px;height:58px;flex:none;object-fit:cover;border-radius:9px;background:#e1f7f2}
