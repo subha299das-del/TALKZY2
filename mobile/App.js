@@ -1185,6 +1185,10 @@ export default function App() {
   minutes: '00',
   seconds: '00'
 });
+ const [eventStats, setEventStats] = useState(null);
+ const [eventStatsLoading, setEventStatsLoading] = useState(false);
+ const [eventStatsError, setEventStatsError] = useState('');
+
   const [popularReturnScreen, setPopularReturnScreen] = useState('main');
   const [activeTab, setActiveTab] = useState('Room');
   const [roomSettingsType, setRoomSettingsType] = useState('public');
@@ -4213,6 +4217,31 @@ function closeOfficialEvent() {
   setRoomTab('Events');
   setScreen('main');
 }
+
+useEffect(() => {
+  const eventId = selectedOfficialEvent?.id;
+  if (screen !== 'eventDetail' || !eventId) {
+    setEventStats(null);
+    setEventStatsError('');
+    return undefined;
+  }
+  let active = true;
+  setEventStats(null);
+  setEventStatsError('');
+  setEventStatsLoading(true);
+  api(`/api/events/${encodeURIComponent(eventId)}/progress`)
+    .then(result => {
+      if (active) setEventStats(result || null);
+    })
+    .catch(error => {
+      if (active) setEventStatsError(error?.message || 'Live event progress is unavailable.');
+    })
+    .finally(() => {
+      if (active) setEventStatsLoading(false);
+    });
+  return () => { active = false; };
+}, [screen, selectedOfficialEvent?.id, session?.access_token]);
+
  
   // =========================================
   // ROOM: LOAD MY ROOMS
@@ -10417,7 +10446,7 @@ function renderEventFront() {
 // =========================================
 
 function renderEventDetail() {
-  return <HtmlOfficialEventDetail event={selectedOfficialEvent} countdown={eventCountdown} section={activeEventSection} onSectionChange={setActiveEventSection} profile={profile} walletBalance={walletBalance} onBack={closeOfficialEvent} />;
+  return <HtmlOfficialEventDetail event={selectedOfficialEvent} countdown={eventCountdown} section={activeEventSection} onSectionChange={setActiveEventSection} profile={profile} eventStats={eventStats} eventStatsLoading={eventStatsLoading} eventStatsError={eventStatsError} onBack={closeOfficialEvent} />;
 }
 
 function renderMainContent() {
