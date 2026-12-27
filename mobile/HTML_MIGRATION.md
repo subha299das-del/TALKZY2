@@ -68,7 +68,7 @@ Still not a full HTML application:
 - CP Space home, level animation, and reward-detail parity still need migration and parity testing; preserve all approved existing artwork and animations.
 - Room discovery/list/detail/settings and room interior still need HTML migration; live voice, microphone, audio routing, and seat lifecycle must remain native-backed.
 - Greedy game catalog and individual game panels still need HTML migration and server-authoritative transaction testing; preserve all existing game artwork and payout rules.
-- The main application shell, main tab content routing, and remaining account/utility screens still need migration and parity testing.
+- The main application shell and main tab content routing remain React Native; only the bottom navigation and selected section headers/catalogues are HTML-backed. Remaining account/utility screens and routing need migration and parity testing.
 - Existing native APIs remain necessary for microphone/audio, media selection, notifications, and platform integration.
 - Each HTML screen must pass Android build and on-device interaction tests before its native route can be retired.
 
