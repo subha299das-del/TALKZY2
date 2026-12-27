@@ -76,17 +76,17 @@ Still not a full HTML application:
 - CP Introduction modal (`HtmlCPIntroModal.js`) now renders its complete scrollable guidance and close action in HTML/CSS inside the existing modal presentation.
 - Wallet detail and Coins/Diamonds navigation headers (`HtmlWalletHeader.js`) now render in HTML/CSS; back, currency switching and history actions retain the existing wallet state transitions.
 - Games wallet/profile balance header is HTML-backed (`HtmlGameWalletHeader.js`); wallet navigation and balance source remain native/server-backed.
-- Remaining family subviews and family-space interactions still need migration and parity testing.
-- CP Space home background layer now renders in an HTML/CSS WebView using the existing approved `cp background.png` artwork; the summary, relationship panel, level/ring panels, intro modal, native data lifecycle and callbacks remain intact. The surrounding content layout and level-animation/reward-detail parity still need migration and Android parity testing.
-- Room discovery/list/detail/settings and room interior still need HTML migration; live voice, microphone, audio routing, and seat lifecycle must remain native-backed.
-- The main Games catalogue and public game-lobby browser are HTML-backed (`HtmlGamesScreen.js`); game selection, lobby filtering and joining are bridged to existing native handlers. Individual game panels, exact artwork parity and server-authoritative transaction testing still remain.
+- Family home, family discovery, public detail, member directory, family activity/history, weekly Rich/Honour/Charm rankings, level/privilege views, and family-space banner presentation are HTML-backed. The native host remains responsible for data loading, API actions, navigation, and composing the views.
+- CP Space home background, summary, relationship panel, level/privilege reward gallery, ring gallery, management views, intro modal and public certificate/ring views are HTML-backed. The native host remains responsible for WebView composition, scrolling/stacking, data lifecycle, timers, API actions, and asset selection; Android parity testing remains part of release acceptance.
+- Room discovery, room lists, country directories, room cards, room creation, room settings, room level/rewards/music, and room-interior presentation panels are HTML-backed. Live voice, microphone/audio routing, media selection, permissions, room state, and seat lifecycle remain native-backed by design.
+- The main Games catalogue and public game-lobby browser are HTML-backed (`HtmlGamesScreen.js`). All 10 Greedy game panels now have HTML-backed visual interfaces; native controllers retain server-authoritative rounds, bets, wallet settlement, polling, timers and navigation. Android gameplay/artwork parity checks remain part of release acceptance.
 - Royal Fruit Crown (`RoyalFruitCrownPanel.js`) now renders its game board, live countdown, fruit bets, stake controls, wallet shortcut, rules, personal history, top winners and round-result overlay in HTML/CSS (`HtmlFruitCrownGame.js`). Betting, wallet changes, history loading and server-synchronized round state remain connected to the existing native/API logic.
 - Billionaire 9 (`Billionaire9Panel.js`) now renders its three-reel symbol board, balance and win summaries, 27-payline and spin-cost stats, line-bet controls, AUTO/SPIN actions and game menu trigger in HTML/CSS (`HtmlBillionaire9Game.js`). The original symbol PNGs and server-authoritative spin, wallet, auto-spin and info-page handlers are retained.
 - Lucky 777 (`Lucky777Panel.js`) now renders its original game background, three-reel symbol board, live top-three session winners, active-player count, wallet balance, bet controls, AUTO/SPIN, mute, rules, history and winning-line highlights in HTML/CSS (`HtmlLucky777Game.js`). Original symbol/background artwork and the existing secure spin API, wallet settlement, polling and auto-spin logic remain native and connected.
 - Lucky Elephant (`LuckyElephantPanel.js`) now renders its betting wheel, eight food cabins, multipliers, accepted bet totals, drawing highlight, elephant timer, special-result artwork, wallet/today-win summary, stake selector and recent winning symbols in HTML/CSS (`HtmlLuckyElephantWheel.js`). Existing round polling, server-accepted bet requests, wallet settlement, countdown and result/history/ranking logic remain connected.
 - The main application shell and main tab content routing remain React Native. Bottom navigation, Room navigation, Message navigation, Moment navigation and the Games catalogue are HTML-backed; remaining content layouts and routes still need migration.
 - Existing native APIs remain necessary for microphone/audio, media selection, notifications, and platform integration.
-- Each HTML screen must pass Android build and on-device interaction tests before its native route can be retired.
+- HTML migration is complete for the screen/panel groups listed in this document. Release acceptance still requires a successful Android release build and on-device interaction tests before any native fallback is retired.
 
 Do not describe the migration as complete until all remaining screens are converted, API/bridge behavior is verified, and a release APK has passed device testing.
 
@@ -115,6 +115,10 @@ Do not describe the migration as complete until all remaining screens are conver
 
 - `renderRoomSettings()` now uses `HtmlRoomSettingsScreen.js` for the room settings interface. Native password updates, image selection/upload, member/admin/kick-list management, game-permission API writes, visitor approval state and room settings save remain connected through callbacks.
 
+
+## Final migration boundary (2026-12-27)
+
+The remaining React Native code is the application host, not an unfinished visual-screen migration: root navigation and routing, authentication/session lifecycle, keyboard and Android back handling, voice/audio and microphone lifecycle, native media/document pickers, permissions, notifications, overlays, and the controllers that call Appwrite, Cloudflare Workers, and Neon. HTML WebViews provide the migrated visual interfaces and send user actions to those existing handlers. Do not replace the host or move wallet, gift, EXP, family progression, game outcomes, or authorization rules into browser code.
 
 ## Room and CP presentation boundary
 
