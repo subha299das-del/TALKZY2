@@ -55,6 +55,7 @@ HTML-backed UI components now present:
 - Settings page (HtmlSettingsScreen.js) now renders account, broadcast display, mic medal display, privacy, blacklist, language, appeals, version, agreements, cache and logout controls in HTML/CSS; state changes, native dialogs and sign-out remain bridged to existing handlers.
 - Friend request and friend search pages (HtmlFriendCenter.js) now render request cards, accept/decline controls, user search, results and add-friend actions in HTML/CSS; existing search and friend-request APIs and public-profile navigation remain bridged.
 - Direct one-to-one conversation (HtmlDirectChat.js) now renders the conversation header, dated message bubbles and composer in HTML/CSS; message loading, send transactions, read state and profile navigation continue through the existing native data layer.
+- Family group conversation (HtmlFamilyChat.js) now renders the family header, member identity, message bubbles and composer in HTML/CSS; group message loading and sending remain connected to the existing family API.
 
 Still not a full HTML application:
 - The main application shell and most screen navigation are still React Native.
