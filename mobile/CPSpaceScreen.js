@@ -6,6 +6,7 @@ import {
 import { WebView } from 'react-native-webview';
 import HtmlCssIcon from './HtmlCssIcon';
 import HtmlCPSummary from './HtmlCPSummary';
+import HtmlCPManagementScreen from './HtmlCPManagementScreen';
 import { DynamicAssetImage, DynamicAssetImageBackground } from './DynamicAssets';
 
 const PINK = '#F45AB5';
@@ -507,69 +508,30 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
   );
 
   // The CP certificate preview uses the remotely replaceable background wrapper above.
-  if (page === 'contacts') return (
-    <View style={s.screen}>{header('Contacts')}
-      <View style={s.search}><HtmlCssIcon name="search" size={20} color="#B6A0B0" /><TextInput value={query} onChangeText={setQuery} placeholder="Search username/ID" placeholderTextColor="#B9AAB4" style={s.searchInput}/></View>
-      {loading ? <ActivityIndicator color={PINK} style={{ marginTop: 30 }}/> :
-        <ScrollView>{filteredContacts.map((c, i) => (
-          <TouchableOpacity key={c.user_id || c.id || i} onPress={() => { setSelectedContact(c); setPage('bind'); }} style={s.contactRow}>
-            {c.avatar_url ? <Image source={{ uri: c.avatar_url }} style={s.avatar}/> : <View style={s.avatar}><Text>👤</Text></View>}
-            <View style={{ flex: 1 }}><Text style={s.contactName}>{c.display_name || c.name || 'TALKZY User'}</Text><Text style={s.contactId}>ID: {c.talkzy_id || '—'}</Text></View>
-            <Text style={{ color: PINK, fontWeight: '800' }}>Select ›</Text>
-          </TouchableOpacity>
-        ))}{!filteredContacts.length && <Text style={s.empty}>No contacts found.</Text>}</ScrollView>}
-    </View>
-  );
-
-  if (page === 'bind') return (
-    <View style={s.screen}>{header('Bind CP', () => setPage('contacts'))}
-      <View style={s.bindCard}>
-        <Text style={s.bindHeart}>💞</Text>
-        <Text style={s.sectionTitle}>Choose your CP partner</Text>
-        {selectedContact ? <View style={s.contactSelected}>
-          {selectedContact.avatar_url ? <Image source={{ uri: selectedContact.avatar_url }} style={s.avatar}/> : <View style={s.avatar}><Text>👤</Text></View>}
-          <Text style={s.contactName}>{selectedContact.display_name || selectedContact.name || 'TALKZY User'}</Text>
-          <Text style={s.contactId}>ID: {selectedContact.talkzy_id || '—'}</Text>
-        </View> : <View style={s.contactSelected}><Text style={s.empty}>Select a contact to continue.</Text>{pinkButton('Choose partner', openContacts)}</View>}
-        <Text style={s.sectionTitle}>Selected ring</Text>
-        <TouchableOpacity onPress={() => setPage('rings')} style={s.ringPreviewButton}><Text style={s.ringPreview}>{selectedRing?.icon || '💍'} {selectedRing?.name || 'Choose a ring'}  ›</Text></TouchableOpacity>
-        {pinkButton(busy ? 'SENDING…' : 'Send CP request', bindPartner, busy || !selectedContact || !selectedRing)}
-      </View>
-    </View>
-  );
-
-  if (page === 'ringShop') return (
-    <View style={s.screen}>{header('Buy CP Rings', () => setPage('home'))}
-      <ScrollView contentContainerStyle={s.ringGrid}>
-        {rings.length ? rings.map(ring => {
-          const owned = ownedRings.some(item => String(item.id) === String(ring.id));
-          return <View key={ring.id} style={s.ringTile}>
-            <Text style={s.ringIcon}>{ring.icon || '💍'}</Text>
-            <Text style={s.rewardLabel}>{ring.name}</Text>
-            <Text style={s.ringPrice}>{Number(ring.price || 0) ? Number(ring.price).toLocaleString('en-IN') + ' Gold Coins' : 'Free'}</Text>
-            {owned
-              ? <Text style={s.ringDetails}>Already owned by CP pair</Text>
-              : <TouchableOpacity disabled={busy} onPress={() => buyRing(ring)} style={s.button}><Text style={s.buttonText}>{busy ? 'PLEASE WAIT…' : 'Buy Ring'}</Text></TouchableOpacity>}
-          </View>;
-        }) : <Text style={s.empty}>{ringsError || 'No rings are currently available.'}</Text>}
-      </ScrollView>
-    </View>
-  );
-
-  if (page === 'rings') return (
-    <View style={s.screen}>{header('Ring Gallery')}
-      <View style={s.storeTabs}>
-        {['Card','CP Ring'].map(tab => <TouchableOpacity key={tab} onPress={() => setRingCategory(tab)} style={[s.storeTab, ringCategory===tab && s.storeTabActive]}><Text style={[s.storeTabText,ringCategory===tab&&s.storeTabTextActive]}>{tab}</Text></TouchableOpacity>)}
-      </View>
-      <ScrollView contentContainerStyle={s.ringGrid}>
-        {filteredRings.length ? filteredRings.map(r => (
-          <TouchableOpacity key={r.id} onPress={() => chooseRing(r)} style={[s.ringTile, selectedRing?.id === r.id && s.ringSelected]}>
-            <Text style={s.ringIcon}>{r.icon || '💍'}</Text><Text style={s.rewardLabel}>{r.name}</Text>
-            <Text style={s.ringPrice}>{Number(r.price || 0) ? Number(r.price).toLocaleString('en-IN') + ' coins' : 'Free'}</Text>
-            <Text style={s.ringDetails}>Details  ›</Text>
-          </TouchableOpacity>
-        )) : <Text style={s.empty}>{ringsError || `No ${ringCategory} items are currently available.`}</Text>}
-      </ScrollView>
+  if (['contacts','bind','rings','ringShop'].includes(page)) return (
+    <View style={{flex:1,backgroundColor:'#FFEAF6'}}>
+      <HtmlCPManagementScreen
+        page={page}
+        contacts={filteredContacts}
+        rings={rings}
+        ownedRings={ownedRings}
+        filteredRings={filteredRings}
+        selectedContact={selectedContact}
+        selectedRing={selectedRing}
+        ringCategory={ringCategory}
+        loading={loading}
+        busy={busy}
+        error={ringsError}
+        onBack={() => setPage(page === 'bind' ? 'contacts' : 'home')}
+        onSearch={setQuery}
+        onSelectContact={(index) => { const contact=filteredContacts[index]; if(contact){setSelectedContact(contact);setPage('bind');} }}
+        onSelectRing={(index) => { const ring=filteredRings[index]; if(ring) chooseRing(ring); }}
+        onCategory={setRingCategory}
+        onBuy={(index) => { const ring=rings[index]; if(ring) buyRing(ring); }}
+        onSend={bindPartner}
+        onChooseContacts={openContacts}
+        onChooseRing={() => setPage('rings')}
+      />
     </View>
   );
 
