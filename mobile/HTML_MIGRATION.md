@@ -103,3 +103,6 @@ Do not describe the migration as complete until all remaining screens are conver
 - Founder Control Center now uses `HtmlFounderControlCenter.js` for the asset studio, VIP price editor, Prop Store catalogue, gift catalogue, official event editor and live settings form. Appwrite media/document picking, upload/publish operations, validation, and the existing Founder APIs remain in the native controller.
 
 - Country and Region selector now renders through `HtmlCountryRegionScreen.js`; searchable country catalogue and hot-country shortcuts are HTML/CSS, with selection and back navigation bridged to the existing room-country loader.
+
+- Room Discover dashboard (`HtmlRoomDiscovery.js`) now renders Big Wins, Hot Games, rank shortcut, country recommendations, and community activity cards in HTML/CSS. Game launch, country room loading, activity detail, rank navigation and subscription actions remain bridged to existing native handlers.
+- Country room directory now reuses the existing HTML-backed room cards (`renderRoomCard`) for room identity, lock status, family label, active users, room entry/password flow and owner settings; the legacy native card layout was removed from this list.
