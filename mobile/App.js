@@ -8464,6 +8464,7 @@ function renderEvents() {
           currentUserId={session?.user?.id || ''}
           sending={familyGroupSending}
           onBack={() => { setSelectedFamilyGroup(null); setFamilyGroupDraft(''); }}
+          onRefresh={async () => { try { const result = await api('/api/families/' + selectedFamilyGroup.family_id + '/group/messages'); setFamilyGroupMessages(result.messages || []); } catch (error) { Alert.alert('Family group', error.message || 'Could not refresh group messages.'); } }}
           onSend={sendFamilyGroupMessage}
         />
       );
