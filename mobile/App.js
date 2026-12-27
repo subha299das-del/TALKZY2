@@ -58,6 +58,7 @@ import HtmlMomentComposer from './HtmlMomentComposer';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import HtmlBottomNavigation from './HtmlBottomNavigation';
 import HtmlRoomNavigation from './HtmlRoomNavigation';
+import HtmlGamesScreen from './HtmlGamesScreen';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
 import RoomGames, { GAMES as ROOM_GAME_CATALOG } from './RoomGames';
@@ -9004,27 +9005,8 @@ function renderEvents() {
   }
 
   function renderGames() {
-    const games = ROOM_GAME_CATALOG;
-    const tileWidth = (Dimensions.get('window').width - 58) / 4;
-    const featured = [
-      { title: 'Ludo', game: 'Ludo', art: 'ludo', color: '#168B69' },
-      { title: 'Carrom', game: 'Carrom', art: 'carrom', color: '#A84B35' },
-      { title: 'Playcards – Breez', game: 'Playcards – Breez', art: 'breez', color: '#365D9C' },
-      { title: 'UNO', game: 'UNO', art: 'uno', color: '#B72D3B' },
-      { title: 'Monster Crush', game: 'Monster Crush', art: 'monster', color: '#7437A8' },
-      { title: 'Truth and Dare', game: 'Truth and Dare', art: 'truth', color: '#A64E87' },
-      { title: 'Snakes and Ladders', game: 'Snakes and Ladders', art: 'snake', color: '#287B9B' },
-      { title: 'Jackaroo', game: 'Jackaroo', art: 'jackaroo', color: '#477E37' },
-      { title: 'Brainstorm', game: 'Brainstorm', art: 'brain', color: '#7956A5' },
-      { title: '29', game: '29', art: 'twentynine', color: '#A36A2D' }
-    ];
-    const filters = ['All', ...featured.map(item => item.title)];
-    const selectedFilter = selectedGameRoomFilter;
-    const visibleGames = selectedFilter === 'All'
-      ? featured
-      : featured.filter(item => item.title === selectedFilter);
     const startGame = gameName => {
-      const game = games.find(item => item.name === gameName);
+      const game = ROOM_GAME_CATALOG.find(item => item.name === gameName);
       if (!game) return;
       if (['Truth and Dare', 'Brainstorm'].includes(game.name)) {
         Alert.alert(game.name, 'This game is listed in the catalogue, but its playable rules are not available yet.');
@@ -9033,81 +9015,14 @@ function renderEvents() {
       handleMainGamePress(game.name);
     };
     return (
-      <View style={{ flex: 1, backgroundColor: '#F3F4F9', marginHorizontal: -14, marginTop: -8, paddingHorizontal: 17, paddingTop: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 15 }}>
-          <Text style={{ color: '#303238', fontSize: 19, fontWeight: '900' }}>Games</Text>
-          <Text style={{ color: '#858A95', fontSize: 12, fontWeight: '700' }}>{featured.length} games</Text>
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-          {visibleGames.map(item => {
-            const unavailable = ['Truth and Dare', 'Brainstorm'].includes(item.game);
-            return (
-              <TouchableOpacity key={item.game} activeOpacity={0.88}
-                accessibilityRole="button"
-                accessibilityLabel={'Open ' + item.title}
-                onPress={() => startGame(item.game)}
-                style={{
-                  width: tileWidth,
-                  height: 104,
-                  marginBottom: 9,
-                  borderRadius: 12,
-                  overflow: 'hidden',
-                  backgroundColor: item.color,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: 4,
-                  borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.35)',
-                  opacity: unavailable ? 0.78 : 1
-                }}>
-                <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(20,15,35,0.28)', alignItems: 'center', justifyContent: 'center', marginBottom: 5 }}>
-                  <View style={{ transform: [{ scale: 1.18 }] }}>
-                    <RoyalGameArtwork art={item.art} />
-                  </View>
-                </View>
-                <Text numberOfLines={2} style={{ color: '#FFFFFF', fontSize: 10, lineHeight: 12, fontWeight: '900', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 3 }}>{item.title}</Text>
-                {unavailable ? <Text style={{ color: '#F6E9FF', fontSize: 8, fontWeight: '700', marginTop: 2 }}>Coming soon</Text> : null}
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 13, marginBottom: 13 }}>
-          <Text style={{ color: '#303238', fontSize: 19, fontWeight: '900' }}>Game Rooms</Text>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 12 }} contentContainerStyle={{ paddingRight: 12 }}>
-          {filters.map(filter => {
-            const active = selectedFilter === filter;
-            return (
-              <TouchableOpacity key={filter} onPress={() => setSelectedGameRoomFilter(filter)}
-                style={{ height: 38, paddingHorizontal: 13, marginRight: 8, borderRadius: 9, backgroundColor: active ? '#12B98D' : '#E2E5EB', alignItems: 'center', justifyContent: 'center' }}>
-                <Text numberOfLines={1} style={{ color: active ? '#FFFFFF' : '#737986', fontSize: 12, fontWeight: active ? '800' : '600' }}>{filter}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-        <View style={{ flex: 1, minHeight: 145, paddingBottom: 16 }}>
-          {gameRoomLobbiesLoading && gameRoomLobbies.length === 0 ? (
-            <View style={{ alignItems: 'center', paddingVertical: 28 }}><ActivityIndicator color="#12B98D" /><Text style={{ color: '#8A909B', fontSize: 11, marginTop: 8 }}>Finding active game rooms…</Text></View>
-          ) : gameRoomLobbies.filter(item => selectedFilter === 'All' || item.game_name === selectedFilter).length === 0 ? (
-            <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 24 }}>
-              <HtmlCssIcon name="members" size={22} color="#F7D98B" />
-              <Text style={{ color: '#777E8B', fontSize: 13, marginTop: 9, fontWeight: '700' }}>No active game rooms</Text>
-              <Text style={{ color: '#A0A5AE', fontSize: 11, marginTop: 4, textAlign: 'center' }}>When someone opens a public game lobby, it will appear here.</Text>
-            </View>
-          ) : gameRoomLobbies.filter(item => selectedFilter === 'All' || item.game_name === selectedFilter).map(item => (
-            <TouchableOpacity key={item.lobby_id} activeOpacity={0.86} onPress={() => openDiscoveredGameRoom(item)}
-              style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 13, padding: 11, marginBottom: 9, borderWidth: 1, borderColor: '#E2E6EC' }}>
-              {item.room_dp_url ? <Image source={{ uri: item.room_dp_url }} style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: '#E9EDF2' }} /> : <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: '#E9EDF2', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 23 }}>🎮</Text></View>}
-              <View style={{ flex: 1, minWidth: 0, marginLeft: 10 }}>
-                <Text numberOfLines={1} style={{ color: '#252B36', fontSize: 13, fontWeight: '900' }}>{item.game_name}</Text>
-                <Text numberOfLines={1} style={{ color: '#6D7480', fontSize: 11, marginTop: 3 }}>{item.room_name || 'TALKZY Room'} · Host: {item.host_name || 'Player'}</Text>
-                <Text style={{ color: '#8A909B', fontSize: 10, marginTop: 3 }}>{Number(item.player_count || 1)}/{Number(item.max_players || 4)} players · {Number(item.bet || 0) > 0 ? Number(item.bet).toLocaleString('en-IN') + ' Gold Coins' : 'Free play'}</Text>
-              </View>
-              <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, backgroundColor: '#12B98D' }}><Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>JOIN</Text></View>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
+      <HtmlGamesScreen
+        lobbies={gameRoomLobbies}
+        loading={gameRoomLobbiesLoading}
+        selectedFilter={selectedGameRoomFilter}
+        onFilterChange={setSelectedGameRoomFilter}
+        onOpenGame={startGame}
+        onJoinLobby={openDiscoveredGameRoom}
+      />
     );
   }
 
