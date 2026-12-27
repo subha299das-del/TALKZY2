@@ -44,6 +44,7 @@ import { WebView } from 'react-native-webview';
 import HtmlAuthScreen from './HtmlAuthScreen';
 import HtmlPublicProfileScreen from './HtmlPublicProfileScreen';
 import HtmlMeHomeScreen from './HtmlMeHomeScreen';
+import HtmlMessageInbox from './HtmlMessageInbox';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
@@ -9882,40 +9883,25 @@ function renderEvents() {
       );
     }
     if (messageTab === 'Message') {
-      const unreadSystem = systemNotifications.filter(item => !item.is_read).length;
-      const unreadMoments = momentNotifications.length;
       return (
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-          <Svg pointerEvents="none" width="100%" height="190" viewBox="0 0 360 190" preserveAspectRatio="none" style={{ position: 'absolute', top: 0, left: 0 }}>
-            <Defs><SvgLinearGradient id="messageBodyFadeV2" x1="0%" y1="0%" x2="0%" y2="100%"><Stop offset="0%" stopColor="#E6FFF5" stopOpacity="0.82" /><Stop offset="72%" stopColor="#F5FFFB" stopOpacity="0.5" /><Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" /></SvgLinearGradient></Defs>
-            <Rect x="0" y="0" width="360" height="190" fill="url(#messageBodyFadeV2)" />
-          </Svg>
-          {notificationRow('system', 'System Notification', systemNotifications[0]?.body || 'Play Lucky777 for free!', relativeTime(systemNotifications[0]?.created_at), unreadSystem, () => setMessageDetailType('system'))}
-          {notificationRow('official', 'Official Announcement', officialAnnouncements[0]?.body || 'Happy Victory Day, Bangladesh!', relativeTime(officialAnnouncements[0]?.published_at || officialAnnouncements[0]?.created_at), 0, () => setMessageDetailType('official'))}
-          {notificationRow('moment', 'Moment Notification', momentNotifications[0]?.body || 'BLACK mentioned you', relativeTime(momentNotifications[0]?.created_at), unreadMoments, () => setMessageDetailType('moment'))}
-          {familyGroup ? (
-            <TouchableOpacity onPress={() => { setSelectedFamilyGroup(familyGroup); setFamilyGroupMessages([]); }} activeOpacity={0.78} style={{ minHeight: 78, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 19, paddingVertical: 9, backgroundColor: 'transparent', borderBottomWidth: 0.5, borderBottomColor: '#EDF1EF' }}>
-              {familyGroup.dp_url ? <Image source={{ uri: familyGroup.dp_url }} style={{ width: 47, height: 47, borderRadius: 24, marginRight: 12 }} /> : <View style={{ width: 47, height: 47, borderRadius: 24, backgroundColor: '#E5F8F1', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 23 }}>👨‍👩‍👧‍👦</Text></View>}
-              <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#26332D', fontSize: 12, fontWeight: '900' }}>{familyGroup.name}</Text><Text numberOfLines={1} style={{ color: '#87948D', fontSize: 10, marginTop: 4 }}>{familyGroup.latest_sender ? familyGroup.latest_sender + ': ' : ''}{familyGroup.latest_message || 'Family group created. Start chatting!'}</Text></View>
-              <View style={{ alignItems: 'flex-end', marginLeft: 8 }}><Text style={{ color: '#A1AAA5', fontSize: 9 }}>{familyGroup.latest_message_at ? relativeTime(familyGroup.latest_message_at) : 'Group'}</Text><Text style={{ color: '#20B995', fontSize: 9, fontWeight: '800', marginTop: 5 }}>GROUP</Text></View>
-            </TouchableOpacity>
-          ) : null}
-          {conversations.map(conversation => (
-            <TouchableOpacity key={conversation.personId} onPress={() => openConversation({ ...(conversation.user || {}), id: conversation.personId })} activeOpacity={0.76} style={{ minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 19, paddingVertical: 8, backgroundColor: 'transparent' }}>
-              <TouchableOpacity onPress={e=>{e.stopPropagation();openPublicProfile(conversation.user);}}>{renderMessageAvatar(conversation.user, 47)}</TouchableOpacity>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <TouchableOpacity onPress={e=>{e.stopPropagation();openPublicProfile(conversation.user);}}><Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '800' }}>{conversation.user?.display_name || 'TALKZY User'}</Text></TouchableOpacity>
-                <Text numberOfLines={1} style={{ color: '#A1AAA5', fontSize: 10, marginTop: 4 }}>{conversation.latest.body || ''}</Text>
-              </View>
-              <View style={{ alignItems: 'flex-end', marginLeft: 8 }}>
-                <Text style={{ color: '#B1B9B5', fontSize: 10 }}>{relativeTime(conversation.latest.created_at)}</Text>
-                {conversation.unread > 0 ? <View style={{ minWidth: 15, height: 15, borderRadius: 8, backgroundColor: '#F23F4D', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, marginTop: 6 }}><Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>{conversation.unread > 99 ? '99+' : conversation.unread}</Text></View> : null}
-              </View>
-            </TouchableOpacity>
-          ))}
-          {!conversations.length && !messageCenterLoading ? <Text style={{ color: '#AAB2AE', textAlign: 'center', paddingVertical: 24, fontSize: 11 }}>No recent conversations.</Text> : null}
-          {messageCenterLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
-        </View>
+        <HtmlMessageInbox
+          systemNotifications={systemNotifications}
+          officialAnnouncements={officialAnnouncements}
+          momentNotifications={momentNotifications}
+          familyGroup={familyGroup}
+          conversations={conversations}
+          loading={messageCenterLoading}
+          onOpenDetail={type => setMessageDetailType(type)}
+          onOpenFamily={() => { setSelectedFamilyGroup(familyGroup); setFamilyGroupMessages([]); }}
+          onOpenConversation={personId => {
+            const conversation = conversations.find(item => item.personId === personId);
+            if (conversation) openConversation({ ...(conversation.user || {}), id: personId });
+          }}
+          onOpenProfile={personId => {
+            const conversation = conversations.find(item => item.personId === personId);
+            if (conversation?.user) openPublicProfile(conversation.user);
+          }}
+        />
       );
     }
     return (
