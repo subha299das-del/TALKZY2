@@ -44,5 +44,5 @@ if('${variant}'==='header'){
 }
 </script></body></html>`,[payload,variant,p.bg,p.deep,p.accent,p.light,p.text]);
  const onMessage=e=>{try{const m=JSON.parse(e.nativeEvent.data||'{}');if(m.type==='SELECT')onSelectLevel?.(m.value);if(m.type==='INFO')onInfo?.()}catch(_){}};
- return <View style={{width:'100%',backgroundColor:variant==='header'?p.bg:'transparent',height:variant==='header'?112:variant==='footer'?540:112}}><WebView source={{html}} originWhitelist={['*']} javaScriptEnabled allowFileAccess allowFileAccessFromFileURLs onMessage={onMessage} scrollEnabled={false} bounces={false} style={{flex:1,backgroundColor:'transparent'}}/></View>;
+ return <View style={{width:'100%',backgroundColor:variant==='header'?p.bg:'transparent',height:variant==='header'?124:variant==='footer'?540:112}}><WebView source={{html}} originWhitelist={['*']} javaScriptEnabled allowFileAccess allowFileAccessFromFileURLs onMessage={onMessage} scrollEnabled={false} bounces={false} style={{flex:1,backgroundColor:'transparent'}}/></View>;
 }
