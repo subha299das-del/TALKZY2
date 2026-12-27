@@ -30,7 +30,8 @@ export default function HtmlActivityPosterTools({ mode='options', poster, onBack
           if (action === 'BACK_OPTIONS') onBack?.();
           if (action === 'BACK_OPTIONS_LIST') onBack?.();
           if (action === 'TEMPLATES') onBrowseTemplates?.();
-          if (action === 'UPLOAD' || action === 'CHOOSE') onChoosePoster?.();
+          if (action === 'UPLOAD') onUpload?.();
+          if (action === 'CHOOSE') onChoosePoster?.();
           if (action === 'USE') onUsePoster?.();
         } catch (_) {}
       }}
