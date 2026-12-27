@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import Svg, { Defs, ClipPath, Polygon, Image as SvgImage, LinearGradient, Stop, Path, Circle } from 'react-native-svg';
 import { appwriteUploadMedia } from './appwrite';
 import FamilySpaceBanner from './FamilySpaceBanner';
+import HtmlFamilyRanksCards from './HtmlFamilyRanksCards';
 
 const FAMILY_ART = {
   Bronze: { flag: require('./bronze flag.png') },
@@ -400,22 +401,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
               <Text style={{color:'#B18A43',fontWeight:'900',fontSize:11}}>VIEW ALL ›</Text>
             </TouchableOpacity>
           </View>
-          <View style={{flexDirection:'row',gap:9,alignItems:'stretch'}}>
-            {[
-              {label:'RICH',title:'Rich Rank',detail:'Weekly recharge',icon:'💎',top:'#414A69',bottom:'#151D32',border:'#AEBdFF',glow:'#9DAEFF',pill:'#66769E',muted:'#D5DEFD'},
-              {label:'HONOUR',title:'Honour Rank',detail:'Weekly gifts sent',icon:'👑',top:'#08734C',bottom:'#092E29',border:'#58E9A7',glow:'#39FF9B',pill:'#168B60',muted:'#B9F5D7'},
-              {label:'CHARM',title:'Charm Rank',detail:'Weekly gifts received',icon:'💗',top:'#702B8C',bottom:'#291238',border:'#E5A3FF',glow:'#D77AFF',pill:'#A34AC5',muted:'#EDC9FF'}
-            ].map((item,idx)=><TouchableOpacity key={item.label} activeOpacity={0.88} onPress={()=>{setSelectedRank(item.title==='Rich Rank'?'Rich':item.title==='Honour Rank'?'Honour':'Charm');setFamilyPage('rank');}} style={{flex:1,aspectRatio:1,borderRadius:15,borderWidth:1,borderColor:item.border,backgroundColor:item.bottom,alignItems:'center',justifyContent:'center',paddingHorizontal:4,paddingVertical:7,overflow:'hidden',shadowColor:item.glow,shadowOpacity:0.22,shadowRadius:7,elevation:4}}>
-              <View style={{position:'absolute',top:-30,width:90,height:70,borderRadius:45,backgroundColor:item.glow,opacity:0.12}}/>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={{color:'#FFFFFF',backgroundColor:item.pill,paddingHorizontal:8,paddingVertical:4,borderRadius:14,fontSize:9,fontWeight:'900',letterSpacing:0.8}}>{item.label}</Text>
-              <Text style={{fontSize:34,marginTop:9,marginBottom:7,textShadowColor:item.glow,textShadowRadius:8}}>{item.icon}</Text>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={{fontSize:12,fontWeight:'900',color:'#FFFFFF'}}>{item.title}</Text>
-              <Text numberOfLines={2} adjustsFontSizeToFit style={{fontSize:9,color:item.muted,marginTop:5,textAlign:'center'}}>{item.detail}</Text>
-              <View style={{marginTop:8,paddingHorizontal:8,paddingVertical:5,borderRadius:15,borderWidth:1,borderColor:item.border,backgroundColor:'#00000033'}}>
-                <Text style={{fontSize:9,fontWeight:'900',color:'#FFFFFF'}}>View Rank ›</Text>
-              </View>
-            </TouchableOpacity>)}
-          </View>
+          <HtmlFamilyRanksCards onSelect={rank=>{setSelectedRank(rank);setFamilyPage('rank');}} />
         </View>
         <View style={{marginBottom:12}}><Text style={{fontSize:20,fontWeight:'900',color:'#292433',marginBottom:12}}>Family Rooms</Text>{familyRooms.length===0?<View style={{padding:16,backgroundColor:'#F7F5FC',borderRadius:12}}><Text style={{color:'#888',textAlign:'center'}}>No rooms created by family members were found.</Text></View>:familyRooms.map(room=>{const flag=countries.find(item=>String(item[1]).toLowerCase()===String(room.country_name||'').toLowerCase())?.[0]||'🌍';return <TouchableOpacity key={room.id} activeOpacity={0.86} onPress={()=>onOpenRoom?.(room)} style={{flexDirection:'row',alignItems:'center',padding:6,minHeight:74,marginBottom:7,borderRadius:10,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#EEF0F2',shadowColor:'#000000',shadowOpacity:.035,shadowRadius:3,elevation:1}}><View style={{width:62,height:62,marginRight:10}}>{room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:62,height:62,borderRadius:9}} resizeMode="cover"/>:<View style={{width:62,height:62,borderRadius:9,backgroundColor:'#E1F7F2',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:29}}>🏠</Text></View>}{room.room_type==='locked'&&<View style={{position:'absolute',right:-2,bottom:-2,width:19,height:19,borderRadius:10,backgroundColor:'#68727A',borderWidth:1,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#FFFFFF',fontSize:10}}>🔒</Text></View>}</View><View style={{flex:1,minWidth:0,justifyContent:'center',marginRight:6}}><View style={{flexDirection:'row',alignItems:'center',minWidth:0}}><Text numberOfLines={1} style={{color:'#242A30',fontSize:14,fontWeight:'700',flexShrink:1}}>{room.room_name||'TALKZY Room'}</Text>{!!room.family_name&&<View style={{marginLeft:5,backgroundColor:'#FFF2D6',borderRadius:10,paddingHorizontal:5,paddingVertical:2,maxWidth:116}}><Text numberOfLines={1} style={{color:'#B8791D',fontSize:8,fontWeight:'900'}}>👑 {room.family_name}</Text></View>}</View><View style={{flexDirection:'row',alignItems:'center',marginTop:5}}><Text style={{fontSize:13}}>{flag}</Text>{!!room.country_name&&<Text numberOfLines={1} style={{color:'#A0A7AE',fontSize:9,marginLeft:4}}>{room.country_name}</Text>}</View><Text numberOfLines={1} ellipsizeMode="tail" style={{color:'#9AA1A8',fontSize:10,marginTop:7}}>{room.description||'welcome'}</Text></View><View style={{flexDirection:'row',alignItems:'center',alignSelf:'flex-start',marginTop:5}}><Text style={{color:'#20C99A',fontSize:14,fontWeight:'900',letterSpacing:-3}}>▂▄▆</Text><Text style={{color:'#777F87',fontSize:11,marginLeft:6}}>{room.active_users??room.people_count??0}</Text></View></TouchableOpacity>})}</View>
       </View>) : familyPage==='public-detail'&&publicFamily?<>
