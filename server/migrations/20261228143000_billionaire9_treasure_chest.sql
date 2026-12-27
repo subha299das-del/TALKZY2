@@ -1,7 +1,7 @@
 -- Billionaire 9 Treasure Chest: three chest symbols open a one-time, user-selected bonus.
 CREATE TABLE IF NOT EXISTS public.talkzy_billionaire9_chest_bonus (
   user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  spin_id bigint NOT NULL UNIQUE REFERENCES public.talkzy_billionaire9_spins(id) ON DELETE CASCADE,
+  spin_id uuid NOT NULL UNIQUE REFERENCES public.talkzy_billionaire9_spins(id) ON DELETE CASCADE,
   line_bet bigint NOT NULL CHECK (line_bet BETWEEN 1 AND 100000),
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','claimed')),
   selected_multipliers integer[],
@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS public.talkzy_billionaire9_chest_bonus (
 ALTER TABLE public.talkzy_billionaire9_chest_bonus ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.talkzy_billionaire9_chest_bonus FROM public, anon, authenticated;
 
-CREATE OR REPLACE FUNCTION public.talkzy_billionaire9_create_chest_pending(p_user_id uuid,p_spin_id bigint)
+CREATE OR REPLACE FUNCTION public.talkzy_billionaire9_create_chest_pending(p_user_id uuid,p_spin_id uuid)
 RETURNS jsonb LANGUAGE plpgsql SET search_path TO ''
 AS $function$
 DECLARE v_spin public.talkzy_billionaire9_spins; v_grid text[]; v_pending public.talkzy_billionaire9_chest_bonus;
