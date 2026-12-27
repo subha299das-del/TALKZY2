@@ -233,7 +233,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           const changeTier=(delta)=>setSelectedLevel(tierNames[Math.max(0,Math.min(tierNames.length-1,activeIndex+delta))]);
           return <View style={{backgroundColor:palette.bg}}>
             <HtmlFamilyLevelPanel variant="header" tier={group} selectedLevel={selectedLevel} familyName={data.my_family.name} onSelectLevel={setSelectedLevel}/>
-            <View style={{height:210,alignItems:'center',justifyContent:'center',backgroundColor:palette.bg,overflow:'hidden'}}>
+            <View style={{alignItems:'center',justifyContent:'center',backgroundColor:palette.bg,overflow:'hidden',paddingVertical:12}}>
               <FamilySpaceBanner tier={group} style={{width:'94%'}}>
                 <View style={{position:'absolute',top:7,left:0,right:0,alignItems:'center'}}>
                   <Text style={{fontSize:10,fontWeight:'900',letterSpacing:2,color:'#FFF0BD',textShadowColor:'#000',textShadowRadius:5}}>FAMILY SPACE</Text>
