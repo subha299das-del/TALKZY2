@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
-const safeUrl = value => /^(https?:\\/\\/|file:\\/\\/)/i.test(String(value || '')) ? String(value).replace(/&/g,'&amp;').replace(/\"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;') : '';
+const safeUrl = value => { const url = String(value || ''); return (url.startsWith('https://') || url.startsWith('http://') || url.startsWith('file://')) ? url.replace(/&/g,'&amp;').replace(/\"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;') : ''; };
 
 export default function HtmlActivityPosterTools({ mode='options', poster, onBack, onBrowseTemplates, onUpload, onChoosePoster, onUsePoster }) {
   const html = useMemo(() => {
