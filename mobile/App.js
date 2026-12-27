@@ -4978,8 +4978,6 @@ function renderRoomCard(room, showJoin = true, isMineHeader = false) {
   const isOwner = room.owner_id === session?.user?.id;
   const countryFlag = countries.find(item => String(item[1]).toLowerCase() === String(room.country_name || '').toLowerCase())?.[0] || '🌍';
   const enterRoom = async () => {
-    // The room owner can always enter their own locked room without a password.
-    // Admins, members, and visitors must enter the password like other users.
     if (room.room_type === 'locked' && !isOwner) {
       setJoinTargetRoom(room);
       setJoinMode('tourist');
@@ -4987,44 +4985,49 @@ function renderRoomCard(room, showJoin = true, isMineHeader = false) {
       setShowJoinPassword(true);
       return;
     }
-    // Unlocked rooms are open to all signed-in users; visiting is not joining.
     await submitRoomVisit(room, '');
   };
-  const photoSize = isMineHeader ? 52 : 62;
+  const payload = JSON.stringify({
+    id:String(room.id || ''),
+    name:String(room.room_name || 'TALKZY Room'),
+    dp:String(room.room_dp_url || ''),
+    locked:room.room_type === 'locked',
+    family:String(room.family_name || ''),
+    country:String(room.country_name || ''),
+    flag:String(countryFlag),
+    active:Number(room.active_users || 0),
+    owner:Boolean(isOwner),
+    description:String(room.description || 'welcome'),
+    mine:Boolean(isMineHeader)
+  }).replace(/</g, '\\u003c');
+  const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:transparent;font-family:Arial,sans-serif;color:#252b31}.card{height:78px;display:flex;align-items:center;padding:8px 10px;margin:0 0 7px;border-radius:12px;background:#fff;border:1px solid #edf0f2;box-shadow:0 2px 7px #00000008;gap:10px}.card.compact{height:74px;padding:6px;border-radius:10px}.dp{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#e2f7f1;flex:none}.compact .dp{width:62px;height:62px}.mine .dp{width:52px;height:52px}.identity{min-width:0;flex:1}.titleline{display:flex;align-items:center;gap:5px;min-width:0}.name{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mine .name{font-size:16px}.family{font-size:8px;font-weight:900;color:#a56d18;background:#fff2d6;border-radius:9px;padding:3px 6px;max-width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.country{font-size:10px;color:#929ba2;margin-top:5px}.desc{font-size:10px;color:#9aa1a8;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mine .desc{font-size:12px;margin-top:7px}.stats{display:flex;align-items:center;color:#77818a;font-size:11px;gap:6px;white-space:nowrap}.wave{color:#20c99a;font-size:15px;font-weight:900;letter-spacing:-3px}.lock{position:absolute;right:-3px;bottom:-3px;width:19px;height:19px;border-radius:50%;background:#68727a;color:#fff;border:1px solid #fff;display:grid;place-items:center;font-size:10px}.photo{position:relative;flex:none}.settings{border:0;background:#f7f2e8;color:#9e7b3e;border-radius:8px;padding:3px 6px;font-size:14px;font-weight:900}.tap{border:0;background:transparent;padding:0;display:flex;align-items:center;text-align:left;min-width:0;flex:1;height:100%;gap:10px}
+</style></head><body><div id="root"></div><script>
+const r=${payload};function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function send(type){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type}))}
+const root=document.getElementById('root');root.innerHTML='<div class="card '+(r.mine?'mine':'compact')+'"><button class="tap" id="enter"><span class="photo"><img class="dp" src="'+(r.dp?esc(r.dp):'')+'" onerror="this.style.display=\'none\'">'+(r.locked?'<span class="lock">🔒</span>':'')+'</span><span class="identity"><span class="titleline"><span class="name">'+esc(r.name)+'</span>'+(r.family&&!r.mine?'<span class="family">👑 '+esc(r.family)+'</span>':'')+'</span>'+(r.mine?'':'<div class="country">'+esc(r.flag)+' '+esc(r.country)+'</div>')+'<div class="desc">'+esc(r.description)+'</div></span></button><span class="stats">'+(r.owner?'<button class="settings" id="settings" aria-label="Room settings">⚙</button>':'')+'<span class="wave">▂▄▆</span><span>'+r.active+'</span></span></div>';
+document.getElementById('enter').addEventListener('click',()=>send('ENTER'));const settings=document.getElementById('settings');if(settings)settings.addEventListener('click',()=>send('SETTINGS'));
+</script></body></html>`;
   return (
-    <TouchableOpacity key={room.id} activeOpacity={0.86} onPress={enterRoom}>
-      <View style={{
-        flexDirection:'row',alignItems:'center',padding:isMineHeader?12:6,
-        minHeight:isMineHeader?78:74,marginBottom:7,borderRadius:isMineHeader?12:10,
-        backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#EEF0F2',
-        shadowColor:'#000000',shadowOpacity:0.035,shadowRadius:3,elevation:1
-      }}>
-        <View style={{width:photoSize,height:photoSize,marginRight:10}}>
-          {room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:photoSize,height:photoSize,borderRadius:9}} resizeMode="cover"/>:
-            <View style={{width:photoSize,height:photoSize,borderRadius:9,backgroundColor:'#E1F7F2',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:29}}>🏠</Text></View>}
-          {room.room_type==='locked'&&<View style={{position:'absolute',right:-2,bottom:-2,width:19,height:19,borderRadius:10,backgroundColor:'#68727A',borderWidth:1,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#FFFFFF',fontSize:10}}>🔒</Text></View>}
-        </View>
-        <View style={{flex:1,minWidth:0,justifyContent:'center',marginRight:6}}>
-          <View style={{flexDirection:'row',alignItems:'center',minWidth:0}}>
-            <Text numberOfLines={1} style={{color:'#242A30',fontSize:isMineHeader?16:14,fontWeight:'700',flexShrink:1}}>{room.room_name||'TALKZY Room'}</Text>
-            {!isMineHeader&&!!room.family_name&&<View style={{marginLeft:5,backgroundColor:'#FFF2D6',borderRadius:10,paddingHorizontal:5,paddingVertical:2,maxWidth:116}}><Text numberOfLines={1} style={{color:'#B8791D',fontSize:8,fontWeight:'900'}}>👑 {room.family_name}</Text></View>}
-            {isOwner&&<TouchableOpacity onPress={event=>{event.stopPropagation?.();openRoomSettings(room);}} style={{marginLeft:5,paddingHorizontal:3}}><Text style={{color:'#A68A4D',fontSize:14}}>⚙</Text></TouchableOpacity>}
-          </View>
-          {!isMineHeader&&<View style={{flexDirection:'row',alignItems:'center',marginTop:5}}>
-            <Text style={{fontSize:13}}>{countryFlag}</Text>
-            {!!room.country_name&&<Text numberOfLines={1} style={{color:'#A0A7AE',fontSize:9,marginLeft:4}}>{room.country_name}</Text>}
-          </View>}
-          <Text numberOfLines={1} ellipsizeMode="tail" style={{color:'#9AA1A8',fontSize:isMineHeader?12:10,marginTop:isMineHeader?8:7}}>{room.description||'welcome'}</Text>
-        </View>
-        <View style={{flexDirection:'row',alignItems:'center',alignSelf:'flex-start',marginTop:isMineHeader?20:5}}>
-          <Text style={{color:'#20C99A',fontSize:14,fontWeight:'900',letterSpacing:-3}}>▂▄▆</Text>
-          <Text style={{color:'#777F87',fontSize:11,marginLeft:6}}>{room.active_users??0}</Text>
-        </View>
-      </View>
-    </TouchableOpacity>
+    <View style={{ height: isMineHeader ? 85 : 81, marginBottom: 0 }}>
+      <WebView
+        key={String(room.id || room.room_talkzy_id || 'room-card')}
+        source={{ html }}
+        originWhitelist={['*']}
+        javaScriptEnabled
+        domStorageEnabled
+        scrollEnabled={false}
+        onMessage={event => {
+          try {
+            const message = JSON.parse(event.nativeEvent.data || '{}');
+            if (message.type === 'ENTER') enterRoom();
+            if (message.type === 'SETTINGS' && isOwner) openRoomSettings(room);
+          } catch (_) {}
+        }}
+        style={{ flex: 1, backgroundColor: 'transparent' }}
+      />
+    </View>
   );
 }
-
 
 
 // =========================================
