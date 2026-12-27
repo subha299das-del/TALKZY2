@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
@@ -44,7 +44,7 @@ export default function HtmlFruitCrownGame({
       .overlay{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;padding:16px}.result{width:100%;max-width:500px;border:3px solid #ffe09a;border-radius:24px;background:linear-gradient(145deg,#512b19,#1d0d09);padding:20px 14px;text-align:center;box-shadow:0 0 30px #f8c95e}.result h2{color:#ffe8a6;font:900 24px Georgia}.result .winner{font-size:65px}.podium{display:flex;gap:5px;margin:12px 0}.pod{flex:1;min-width:0;border:1px solid #8e6339;border-radius:10px;background:#1d0d09;padding:9px 2px}.pod b{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pod small{font-size:10px;color:#efd18c}
       @keyframes pulse{to{filter:brightness(1.5);transform:scale(1.03)}}@keyframes shine{to{filter:brightness(1.5)}}@keyframes glint{0%,70%{left:-60%}100%{left:130%}}
     </style></head><body><main id="app"></main><script>
-      const d=${data}, fruits=[['Apple','🍎',5],['Mango','🥭',5],['Orange','🍊',5],['Grapes','🍇',40],['Watermelon','🍉',5],['Cherries','🍒',25],['Pineapple','🍍',15],['Strawberry','🍓',10]], stakes=[100,500,1000,5000];
+      let d={}, fruits=[['Apple','🍎',5],['Mango','🥭',5],['Orange','🍊',5],['Grapes','🍇',40],['Watermelon','🍉',5],['Cherries','🍒',25],['Pineapple','🍍',15],['Strawberry','🍓',10]], stakes=[100,500,1000,5000];
       const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       const money=n=>Number(n||0).toLocaleString('en-IN');
       const send=(type,value)=>window.ReactNativeWebView?.postMessage(JSON.stringify({type,value}));
@@ -57,13 +57,14 @@ export default function HtmlFruitCrownGame({
       const history=()=>'<section><h3 style="color:#ffe3a3">MY GAME HISTORY</h3>'+(d.history||[]).map(item=>'<article class="section"><div style="display:flex;justify-content:space-between"><b>ROUND NO. '+esc(item.round_number)+'</b><small class="muted">'+esc(item.played_at||'')+'</small></div><hr style="border-color:#75502f">'+(Array.isArray(item.bets)?item.bets:[]).map(b=>'<div class="payout"><span>'+esc(b.fruit)+'</span><b>'+money(b.amount)+' coins</b></div>').join('')+'<div class="payout"><span>WINNING FRUIT</span><b>'+esc(item.winning_fruit||'—')+'</b></div>'+(Number(item.winning_amount)>0?'<div class="payout"><span>WINNING AMOUNT</span><b style="color:#62d89a">'+money(item.winning_amount)+' coins</b></div>':'')+'</article>').join('')+(d.historyLoading?'<p class="empty">Loading…</p>':!(d.history||[]).length?'<p class="empty">No history yet</p>':'')+(d.historyHasMore?'<button class="action" data-action="more">LOAD MORE</button>':'')+'</section>';
       const top=()=>'<section><h3 style="text-align:center;color:#ffe3a3">TODAY’S TOP WINNERS</h3><p class="muted" style="text-align:center">DAILY RANKING · RESETS AT 00:00 IST</p>'+(d.topWinners||[]).map((w,i)=>'<article class="row"><div class="coins">'+esc(w.rank||i+1)+'</div><div class="avatar">'+(w.avatar_url?'<img src="'+esc(w.avatar_url)+'">':esc(String(w.display_name||'P').slice(0,2).toUpperCase()))+'</div><div class="info"><b>'+esc(w.display_name||'Player')+'</b><div class="muted">ID: '+esc(w.talkzy_id||'—')+'</div></div><div class="coins">'+money(w.coins)+' coins</div></article>').join('')+(d.topWinnersLoading?'<p class="empty">Loading…</p>':!(d.topWinners||[]).length?'<p class="empty">No winners yet today</p>':'')+'<button class="action" data-action="refresh">REFRESH</button></section>';
       const result=()=>{if(!(d.activeSection==='game'&&d.phase==='winner'&&d.winningFruit))return '';return '<div class="overlay"><div class="result"><h2>👑 WINNING FRUIT</h2><div class="winner">'+esc(d.winningFruit.emoji)+'</div><b>'+esc(d.winningFruit.name)+' wins at '+esc(d.winningFruit.multiplier)+'×</b>'+(d.winningAmount!==null?'<p>Winning amount: '+money(d.winningAmount)+' coins</p>':'')+(d.roundWinners?.length?'<h3>TOP 3 WINNERS THIS ROUND</h3><div class="podium">'+d.roundWinners.slice(0,3).map(w=>'<div class="pod"><b>'+esc(w.name)+'</b><small>🪙 '+money(w.payout)+'</small></div>').join('')+'</div>':'<p>NO ONE WINS IN THIS ROUND</p>')+'<p>Next round starts automatically in '+esc(d.timer)+' seconds</p></div></div>'};
-      app.innerHTML=header()+(d.activeSection==='game'?game():d.activeSection==='rules'?rules():d.activeSection==='history'?history():top())+result();
+      const render=()=>{app.innerHTML=header()+(d.activeSection==='game'?game():d.activeSection==='rules'?rules():d.activeSection==='history'?history():top())+result()};
+      window.updateData=next=>{d=next||{};render()};render();
       app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.tab)send('TAB',t.dataset.tab);if(t.dataset.stake)send('STAKE',Number(t.dataset.stake));if(t.dataset.fruit)send('BET',t.dataset.fruit);if(t.dataset.action)send(t.dataset.action.toUpperCase())});
     </script></body></html>`;
-  }, [activeSection, balance, todayWins, roundNumber, timer, phase, selectedFruit, highlightedFruitIndex, fruitBetTotals, stake, recent, winningFruit, winningAmount, roundWinners, history, historyLoading, historyHasMore, topWinners, topWinnersLoading, compactScreen]);
+  }, []);\n\n  useEffect(() => {\n    if (!loaded) return;\n    webRef.current?.injectJavaScript(`window.updateData && window.updateData(${data}); true;`);\n  }, [data, loaded]);
 
   return <View style={{ flex: 1, minHeight: 0, backgroundColor: 'transparent' }}>
-    <WebView source={{ html }} originWhitelist={['*']} javaScriptEnabled scrollEnabled
+    <WebView ref={webRef} source={{ html }} onLoadEnd={() => setLoaded(true)} originWhitelist={['*']} javaScriptEnabled scrollEnabled
       showsVerticalScrollIndicator={false} overScrollMode="never" bounces={false}
       onMessage={event => {
         try {
