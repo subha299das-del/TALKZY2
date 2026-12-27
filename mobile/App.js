@@ -66,6 +66,7 @@ import HtmlRoomBottomControls from './HtmlRoomBottomControls';
 import HtmlRoomRightRail from './HtmlRoomRightRail';
 import HtmlRoomMicControlPopup from './HtmlRoomMicControlPopup';
 import HtmlRoomSettingsScreen from './HtmlRoomSettingsScreen';
+import HtmlRoomCreateScreen from './HtmlRoomCreateScreen';
 import HtmlGamesScreen from './HtmlGamesScreen';
 import HtmlMessageNavigation from './HtmlMessageNavigation';
 import HtmlMomentNavigation from './HtmlMomentNavigation';
@@ -4733,8 +4734,10 @@ async function toggleFollowRoom(room) {
   // =========================================
 
   
-async function createRoom() {
-  if (!roomName.trim()) {
+async function createRoom(overrides = {}) {
+  const nextRoomName = String(overrides.roomName ?? roomName);
+  const nextRoomDescription = String(overrides.roomDescription ?? roomDescription);
+  if (!nextRoomName.trim()) {
     Alert.alert('Room name', 'Please enter a room name.');
     return;
   }
@@ -4782,8 +4785,8 @@ async function createRoom() {
         Authorization: `Bearer ${session.access_token}`
       },
       body: JSON.stringify({
-        roomName: roomName.trim(),
-        description: roomDescription.trim(),
+        roomName: nextRoomName.trim(),
+        description: nextRoomDescription.trim(),
         roomType: roomType,
 password: roomType === 'locked' ? roomPassword : null,
         roomDpUrl
@@ -4852,139 +4855,22 @@ password: roomType === 'locked' ? roomPassword : null,
 
 
 function renderCreateRoom() {
-  
+  return <HtmlRoomCreateScreen
+    roomDpUri={roomDpUri}
+    roomName={roomName}
+    roomDescription={roomDescription}
+    roomType={roomType}
+    saving={saving}
+    uploading={roomDpUploading}
+    onChooseDp={chooseRoomDp}
+    onPassword={()=>setShowCreateRoomPasswordPopup(true)}
+    onNameChange={setRoomName}
+    onDescriptionChange={setRoomDescription}
+    onCreate={(name,description)=>createRoom({roomName:name,roomDescription:description})}
+    onCancel={()=>{setRoomDpUri(null);setRoomName('');setRoomDescription('');setRoomType('public');setRoomPassword('');setScreen('main');}}
+  />;
+}
 
-  return (
-    <Card>
-      <Heading>Create your room</Heading>
-
-      <Text
-        style={{
-          color: '#FFFFFF',
-          fontSize: 14,
-          fontWeight: '600',
-          marginBottom: 10
-        }}
-      >
-        Room Display Picture
-      </Text>
-
-      <TouchableOpacity
-        onPress={chooseRoomDp}
-        disabled={saving}
-        style={{
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginBottom: 20,
-          padding: 15,
-          borderWidth: 1,
-          borderColor: '#777777',
-          borderStyle: 'dashed',
-          borderRadius: 14
-        }}
-      >
-        {roomDpUri ? (
-          <Image
-            source={{ uri: roomDpUri }}
-            style={{
-              width: 110,
-              height: 110,
-              borderRadius: 55
-            }}
-          />
-        ) : (
-          <View
-            style={{
-              width: 110,
-              height: 110,
-              borderRadius: 55,
-              backgroundColor: '#252535',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            <Text style={{ fontSize: 35, color: '#FFFFFF' }}>
-              +
-            </Text>
-          </View>
-        )}
-
-        <Text style={{ color: '#FFFFFF', marginTop: 10 }}>
-          {roomDpUri ? 'Change Room Picture' : 'Choose Room Picture'}
-        </Text>
-      </TouchableOpacity>
-
-      <Field
-        label="Room name"
-        value={roomName}
-        onChangeText={setRoomName}
-        placeholder="Enter room name"
-      />
-
-      <Field
-        label="Room announcement"
-        value={roomDescription}
-        onChangeText={setRoomDescription}
-        placeholder="Write your room announcement"
-      />
-      <TouchableOpacity
-        activeOpacity={0.82}
-        onPress={() => setShowCreateRoomPasswordPopup(true)}
-        style={{
-          minHeight: 52,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingHorizontal: 14,
-          borderRadius: 12,
-          borderWidth: 1,
-          borderColor: '#41445A',
-          backgroundColor: '#171827',
-          marginTop: 2,
-          marginBottom: 8
-        }}
-      >
-        <View>
-          <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>Room password</Text>
-          <Text style={{ color: '#A6A8B8', fontSize: 11, marginTop: 3 }}>
-            {roomType === 'locked' ? 'Password protected' : 'Public room'}
-          </Text>
-        </View>
-        <Text style={{ color: roomType === 'locked' ? '#F5C76B' : '#A6A8B8', fontSize: 12, fontWeight: '900' }}>
-          {roomType === 'locked' ? 'LOCKED  ›' : 'UNLOCKED  ›'}
-        </Text>
-      </TouchableOpacity>
-
-      <Button
-        title={
-          saving
-            ? roomDpUploading
-              ? 'Uploading picture...'
-              : 'Creating...'
-            : 'Create Room'
-        }
-        onPress={createRoom}
-        disabled={saving}
-      />
-
-      <Button
-  title="Cancel"
-  secondary
-  onPress={() => {
-    setRoomDpUri(null);
-    setRoomName('');
-    setRoomDescription('');
-setRoomType('public');
-setRoomPassword('');
-setScreen('main');
-  }}
-/>
-    </Card>
-  );
-          }
-
-
-          
   // =========================================
   // ROOM: ROOM CARD
   // =========================================
