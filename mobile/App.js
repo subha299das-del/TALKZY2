@@ -7233,8 +7233,6 @@ function renderRoomInterior() {
           saving={roomSettingSaving}
           onBack={returnFromRoomSettings}
           onChooseDp={chooseRoomDp}
-          onNameChange={setRoomSettingName}
-          onAnnouncementChange={setRoomSettingAnnouncement}
           onPassword={()=>{setRoomSettingsPassword('');setShowRoomSettingsPasswordPopup(true);}}
           onAdmins={()=>loadRoomSettingsSubpage('admins')}
           onKicklist={()=>loadRoomSettingsSubpage('kicklist')}
@@ -7245,7 +7243,7 @@ function renderRoomInterior() {
           onTouristsOnMic={()=>setTouristsOnMic(v=>!v)}
           onTouristsSendText={()=>setTouristsSendText(v=>!v)}
           onTouristsSendPic={()=>setTouristsSendPic(v=>!v)}
-          onSave={saveRoomSettings}
+          onSave={(name,announcement)=>saveRoomSettings({roomName:name,announcement})}
         />
         <Modal visible={!!roomGamePermissionPopup} transparent animationType="fade" onRequestClose={() => setRoomGamePermissionPopup(null)}>
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.78)', justifyContent: 'center', padding: 22 }}>
@@ -13821,6 +13819,7 @@ if (screen === 'profile' || profileIncomplete) {
         body: JSON.stringify(payload)
       });
       setRoomSettingsType(result.room?.room_type || nextType);
+      setRoomSettingName(nextRoomName.trim()); setRoomSettingAnnouncement(nextAnnouncement);
       setSelectedRoom(old => ({ ...old, ...result.room }));
       setRoomDetails(old => old?.id === selectedRoom.id ? { ...old, ...result.room, announcement: result.room.description } : old);
       setRoomSettingsPassword('');
@@ -13834,9 +13833,11 @@ if (screen === 'profile' || profileIncomplete) {
     }
   }
 
-  async function saveRoomSettings() {
+  async function saveRoomSettings(overrides = {}) {
     if (!selectedRoom?.id || selectedRoom.owner_id !== session?.user?.id) return;
-    if (!roomSettingName.trim()) return Alert.alert('Room name required', 'Enter a room name.');
+    const nextRoomName = String(overrides.roomName ?? roomSettingName);
+    const nextAnnouncement = String(overrides.announcement ?? roomSettingAnnouncement);
+    if (!nextRoomName.trim()) return Alert.alert('Room name required', 'Enter a room name.');
     try {
       setRoomSettingSaving(true);
       let roomDpUrl = roomSettingDp;
@@ -13845,7 +13846,7 @@ if (screen === 'profile' || profileIncomplete) {
       }
       const result = await api(`/api/rooms/${selectedRoom.id}/settings`, {
         method: 'PATCH',
-        body: JSON.stringify({ roomName: roomSettingName.trim(), announcement: roomSettingAnnouncement, roomDpUrl,
+        body: JSON.stringify({ roomName: nextRoomName.trim(), announcement: nextAnnouncement, roomDpUrl,
           roomType: roomSettingsType, password: roomSettingsPassword || undefined,
           touristsOnMic, touristsSendText, touristsSendPic, gameStartPermissions: roomGameStartPermissions })
       });
