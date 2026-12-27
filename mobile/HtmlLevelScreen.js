@@ -7,7 +7,7 @@ const imageUrl = value => /^https?:\/\//i.test(String(value || '')) ? esc(value)
 
 export default function HtmlLevelScreen({ tab='Wealth', currentLevel=0, currentExp=0, nextLevelExp=0, progress=0, avatarUrl, activityProgression=[], onBack, onTabChange, onRefresh }) {
   const html = useMemo(() => {
-    const active = tab === 'Activity';
+    const active = tab === 'Activity' || tab === 'Active';
     const wealth = tab === 'Wealth';
     const charm = tab === 'Charm';
     const accent = wealth ? '#E34BCE' : charm ? '#FF8C67' : '#16C6C4';
