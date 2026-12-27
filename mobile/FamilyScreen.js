@@ -169,7 +169,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
       onSettings={openFamilyOptions}
       onCreate={()=>setCreating(true)}
     />
-    <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);load();}}/>} contentContainerStyle={{padding:familyPage==='level'||familyPage==='chat'?0:familyPage==='members'?14:16,paddingBottom:familyPage==='level'||familyPage==='chat'?0:32}}>
+    <ScrollView scrollEnabled={familyPage!=='chat'} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);load();}}/>} contentContainerStyle={{padding:familyPage==='level'||familyPage==='chat'?0:familyPage==='members'?14:16,paddingBottom:familyPage==='level'||familyPage==='chat'?0:32}}>
       {data.my_family? (familyPage==='chat' ? <View style={{height:640}}><HtmlFamilyChat family={data.my_family} messages={familyMessages} currentUserId={String(profile?.id||'')} sending={familySending} onBack={()=>setFamilyPage('home')} onRefresh={loadFamilyMessages} onSend={sendFamilyMessage}/></View> : familyPage==='members' ? <View>
 
         <View style={{flexDirection:'row',gap:10,marginBottom:14}}>
