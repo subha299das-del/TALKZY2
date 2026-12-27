@@ -7145,7 +7145,7 @@ function renderRoomInterior() {
             saveRoomSettings({ roomName: name, announcement });
           }}
         />
-        {<Modal visible={!!roomGamePermissionPopup} transparent animationType="fade" onRequestClose={() => setRoomGamePermissionPopup(null)}>
+        <Modal visible={!!roomGamePermissionPopup} transparent animationType="fade" onRequestClose={() => setRoomGamePermissionPopup(null)}>
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.78)', justifyContent: 'center', padding: 22 }}>
             <View style={{ backgroundColor: C.panel, borderRadius: 20, padding: 18, borderWidth: 1, borderColor: C.line }}>
               <Text style={{ color: C.text, fontSize: 18, fontWeight: '900', marginBottom: 5 }}>{roomGamePermissionPopup || 'Game'} Settings</Text>
