@@ -3,6 +3,7 @@ import { Modal, View, Text, TouchableOpacity, ScrollView, StatusBar, Dimensions,
 import Svg, { Defs, LinearGradient, Stop, Path, Polygon, Circle, Rect, G, Text as SvgText } from 'react-native-svg';
 import HtmlCssIcon from './HtmlCssIcon';
 import { DynamicAssetImage } from './DynamicAssets';
+import HtmlRoomLevelHero from './HtmlRoomLevelHero';
 
 const LEVELS = [
   { level: 0, name: 'Room Level 0', color: '#777777', glow: '#D0D0D0', mark: '0' },
@@ -103,9 +104,7 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 28 }}>
-            <View style={{ alignItems: 'center', paddingTop: 8 }}>
-              <Text style={{ color: active.glow, fontSize: 22, fontWeight: '900', letterSpacing: 2, textShadowColor: active.color, textShadowRadius: 12 }}>LV.{selectedLevel}</Text>
-            </View>
+
             <View style={{ height: 54, marginTop: 1, position: 'relative' }}>
               <View style={{ position: 'absolute', left: 25, right: 25, top: 11, height: 40, borderTopWidth: 2, borderTopColor: '#B9A17A', borderTopLeftRadius: 150, borderTopRightRadius: 150, opacity: 0.85 }} />
               <TouchableOpacity onPress={() => move(-1)} disabled={selectedLevel === 1} style={{ position: 'absolute', left: 10, top: 22, alignItems: 'center' }}>
@@ -119,13 +118,8 @@ export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdat
               </TouchableOpacity>
             </View>
 
-            <View style={{ alignItems: 'center', paddingTop: 2 }}>
-              <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-                <RoomLevelCrest level={selectedLevel} />
-              </View>
-              <View style={{ marginTop: 12, minWidth: 204, paddingHorizontal: 24, paddingVertical: 10, borderRadius: 18, borderWidth: 1.5, borderColor: active.glow, backgroundColor: '#171D32', alignItems: 'center', shadowColor: active.glow, shadowOpacity: 0.6, shadowRadius: 8, elevation: 8 }}>
-                <Text style={{ color: '#FFF8E5', fontSize: 16, fontWeight: '900' }}>{active.name}</Text>
-              </View>
+            <View style={{ alignItems: 'center', paddingTop: 0 }}>
+              <HtmlRoomLevelHero level={selectedLevel} height={210} />
             </View>
 
             <View style={{ marginHorizontal: 16, marginTop: 22, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: '#51448C', backgroundColor: '#141B2B' }}>
