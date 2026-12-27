@@ -15,7 +15,7 @@ export default function HtmlFamilyHomeScreen({
   totalExp = 0, expGained = 0, expNeeded = null, expProgress = 0,
   memberCount = 0, memberLimit = 300, permission = 'none', search = '',
   onMembers, onLevel, onAnnouncement, onRank, onRoom, onFamilyDetail,
-  onJoin, onRequestPermission, onSearch
+  onJoin, onRequestPermission, onSearch, height = 700
 }) {
   const payload = useMemo(() => ({
     mode, family: {
@@ -85,14 +85,14 @@ export default function HtmlFamilyHomeScreen({
     .join.pending{background:#b8b3c2}.createbox{padding:15px;background:#f7f5fc;border-radius:13px;margin-top:15px}.createbox strong{font-size:14px}.createbox p{font-size:11px;color:#777;line-height:1.5}.request{border:0;border-radius:10px;background:#7955d9;color:#fff;font-weight:900;padding:11px 16px}
     </style></head><body><main id="app"></main><script>
     const d=${data};const send=(type,index)=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type,index}));
-    const img=(src,cls,alt='')=>src?'<img class="'+cls+'" src="'+String(src).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" alt="'+alt+'">':'<div class="'+cls+'"></div>';
+    const img=(src,cls,alt='')=>src?'<img class="'+cls+'" src="'+E(src)+'" alt="'+E(alt)+'">':'<div class="'+cls+'"></div>';
     const app=document.getElementById('app');
     if(d.mode==='home'){
-      const roomHtml=d.rooms.length?d.rooms.map((r,i)=>'<button class="room" data-room="'+i+'">'+img(r.dp,'roomdp')+'<span style="flex:1;min-width:0"><span class="roomname">'+r.name+(r.locked?' 🔒':'')+'</span><span class="roommeta">'+(r.country||'')+(r.family?' · '+r.family:'')+'</span><span class="roomdesc">'+r.description+'</span></span><span class="users">▂▄▆ '+r.users+'</span></button>').join(''):'<div class="empty">No rooms created by family members were found.</div>';
-      app.innerHTML='<section class="card hero"><div class="crest"><span class="crown">♛</span>'+img(d.family.dp,'')+'</div><div style="min-width:0;flex:1"><div class="family-name">'+d.family.name+'</div><div class="tag">'+(d.family.tag||'FAMILY')+'</div><div class="meta">ID: '+d.family.id+'<br>Members: '+d.memberCount+'/'+d.memberLimit+'<br>Your role: '+d.family.role+'</div></div></section>'+
-      '<button class="card announcement" id="announcement">▣ &nbsp;'+(d.family.announcement||'No family announcement')+' &nbsp; ›</button>'+
-      '<section class="profile">'+img(d.profile.avatar,'avatar')+'<div style="flex:1;min-width:0"><div class="pname">'+d.profile.name+'</div><div class="pid">ID '+d.profile.id+' · '+d.profile.country+'</div><div class="role">Role: '+d.family.role+'</div></div><button class="link" id="members">Members ›</button></section>'+
-      '<button class="level" id="level"><div class="leveltop"><div><div class="eyebrow">FAMILY LEVEL SPACE</div><div class="levelname">'+d.currentLevel+'</div></div>'+img(d.familyFlag,'flag')+'</div><div class="track"><div class="fill" style="width:'+d.expProgress+'%"></div></div><div class="exp">EXP: '+d.expGained+' / '+(d.expNeeded==='—'?'MAX LEVEL':d.expNeeded)+'</div></button>'+
+      const roomHtml=d.rooms.length?d.rooms.map((r,i)=>'<button class="room" data-room="'+i+'">'+img(r.dp,'roomdp')+'<span style="flex:1;min-width:0"><span class="roomname">'+E(r.name)+(r.locked?' 🔒':'')+'</span><span class="roommeta">'+E(r.country)+(r.family?' · '+E(r.family):'')+'</span><span class="roomdesc">'+E(r.description)+'</span></span><span class="users">▂▄▆ '+r.users+'</span></button>').join(''):'<div class="empty">No rooms created by family members were found.</div>';
+      app.innerHTML='<section class="card hero"><div class="crest"><span class="crown">♛</span>'+img(d.family.dp,'')+'</div><div style="min-width:0;flex:1"><div class="family-name">'+E(d.family.name)+'</div><div class="tag">'+E(d.family.tag||'FAMILY')+'</div><div class="meta">ID: '+E(d.family.id)+'<br>Members: '+E(d.memberCount)+'/'+E(d.memberLimit)+'<br>Your role: '+E(d.family.role)+'</div></div></section>'+
+      '<button class="card announcement" id="announcement">▣ &nbsp;'+E(d.family.announcement||'No family announcement')+' &nbsp; ›</button>'+
+      '<section class="profile">'+img(d.profile.avatar,'avatar')+'<div style="flex:1;min-width:0"><div class="pname">'+E(d.profile.name)+'</div><div class="pid">ID '+E(d.profile.id)+' · '+E(d.profile.country)+'</div><div class="role">Role: '+E(d.family.role)+'</div></div><button class="link" id="members">Members ›</button></section>'+
+      '<button class="level" id="level"><div class="leveltop"><div><div class="eyebrow">FAMILY LEVEL SPACE</div><div class="levelname">'+E(d.currentLevel)+'</div></div>'+img(d.familyFlag,'flag')+'</div><div class="track"><div class="fill" style="width:'+d.expProgress+'%"></div></div><div class="exp">EXP: '+E(d.expGained)+' / '+(d.expNeeded==='—'?'MAX LEVEL':E(d.expNeeded))+'</div></button>'+
       '<div class="sectionhead"><strong>🏆 Family Ranks</strong><button class="viewall" id="viewrank">VIEW ALL ›</button></div><div class="rankgrid"><button class="rank" data-rank="Rich"><b>♛</b>Rich</button><button class="rank" data-rank="Honour"><b>✦</b>Honour</button><button class="rank" data-rank="Charm"><b>♡</b>Charm</button></div>'+
       '<div class="sectionhead"><strong>Family Rooms</strong></div>'+roomHtml;
       document.getElementById('announcement').onclick=()=>send('ANNOUNCEMENT');
@@ -102,8 +102,8 @@ export default function HtmlFamilyHomeScreen({
       document.querySelectorAll('[data-rank]').forEach(b=>b.onclick=()=>send('RANK',b.dataset.rank));
       document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>send('ROOM',Number(b.dataset.room)));
     }else{
-      app.innerHTML='<h2 style="font-size:20px;margin:2px 0 0">Discover families</h2><p class="intro">Find a community and send a joining appeal.</p><input class="search" id="search" placeholder="Search family name, tag or ID" value="'+d.search.replace(/"/g,'&quot;')+'">'+
-      (d.families.length?d.families.map((f,i)=>'<section class="discover">'+img(f.dp,'discoverdp')+'<div style="flex:1;min-width:0"><div class="dname">'+f.name+'</div><div class="dtag">'+(f.tag||'')+' · '+f.level+'</div><div class="dmeta">'+f.members+' members · '+f.country+'</div></div><button class="join '+(f.pending?'pending':'')+'" data-join="'+i+'" '+(f.pending?'disabled':'')+'>'+(f.pending?'Pending':'Join')+'</button><button class="link" data-detail="'+i+'">›</button></section>').join(''):'<div class="empty">No families found yet.</div>')+
+      app.innerHTML='<h2 style="font-size:20px;margin:2px 0 0">Discover families</h2><p class="intro">Find a community and send a joining appeal.</p><input class="search" id="search" placeholder="Search family name, tag or ID" value="'+E(d.search)+'">'+
+      (d.families.length?d.families.map((f,i)=>'<section class="discover">'+img(f.dp,'discoverdp')+'<div style="flex:1;min-width:0"><div class="dname">'+E(f.name)+'</div><div class="dtag">'+E(f.tag)+' · '+E(f.level)+'</div><div class="dmeta">'+E(f.members)+' members · '+E(f.country)+'</div></div><button class="join '+(f.pending?'pending':'')+'" data-join="'+i+'" '+(f.pending?'disabled':'')+'>'+(f.pending?'Pending':'Join')+'</button><button class="link" data-detail="'+i+'">›</button></section>').join(''):'<div class="empty">No families found yet.</div>')+
       '<section class="createbox"><strong>Create a family</strong><p>'+(d.permission==='approved'?'Your creation permission is approved. Tap ＋ above to create your family.':d.permission==='pending'?'Your permission request is awaiting official management approval.':'Creation is available only after official management grants permission.')+'</p>'+(d.permission==='approved'?'':'<button class="request" id="request">Request permission</button>')+'</section>';
       document.getElementById('search').addEventListener('input',e=>send('SEARCH',e.target.value));
       document.querySelectorAll('[data-join]').forEach(b=>b.onclick=()=>send('JOIN',Number(b.dataset.join)));
@@ -128,7 +128,7 @@ export default function HtmlFamilyHomeScreen({
     } catch (_) {}
   };
 
-  return <View style={{ flex: 1, width: '100%', backgroundColor: '#fff' }}>
+  return <View style={{ height, width: '100%', backgroundColor: '#fff' }}>
     <WebView source={{ html }} originWhitelist={['*']} javaScriptEnabled domStorageEnabled
       scrollEnabled={false} onMessage={handleMessage}
       style={{ flex: 1, backgroundColor: 'transparent' }} containerStyle={{ backgroundColor: 'transparent' }} />
