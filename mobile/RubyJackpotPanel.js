@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import HtmlRubyJackpotHeader from './HtmlRubyJackpotHeader';
 import HtmlRubyJackpotControls from './HtmlRubyJackpotControls';
+import HtmlRubyJackpotWinnerOverlay from './HtmlRubyJackpotWinnerOverlay';
 import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions, Animated, Easing, StatusBar, Image } from 'react-native';
 
 const GOLD = '#F4D88E';
@@ -538,41 +539,13 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api, 
                   height={245}
                 />
 
-                {showWinner && (
-                  <View style={styles.winnerOverlay}>
-                    <View style={styles.winnerCard}>
-                      <Text style={styles.winnerTitle}>ROUND RESULT</Text>
-                      <View style={styles.winningFruitBadge}>
-                        <Text style={styles.winnerSymbol}>{winningResult === '77' ? '7️⃣7️⃣' : winningResult}</Text>
-                      </View>
-                      <Text style={styles.winnerCaption}>WINNING SYMBOL</Text>
-                      <View style={styles.myWinCard}>
-                        <Text style={styles.myWinLabel}>YOUR TOTAL WIN</Text>
-                        <Text style={styles.myWinAmount}>{money(myRoundWin)} coins</Text>
-                      </View>
-                      <Text style={styles.topRoundTitle}>TOP 3 WINNERS</Text>
-                      {roundWinnersLoading ? (
-                        <Text style={styles.winnerSub}>Loading round winners…</Text>
-                      ) : roundWinners.length ? roundWinners.map((winner, index) => (
-                        <View key={winner.user_id || index} style={styles.roundWinnerRow}>
-                          <Text style={styles.roundWinnerRank}>#{index + 1}</Text>
-                          {winner.avatar_url ? (
-                            <Image source={{ uri: winner.avatar_url }} style={styles.roundWinnerAvatar} />
-                          ) : (
-                            <View style={styles.roundWinnerAvatarFallback}>
-                              <Text style={styles.roundWinnerAvatarText}>{String(winner.display_name || 'P').trim().slice(0,1).toUpperCase()}</Text>
-                            </View>
-                          )}
-                          <Text numberOfLines={1} style={styles.roundWinnerName}>{winner.display_name || 'Player'}</Text>
-                          <Text style={styles.roundWinnerCoins}>{money(winner.coins)} coins</Text>
-                        </View>
-                      )) : (
-                        <Text style={styles.winnerSub}>No winning bets this round.</Text>
-                      )}
-                      <Text style={styles.winnerSub}>Next round starting soon</Text>
-                    </View>
-                  </View>
-                )}
+                <HtmlRubyJackpotWinnerOverlay
+                  visible={showWinner}
+                  result={winningResult}
+                  totalWin={myRoundWin}
+                  winners={roundWinners}
+                  loading={roundWinnersLoading}
+                />
               </View>
             ) : (
               <View style={styles.infoPage}>
