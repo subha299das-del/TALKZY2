@@ -154,9 +154,9 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
         })()}
       </View> : <View>
         <View style={{backgroundColor:'#101B2D',borderRadius:16,minHeight:178,padding:16,flexDirection:'row',alignItems:'center'}}>
-          <View style={{width:124,height:150,marginRight:14,alignItems:'center',justifyContent:'center'}}>
-            <Image source={FAMILY_ART[familyLevelName]?.flag||FAMILY_ART.Bronze.flag} resizeMode="stretch" style={{position:'absolute',width:124,height:150}}/>
-            <Svg width={104} height={104} viewBox="0 0 100 100" style={{position:'absolute',top:23}}>
+          <View style={{width:148,height:170,marginRight:14,alignItems:'center',justifyContent:'center'}}>
+            <Image source={FAMILY_ART[familyLevelName]?.flag||FAMILY_ART.Bronze.flag} resizeMode="stretch" style={{position:'absolute',width:148,height:170}}/>
+            <Svg width={88} height={88} viewBox="0 0 100 100" style={{position:'absolute',top:41}}>
               <Defs><ClipPath id="familyDpHex"><Polygon points="50,3 91,26 91,73 50,97 9,73 9,26"/></ClipPath></Defs>
               {data.my_family.dp_url ? <SvgImage href={{uri:data.my_family.dp_url}} x="9" y="3" width="82" height="94" preserveAspectRatio="xMidYMid slice" clipPath="url(#familyDpHex)"/> : <Polygon points="50,3 91,26 91,73 50,97 9,73 9,26" fill="#193A32"/>}
               <Polygon points="50,3 91,26 91,73 50,97 9,73 9,26" fill="none" stroke="#F2D27A" strokeWidth="3"/>
