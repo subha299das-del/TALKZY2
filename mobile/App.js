@@ -4750,7 +4750,7 @@ async function createRoom(form = {}) {
  }
  if (
   chosenRoomType === 'locked' &&
-(chosenRoomPassword.length < 4 || roomPassword.trim().length > 64)
+(chosenRoomPassword.length < 4 || chosenRoomPassword.length > 64)
 ) {
   Alert.alert(
     'Invalid password',
