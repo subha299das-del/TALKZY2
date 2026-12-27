@@ -79,9 +79,3 @@ BEGIN
     'selected_multipliers',to_jsonb(p_multipliers));
 END $function$;
 
-REVOKE ALL ON FUNCTION public.talkzy_billionaire9_create_chest_pending(uuid,bigint) FROM public,anon,authenticated;
-REVOKE ALL ON FUNCTION public.talkzy_billionaire9_get_chest_pending(uuid) FROM public,anon,authenticated;
-REVOKE ALL ON FUNCTION public.talkzy_billionaire9_claim_chest(uuid,integer[]) FROM public,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.talkzy_billionaire9_create_chest_pending(uuid,bigint) TO service_role;
-GRANT EXECUTE ON FUNCTION public.talkzy_billionaire9_get_chest_pending(uuid) TO service_role;
-GRANT EXECUTE ON FUNCTION public.talkzy_billionaire9_claim_chest(uuid,integer[]) TO service_role;
