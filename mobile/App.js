@@ -51,6 +51,7 @@ import HtmlSettingsScreen from './HtmlSettingsScreen';
 import HtmlFriendCenter from './HtmlFriendCenter';
 import HtmlDirectChat from './HtmlDirectChat';
 import HtmlFamilyChat from './HtmlFamilyChat';
+import HtmlNotificationDetails from './HtmlNotificationDetails';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
@@ -9767,29 +9768,18 @@ function renderEvents() {
       const rows = messageDetailType === 'system' ? systemNotifications
         : messageDetailType === 'official' ? officialAnnouncements : momentNotifications;
       return (
-        <View style={{ flex: 1, backgroundColor: '#F7F8FA' }}>
-          <View>
-            {rows.map(item => (
-              <View key={item.id} style={{ backgroundColor: '#FFFFFF', borderRadius: 3, marginBottom: 18, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 12 }}>
-                {messageDetailType === 'moment' ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 9 }}>
-                    <TouchableOpacity onPress={()=>openPublicProfile(item.actor)}>{renderMessageAvatar(item.actor, 37)}</TouchableOpacity>
-                    <TouchableOpacity onPress={()=>openPublicProfile(item.actor)} style={{flex:1}}><Text style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{item.actor?.display_name || 'TALKZY User'}</Text></TouchableOpacity>
-                  </View>
-                ) : null}
-                <Text style={{ color: '#333B37', fontSize: 13, fontWeight: '700' }}>{item.title || (messageDetailType === 'system' ? 'TALKZY System' : messageDetailType === 'official' ? 'Official Announcement' : 'Moment activity')}</Text>
-                <Text style={{ color: '#929B96', fontSize: 11, lineHeight: 17, marginTop: 8 }}>{item.body || (messageDetailType === 'moment' ? item.event_type : '')}</Text>
-                <Text style={{ color: '#A5ADA9', fontSize: 9, marginTop: 9 }}>{relativeTime(item.created_at || item.published_at)}</Text>
-                {messageDetailType === 'system' ? <TouchableOpacity onPress={async () => {
-                  const { error } = await talkzyData.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', currentUserId);
-                  if (error) Alert.alert('Notification', error.message);
-                  else setSystemNotifications(current => current.map(row => row.id === item.id ? { ...row, is_read: true } : row));
-                }} style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 0.7, borderTopColor: '#EEF0EF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: '#6F7974', fontSize: 11 }}>View Now</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity> : null}
-              </View>
-            ))}
-            {!rows.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 28, fontSize: 12 }}>No notifications yet.</Text> : null}
-          </View>
-        </View>
+        <HtmlNotificationDetails
+          type={messageDetailType}
+          rows={rows}
+          onBack={() => setMessageDetailType(null)}
+          onOpenProfile={person => { if (person) openPublicProfile(person); }}
+          onMarkRead={async item => {
+            if (!item?.id || !currentUserId) return;
+            const { error } = await talkzyData.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', currentUserId);
+            if (error) Alert.alert('Notification', error.message);
+            else setSystemNotifications(current => current.map(row => row.id === item.id ? { ...row, is_read: true } : row));
+          }}
+        />
       );
     }
     if (messageTab === 'Message') {
