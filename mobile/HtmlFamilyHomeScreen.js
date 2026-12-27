@@ -14,6 +14,7 @@ export default function HtmlFamilyHomeScreen({
   familyLevel = 'Bronze', currentLevel = 'Bronze I', familyFlag = '',
   totalExp = 0, expGained = 0, expNeeded = null, expProgress = 0,
   memberCount = 0, memberLimit = 300, permission = 'none', search = '',
+  richRank = {}, giftRanks = {},
   onMembers, onLevel, onAnnouncement, onRank, onRoom, onFamilyDetail,
   onJoin, onRequestPermission, onSearch, height = 700
 }) {
@@ -41,8 +42,13 @@ export default function HtmlFamilyHomeScreen({
     totalExp: money(totalExp), expGained: money(expGained),
     expNeeded: expNeeded == null ? '—' : money(expNeeded),
     expProgress: Math.max(0, Math.min(1, Number(expProgress || 0))) * 100,
+    ranks: {
+      Rich: ((richRank.members || [])[0] || null) ? {name:(richRank.members||[])[0].display_name||'TALKZY User',avatar:safeImage((richRank.members||[])[0].avatar_url),coins:money((richRank.members||[])[0].total_coins),hasActivity:Number((richRank.members||[])[0].total_coins||0)>0} : null,
+      Honour: ((giftRanks.honor?.members || [])[0] || null) ? {name:(giftRanks.honor.members||[])[0].display_name||'TALKZY User',avatar:safeImage((giftRanks.honor.members||[])[0].avatar_url),coins:money((giftRanks.honor.members||[])[0].total_coins),hasActivity:Number((giftRanks.honor.members||[])[0].total_coins||0)>0} : null,
+      Charm: ((giftRanks.charm?.members || [])[0] || null) ? {name:(giftRanks.charm.members||[])[0].display_name||'TALKZY User',avatar:safeImage((giftRanks.charm.members||[])[0].avatar_url),coins:money((giftRanks.charm.members||[])[0].total_coins),hasActivity:Number((giftRanks.charm.members||[])[0].total_coins||0)>0} : null
+    },
     memberCount, memberLimit, permission, search
-  }), [mode, family, profile, families, rooms, familyLevel, currentLevel, familyFlag, totalExp, expGained, expNeeded, expProgress, memberCount, memberLimit, permission, search]);
+  }), [mode, family, profile, families, rooms, familyLevel, currentLevel, familyFlag, totalExp, expGained, expNeeded, expProgress, memberCount, memberLimit, permission, search, richRank, giftRanks]);
 
   const html = useMemo(() => {
     const data = JSON.stringify(payload).replace(/</g, '\\u003c');
@@ -68,9 +74,9 @@ export default function HtmlFamilyHomeScreen({
     .fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#c99739,#fff0a5);box-shadow:0 0 8px #f4d77c}
     .exp{font-size:10px;font-weight:900;color:#ffedb5;margin-top:8px}
     .sectionhead{display:flex;align-items:center;margin:19px 0 10px}.sectionhead strong{font-size:18px;flex:1}.viewall{border:0;background:none;color:#a47a2e;font-weight:900;font-size:10px}
-    .rankgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-    .rank{aspect-ratio:1;width:100%;min-width:0;border:1px solid #d7c38e;border-radius:14px;background:linear-gradient(145deg,#1b3c2c,#0b1712);color:#f7e7b7;padding:7px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:900;box-shadow:inset 0 1px 0 #ffffff18,0 5px 12px #0003}
-    .rank b{display:block;font-size:18px;margin-bottom:5px}
+    .rankgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+    .rank{position:relative;aspect-ratio:1;width:100%;min-width:0;overflow:hidden;border:1px solid #b9974c;border-radius:15px;background:radial-gradient(circle at 50% 0%,#2c6848,#102c20 64%,#07160f);color:#f7e7b7;padding:9px 5px 8px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-size:10px;font-weight:900;box-shadow:inset 0 1px 0 #ffffff20,0 5px 12px #0003}
+    .rank:after{content:'';position:absolute;inset:4px;border:1px solid #d7bd76;border-radius:11px;pointer-events:none;opacity:.65}.rank b{display:block;font-size:20px;line-height:1;margin:1px 0 4px;color:#ffe6a0;text-shadow:0 1px 5px #000}.ranklabel{font-size:11px;letter-spacing:.5px;color:#fff2c5}.rankpreview{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;flex:1;width:100%;gap:3px}.rankavatar{width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid #e3c777;background:#244535}.rankleader{font-size:8px;color:#f6f0d9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rankamount{font-size:9px;color:#ffe08b;font-weight:900}.rankempty{font-size:8px;color:#b9c9bd;text-align:center;line-height:1.3}.rankfoot{font-size:7px;letter-spacing:.7px;color:#cbb77c;margin-top:3px}
     .room{display:flex;align-items:center;gap:10px;padding:8px;margin-bottom:8px;border:1px solid #eceef0;border-radius:12px;background:#fff;text-align:left;width:100%;color:#242a30}
     .roomdp{width:58px;height:58px;flex:none;object-fit:cover;border-radius:9px;background:#e1f7f2}
     .roomname{font-size:13px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -93,7 +99,11 @@ export default function HtmlFamilyHomeScreen({
       '<button class="card announcement" id="announcement">▣ &nbsp;'+E(d.family.announcement||'No family announcement')+' &nbsp; ›</button>'+
       '<section class="profile">'+img(d.profile.avatar,'avatar')+'<div style="flex:1;min-width:0"><div class="pname">'+E(d.profile.name)+'</div><div class="pid">ID '+E(d.profile.id)+' · '+E(d.profile.country)+'</div><div class="role">Role: '+E(d.family.role)+'</div></div><button class="link" id="members">Members ›</button></section>'+
       '<button class="level" id="level"><div class="leveltop"><div><div class="eyebrow">✦ &nbsp; FAMILY LEVEL SPACE &nbsp; ✦</div><div class="levelname">'+E(d.currentLevel)+'</div></div><div style="width:46px;height:46px;border:2px solid #f1d88e;border-radius:50%;background:linear-gradient(145deg,#e9cb77,#79531b 55%,#f8e5a6);display:flex;align-items:center;justify-content:center;color:#17462d;font-family:Georgia,serif;font-size:25px;font-weight:900;box-shadow:0 0 12px #f3d37c">'+(romans[String(d.currentLevel).trim().split(/\\s+/).pop()]||'Ⅰ')+'</div></div><div class="track"><div class="fill" style="width:'+d.expProgress+'%"></div></div><div class="exp">EXP: '+E(d.expGained)+' / '+(d.expNeeded==='—'?'MAX LEVEL':E(d.expNeeded))+'</div></button>'+
-      '<div class="sectionhead"><strong>🏆 Family Ranks</strong><button class="viewall" id="viewrank">VIEW ALL ›</button></div><div class="rankgrid"><button class="rank" data-rank="Rich"><b>♛</b>Rich</button><button class="rank" data-rank="Honour"><b>✦</b>Honour</button><button class="rank" data-rank="Charm"><b>♡</b>Charm</button></div>'+
+      '<div class="sectionhead"><strong>🏆 Family Ranks</strong><button class="viewall" id="viewrank">VIEW ALL ›</button></div><div class="rankgrid">
+      <button class="rank" data-rank="Rich"><b>♛</b><span class="ranklabel">RICH</span><div class="rankpreview">${d.ranks.Rich?.hasActivity?((d.ranks.Rich.avatar?'<img class="rankavatar" src="'+E(d.ranks.Rich.avatar)+'">':'<span class="rankavatar"></span>')+'<span class="rankleader">'+E(d.ranks.Rich.name)+'</span><span class="rankamount">'+E(d.ranks.Rich.coins)+'</span>'):'<span class="rankempty">No weekly<br>recharge yet</span>'}</div><span class="rankfoot">WEEKLY TOP-UP</span></button>
+      <button class="rank" data-rank="Honour"><b>✦</b><span class="ranklabel">HONOUR</span><div class="rankpreview">${d.ranks.Honour?.hasActivity?((d.ranks.Honour.avatar?'<img class="rankavatar" src="'+E(d.ranks.Honour.avatar)+'">':'<span class="rankavatar"></span>')+'<span class="rankleader">'+E(d.ranks.Honour.name)+'</span><span class="rankamount">'+E(d.ranks.Honour.coins)+'</span>'):'<span class="rankempty">No weekly<br>gifts sent yet</span>'}</div><span class="rankfoot">GOLD SENT</span></button>
+      <button class="rank" data-rank="Charm"><b>♡</b><span class="ranklabel">CHARM</span><div class="rankpreview">${d.ranks.Charm?.hasActivity?((d.ranks.Charm.avatar?'<img class="rankavatar" src="'+E(d.ranks.Charm.avatar)+'">':'<span class="rankavatar"></span>')+'<span class="rankleader">'+E(d.ranks.Charm.name)+'</span><span class="rankamount">'+E(d.ranks.Charm.coins)+'</span>'):'<span class="rankempty">No weekly<br>gifts received</span>'}</div><span class="rankfoot">GOLD RECEIVED</span></button>
+      </div>'+
       '<div class="sectionhead"><strong>Family Rooms</strong></div>'+roomHtml;
       document.getElementById('announcement').onclick=()=>send('ANNOUNCEMENT');
       document.getElementById('members').onclick=()=>send('MEMBERS');
