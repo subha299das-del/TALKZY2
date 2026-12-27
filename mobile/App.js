@@ -64,6 +64,7 @@ import HtmlRoomBrowsePage from './HtmlRoomBrowsePage';
 import HtmlCreateRoomScreen from './HtmlCreateRoomScreen';
 import HtmlCreateRoomActivity from './HtmlCreateRoomActivity';
 import HtmlActivityPicker from './HtmlActivityPicker';
+import HtmlActivityPosterTools from './HtmlActivityPosterTools';
 import HtmlMyActivities from './HtmlMyActivities';
 import HtmlRoomActivityComposer from './HtmlRoomActivityComposer';
 import HtmlRoomActivityDetails from './HtmlRoomActivityDetails';
@@ -9121,355 +9122,48 @@ function renderMySubscription() {
 
 function renderPosterOptions() {
   return (
-    <View style={{ flex: 1, padding: 16 }}>
-
-      {/* HEADER */}
-      <View style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 25
-      }}>
-
-        <Pressable
-          onPress={() => setShowPosterOptions(false)}
-          style={{
-            position: 'absolute',
-            left: 0,
-            padding: 5
-          }}
-        >
-          <Text style={{
-            color: C.primary,
-            fontSize: 25,
-            fontWeight: '900'
-          }}>
-            ←
-          </Text>
-        </Pressable>
-
-        <Text style={{
-          color: C.text,
-          fontSize: 20,
-          fontWeight: '900'
-        }}>
-          Choose Activity Poster
-        </Text>
-
-      </View>
-
-      {/* APP PROVIDED POSTERS */}
-      <Pressable
-        onPress={() => setShowPosterTemplates(true)}
-        style={{
-          backgroundColor: C.card,
-          borderWidth: 1,
-          borderColor: C.line,
-          borderRadius: 16,
-          padding: 22,
-          marginBottom: 18
-        }}
-      >
-        <Text style={{ fontSize: 38 }}>🎉</Text>
-
-        <Text style={{
-          color: C.text,
-          fontSize: 17,
-          fontWeight: '900',
-          marginTop: 12
-        }}>
-          App Provided Posters
-        </Text>
-
-        <Text style={{
-          color: C.muted,
-          fontSize: 13,
-          marginTop: 6
-        }}>
-          Choose from TALKZY's ready-made party poster collection.
-        </Text>
-
-        <Text style={{
-          color: C.primary,
-          fontWeight: '900',
-          marginTop: 12
-        }}>
-          Browse Posters →
-        </Text>
-      </Pressable>
-
-      {/* CUSTOMIZE POSTER */}
-      <Pressable
-        onPress={() => {
-          setShowPosterOptions(false);
-          setShowPosterEditor(true);
-        }}
-        style={{
-          backgroundColor: C.card,
-          borderWidth: 1,
-          borderColor: C.line,
-          borderRadius: 16,
-          padding: 22
-        }}
-      >
-        <Text style={{ fontSize: 38 }}>🎨</Text>
-
-        <Text style={{
-          color: C.text,
-          fontSize: 17,
-          fontWeight: '900',
-          marginTop: 12
-        }}>
-          Upload My Own Poster
-        </Text>
-
-        <Text style={{
-          color: C.muted,
-          fontSize: 13,
-          marginTop: 6
-        }}>
-          Upload a poster from your mobile gallery for this party only. Upload it again if you want to use it for another party.
-        </Text>
-
-        <Text style={{
-          color: C.primary,
-          fontWeight: '900',
-          marginTop: 12
-        }}>
-          Choose from Gallery →
-        </Text>
-      </Pressable>
-
-    </View>
+    <HtmlActivityPosterTools
+      mode="options"
+      onBack={() => setShowPosterOptions(false)}
+      onBrowseTemplates={() => {
+        setShowPosterOptions(false);
+        setShowPosterTemplates(true);
+      }}
+      onUpload={() => {
+        setShowPosterOptions(false);
+        setShowPosterEditor(true);
+      }}
+    />
   );
-                     }
+}
 
 function renderPosterEditor() {
   return (
-    <View style={{ flex: 1, padding: 16 }}>
-
-      {/* HEADER */}
-      <View style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 25
-      }}>
-
-        <Pressable
-          onPress={() => {
-            setShowPosterEditor(false);
-            setShowPosterOptions(true);
-          }}
-          style={{
-            position: 'absolute',
-            left: 0,
-            padding: 5
-          }}
-        >
-          <Text style={{
-            color: C.primary,
-            fontSize: 25,
-            fontWeight: '900'
-          }}>
-            ←
-          </Text>
-        </Pressable>
-
-        <Text style={{
-          color: C.text,
-          fontSize: 20,
-          fontWeight: '900'
-        }}>
-          Upload My Own Poster
-        </Text>
-
-      </View>
-
-      {/* POSTER PREVIEW */}
-      <Pressable
-        onPress={chooseActivityPoster}
-        style={{
-          height: 200,
-          backgroundColor: C.card,
-          borderWidth: 1,
-          borderColor: C.line,
-          borderRadius: 16,
-          overflow: 'hidden',
-          alignItems: 'center',
-          justifyContent: 'center'
-        }}
-      >
-        {activityPoster ? (
-          <Image
-            source={{ uri: activityPoster }}
-            style={{
-              width: '100%',
-              height: '100%'
-            }}
-            resizeMode="contain"
-          />
-        ) : (
-          <>
-            <Text style={{ fontSize: 45 }}>🖼️</Text>
-
-            <Text style={{
-              color: C.primary,
-              fontWeight: '900',
-              marginTop: 12
-            }}>
-              Choose Poster from Gallery
-            </Text>
-
-            <Text style={{
-              color: C.muted,
-              fontSize: 12,
-              marginTop: 6
-            }}>
-              Select an image from your phone
-            </Text>
-          </>
-        )}
-      </Pressable>
-
-      {/* CHOOSE AGAIN */}
-      {activityPoster && (
-        <Pressable
-          onPress={chooseActivityPoster}
-          style={{
-            padding: 14,
-            alignItems: 'center',
-            marginTop: 12
-          }}
-        >
-          <Text style={{
-            color: C.primary,
-            fontWeight: '900'
-          }}>
-            Choose Another Poster
-          </Text>
-        </Pressable>
-      )}
-
-      {/* USE POSTER */}
-      <Pressable
-        onPress={() => {
-          if (!activityPoster) {
-            Alert.alert(
-              'Poster Required',
-              'Please choose a poster first.'
-            );
-            return;
-          }
-
-          setShowPosterEditor(false);
-        }}
-        style={{
-          backgroundColor: C.primary,
-          padding: 16,
-          borderRadius: 12,
-          alignItems: 'center',
-          marginTop: 22
-        }}
-      >
-        <Text style={{
-          color: '#FFFFFF',
-          fontWeight: '900',
-          fontSize: 15
-        }}>
-          Use This Poster
-        </Text>
-      </Pressable>
-
-      <Text style={{
-        color: C.muted,
-        fontSize: 12,
-        textAlign: 'center',
-        marginTop: 15
-      }}>
-        This poster will be used for this party only.
-      </Text>
-
-    </View>
+    <HtmlActivityPosterTools
+      mode="editor"
+      poster={activityPoster}
+      onBack={() => {
+        setShowPosterEditor(false);
+        setShowPosterOptions(true);
+      }}
+      onChoosePoster={chooseActivityPoster}
+      onUsePoster={() => {
+        if (!activityPoster) {
+          Alert.alert('Poster Required', 'Please choose a poster first.');
+          return;
+        }
+        setShowPosterEditor(false);
+      }}
+    />
   );
-           }
+}
 
 function renderPosterTemplates() {
   return (
-    <View style={{ flex: 1, padding: 16 }}>
-
-      {/* HEADER */}
-      <View style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 25
-      }}>
-
-        <Pressable
-          onPress={() => setShowPosterTemplates(false)}
-          style={{
-            position: 'absolute',
-            left: 0,
-            padding: 5
-          }}
-        >
-          <Text style={{
-            color: C.primary,
-            fontSize: 25,
-            fontWeight: '900'
-          }}>
-            ←
-          </Text>
-        </Pressable>
-
-        <Text style={{
-          color: C.text,
-          fontSize: 20,
-          fontWeight: '900'
-        }}>
-          Official TALKZY Posters
-        </Text>
-
-      </View>
-
-{/* OFFICIAL POSTER THEMES WILL APPEAR HERE */}
-
-      {/* EMPTY GALLERY */}
-      <View style={{
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingHorizontal: 25
-      }}>
-
-        <Text style={{ fontSize: 55 }}>
-          🎉
-        </Text>
-
-        <Text style={{
-          color: C.text,
-          fontSize: 18,
-          fontWeight: '900',
-          marginTop: 18,
-          textAlign: 'center'
-        }}>
-          No Official Posters Available Yet
-        </Text>
-
-        <Text style={{
-          color: C.muted,
-          fontSize: 13,
-          marginTop: 10,
-          textAlign: 'center',
-          lineHeight: 21
-        }}>
-          Official TALKZY poster themes will appear here when they are uploaded by the Main Owner or Assistant.
-        </Text>
-
-      </View>
-
-    </View>
+    <HtmlActivityPosterTools
+      mode="templates"
+      onBack={() => setShowPosterTemplates(false)}
+    />
   );
 }
 
