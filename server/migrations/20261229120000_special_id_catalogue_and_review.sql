@@ -1,5 +1,5 @@
 -- Special ID application state, Founder-managed catalogue, and review queue.
--- Neon/PostgreSQL migration; no Supabase runtime dependency.
+-- Neon/PostgreSQL migration with no Supabase runtime dependency.
 CREATE TABLE IF NOT EXISTS public.talkzy_unique_id_state (
   user_id uuid PRIMARY KEY REFERENCES public.talkzy_profiles(id) ON DELETE CASCADE,
   last_level_seen smallint NOT NULL DEFAULT 0 CHECK (last_level_seen BETWEEN 0 AND 8),
