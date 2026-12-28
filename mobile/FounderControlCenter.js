@@ -474,6 +474,10 @@ export default function FounderControlCenter({ api, onBack }) {
   const [eventDraft, setEventDraft] = useState(null);
   const [eventMilestonesText, setEventMilestonesText] = useState('[]');
   const [eventSaving, setEventSaving] = useState(false);
+  const [uniqueIdCatalog, setUniqueIdCatalog] = useState([]);
+  const [uniqueIdApplications, setUniqueIdApplications] = useState([]);
+  const [uniqueIdCatalogText, setUniqueIdCatalogText] = useState('[]');
+  const [uniqueIdSaving, setUniqueIdSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -483,6 +487,21 @@ export default function FounderControlCenter({ api, onBack }) {
       setPropItems(Array.isArray(propsResult.items) ? propsResult.items : []);
       setEvents(Array.isArray(eventResult.events) ? eventResult.events : []);
       setGiftItems(Array.isArray(giftsResult.gifts) ? giftsResult.gifts : []);
+      try {
+        const [catalogResult, reviewResult] = await Promise.all([
+          api('/api/unique-id/catalog'),
+          api('/api/owner/unique-id/applications')
+        ]);
+        const rows = Array.isArray(catalogResult.items) ? catalogResult.items : [];
+        setUniqueIdCatalog(rows);
+        setUniqueIdCatalogText(JSON.stringify(rows, null, 2));
+        setUniqueIdApplications(Array.isArray(reviewResult.applications) ? reviewResult.applications : []);
+      } catch (uniqueIdError) {
+        setUniqueIdCatalog([]);
+        setUniqueIdApplications([]);
+        setUniqueIdCatalogText('[]');
+        console.warn('Special ID Founder tools unavailable; apply the Neon migration first.', uniqueIdError?.message);
+      }
     } catch (error) {
       Alert.alert('Founder access', error.message || 'Could not load Founder settings.');
       onBack?.();
@@ -722,6 +741,27 @@ export default function FounderControlCenter({ api, onBack }) {
     }
   };
 
+  const saveUniqueIdCatalog = async () => {
+    let items;
+    try { items = JSON.parse(uniqueIdCatalogText); } catch { Alert.alert('Invalid catalogue JSON','Fix the JSON syntax before publishing.'); return; }
+    if (!Array.isArray(items)) { Alert.alert('Invalid catalogue','The catalogue must be a JSON array.'); return; }
+    setUniqueIdSaving(true);
+    try {
+      await api('/api/owner/unique-id/catalog', { method:'PUT', body:JSON.stringify({items}) });
+      setUniqueIdCatalog(items);
+      Alert.alert('Special ID catalogue published', items.length+' entries are now available.');
+      await load();
+    } catch (error) { Alert.alert('Publish failed',error?.message||'Could not publish Special IDs.'); }
+    finally { setUniqueIdSaving(false); }
+  };
+  const reviewUniqueIdApplication = async (id,status) => {
+    try {
+      await api('/api/owner/unique-id/applications/'+encodeURIComponent(id), {method:'PATCH',body:JSON.stringify({status})});
+      setUniqueIdApplications(current=>current.filter(item=>item.id!==id));
+      Alert.alert('Application updated','The Special ID application was '+status+'.');
+    } catch(error) { Alert.alert('Review failed',error?.message||'Could not update the application.'); }
+  };
+
   const handleHtmlAction = (type, value) => {
     const v = value || {};
     switch (type) {
@@ -732,6 +772,8 @@ export default function FounderControlCenter({ api, onBack }) {
       case 'ASSET_DEFAULT': restoreAssetDefault(ASSET_SLOTS[Number(v)]); break;
       case 'PRICE': setSettings(current=>{const prices=[...(current?.vipPrices||[0.63,1.8,6.75,18,45,90,180,360,720,1440])];prices[Number(v.index)]=v.value;return {...(current||{}),vipPrices:prices};}); break;
       case 'PROP_NEW': newPropDraft(); break;
+      case 'ID_CATALOG_SAVE': saveUniqueIdCatalog(); break;
+      case 'ID_REVIEW': reviewUniqueIdApplication(v.id,v.status); break;
       case 'PROP_CATEGORY': setPropDraft(current=>current?({...current,category:v}):current); break;
       case 'PROP_ACTIVE': setPropDraft(current=>current?({...current,active:!current.active}):current); break;
       case 'PROP_SAVE': savePropDraft(); break;
@@ -756,6 +798,7 @@ export default function FounderControlCenter({ api, onBack }) {
         else if(v.scope==='eventGift') setEventDraft(current=>current?({...current,gifts:(current.gifts||[]).map((item,index)=>index===Number(v.index)?({...item,[v.key]:v.value}):item)}):current);
         else if(v.scope==='eventReward') setEventDraft(current=>current?({...current,top_rewards:(current.top_rewards||[]).map((item,index)=>index===Number(v.index)?({...item,[v.key]:v.value}):item)}):current);
         else if(v.scope==='milestones') setEventMilestonesText(v.value);
+        else if(v.scope==='uniqueIdCatalog') setUniqueIdCatalogText(v.value);
         break;
       case 'SETTINGS_SAVE': save(); break;
       default: break;
@@ -777,6 +820,10 @@ export default function FounderControlCenter({ api, onBack }) {
     eventDraft={eventDraft}
     eventMilestonesText={eventMilestonesText}
     eventSaving={eventSaving}
+    uniqueIdCatalog={uniqueIdCatalog}
+    uniqueIdApplications={uniqueIdApplications}
+    uniqueIdCatalogText={uniqueIdCatalogText}
+    uniqueIdSaving={uniqueIdSaving}
     onAction={handleHtmlAction}
   />;
 }
