@@ -1118,13 +1118,15 @@ app.get('/api/public-profile/:talkzyId', userAuth, async (req, res) => {
     if (error) throw error;
     if (!profile) return res.status(404).json({ error: 'Profile not found.' });
     const { data: experience, error: experienceError } = await db.from('talkzy_user_experience')
-      .select('wealth_exp,charm_exp,wealth_level,charm_level,wealth_coins_sent,charm_coins_received')
+      .select('wealth_exp,charm_exp,active_exp,wealth_coin_remainder,charm_coin_remainder')
       .eq('user_id', profile.id).maybeSingle();
     if (experienceError) throw experienceError;
-    const experienceStats = experience || { wealth_exp: 0, charm_exp: 0 };
+    const experienceStats = experience || { wealth_exp: 0, charm_exp: 0, active_exp: 0, wealth_coin_remainder: 0, charm_coin_remainder: 0 };
     const family = await getFamilyProfileSummary(profile.id);
     return res.json({ profile: { ...profile, family }, experience: {
       ...experienceStats,
+      wealth_coins_sent: Number(experienceStats.wealth_exp || 0) * 10 + Number(experienceStats.wealth_coin_remainder || 0),
+      charm_coins_received: Number(experienceStats.charm_exp || 0) * 30 + Number(experienceStats.charm_coin_remainder || 0),
       wealth_level: talkzyExperienceLevel(experienceStats.wealth_exp, 'wealth'),
       charm_level: talkzyExperienceLevel(experienceStats.charm_exp, 'charm')
     } });
