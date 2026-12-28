@@ -165,6 +165,10 @@ async function mapAppwriteIdentity(user) {
   const client=await pool.connect();
   try {
     await client.query('BEGIN');
+    // Lock by Appwrite identity before looking up the mapping. SELECT ... FOR UPDATE
+    // cannot lock a row that does not exist, so two first-time requests could
+    // otherwise race to create the same identity/profile and one would fail.
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',[`appwrite-user:${user.$id}`]);
     const mapped=await client.query('SELECT auth_user_id FROM public.talkzy_appwrite_identity_map WHERE appwrite_user_id=$1 FOR UPDATE',[user.$id]);
     if(mapped.rows.length){await client.query('COMMIT');return mapped.rows[0].auth_user_id;}
     let authId=null;
