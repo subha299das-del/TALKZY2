@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {View,Image,useWindowDimensions} from 'react-native';
 import {WebView} from 'react-native-webview';
 const A={
- bg:Image.resolveAssetSource(require('./assets/greedy elephant background.jpg')).uri,
+ bg:Image.resolveAssetSource(require('./assets/baby elephant face.png')).uri,
  elephant:Image.resolveAssetSource(require('./assets/baby elephant face.png')).uri,
  basket:Image.resolveAssetSource(require('./assets/fruit_basket-removebg-preview.png')).uri,
  biryani:Image.resolveAssetSource(require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')).uri
@@ -13,7 +13,7 @@ export default function HtmlLuckyElephantWheel({countdown,roundNumber,phase,bets
  const ref=useRef(null),[loaded,setLoaded]=useState(false);const {width}=useWindowDimensions();const wheel=Math.min(width-16,700);const panelHeight=wheel+215;
  const data=enc({countdown,roundNumber,phase,bets,stake,drawingIndex,accountBalance,todayWins,recentWinningSymbols,assets:A,foods});
  const html=useMemo(()=>`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
- *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#211338;color:#fff;font-family:Arial,sans-serif}#root{height:100%;overflow:auto;background:linear-gradient(#26153bd9,#170d2bdc),var(--bg);background-size:cover;background-position:center;padding-bottom:14px}
+ *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#211338;color:#fff;font-family:Arial,sans-serif}#root{height:100%;overflow:auto;background:linear-gradient(#26153b55,#170d2b66),var(--bg);background-size:cover;background-position:center;padding-bottom:14px}
  button{font:900 13px Arial;border:0;color:#fff;cursor:pointer}.head{height:125px;background:#271741c9;text-align:center;position:relative;padding-top:13px}.brand{font:italic 42px Georgia;color:#dcc5ff;text-shadow:0 2px 9px #6e4a9b}.name{font:bold 19px Georgia;color:#f5d38b}.round{font-size:10px;letter-spacing:2px;color:#e2d1ff;margin-top:5px}.tools{position:absolute;right:12px;top:12px;display:flex;gap:6px}.tools button{width:40px;height:40px;border-radius:12px;background:#4a285b;border:1px solid #dcc5ff;font-size:18px}
  .wheelwrap{display:flex;justify-content:center;margin-top:0}.wheel{width:min(calc(100vw - 16px),700px);aspect-ratio:1;position:relative;border-radius:50%;background:radial-gradient(circle,#382455 0 38%,#7046a5 39% 45%,#9c78cb 46% 49%,#f2ddf4 50% 100%);border:3px solid #b99be8;box-shadow:0 0 20px #f3ce69;overflow:hidden}
  .wheel:before{content:"";position:absolute;inset:5%;border:5px dotted #dccbfa;border-radius:50%;opacity:.9}
@@ -37,5 +37,5 @@ export default function HtmlLuckyElephantWheel({countdown,roundNumber,phase,bets
  window.updateData=x=>{d=x||{};render()};
  </script></body></html>`,[]);
  useEffect(()=>{if(loaded)ref.current?.injectJavaScript('window.updateData&&window.updateData('+data+');true;')},[loaded,data]);
- return <View style={{height:panelHeight,width:'100%'}}><WebView ref={ref} source={{html}} onLoadEnd={()=>setLoaded(true)} originWhitelist={['*']} javaScriptEnabled scrollEnabled={true} bounces={false} androidLayerType="software" onMessage={e=>{const m=String(e.nativeEvent.data||'');if(m.startsWith('BET:'))onBet?.(m.slice(4));else if(m.startsWith('STAKE:'))onStake?.(Number(m.slice(6)));else if(m==='WALLET')onWallet?.();else if(m==='MENU')onMenu?.();else if(m==='SOUND')onSound?.();else if(m==='CLOSE')onClose?.();}} style={{flex:1,backgroundColor:'transparent'}}/></View>;
+ return <View style={{height:panelHeight,width:'100%'}}><WebView ref={ref} source={{html}} onLoadEnd={()=>setLoaded(true)} originWhitelist={['*']} javaScriptEnabled allowFileAccess={true} allowFileAccessFromFileURLs={true} scrollEnabled={true} bounces={false} androidLayerType="software" onMessage={e=>{const m=String(e.nativeEvent.data||'');if(m.startsWith('BET:'))onBet?.(m.slice(4));else if(m.startsWith('STAKE:'))onStake?.(Number(m.slice(6)));else if(m==='WALLET')onWallet?.();else if(m==='MENU')onMenu?.();else if(m==='SOUND')onSound?.();else if(m==='CLOSE')onClose?.();}} style={{flex:1,backgroundColor:'transparent'}}/></View>;
 }
