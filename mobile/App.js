@@ -1574,17 +1574,19 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
     }
     let active = true;
     const roomId = selectedRoom.id;
-    const refreshRoomTrophy = () => {
-      api('/api/rooms/' + roomId + '/coins')
-        .then(summary => {
-          if (active) setRoomTrophyDisplay(Number(summary?.roomTrophy || 0));
-        })
-        .catch(error => console.log('Room trophy header:', error.message));
+    const refreshRoomTrophy = async () => {
+      try {
+        const summary = await api('/api/rooms/' + roomId + '/coins');
+        if (active) setRoomTrophyDisplay(Number(summary?.roomTrophy || 0));
+      } catch (error) {
+        if (active) console.log('Room trophy header:', error.message);
+      }
     };
-    refreshRoomTrophy();
-    const refreshTimer = setInterval(refreshRoomTrophy, 15000);
+    const refreshRoomTrophyOnce = createSingleFlightTask(refreshRoomTrophy);
+    refreshRoomTrophyOnce();
+    const refreshTimer = setInterval(refreshRoomTrophyOnce, 15000);
     const channel = talkzyData.channel('room-trophy-header-' + roomId)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talkzy_room_gift_transactions', filter: 'room_id=eq.' + roomId }, refreshRoomTrophy)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talkzy_room_gift_transactions', filter: 'room_id=eq.' + roomId }, refreshRoomTrophyOnce)
       .subscribe();
     return () => {
       active = false;
@@ -2661,11 +2663,12 @@ useEffect(() => {
 
 useEffect(() => {
   if (screen !== 'roomInterior' || !selectedRoom?.id || !session?.user?.id) { setActiveLuckyBags([]); return; }
-  refreshActiveLuckyBags();
+  const refreshActiveLuckyBagsOnce = createSingleFlightTask(refreshActiveLuckyBags);
+  refreshActiveLuckyBagsOnce();
   const channel=talkzyData.channel('lucky-bag-room-feed-' + selectedRoom.id)
-    .on('postgres_changes',{event:'*',schema:'public',table:'talkzy_lucky_bags'},refreshActiveLuckyBags)
+    .on('postgres_changes',{event:'*',schema:'public',table:'talkzy_lucky_bags'},refreshActiveLuckyBagsOnce)
     .subscribe();
-  const interval=setInterval(refreshActiveLuckyBags,5000);
+  const interval=setInterval(refreshActiveLuckyBagsOnce,5000);
   return () => { clearInterval(interval); talkzyData.removeChannel(channel); };
 }, [screen,selectedRoom?.id,session?.user?.id]);
 
