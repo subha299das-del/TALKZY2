@@ -3723,6 +3723,10 @@ app.get('/api/rooms/hourly-top', userAuth, async (req, res) => {
 
 app.get('/api/rooms', async (req, res) => {
   try {
+    const sort = String(req.query.sort || '').toLowerCase();
+    const isPopularPage = sort === 'hot' || sort === 'new';
+    const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
+    const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
     const { data, error } = await db
       .from('talkzy_rooms')
       .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name, room_level')
@@ -3732,7 +3736,6 @@ app.get('/api/rooms', async (req, res) => {
       .range(0, 9999);
 
     if (error) throw error;
-
     const roomRows = data || [];
     let activeCounts = new Map();
     if (roomRows.length) {
@@ -3743,15 +3746,20 @@ app.get('/api/rooms', async (req, res) => {
         .gte('last_seen_at', new Date(Date.now() - 2 * 60 * 1000).toISOString())
         .range(0, 9999);
       if (presenceError) throw presenceError;
-      activeCounts = new Map();
       for (const person of presence || []) {
         activeCounts.set(person.room_id, (activeCounts.get(person.room_id) || 0) + 1);
       }
     }
-
+    let rankedRooms = roomRows.map(room => ({ ...room, active_users: activeCounts.get(room.id) || 0 }));
+    if (sort === 'hot') rankedRooms.sort((a, b) => b.active_users - a.active_users || Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0));
+    else rankedRooms.sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0));
+    const rooms = isPopularPage ? rankedRooms.slice(offset, offset + limit) : rankedRooms;
     res.set('Cache-Control', 'no-store').json({
-      rooms: roomRows.map(room => ({ ...room, active_users: activeCounts.get(room.id) || 0 })),
-      count: roomRows.length
+      rooms,
+      count: rankedRooms.length,
+      offset: isPopularPage ? offset : 0,
+      limit: isPopularPage ? limit : rankedRooms.length,
+      hasMore: isPopularPage ? offset + rooms.length < rankedRooms.length : false
     });
   } catch (error) {
     console.error('Could not load public rooms:', error.message);
