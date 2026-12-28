@@ -1485,6 +1485,10 @@ const [memberSearch, setMemberSearch] = useState('');
  const [loadingRoomDetailMembers, setLoadingRoomDetailMembers] = useState(false);
   const [joinedRooms, setJoinedRooms] = useState([]);
   const [followedRooms, setFollowedRooms] = useState([]);
+  const [joinedRoomsLoading, setJoinedRoomsLoading] = useState(false);
+  const [followedRoomsLoading, setFollowedRoomsLoading] = useState(false);
+  const [joinedRoomsError, setJoinedRoomsError] = useState('');
+  const [followedRoomsError, setFollowedRoomsError] = useState('');
   const [mineRoomsRefreshing, setMineRoomsRefreshing] = useState(false);
   const [recentRooms, setRecentRooms] = useState([]);
   const [myRooms, setMyRooms] = useState([]);
@@ -4393,10 +4397,11 @@ async function loadMyRooms(currentSession = session) {
    // ADD THE NEW FUNCTION HERE
 
 async function loadJoinedRooms(currentSession = session) {
+  if (!currentSession?.access_token || !currentSession?.user?.id) return;
+  const requestUserId = currentSession.user.id;
+  setJoinedRoomsLoading(true);
+  setJoinedRoomsError('');
   try {
-    if (!currentSession?.access_token) return;
-
-    const requestUserId = currentSession.user.id;
     const result = await api('/api/rooms/joined', {
       headers: {
         Authorization: `Bearer ${currentSession.access_token}`
@@ -4409,9 +4414,13 @@ async function loadJoinedRooms(currentSession = session) {
       : [];
 
     setJoinedRooms(allRooms);
-
   } catch (error) {
-    console.log('Joined rooms:', error.message);
+    if (activeAuthUserIdRef.current === requestUserId) {
+      setJoinedRoomsError(error.message || 'Could not load joined rooms.');
+      console.log('Joined rooms:', error.message);
+    }
+  } finally {
+    if (activeAuthUserIdRef.current === requestUserId) setJoinedRoomsLoading(false);
   }
 }
   
@@ -4469,10 +4478,11 @@ async function refreshCurrentAppContent() {
 }
 
 async function loadFollowedRooms(currentSession = session) {
+  if (!currentSession?.access_token || !currentSession?.user?.id) return;
+  const requestUserId = currentSession.user.id;
+  setFollowedRoomsLoading(true);
+  setFollowedRoomsError('');
   try {
-    if (!currentSession?.access_token) return;
-
-    const requestUserId = currentSession.user.id;
     const result = await api('/api/rooms/followed', {
       headers: {
         Authorization: `Bearer ${currentSession.access_token}`
@@ -4485,9 +4495,13 @@ async function loadFollowedRooms(currentSession = session) {
       : [];
 
     setFollowedRooms(allRooms);
-
   } catch (error) {
-    console.log('Followed rooms:', error.message);
+    if (activeAuthUserIdRef.current === requestUserId) {
+      setFollowedRoomsError(error.message || 'Could not load followed rooms.');
+      console.log('Followed rooms:', error.message);
+    }
+  } finally {
+    if (activeAuthUserIdRef.current === requestUserId) setFollowedRoomsLoading(false);
   }
 }
 
@@ -5038,16 +5052,7 @@ function renderCreateRoom() {
 function renderRoomCard(room, showJoin = true, isMineHeader = false) {
   const isOwner = room.owner_id === session?.user?.id;
   const countryFlag = countries.find(item => String(item[1]).toLowerCase() === String(room.country_name || '').toLowerCase())?.[0] || '🌍';
-  const enterRoom = async () => {
-    if (room.room_type === 'locked' && !isOwner) {
-      setJoinTargetRoom(room);
-      setJoinMode('tourist');
-      setJoinPassword('');
-      setShowJoinPassword(true);
-      return;
-    }
-    await submitRoomVisit(room, '');
-  };
+  const enterRoom = () => openRoomDetails(room);
   const payload = JSON.stringify({
     id:String(room.id || ''),
     name:String(room.room_name || 'TALKZY Room'),
@@ -5066,7 +5071,7 @@ function renderRoomCard(room, showJoin = true, isMineHeader = false) {
 </style></head><body><div id="root"></div><script>
 const r=${payload};function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function send(type){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type}))}
 const root=document.getElementById('root');root.innerHTML='<div class="card '+(r.mine?'mine':'compact')+'"><button class="tap" id="enter"><span class="photo"><img class="dp" src="'+(r.dp?esc(r.dp):'')+'" onerror="this.style.display=\'none\'">'+(r.locked?'<span class="lock">🔒</span>':'')+'</span><span class="identity"><span class="titleline"><span class="name">'+esc(r.name)+'</span>'+(r.family&&!r.mine?'<span class="family">👑 '+esc(r.family)+'</span>':'')+'</span>'+(r.mine?'':'<div class="country">'+esc(r.flag)+' '+esc(r.country)+'</div>')+'<div class="desc">'+esc(r.description)+'</div></span></button><span class="stats">'+(r.owner?'<button class="settings" id="settings" aria-label="Room settings">⚙</button>':'')+'<span class="wave">▂▄▆</span><span>'+r.active+'</span></span></div>';
-document.getElementById('enter').addEventListener('click',()=>send('ENTER'));const settings=document.getElementById('settings');if(settings)settings.addEventListener('click',()=>send('SETTINGS'));
+document.getElementById('enter').addEventListener('click',()=>send('DETAILS'));const settings=document.getElementById('settings');if(settings)settings.addEventListener('click',()=>send('SETTINGS'));
 </script></body></html>`;
   return (
     <View style={{ height: isMineHeader ? 85 : 81, marginBottom: 0 }}>
@@ -5080,7 +5085,7 @@ document.getElementById('enter').addEventListener('click',()=>send('ENTER'));con
         onMessage={event => {
           try {
             const message = JSON.parse(event.nativeEvent.data || '{}');
-            if (message.type === 'ENTER') enterRoom();
+            if (message.type === 'DETAILS') enterRoom();
             if (message.type === 'SETTINGS' && isOwner) openRoomSettings(room);
           } catch (_) {}
         }}
@@ -7410,13 +7415,11 @@ function renderRoomInterior() {
           </TouchableOpacity>
         </View> : null}
         <View style={{ marginBottom: 8 }}>
-          <HtmlRoomListTabs mode="mine" activeTab={mineTab} onChange={value => {
-            setMineTab(value);
-            if (value === 'Joined') loadJoinedRooms();
-            if (value === 'Follow') loadFollowedRooms();
-          }} />
+          <HtmlRoomListTabs mode="mine" activeTab={mineTab} onChange={setMineTab} />
         </View>
-        {currentRooms.length === 0 ? <View style={{ paddingVertical: 22, alignItems: 'center' }}>
+        {(mineTab === 'Joined' && joinedRoomsLoading) || (mineTab === 'Follow' && followedRoomsLoading) ? <View style={{ paddingVertical: 22, alignItems: 'center' }}><ActivityIndicator color="#20B99A" /><Text style={{ color: '#A2A9B0', fontSize: 10, marginTop: 7 }}>Loading rooms...</Text></View>
+        : (mineTab === 'Joined' && joinedRoomsError) || (mineTab === 'Follow' && followedRoomsError) ? <View style={{ paddingVertical: 20, alignItems: 'center' }}><Text style={{ color: '#D8A66B', fontSize: 11, textAlign: 'center' }}>{mineTab === 'Joined' ? joinedRoomsError : followedRoomsError}</Text><TouchableOpacity onPress={() => mineTab === 'Joined' ? loadJoinedRooms() : loadFollowedRooms()} style={{ paddingHorizontal: 14, paddingVertical: 8, marginTop: 8, borderRadius: 8, backgroundColor: '#25352F' }}><Text style={{ color: '#20B99A', fontSize: 11, fontWeight: '800' }}>Retry</Text></TouchableOpacity></View>
+        : currentRooms.length === 0 ? <View style={{ paddingVertical: 22, alignItems: 'center' }}>
           <Text style={{ color: '#A2A9B0', fontSize: 12 }}>{emptyTitle}</Text>
           <Text style={{ color: '#A2A9B0', fontSize: 10, marginTop: 5, textAlign: 'center' }}>{emptyDescription}</Text>
         </View> : currentRooms.map(room => <View key={room.id}>{renderRoomCard(room, false)}</View>)}
