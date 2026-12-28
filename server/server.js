@@ -1249,7 +1249,7 @@ const MOBILE_DATA_POLICIES = {
   talkzy_profiles: { read: 'public' },
   talkzy_world_rocket_launches: { read: 'public' },
   talkzy_greedy_win_announcements: { read: 'public' },
-  talkzy_room_game_lobbies: { read: 'room', owner: 'host_user_id', insertOwner: 'host_user_id', updateOwner: 'host_user_id', insertFields: ['lobby_id','room_id','host_user_id','game_name','room_name','room_dp_url','host_name','host_avatar_url','bet','mode','player_count','max_players','expires_at'], writeFields: ['lobby_id','room_id','host_user_id','game_name','room_name','room_dp_url','host_name','host_avatar_url','bet','mode','player_count','max_players','expires_at'] },
+  talkzy_room_game_lobbies: { read: 'public-room-lobbies', owner: 'host_user_id', insertOwner: 'host_user_id', updateOwner: 'host_user_id', insertFields: ['lobby_id','room_id','host_user_id','game_name','room_name','room_dp_url','host_name','host_avatar_url','bet','mode','player_count','max_players','expires_at'], writeFields: ['lobby_id','room_id','host_user_id','game_name','room_name','room_dp_url','host_name','host_avatar_url','bet','mode','player_count','max_players','expires_at'] },
   talkzy_room_mic_seats: { read: 'room' },
   talkzy_room_mic_controls: { read: 'room' },
   talkzy_room_treasure_launches: { read: 'room' },
@@ -1354,6 +1354,13 @@ app.post('/api/data/query', userAuth, async (req, res) => {
       else if (policy.read === 'either-user') query.or('user_low.eq.'+userId+',user_high.eq.'+userId);
       else if (policy.read === 'active-or-owner') query.or('status.eq.active,sender_id.eq.'+userId);
       else if (policy.read === 'published') query.eq('published', true);
+      else if (policy.read === 'public-room-lobbies') {
+        const publicRooms = await pool.query(
+          "SELECT id FROM public.talkzy_rooms WHERE status='active' AND room_type='public' LIMIT 500"
+        );
+        const publicRoomIds = publicRooms.rows.map(row => row.id);
+        query.in('room_id', publicRoomIds.length ? publicRoomIds : ['00000000-0000-0000-0000-000000000000']);
+      }
       else if (policy.read === 'room') {
         const roomFilter = filters.find(x => x.column === 'room_id' && x.operator === '=');
         const roomId = roomFilter?.value;
