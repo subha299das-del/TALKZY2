@@ -616,15 +616,26 @@ app.patch('/api/owner/unique-id/applications/:id', userAuth, founderAuth, async 
   const status=String(req.body?.status||'');
   const note=String(req.body?.note||'').trim().slice(0,500);
   if(!['approved','rejected'].includes(status)) return res.status(400).json({error:'Status must be approved or rejected.'});
+  const client=await pool.connect();
   try{
-    const result=await pool.query(`UPDATE public.talkzy_unique_id_applications
+    await client.query('BEGIN');
+    const result=await client.query(`UPDATE public.talkzy_unique_id_applications
       SET status=$2,reviewer_user_id=$3,review_note=$4,reviewed_at=now()
-      WHERE id=$1 AND status='pending_review' RETURNING id,special_id,status,reviewed_at`,
+      WHERE id=$1 AND status='pending_review' RETURNING id,user_id,special_id,status,reviewed_at`,
       [req.params.id,status,req.talkzyUser.id,note||null]);
-    if(!result.rowCount) return res.status(404).json({error:'Pending application not found.'});
-    res.set('Cache-Control','no-store').json({application:result.rows[0]});
-  }catch(error){if(error.code==='23505')return res.status(409).json({error:'That ID is already reserved.'});
-    console.error('Special ID review update failed:',error.message);res.status(503).json({error:'Could not update application.'});}
+    if(!result.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Pending application not found.'});}
+    const row=result.rows[0];
+    await client.query(`INSERT INTO public.talkzy_user_notifications(user_id,notification_type,title,body,data)
+      VALUES($1,'special_id_review','Special ID application '+$2,$3,$4::jsonb)`,
+      [row.user_id,status==='approved'?'approved':'rejected',
+       'Your Special ID '+row.special_id+' application was '+status+'.',
+       JSON.stringify({event:'special_id_review',application_id:row.id,special_id:row.special_id,status:row.status,review_note:note||null})]);
+    await client.query('COMMIT');
+    res.set('Cache-Control','no-store').json({application:{id:row.id,special_id:row.special_id,status:row.status,reviewed_at:row.reviewed_at}});
+  }catch(error){await client.query('ROLLBACK').catch(()=>{});
+    if(error.code==='23505')return res.status(409).json({error:'That ID is already reserved.'});
+    console.error('Special ID review update failed:',error.message);res.status(503).json({error:'Could not update application.'});
+  }finally{client.release();}
 });
 
 app.get('/api/unique-id/historical-recharge', userAuth, async (req, res) => {
