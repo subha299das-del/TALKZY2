@@ -6,6 +6,7 @@ const jwt = require('jsonwebtoken');
 const { rateLimit } = require('express-rate-limit');
 const { promisify } = require('util');
 const { createNeonDataClient, pool, Query } = require('./neon-data-client');
+const { resolveRealtimeChannel } = require('./realtime-channel-policy');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -1274,6 +1275,33 @@ const MOBILE_DATA_POLICIES = {
   talkzy_moment_topic_members: { read: 'owner', owner: 'user_id', insertOwner: 'user_id', insertFields: ['user_id','topic_name'] }
 };
 
+async function canWriteRoomGameLobby(userId, action, rows, filters) {
+  if (action === 'insert' || action === 'upsert') {
+    for (const row of rows) {
+      if (row?.host_user_id !== userId || !row?.room_id) return false;
+      const room = await getRoom(String(row.room_id));
+      if (!room || room.status !== 'active' || !(await canEnterRoom(room, userId)) ||
+          !(await isRoomMicSeat(room.id, userId)) ||
+          !(await canStartRoomGame(room, userId, row.game_name))) return false;
+    }
+    return rows.length > 0;
+  }
+
+  const lobbyFilter = (Array.isArray(filters) ? filters : [])
+    .find(filter => filter?.column === 'lobby_id' && filter?.operator === '=');
+  if (!lobbyFilter?.value) return false;
+  const { data: lobby, error } = await db.from('talkzy_room_game_lobbies')
+    .select('room_id,game_name').eq('lobby_id', String(lobbyFilter.value))
+    .eq('host_user_id', userId).maybeSingle();
+  if (error) throw error;
+  if (!lobby) return false;
+  const room = await getRoom(lobby.room_id);
+  return Boolean(room && room.status === 'active' &&
+    await canEnterRoom(room, userId) &&
+    await isRoomMicSeat(room.id, userId) &&
+    await canStartRoomGame(room, userId, lobby.game_name));
+}
+
 app.post('/api/data/query', userAuth, async (req, res) => {
   const body = req.body || {};
   const table = String(body.table || '');
@@ -1346,6 +1374,10 @@ app.post('/api/data/query', userAuth, async (req, res) => {
       } else {
         query.eq(ownerField, userId);
       }
+      if (table === 'talkzy_room_game_lobbies' &&
+          !(await canWriteRoomGameLobby(userId, action, rows, filters))) {
+        return res.status(403).json({ error: 'You must be an authorized room game starter on an active microphone seat.' });
+      }
     }
     const result = await query.run();
     if (result.error) throw result.error;
@@ -1394,6 +1426,7 @@ app.post('/api/rpc/talkzy_moment_send_gift', userAuth, async (req, res) => {
 });
 
 let talkzyBroadcastTableReady = null;
+let talkzyBroadcastCleanupAt = 0;
 async function ensureTalkzyBroadcastTable() {
   if (!talkzyBroadcastTableReady) {
     talkzyBroadcastTableReady = pool.query(`
@@ -1407,26 +1440,122 @@ async function ensureTalkzyBroadcastTable() {
       );
       CREATE INDEX IF NOT EXISTS talkzy_api_broadcast_channel_id_idx
         ON public.talkzy_api_broadcast_events(channel, id);
+      CREATE INDEX IF NOT EXISTS talkzy_api_broadcast_created_at_idx
+        ON public.talkzy_api_broadcast_events(created_at);
     `).catch(error => { talkzyBroadcastTableReady = null; throw error; });
   }
   return talkzyBroadcastTableReady;
 }
 
-async function canAccessRealtimeChannel(channel, userId, payload = null, operation = 'read') {
-  if (!String(channel).startsWith('room-games-')) return true;
-  const privateMatch = /^room-games-private-([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})-([0-9]+-[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})-([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})-([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(String(channel));
-  const roomMatch = /^room-games-([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(String(channel));
-  const roomId = privateMatch?.[1] || roomMatch?.[1];
-  if (!roomId) return false;
-  const room = await getRoom(roomId);
-  if (!room || !(await canEnterRoom(room, userId))) return false;
-  if (privateMatch) {
-    const hostId = privateMatch[3];
-    const recipientId = privateMatch[4];
-    if (operation === 'read') return userId === recipientId || userId === hostId;
-    return userId === hostId && payload?.userId === hostId && payload?.recipientId === recipientId;
+async function cleanupTalkzyBroadcastEvents() {
+  const now = Date.now();
+  if (now - talkzyBroadcastCleanupAt < 60 * 60 * 1000) return;
+  talkzyBroadcastCleanupAt = now;
+  try {
+    await pool.query(
+      "DELETE FROM public.talkzy_api_broadcast_events WHERE created_at < now() - interval '24 hours'"
+    );
+  } catch (error) {
+    talkzyBroadcastCleanupAt = 0;
+    console.error('TALKZY realtime event cleanup failed:', error.message);
   }
-  return operation === 'read' || payload?.userId === userId;
+}
+
+async function isRoomMicSeat(roomId, userId) {
+  const { data, error } = await db.from('talkzy_room_mic_seats')
+    .select('user_id').eq('room_id', roomId).eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  return Boolean(data);
+}
+
+const ROOM_GAME_NAMES = new Set([
+  '29', 'Ludo', 'Carrom', 'Playcards – Breez', 'UNO', 'Monster Crush',
+  'Snakes and Ladders', 'Jackaroo'
+]);
+
+async function canStartRoomGame(room, userId, gameName) {
+  if (!room || !ROOM_GAME_NAMES.has(String(gameName || ''))) return false;
+  if (room.owner_id === userId || await isRoomAdmin(room.id, userId)) return true;
+  if (!(await isRoomMember(room.id, userId))) return false;
+  const { data, error } = await db.from('talkzy_room_settings')
+    .select('game_start_permissions').eq('room_id', room.id).maybeSingle();
+  if (error) throw error;
+  return data?.game_start_permissions?.[gameName] === 'all_members';
+}
+
+async function canAccessRealtimeChannel(channel, userId, payload = null, event = '', operation = 'read') {
+  const policy = resolveRealtimeChannel(channel);
+  if (!policy) return false;
+
+  if (policy.scope === 'global') {
+    if (operation === 'read') return true;
+    if (!policy.writableEvents.includes(event) || policy.name !== 'talkzy-world-lucky-bag-notifications') return false;
+    const bagId = String(payload?.id || '');
+    const roomId = String(payload?.roomId || '');
+    if (!bagId || !roomId || !/^[0-9a-f-]{36}$/i.test(roomId)) return false;
+    const room = await getRoom(roomId);
+    if (!room || !(await canEnterRoom(room, userId))) return false;
+    const { data, error } = await db.from('talkzy_lucky_bags')
+      .select('id').eq('id', bagId).eq('sender_id', userId).eq('scope', 'world').maybeSingle();
+    if (error) throw error;
+    return Boolean(data);
+  }
+
+  if (policy.scope === 'user') {
+    return operation === 'read' && policy.userId === userId;
+  }
+
+  if (policy.scope !== 'room') return false;
+  const room = await getRoom(policy.roomId);
+  if (!room || !(await canEnterRoom(room, userId))) return false;
+
+  if (policy.kind === 'private-game') {
+    if (operation === 'read') return userId === policy.recipientId || userId === policy.hostId;
+    if (event !== 'private_game_state' || userId !== policy.hostId ||
+        payload?.userId !== userId || payload?.roomId !== policy.roomId ||
+        payload?.lobbyId !== policy.lobbyId || payload?.recipientId !== policy.recipientId) return false;
+    const gameName = payload?.snapshot?.name;
+    return await isRoomMicSeat(policy.roomId, userId) &&
+      await isRoomMicSeat(policy.roomId, policy.recipientId) &&
+      await canStartRoomGame(room, userId, gameName);
+  }
+
+  if (operation === 'read') return true;
+  if (!policy.writableEvents.includes(event)) return false;
+
+  if (policy.kind === 'mic-reactions') {
+    return payload?.roomId === policy.roomId && payload?.userId === userId &&
+      await isRoomMicSeat(policy.roomId, userId);
+  }
+
+  if (policy.kind === 'games') {
+    if (event !== 'game_event' || payload?.roomId !== policy.roomId || payload?.userId !== userId ||
+        !await isRoomMicSeat(policy.roomId, userId)) return false;
+    const type = String(payload?.type || '');
+    if (!['request_state','request_private_state','create_lobby','join_game','lobby_state',
+      'start_game','game_action','game_state','game_sound','leave_game','lobby_closed'].includes(type)) return false;
+    if (type === 'create_lobby' || type === 'start_game') {
+      const gameName = type === 'create_lobby' ? payload?.gameName : payload?.snapshot?.name;
+      return await canStartRoomGame(room, userId, gameName);
+    }
+    if (type === 'request_private_state') {
+      return payload?.recipientId === userId && typeof payload?.lobbyId === 'string';
+    }
+    return true;
+  }
+
+  if (policy.kind === 'gift-feed') {
+    if (payload?.room_id !== policy.roomId || payload?.sender_id !== userId) return false;
+    const createdAfter = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    const { data, error } = await db.from('talkzy_room_gift_transactions')
+      .select('id').eq('room_id', policy.roomId).eq('sender_id', userId)
+      .eq('recipient_id', payload?.recipient_id).eq('gift_name', payload?.gift_name)
+      .eq('quantity', payload?.quantity).gte('created_at', createdAfter).limit(1);
+    if (error) throw error;
+    return Array.isArray(data) && data.length > 0;
+  }
+
+  return false;
 }
 
 app.post('/api/realtime/broadcast', userAuth, async (req, res) => {
@@ -1437,8 +1566,9 @@ app.post('/api/realtime/broadcast', userAuth, async (req, res) => {
     if (!channel || !event || Buffer.byteLength(JSON.stringify(payload)) > 12000) {
       return res.status(400).json({ error: 'Invalid realtime event.' });
     }
-    if (!(await canAccessRealtimeChannel(channel, req.talkzyUser.id, payload, 'write'))) return res.status(403).json({ error: 'Enter the room to use its game channel.' });
+    if (!(await canAccessRealtimeChannel(channel, req.talkzyUser.id, payload, event, 'write'))) return res.status(403).json({ error: 'Enter the room to use its game channel.' });
     await ensureTalkzyBroadcastTable();
+    await cleanupTalkzyBroadcastEvents();
     const result = await pool.query(
       'INSERT INTO public.talkzy_api_broadcast_events(channel,event,payload,sender_id) VALUES($1,$2,$3::jsonb,$4) RETURNING id',
       [channel, event, JSON.stringify(payload), req.talkzyUser.id]
@@ -1455,7 +1585,7 @@ app.get('/api/realtime/broadcast', userAuth, async (req, res) => {
     const channel = String(req.query.channel || '').slice(0, 120);
     const afterParam = String(req.query.after || '0');
     if (!channel) return res.status(400).json({ error: 'Realtime channel is required.' });
-    if (!(await canAccessRealtimeChannel(channel, req.talkzyUser.id, null, 'read'))) return res.status(403).json({ error: 'Enter the room to use its game channel.' });
+    if (!(await canAccessRealtimeChannel(channel, req.talkzyUser.id, null, '', 'read'))) return res.status(403).json({ error: 'Enter the room to use its game channel.' });
     await ensureTalkzyBroadcastTable();
     if (afterParam === 'latest') {
       const latest = await pool.query('SELECT COALESCE(MAX(id),0) AS cursor FROM public.talkzy_api_broadcast_events WHERE channel=$1', [channel]);
@@ -3503,18 +3633,18 @@ app.get('/api/rooms/mine', userAuth, async (req, res) => {
       .from('talkzy_rooms')
       .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name, room_level')
       .eq('owner_id', req.talkzyUser.id)
+      .eq('status', 'active')
       .order('created_at', { ascending: false });
 
     if (error) throw error;
 
-    const allOwnedRooms = ownedRooms || [];
-    const visibleRooms = allOwnedRooms;
-    const activeCount = visibleRooms.filter(room => room.status === 'active').length;
+    const visibleRooms = ownedRooms || [];
+    const activeCount = visibleRooms.length;
 
     res.set('Cache-Control', 'no-store').json({
       rooms: visibleRooms,
       count: activeCount,
-      hasEverCreatedRoom: allOwnedRooms.length > 0
+      hasEverCreatedRoom: visibleRooms.length > 0
     });
   } catch (error) {
     console.error('Could not load owner rooms:', error.message);
