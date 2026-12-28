@@ -1,13 +1,13 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
-const pack = value => JSON.stringify(value ?? null).replace(/</g, '\\u003c');
+const pack = value => JSON.stringify(value ?? null).replace(/</g, '\\u003c');\nconst roomFeedScrollState = new Map();
 
-export default function HtmlRoomChatFeed({ messages = [], giftActivities = [], textColor = '#EAF2F8' }) {
+export default function HtmlRoomChatFeed({ roomId, messages = [], giftActivities = [], textColor = '#EAF2F8' }) {\n  const webViewRef = useRef(null);
   const html = useMemo(() => {
     const payload = pack({
-      messages: messages.slice(-30).map(message => ({
+      messages: messages.slice(-100).map(message => ({
         id: message.id,
         system: !!message.system,
         entryType: message.entryType || '',
@@ -34,12 +34,12 @@ export default function HtmlRoomChatFeed({ messages = [], giftActivities = [], t
     </style></head><body><main id="feed"></main><script>
       const d=${payload};const feed=document.getElementById('feed');document.documentElement.style.setProperty('--text',d.textColor);
       const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-      const safeUrl=s=>{const u=String(s||'');return (u.startsWith('https://')||u.startsWith('http://'))?esc(u):''};
+      const safeUrl=s=>{const u=String(s||'');return u.startsWith('https://')?esc(u):''};
       const gifts={Rose:'🌹',Heart:'❤️',Diamond:'💎',Cake:'🎂',Guitar:'🎸',Crown:'👑',Car:'🚗','Gift Box':'🎁'};
       const parts=[];
       d.messages.forEach(m=>{const hasSender=Boolean(m.sender)&&!m.entryType;parts.push('<article class="msg">'+(hasSender?'<div class="sender">'+esc(m.sender)+'</div>':'')+(m.image?'<img class="photo" src="'+safeUrl(m.image)+'" alt="">':'<div class="body">'+esc(m.text)+'</div>')+'</article>')});
       d.gifts.forEach(g=>{const avatar=g.senderAvatar?'<img class="avatar" src="'+safeUrl(g.senderAvatar)+'" alt="">':'<span class="avatar placeholder">👤</span>';const recipient=g.recipientAvatar?'<img class="recipient" src="'+safeUrl(g.recipientAvatar)+'" alt="">':'';parts.push('<article class="gift">'+avatar+'<div class="details"><div class="gname">'+esc(g.sender)+'</div><div class="to">to '+esc(g.recipient)+' '+recipient+'<span class="gifticon">'+(gifts[g.gift]||'🎁')+'</span><span class="qty">×'+Number(g.quantity||1).toLocaleString('en-IN')+'</span></div></div></article>')});
-      feed.innerHTML=parts.join('');requestAnimationFrame(()=>{feed.scrollTop=feed.scrollHeight});
+      feed.innerHTML=parts.join('');
     </script></body></html>`;
   }, [messages, giftActivities, textColor]);
 
