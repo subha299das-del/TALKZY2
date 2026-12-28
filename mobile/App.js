@@ -7796,7 +7796,6 @@ function renderDiscover() {
     onRetryActivities={()=>loadCommunityActivities('discover')}
     onRetryWins={loadDiscoverBigWins}
     onOpenGame={key=>{const game=GREEDY_GAMES.find(item=>item.key===key);if(game)openGreedyGame(game);}}
-    onOpenRank={()=>setScreen('hotRooms')}
     onSelectCountry={item=>{setSelectedCountry({flag:item[0],name:item[1]});setCountryRoomsFromRegion(false);loadPublicRooms();setShowCountryRooms(true);}}
     onAllCountries={()=>{setCountrySearch('');setShowCountryRegion(true);}}
     onOpenActivity={id=>{const activity=communityActivities.find(item=>String(item.id)===String(id));if(activity)openCommunityActivityDetails(activity);}}
