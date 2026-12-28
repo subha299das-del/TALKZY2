@@ -1568,7 +1568,7 @@ async function canAccessRealtimeChannel(channel, userId, payload = null, event =
     const createdAfter = new Date(Date.now() - 2 * 60 * 1000).toISOString();
     const { data, error } = await db.from('talkzy_room_gift_transactions')
       .select('id').eq('room_id', policy.roomId).eq('sender_id', userId)
-      .eq('recipient_id', payload?.recipient_id).eq('gift_name', payload?.gift_name)
+      .eq('gift_name', payload?.gift_name)
       .eq('quantity', payload?.quantity).gte('created_at', createdAfter).limit(1);
     if (error) throw error;
     return Array.isArray(data) && data.length > 0;
