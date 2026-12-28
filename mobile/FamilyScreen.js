@@ -263,7 +263,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           giftRanks={giftRanks}
           height={1080}
           onMembers={()=>setFamilyPage('members')}
-          onChat={()=>Alert.alert('Family Chat','Family chat is being connected.')}
+          onChat={onOpenFamilyChat}
           onLevel={()=>{setSelectedLevel(familyCurrentLevel);setFamilyPage('level');}}
           onAnnouncement={()=>Alert.alert('Family announcement',homeFamily.announcement || 'No announcement yet.')}
           onRank={rank=>{setSelectedRank(rank || 'Rich');setFamilyPage('rank');}}
