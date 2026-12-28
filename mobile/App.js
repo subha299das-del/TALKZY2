@@ -8177,7 +8177,21 @@ function renderEvents() {
   }
 
   function renderMomentNavigation() {
-    return <HtmlMomentNavigation activeTab={momentTab} onChange={setMomentTab} />;
+    return (
+      <View style={{ height: 43, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, backgroundColor: '#E5F9F2', overflow: 'hidden' }}>
+        <Svg pointerEvents="none" width="100%" height="43" viewBox="0 0 360 43" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0 }}>
+          <Defs><SvgLinearGradient id="momentHeaderGradient" x1="0%" y1="0%" x2="100%" y2="0%"><Stop offset="0%" stopColor="#D9FFF0" /><Stop offset="48%" stopColor="#E9F8FF" /><Stop offset="100%" stopColor="#E2FFE9" /></SvgLinearGradient></Defs>
+          <Rect x="0" y="0" width="360" height="43" fill="url(#momentHeaderGradient)" />
+        </Svg>
+        {['Follow', 'Trending', 'Topic'].map(item => {
+          const active = momentTab === item;
+          return <TouchableOpacity key={item} activeOpacity={0.85} onPress={() => setMomentTab(item)} style={{ flex: 1, height: 43, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: active ? '#101714' : '#71817C', fontSize: active ? 18 : 15, fontWeight: active ? '900' : '600' }}>{item}</Text>
+            {active && <View style={{ position: 'absolute', bottom: 0, width: 32, height: 3, borderRadius: 3, backgroundColor: '#19D7B3' }} />}
+          </TouchableOpacity>;
+        })}
+      </View>
+    );
   }
 
   async function sendMomentGift() {
@@ -8253,67 +8267,41 @@ function renderEvents() {
   }
 
   function renderMomentContent() {
+    if (momentTab === 'Topic' && momentSelectedTopic) {
+      const topicFeed = momentRows.filter(row => row.topic === momentSelectedTopic.name);
+      return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#EEF1EF' }}>
+          <TouchableOpacity onPress={() => setMomentSelectedTopic(null)}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
+          <Text style={{ color: '#26312D', fontSize: 15, fontWeight: '900', flex: 1 }}>{momentSelectedTopic.name}</Text>
+          <TouchableOpacity onPress={() => toggleMomentTopic(momentSelectedTopic.name)} style={{ backgroundColor: '#20D9B5', borderRadius: 14, paddingHorizontal: 13, paddingVertical: 6 }}><Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>{momentJoinedTopics.includes(momentSelectedTopic.name) ? 'Joined' : '+ Join'}</Text></TouchableOpacity>
+        </View>
+        <View style={{ flexDirection: 'row', height: 38, alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#F0F2F1' }}>
+          {['Hot', 'New'].map(tab => <TouchableOpacity key={tab} onPress={() => setMomentTopicSubtab(tab)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: momentTopicSubtab === tab ? '#202A25' : '#8A9690', fontSize: 12, fontWeight: '800' }}>{tab}</Text>{momentTopicSubtab === tab && <View style={{ position: 'absolute', bottom: 0, width: 28, height: 2, backgroundColor: '#20D9B5' }} />}</TouchableOpacity>)}
+        </View>
+        {topicFeed.length ? topicFeed.slice().sort((a,b) => momentTopicSubtab === 'Hot' ? Number(b.like_count || 0) - Number(a.like_count || 0) : new Date(b.created_at) - new Date(a.created_at)).map(renderMomentPost) : <View style={{ alignItems: 'center', paddingTop: 65 }}><Text style={{ fontSize: 30 }}>{momentSelectedTopic.icon}</Text><Text style={{ color: '#4B5751', fontWeight: '800', marginTop: 8 }}>No posts in this topic yet</Text></View>}
+      </View>;
+    }
     if (momentTab === 'Topic') {
       const categories = ['Popular', 'New', 'Talkzy', 'Sports', 'Daily'];
       const topics = momentTopics.filter(item => momentTopicFilter === 'Joined' ? momentJoinedTopics.includes(item.name) : momentTopicFilter === 'Popular' ? true : momentTopicFilter === 'New' ? ['Happy new year', 'Spring', 'Music'].includes(item.name) : momentTopicFilter === 'Sports' ? item.category === 'Sports' : momentTopicFilter === 'Talkzy' ? item.category === 'Talkzy' : item.category === 'Daily');
-      const topicFeed = momentSelectedTopic ? momentRows.filter(row => row.topic === momentSelectedTopic.name).slice().sort((a,b) => momentTopicSubtab === 'Hot' ? Number(b.like_count || 0) - Number(a.like_count || 0) : new Date(b.created_at) - new Date(a.created_at)) : [];
-      return (
-        <HtmlMomentTopics
-          topics={topics}
-          selectedTopic={momentSelectedTopic}
-          rows={topicFeed}
-          joinedTopics={momentJoinedTopics}
-          filter={momentTopicFilter}
-          subtab={momentTopicSubtab}
-          onBack={() => setMomentSelectedTopic(null)}
-          onFilter={setMomentTopicFilter}
-          onOpenTopic={item => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }}
-          onToggleJoin={toggleMomentTopic}
-          onSubtab={setMomentTopicSubtab}
-          onOpenProfile={item => item && openPublicProfile({ id:item.author_id, display_name:item.author_name, avatar_url:item.author_avatar })}
-          onMedia={(item,index) => { if(item){setMomentOpenPost({...item,_mediaIndex:index});setMomentImageVisible(true);} }}
-          onLike={item => item && toggleMomentLike(item)}
-          onComments={item => item && openMomentComments(item)}
-        />
-      );
+      return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 42 }} contentContainerStyle={{ paddingHorizontal: 10, alignItems: 'center' }}>
+          {['Joined', ...categories].map(name => <TouchableOpacity key={name} onPress={() => setMomentTopicFilter(name)} style={{ paddingHorizontal: 11, paddingVertical: 8, borderRadius: 15, backgroundColor: momentTopicFilter === name ? '#20D9B5' : '#F0F5F2', marginRight: 7 }}><Text style={{ color: momentTopicFilter === name ? '#FFFFFF' : '#65736D', fontSize: 11, fontWeight: '800' }}>{name}</Text></TouchableOpacity>)}
+        </ScrollView>
+        <View style={{ paddingHorizontal: 13, paddingTop: 7, paddingBottom: 3, flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: '#252E2B', fontSize: 13, fontWeight: '900' }}>Topics to explore</Text><Text style={{ color: '#9AA49F', fontSize: 10 }}>{topics.length} topics</Text></View>
+        {topics.map(item => <View key={item.name} style={{ minHeight: 66, paddingHorizontal: 13, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F1F3F2', flexDirection: 'row', alignItems: 'center' }}>
+          <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ width: 46, height: 46, borderRadius: 8, backgroundColor: '#EEF8F4', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ fontSize: 25 }}>{item.icon}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#29312E', fontSize: 12, fontWeight: '800' }}>{item.name}</Text><Text numberOfLines={2} style={{ color: '#9AA49F', fontSize: 9, marginTop: 3 }}>{item.description}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => toggleMomentTopic(item.name)} style={{ minWidth: 53, alignItems: 'center', borderWidth: 1, borderColor: '#20D9B5', borderRadius: 14, paddingHorizontal: 9, paddingVertical: 5, marginLeft: 5 }}><Text style={{ color: '#18B99B', fontSize: 10, fontWeight: '800' }}>{momentJoinedTopics.includes(item.name) ? 'Joined' : '+ Join'}</Text></TouchableOpacity>
+        </View>)}
+      </View>;
     }
     const feed = momentTab === 'Follow' ? momentRows.filter(item => item.author_id === session?.user?.id || momentFollowingIds.includes(item.author_id)) : momentRows.slice().sort((a, b) => (Number(b.like_count || 0) + Number(b.comment_count || 0) * 2) - (Number(a.like_count || 0) + Number(a.comment_count || 0) * 2));
-    return (
-      <HtmlMomentFeed
-        rows={feed}
-        tab={momentTab}
-        loading={momentLoading}
-        currentUserId={session?.user?.id || ''}
-        followingIds={momentFollowingIds}
-        onTabChange={setMomentTab}
-        onFollow={authorId => toggleMomentFollow(authorId)}
-        onProfile={postId => {
-          const item = momentRows.find(row => String(row.id) === String(postId));
-          if (item) openPublicProfile({ id: item.author_id, display_name: item.author_name, avatar_url: item.author_avatar });
-        }}
-        onMedia={(postId, index) => {
-          const item = momentRows.find(row => String(row.id) === String(postId));
-          if (item) { setMomentOpenPost({ ...item, _mediaIndex: index }); setMomentImageVisible(true); }
-        }}
-        onShare={postId => {
-          const item = momentRows.find(row => String(row.id) === String(postId));
-          if (item) Share.share({ message: item.body || 'See this moment on TALKZY' });
-        }}
-        onComments={postId => {
-          const item = momentRows.find(row => String(row.id) === String(postId));
-          if (item) openMomentComments(item);
-        }}
-        onLike={postId => {
-          const item = momentRows.find(row => String(row.id) === String(postId));
-          if (item) toggleMomentLike(item);
-        }}
-        onGift={postId => {
-          const item = momentRows.find(row => String(row.id) === String(postId));
-          if (item) { setMomentOpenPost(item); setMomentGiftName('Rose'); setMomentGiftQuantity('1'); setMomentGiftVisible(true); }
-        }}
-        onMore={() => Alert.alert('Moment', 'More post actions')}
-      />
-    );
+    return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      {momentLoading && <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} />}
+      {!momentLoading && !feed.length && <View style={{ alignItems: 'center', paddingHorizontal: 30, paddingTop: 48 }}><Text style={{ fontSize: 32 }}>🌿</Text><Text style={{ color: '#3C4843', fontSize: 14, fontWeight: '800', marginTop: 8 }}>{momentTab === 'Follow' ? 'Your moments feed is quiet' : 'No moments yet'}</Text><Text style={{ color: '#97A19C', fontSize: 11, textAlign: 'center', marginTop: 5 }}>Be the first to share a photo or a thought with the TALKZY community.</Text></View>}
+      {feed.map(renderMomentPost)}
+    </View>;
   }
 
   function renderMoment() {
@@ -8451,16 +8439,51 @@ function renderEvents() {
       else if (selectedFamilyGroup) { setSelectedFamilyGroup(null); setFamilyGroupDraft(''); }
       else setMessageDetailType(null);
     };
-    return <HtmlMessageNavigation
-      subPage={subPage}
-      pageTitle={pageTitle}
-      messageTab={messageTab}
-      showFriendRequestsPage={showFriendRequestsPage}
-      onBack={goBack}
-      onTabChange={item => { setMessageTab(item); setMessageClearMode(false); }}
-      onClear={clearMessageUnread}
-      onAddFriend={() => { setShowFriendSearchPage(true); setFriendSearchText(''); setFriendSearchResults([]); }}
-    />;
+    return (
+      <View style={{ height: subPage ? 54 : 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: subPage ? 14 : 18, backgroundColor: subPage ? '#FFFFFF' : '#E5FFF4', overflow: 'hidden' }}>
+        {!subPage ? (
+          <Svg pointerEvents="none" width="100%" height="60" viewBox="0 0 360 60" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0 }}>
+            <Defs><SvgLinearGradient id="messageHeaderGradientV2" x1="0%" y1="0%" x2="100%" y2="0%"><Stop offset="0%" stopColor="#D8FFF0" /><Stop offset="52%" stopColor="#E5F9FF" /><Stop offset="100%" stopColor="#DFFFF0" /></SvgLinearGradient></Defs>
+            <Rect x="0" y="0" width="360" height="60" fill="url(#messageHeaderGradientV2)" />
+          </Svg>
+        ) : null}
+        {subPage ? (
+          <>
+            <TouchableOpacity onPress={goBack} hitSlop={{top:10,bottom:10,left:10,right:10}} style={{ width: 36, height: 42, alignItems: 'flex-start', justifyContent: 'center' }}>
+              <HtmlCssIcon name="back" size={22} color="#F7D98B" />
+            </TouchableOpacity>
+            <Text numberOfLines={1} style={{ color: '#171D1B', fontSize: 16, fontWeight: '800', flex: 1, textAlign: 'center' }}>{pageTitle}</Text>
+            {showFriendRequestsPage ? (
+              <TouchableOpacity onPress={clearMessageUnread} style={{ minWidth: 42, alignItems: 'flex-end', justifyContent: 'center' }}>
+                <Text style={{ color: '#737D78', fontSize: 12, fontWeight: '500' }}>Clear</Text>
+              </TouchableOpacity>
+            ) : <View style={{ width: 36 }} />}
+          </>
+        ) : (
+          <>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', height: '100%' }}>
+              {['Message', 'Friends'].map(item => {
+                const active = messageTab === item;
+                return (
+                  <TouchableOpacity key={item} activeOpacity={0.85} onPress={() => { setMessageTab(item); setMessageClearMode(false); }} style={{ minWidth: item === 'Message' ? 94 : 78, marginLeft: item === 'Friends' ? 9 : 0, height: '100%', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 2 }}>
+                    <Text style={{ color: active ? '#111715' : '#87948E', fontSize: active ? 20 : 15, fontWeight: active ? '900' : '600' }}>{item === 'Friends' ? 'Friend' : item}</Text>
+                    {active && <View style={{ position: 'absolute', bottom: 8, left: 0, width: item === 'Message' ? 34 : 27, height: 3, borderRadius: 3, backgroundColor: '#20D8B2' }} />}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <TouchableOpacity onPress={clearMessageUnread} activeOpacity={0.8} style={{ height: 25, borderWidth: 1, borderColor: '#D5E5DF', borderRadius: 13, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', marginRight: 12, backgroundColor: 'rgba(255,255,255,0.28)' }}>
+              <HtmlCssIcon name="members" size={22} color="#F7D98B" />
+              <Text style={{ color: '#87958F', fontSize: 10, fontWeight: '600' }}>Clear</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => { setShowFriendSearchPage(true); setFriendSearchText(''); setFriendSearchResults([]); }} activeOpacity={0.8} style={{ width: 29, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+              <HtmlCssIcon name="profile" size={22} color="#F7D98B" />
+              <Text style={{ position: 'absolute', right: 0, top: 8, color: '#101A16', fontSize: 12, fontWeight: '900' }}>＋</Text>
+            </TouchableOpacity>
+          </>
+        )}
+      </View>
+    );
   }
 
   function renderMessageAvatar(person, size = 46) {
@@ -8526,86 +8549,151 @@ function renderEvents() {
     if (showFriendRequestsPage) {
       const requests = friendRequests.slice().sort((a,b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
       return (
-        <HtmlFriendCenter
-          mode="requests"
-          requests={requests}
-          onBack={() => setShowFriendRequestsPage(false)}
-          onOpenProfile={id => {
-            const item = requests.find(row => String(row.otherUser?.id) === String(id));
-            if (item?.otherUser) openPublicProfile(item.otherUser);
-          }}
-          onAccept={id => { const item = requests.find(row => String(row.id) === String(id)); if (item) updateMessageFriendRequest(item, 'accepted'); }}
-          onDecline={id => { const item = requests.find(row => String(row.id) === String(id)); if (item) updateMessageFriendRequest(item, 'declined'); }}
-        />
+        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+          <View>
+            {requests.map(item => (
+              <View key={item.id} style={{ minHeight: 74, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 8, backgroundColor: '#FFFFFF' }}>
+                <TouchableOpacity onPress={()=>openPublicProfile(item.otherUser)}>{renderMessageAvatar(item.otherUser, 43)}</TouchableOpacity>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700', flexShrink: 1 }}>{item.otherUser?.display_name || 'TALKZY User'}</Text>
+                  </View>
+                  <Text style={{ color: '#B0B7B3', fontSize: 10, marginTop: 4 }}>Let's make friends</Text>
+                </View>
+                {item.status === 'pending' && item.direction === 'received' ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <TouchableOpacity onPress={() => updateMessageFriendRequest(item, 'accepted')} style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 13, backgroundColor: '#E7F8F1', marginRight: 4 }}><Text style={{ color: '#18B996', fontSize: 10, fontWeight: '800' }}>Accept</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => updateMessageFriendRequest(item, 'declined')} style={{ paddingHorizontal: 6, paddingVertical: 7 }}><Text style={{ color: '#A1AAA5', fontSize: 10 }}>×</Text></TouchableOpacity>
+                  </View>
+                ) : (
+                  <Text style={{ color: '#A4ADA8', fontSize: 10, marginLeft: 7 }}>{item.status === 'accepted' ? 'Accepted' : item.status === 'declined' ? 'Expired' : 'Added'}</Text>
+                )}
+              </View>
+            ))}
+            {!requests.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 28, fontSize: 12 }}>No friend requests yet.</Text> : null}
+          </View>
+        </View>
       );
     }
     if (showFriendSearchPage) {
       return (
-        <HtmlFriendCenter
-          mode="search"
-          query={friendSearchText}
-          results={friendSearchResults}
-          loading={friendSearchLoading}
-          onBack={() => setShowFriendSearchPage(false)}
-          onQueryChange={setFriendSearchText}
-          onSearch={searchMessageFriends}
-          onClear={() => { setFriendSearchText(''); setFriendSearchResults([]); }}
-          onOpenProfile={id => { const person = friendSearchResults.find(row => String(row.id) === String(id)); if (person) openPublicProfile(person); }}
-          onSendRequest={id => { const person = friendSearchResults.find(row => String(row.id) === String(id)); if (person) sendMessageFriendRequest(person); }}
-        />
+        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+          <View style={{ height: 42, marginHorizontal: 15, marginTop: 8, marginBottom: 12, borderRadius: 22, backgroundColor: '#F0F3F2', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13 }}>
+            <HtmlCssIcon name="search" size={22} color="#F7D98B" />
+            <TextInput value={friendSearchText} onChangeText={value => { setFriendSearchText(value); }} onSubmitEditing={() => searchMessageFriends(friendSearchText)} placeholder="Search username/ID" placeholderTextColor="#B8C0BC" returnKeyType="search" style={{ flex: 1, color: '#303A35', fontSize: 12, paddingVertical: 0 }} />
+            <TouchableOpacity onPress={() => { setFriendSearchText(''); setFriendSearchResults([]); }}><Text style={{ color: '#7E8983', fontSize: 12 }}>Cancel</Text></TouchableOpacity>
+          </View>
+          <View style={{ paddingHorizontal: 17, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ color: '#A2AAA6', fontSize: 11, fontWeight: '600' }}>History</Text>
+            <TouchableOpacity onPress={() => setFriendSearchResults([])}><HtmlCssIcon name="history" size={22} color="#F7D98B" /></TouchableOpacity>
+          </View>
+          <View style={{ flex: 1 }}>
+            {friendSearchLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
+            {friendSearchResults.map(person => (
+              <View key={person.id} style={{ minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 }}>
+                <TouchableOpacity onPress={()=>openPublicProfile(person)}>{renderMessageAvatar(person, 43)}</TouchableOpacity>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <TouchableOpacity onPress={()=>openPublicProfile(person)}><Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{person.display_name || 'TALKZY User'}</Text></TouchableOpacity>
+                  <Text style={{ color: '#A2AAA6', fontSize: 10, marginTop: 3 }}>ID:{person.talkzy_id || '—'}</Text>
+                </View>
+                <TouchableOpacity onPress={() => sendMessageFriendRequest(person)} style={{ width: 33, height: 33, borderRadius: 17, backgroundColor: '#E9F9F3', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#20C99C', fontSize: 18 }}>＋</Text></TouchableOpacity>
+              </View>
+            ))}
+            {!friendSearchLoading && friendSearchText.trim().length >= 2 && !friendSearchResults.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 24, fontSize: 12 }}>No users found.</Text> : null}
+          </View>
+        </View>
       );
     }
     if (selectedFamilyGroup) {
       return (
-        <HtmlFamilyChat
-          family={selectedFamilyGroup}
-          messages={familyGroupMessages}
-          currentUserId={session?.user?.id || ''}
-          sending={familyGroupSending}
-          onBack={() => { setSelectedFamilyGroup(null); setFamilyGroupDraft(''); }}
-          onRefresh={async () => { try { const result = await api('/api/families/' + selectedFamilyGroup.family_id + '/group/messages'); setFamilyGroupMessages(result.messages || []); } catch (error) { Alert.alert('Family group', error.message || 'Could not refresh group messages.'); } }}
-          onSend={sendFamilyGroupMessage}
-        />
+        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 14, flexGrow: 1 }}>
+            {!familyGroupMessages.length ? <Text style={{ color: '#9AA39F', textAlign: 'center', marginTop: 38, fontSize: 12 }}>Your family group chat starts here. Say hello!</Text> : null}
+            {familyGroupMessages.map((item,index) => {
+              const mine = item.sender_id === session?.user?.id;
+              return <View key={item.id || index} style={{ flexDirection: 'row', justifyContent: mine ? 'flex-end' : 'flex-start', alignItems: 'flex-end', marginBottom: 12 }}>
+                {!mine ? <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: '#E9F8F2', alignItems: 'center', justifyContent: 'center', marginRight: 7, overflow: 'hidden' }}>{item.avatar_url ? <Image source={{ uri: item.avatar_url }} style={{ width: 30, height: 30 }} /> : <Text>●</Text>}</View> : null}
+                <View style={{ maxWidth: '78%', backgroundColor: mine ? '#DDF8EF' : '#F3F5F4', borderRadius: 13, paddingHorizontal: 12, paddingVertical: 9 }}>
+                  {!mine ? <Text style={{ color: '#159B7C', fontSize: 10, fontWeight: '900', marginBottom: 4 }}>{item.display_name || 'Family member'} · ID {item.talkzy_id || '—'}</Text> : null}
+                  <Text style={{ color: '#26312C', fontSize: 14, lineHeight: 20 }}>{item.message_text}</Text>
+                  <Text style={{ color: '#9AA39F', fontSize: 9, textAlign: 'right', marginTop: 4 }}>{item.created_at ? new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</Text>
+                </View>
+              </View>;
+            })}
+          </ScrollView>
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <View style={{ minHeight: 66, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: 1, borderTopColor: '#E8EEEB' }}>
+              <TextInput value={familyGroupDraft} onChangeText={setFamilyGroupDraft} placeholder="Message your family…" placeholderTextColor="#9AA39F" multiline maxLength={2000} style={{ flex: 1, maxHeight: 95, minHeight: 42, borderRadius: 22, backgroundColor: '#F1F5F3', paddingHorizontal: 15, paddingVertical: 10, color: '#202923', fontSize: 14 }} />
+              <TouchableOpacity disabled={!familyGroupDraft.trim() || familyGroupSending} onPress={sendFamilyGroupMessage} style={{ width: 44, height: 44, borderRadius: 22, marginLeft: 8, backgroundColor: familyGroupDraft.trim() ? '#20CFAE' : '#D8E2DD', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '900' }}>{familyGroupSending ? '…' : '➤'}</Text></TouchableOpacity>
+            </View>
+          </KeyboardAvoidingView>
+        </View>
       );
     }
     if (messageDetailType) {
       const rows = messageDetailType === 'system' ? systemNotifications
         : messageDetailType === 'official' ? officialAnnouncements : momentNotifications;
       return (
-        <HtmlNotificationDetails
-          type={messageDetailType}
-          rows={rows}
-          onBack={() => setMessageDetailType(null)}
-          onOpenProfile={person => { if (person) openPublicProfile(person); }}
-          onMarkRead={async item => {
-            if (!item?.id || !currentUserId) return;
-            const { error } = await talkzyData.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', currentUserId);
-            if (error) Alert.alert('Notification', error.message);
-            else setSystemNotifications(current => current.map(row => row.id === item.id ? { ...row, is_read: true } : row));
-          }}
-        />
+        <View style={{ flex: 1, backgroundColor: '#F7F8FA' }}>
+          <View>
+            {rows.map(item => (
+              <View key={item.id} style={{ backgroundColor: '#FFFFFF', borderRadius: 3, marginBottom: 18, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 12 }}>
+                {messageDetailType === 'moment' ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 9 }}>
+                    <TouchableOpacity onPress={()=>openPublicProfile(item.actor)}>{renderMessageAvatar(item.actor, 37)}</TouchableOpacity>
+                    <TouchableOpacity onPress={()=>openPublicProfile(item.actor)} style={{flex:1}}><Text style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{item.actor?.display_name || 'TALKZY User'}</Text></TouchableOpacity>
+                  </View>
+                ) : null}
+                <Text style={{ color: '#333B37', fontSize: 13, fontWeight: '700' }}>{item.title || (messageDetailType === 'system' ? 'TALKZY System' : messageDetailType === 'official' ? 'Official Announcement' : 'Moment activity')}</Text>
+                <Text style={{ color: '#929B96', fontSize: 11, lineHeight: 17, marginTop: 8 }}>{item.body || (messageDetailType === 'moment' ? item.event_type : '')}</Text>
+                <Text style={{ color: '#A5ADA9', fontSize: 9, marginTop: 9 }}>{relativeTime(item.created_at || item.published_at)}</Text>
+                {messageDetailType === 'system' ? <TouchableOpacity onPress={async () => {
+                  const { error } = await talkzyData.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', currentUserId);
+                  if (error) Alert.alert('Notification', error.message);
+                  else setSystemNotifications(current => current.map(row => row.id === item.id ? { ...row, is_read: true } : row));
+                }} style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 0.7, borderTopColor: '#EEF0EF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: '#6F7974', fontSize: 11 }}>View Now</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity> : null}
+              </View>
+            ))}
+            {!rows.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 28, fontSize: 12 }}>No notifications yet.</Text> : null}
+          </View>
+        </View>
       );
     }
     if (messageTab === 'Message') {
+      const unreadSystem = systemNotifications.filter(item => !item.is_read).length;
+      const unreadMoments = momentNotifications.length;
       return (
-        <HtmlMessageInbox
-          systemNotifications={systemNotifications}
-          officialAnnouncements={officialAnnouncements}
-          momentNotifications={momentNotifications}
-          familyGroup={familyGroup}
-          conversations={conversations}
-          loading={messageCenterLoading}
-          onOpenDetail={type => setMessageDetailType(type)}
-          onOpenFamily={() => { setSelectedFamilyGroup(familyGroup); setFamilyGroupMessages([]); }}
-          onOpenConversation={personId => {
-            const conversation = conversations.find(item => item.personId === personId);
-            if (conversation) openConversation({ ...(conversation.user || {}), id: personId });
-          }}
-          onOpenProfile={personId => {
-            const conversation = conversations.find(item => item.personId === personId);
-            if (conversation?.user) openPublicProfile(conversation.user);
-          }}
-        />
+        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+          <Svg pointerEvents="none" width="100%" height="190" viewBox="0 0 360 190" preserveAspectRatio="none" style={{ position: 'absolute', top: 0, left: 0 }}>
+            <Defs><SvgLinearGradient id="messageBodyFadeV2" x1="0%" y1="0%" x2="0%" y2="100%"><Stop offset="0%" stopColor="#E6FFF5" stopOpacity="0.82" /><Stop offset="72%" stopColor="#F5FFFB" stopOpacity="0.5" /><Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" /></SvgLinearGradient></Defs>
+            <Rect x="0" y="0" width="360" height="190" fill="url(#messageBodyFadeV2)" />
+          </Svg>
+          {notificationRow('system', 'System Notification', systemNotifications[0]?.body || 'Play Lucky777 for free!', relativeTime(systemNotifications[0]?.created_at), unreadSystem, () => setMessageDetailType('system'))}
+          {notificationRow('official', 'Official Announcement', officialAnnouncements[0]?.body || 'Happy Victory Day, Bangladesh!', relativeTime(officialAnnouncements[0]?.published_at || officialAnnouncements[0]?.created_at), 0, () => setMessageDetailType('official'))}
+          {notificationRow('moment', 'Moment Notification', momentNotifications[0]?.body || 'BLACK mentioned you', relativeTime(momentNotifications[0]?.created_at), unreadMoments, () => setMessageDetailType('moment'))}
+          {familyGroup ? (
+            <TouchableOpacity onPress={() => { setSelectedFamilyGroup(familyGroup); setFamilyGroupMessages([]); }} activeOpacity={0.78} style={{ minHeight: 78, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 19, paddingVertical: 9, backgroundColor: 'transparent', borderBottomWidth: 0.5, borderBottomColor: '#EDF1EF' }}>
+              {familyGroup.dp_url ? <Image source={{ uri: familyGroup.dp_url }} style={{ width: 47, height: 47, borderRadius: 24, marginRight: 12 }} /> : <View style={{ width: 47, height: 47, borderRadius: 24, backgroundColor: '#E5F8F1', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 23 }}>👨‍👩‍👧‍👦</Text></View>}
+              <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#26332D', fontSize: 12, fontWeight: '900' }}>{familyGroup.name}</Text><Text numberOfLines={1} style={{ color: '#87948D', fontSize: 10, marginTop: 4 }}>{familyGroup.latest_sender ? familyGroup.latest_sender + ': ' : ''}{familyGroup.latest_message || 'Family group created. Start chatting!'}</Text></View>
+              <View style={{ alignItems: 'flex-end', marginLeft: 8 }}><Text style={{ color: '#A1AAA5', fontSize: 9 }}>{familyGroup.latest_message_at ? relativeTime(familyGroup.latest_message_at) : 'Group'}</Text><Text style={{ color: '#20B995', fontSize: 9, fontWeight: '800', marginTop: 5 }}>GROUP</Text></View>
+            </TouchableOpacity>
+          ) : null}
+          {conversations.map(conversation => (
+            <TouchableOpacity key={conversation.personId} onPress={() => openConversation({ ...(conversation.user || {}), id: conversation.personId })} activeOpacity={0.76} style={{ minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 19, paddingVertical: 8, backgroundColor: 'transparent' }}>
+              <TouchableOpacity onPress={e=>{e.stopPropagation();openPublicProfile(conversation.user);}}>{renderMessageAvatar(conversation.user, 47)}</TouchableOpacity>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <TouchableOpacity onPress={e=>{e.stopPropagation();openPublicProfile(conversation.user);}}><Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '800' }}>{conversation.user?.display_name || 'TALKZY User'}</Text></TouchableOpacity>
+                <Text numberOfLines={1} style={{ color: '#A1AAA5', fontSize: 10, marginTop: 4 }}>{conversation.latest.body || ''}</Text>
+              </View>
+              <View style={{ alignItems: 'flex-end', marginLeft: 8 }}>
+                <Text style={{ color: '#B1B9B5', fontSize: 10 }}>{relativeTime(conversation.latest.created_at)}</Text>
+                {conversation.unread > 0 ? <View style={{ minWidth: 15, height: 15, borderRadius: 8, backgroundColor: '#F23F4D', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, marginTop: 6 }}><Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>{conversation.unread > 99 ? '99+' : conversation.unread}</Text></View> : null}
+              </View>
+            </TouchableOpacity>
+          ))}
+          {!conversations.length && !messageCenterLoading ? <Text style={{ color: '#AAB2AE', textAlign: 'center', paddingVertical: 24, fontSize: 11 }}>No recent conversations.</Text> : null}
+          {messageCenterLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
+        </View>
       );
     }
     return (
@@ -8986,17 +9074,162 @@ function renderEvents() {
 
   function renderProfileSetup() {
     return (
-      <HtmlProfileSetupScreen
-        profile={profile}
-        avatarUri={avatarUri}
-        onPickAvatar={chooseAvatar}
-        onComplete={completeProfile}
-        saving={saving}
-      />
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: 35 }}
+      >
+
+        <Heading>Complete Your Profile</Heading>
+
+        <Text style={{ color: C.muted, marginBottom: 15 }}>
+          Complete your details before entering TALKZY.
+        </Text>
+
+        <TouchableOpacity
+          onPress={chooseAvatar}
+          style={{ alignItems: 'center', marginVertical: 15 }}
+        >
+          {avatarUri ? (
+            <Image
+              source={{ uri: avatarUri }}
+              style={{
+                width: 105,
+                height: 105,
+                borderRadius: 55
+              }}
+            />
+          ) : (
+            <View
+              style={{
+                width: 105,
+                height: 105,
+                borderRadius: 55,
+                backgroundColor: C.panel2,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderWidth: 2,
+                borderColor: C.accent
+              }}
+            >
+              <Text style={{ fontSize: 36 }}>📷</Text>
+            </View>
+          )}
+
+          <Text
+            style={{
+              color: C.accent,
+              marginTop: 10,
+              fontWeight: '800'
+            }}
+          >
+            Add Profile Picture
+          </Text>
+        </TouchableOpacity>
+
+        <Field
+          label="Display Name"
+          value={displayName}
+          onChangeText={setDisplayName}
+          placeholder="Enter your name"
+        />
+
+        <SectionTitle>Gender</SectionTitle>
+
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          {['Male', 'Female', 'Other', 'Prefer not to say'].map(item => (
+            <Chip
+              key={item}
+              title={item}
+              active={gender === item}
+              onPress={() => setGender(item)}
+            />
+          ))}
+        </View>
+
+        <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', marginTop: 15, marginBottom: 7 }}>Date of Birth</Text>
+        <Pressable
+          onPress={() => {
+            const existing = dateOfBirth ? new Date(dateOfBirth + 'T00:00:00') : new Date();
+            setDobCalendarMonth(Number.isNaN(existing.getTime()) ? new Date(new Date().getFullYear(), new Date().getMonth(), 1) : new Date(existing.getFullYear(), existing.getMonth(), 1));
+            setShowDobCalendar(true);
+          }}
+          style={{ backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, borderRadius: 11, paddingHorizontal: 14, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
+          <Text style={{ color: dateOfBirth ? C.text : C.muted, fontSize: 14 }}>
+            {dateOfBirth ? new Date(dateOfBirth + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : 'Select your date of birth'}
+          </Text>
+          <HtmlCssIcon name="grid" size={22} color="#F7D98B" />
+        </Pressable>
+        <Modal visible={showDobCalendar} transparent animationType="slide" onRequestClose={() => setShowDobCalendar(false)}>
+          <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.68)', justifyContent: 'flex-end' }}>
+            <View style={{ backgroundColor: C.panel, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, paddingBottom: 28 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+                <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>Date of Birth</Text>
+                <Pressable onPress={() => setShowDobCalendar(false)}><Text style={{ color: C.accent, fontWeight: '900' }}>CLOSE</Text></Pressable>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                <Pressable onPress={() => setDobCalendarMonth(m => new Date(m.getFullYear(), m.getMonth() - 1, 1))} style={{ padding: 10 }}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></Pressable>
+                <Text style={{ color: C.text, fontSize: 16, fontWeight: '900' }}>{dobCalendarMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</Text>
+                <Pressable
+                  disabled={dobCalendarMonth.getFullYear() === new Date().getFullYear() && dobCalendarMonth.getMonth() === new Date().getMonth()}
+                  onPress={() => setDobCalendarMonth(m => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
+                  style={{ padding: 10, opacity: dobCalendarMonth.getFullYear() === new Date().getFullYear() && dobCalendarMonth.getMonth() === new Date().getMonth() ? 0.25 : 1 }}
+                ><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></Pressable>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginBottom: 8 }}>
+                {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(day => <Text key={day} style={{ width: '13%', textAlign: 'center', color: C.muted, fontSize: 11, fontWeight: '800' }}>{day}</Text>)}
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {Array.from({ length: new Date(dobCalendarMonth.getFullYear(), dobCalendarMonth.getMonth(), 1).getDay() }, (_, i) => <View key={'blank-' + i} style={{ width: '14.2857%', height: 43 }} />)}
+                {Array.from({ length: new Date(dobCalendarMonth.getFullYear(), dobCalendarMonth.getMonth() + 1, 0).getDate() }, (_, i) => {
+                  const day = i + 1;
+                  const date = new Date(dobCalendarMonth.getFullYear(), dobCalendarMonth.getMonth(), day);
+                  const value = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+                  const today = new Date(); today.setHours(0,0,0,0);
+                  const disabled = date > today;
+                  const selected = value === dateOfBirth;
+                  return <Pressable key={value} disabled={disabled} onPress={() => { setDateOfBirth(value); setShowDobCalendar(false); }} style={{ width: '14.2857%', height: 43, alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={{ width: 35, height: 35, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? C.accent : 'transparent', borderWidth: !selected && value === (today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0')) ? 1 : 0, borderColor: C.accent }}>
+                      <Text style={{ color: disabled ? C.muted : selected ? '#FFFFFF' : C.text, fontWeight: selected ? '900' : '600', opacity: disabled ? 0.35 : 1 }}>{day}</Text>
+                    </View>
+                  </Pressable>;
+                })}
+              </View>
+              <Text style={{ color: C.muted, fontSize: 11, textAlign: 'center', marginTop: 12 }}>Future dates are unavailable.</Text>
+            </View>
+          </View>
+        </Modal>
+
+        <Field
+          label="Country"
+          value={country}
+          onChangeText={setCountry}
+          placeholder="Enter your country"
+        />
+            <Field
+  label="Language"
+  value={language}
+  onChangeText={setLanguage}
+  placeholder="Select your language"
+/>
+
+<Field
+  label="Bio"
+  value={bio}
+  onChangeText={setBio}
+  placeholder="Tell us about yourself"
+/>
+
+        <Button
+          title={saving ? 'Saving Profile...' : 'Complete Profile'}
+          onPress={completeProfile}
+          disabled={saving}
+        />
+      </ScrollView>
     );
   }
 
-    // =========================================
+  // =========================================
   // LOGIN / SIGNUP SCREEN
   // =========================================
 
@@ -10688,7 +10921,7 @@ function renderMainContent() {
         }}
       >
         <StatusBar barStyle="light-content" />
-        <HtmlAuthScreen onLogin={signIn} onSignup={signUp} onGoogle={signInWithGoogle} saving={saving} />
+        {renderAuth()}
       </SafeAreaView>
     );
   }
