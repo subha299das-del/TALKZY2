@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 export default function HtmlPersonalDataScreen({profile={},displayName='',gender='Other',country='India',language='English',personalSignature='',dateOfBirth='',avatarUri='',backgroundUri='',busy=false,onChange,onChooseAvatar,onChooseBackground,onSave,onBack}) {
@@ -12,5 +12,27 @@ export default function HtmlPersonalDataScreen({profile={},displayName='',gender
   const d=${json};const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const send=o=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify(o));const avatar=d.avatarUri||d.profile?.avatar_url||'';const bg=d.backgroundUri||d.profile?.background_url||'';document.getElementById('app').innerHTML='<section class="cover"><div class="section">Home Page Background</div><button class="background" style="background-image:url(\''+esc(bg)+'\')" onclick="send({type:\'BACKGROUND\'})"><span class="pill">Change background</span></button></section><button class="avatarRow" onclick="send({type:\'AVATAR\'})"><div><div class="avatarLeft">Profile DP</div><div class="sub">Shown in your profile header · Change photo</div></div>'+(avatar?'<img class="avatar" src="'+esc(avatar)+'">':'<span class="avatar" style="display:grid;place-items:center">＋</span>')+'</button><label class="row"><span class="label">Nickname</span><input class="field" id="displayName" maxlength="40" placeholder="Add nickname" value="'+esc(d.displayName||d.profile?.display_name||'')+'"></label><label class="row"><span class="label">Sex</span><select class="field" id="gender"><option>Male</option><option>Female</option><option>Other</option></select></label><label class="row"><span class="label">Birthday</span><input class="field" id="dateOfBirth" type="date" value="'+esc(d.dateOfBirth||'')+'"></label><label class="row"><span class="label">Country</span><input class="field" id="country" maxlength="60" value="'+esc(d.country||'India')+'"></label><label class="row"><span class="label">Language</span><select class="field" id="language"><option>English</option><option>Hindi</option><option>Bengali</option></select></label><section class="sig"><div class="section">Personal Signature</div><textarea id="signature" maxlength="100" placeholder="Enter your personal signature">'+esc(d.personalSignature||'')+'</textarea><div class="counter" id="counter">0/100</div></section><button class="save" id="save" '+(d.busy?'disabled':'')+'>'+(d.busy?'Saving…':'Save changes')+'</button>';document.getElementById('gender').value=d.gender||'Other';document.getElementById('language').value=d.language||'English';const sig=document.getElementById('signature');const counter=document.getElementById('counter');const collect=()=>({displayName:document.getElementById('displayName').value,gender:document.getElementById('gender').value,country:document.getElementById('country').value,language:document.getElementById('language').value,dateOfBirth:document.getElementById('dateOfBirth').value,personalSignature:sig.value});const update=()=>send({type:'CHANGE',values:collect()});['displayName','gender','country','language','dateOfBirth','signature'].forEach(id=>document.getElementById(id).addEventListener('change',update));sig.addEventListener('input',()=>{counter.textContent=sig.value.length+'/100';update()});document.getElementById('counter').textContent=sig.value.length+'/100';document.getElementById('save').addEventListener('click',()=>send({type:'SAVE',values:collect()}));
   </script></body></html>`;
  },[profile,displayName,gender,country,language,personalSignature,dateOfBirth,avatarUri,backgroundUri,busy]);
- return <View style={{flex:1,marginHorizontal:-15}}><WebView source={{html}} originWhitelist={['*']} javaScriptEnabled onMessage={e=>{try{const m=JSON.parse(e.nativeEvent.data);if(m.type==='BACK')onBack?.();else if(m.type==='AVATAR')onChooseAvatar?.();else if(m.type==='BACKGROUND')onChooseBackground?.();else if(m.type==='CHANGE')onChange?.(m.values);else if(m.type==='SAVE')onSave?.(m.values);}catch(_){}}} style={{flex:1,backgroundColor:'#F7F8FA'}} /></View>;
+ const [loadError, setLoadError] = useState(false);
+ const [webViewKey, setWebViewKey] = useState(0);
+ return <View style={{flex:1,marginHorizontal:-15,backgroundColor:'#F7F8FA'}}>
+  {loadError ? (
+   <View style={{flex:1,alignItems:'center',justifyContent:'center',padding:24}}>
+    <Text style={{fontSize:17,fontWeight:'900',color:'#282c31'}}>Personal Data could not load</Text>
+    <Text style={{fontSize:12,color:'#7c858c',textAlign:'center',marginTop:8}}>Your saved profile information is unchanged. Reload this page to try again.</Text>
+    <TouchableOpacity onPress={()=>{setLoadError(false);setWebViewKey(value=>value+1);}} style={{marginTop:16,paddingHorizontal:24,paddingVertical:12,borderRadius:10,backgroundColor:'#20c7a3'}}>
+     <Text style={{color:'#fff',fontWeight:'900'}}>Reload Personal Data</Text>
+    </TouchableOpacity>
+    <TouchableOpacity onPress={onBack} style={{marginTop:12,padding:10}}>
+     <Text style={{color:'#7c858c',fontWeight:'800'}}>Go Back</Text>
+    </TouchableOpacity>
+   </View>
+  ) : (
+   <WebView key={webViewKey} source={{html}} originWhitelist={['*']} javaScriptEnabled
+    onLoadStart={()=>setLoadError(false)}
+    onError={()=>setLoadError(true)}
+    onRenderProcessGone={()=>setLoadError(true)}
+    onMessage={e=>{try{const m=JSON.parse(e.nativeEvent.data);if(m.type==='BACK')onBack?.();else if(m.type==='AVATAR')onChooseAvatar?.();else if(m.type==='BACKGROUND')onChooseBackground?.();else if(m.type==='CHANGE')onChange?.(m.values);else if(m.type==='SAVE')onSave?.(m.values);}catch(_){}}}
+    style={{flex:1,backgroundColor:'#F7F8FA'}} />
+  )}
+ </View>;
 }
