@@ -139,7 +139,7 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
       group={group}
       groups={groups}
       query={query}
-      items={items}
+      items={items.filter(item=>item&&item.id!=null)}
       selected={selected}
       showRules={showRules}
       onClose={onClose}
