@@ -8787,20 +8787,27 @@ function renderEvents() {
         {extra || <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />}
       </TouchableOpacity>
     );
-    const savePersonalData = async (values = {}) => {
+    const savePersonalData = async () => {
       if (!session?.user?.id) return Alert.alert('Login required','Please sign in again.');
-      const form = { displayName: values.displayName ?? displayName, gender: values.gender ?? gender, country: values.country ?? country, language: values.language ?? language, personalSignature: values.personalSignature ?? personalSignature, dateOfBirth: values.dateOfBirth ?? dateOfBirth };
-      setDisplayName(form.displayName); setGender(form.gender); setCountry(form.country); setLanguage(form.language); setPersonalSignature(form.personalSignature); setDateOfBirth(form.dateOfBirth);
       try {
         setProfileSaving(true);
         const uploadedAvatar = avatarUri && avatarUri !== profile?.avatar_url ? await uploadAvatar(session.user.id) : null;
         const uploadedBackground = backgroundUri && backgroundUri !== profile?.background_url ? await uploadProfileImage(backgroundUri, session.user.id, 'background') : null;
-        const payload = { display_name: form.displayName.trim() || profile?.display_name || 'TALKZY User', gender: form.gender, country: form.country.trim() || profile?.country || 'India', language: form.language.trim() || profile?.language || 'English', bio: form.personalSignature.trim() || profile?.bio || '', date_of_birth: form.dateOfBirth || profile?.date_of_birth || '' };
+        const payload = {
+          display_name: displayName.trim() || profile?.display_name || 'TALKZY User',
+          gender, country: country.trim() || profile?.country || 'India',
+          language: language.trim() || profile?.language || 'English',
+          bio: personalSignature.trim() || profile?.bio || '',
+          date_of_birth: dateOfBirth || profile?.date_of_birth || ''
+        };
         if (uploadedAvatar) payload.avatar_url = uploadedAvatar;
         if (uploadedBackground) payload.background_url = uploadedBackground;
         const result = await api('/api/profile',{method:'PUT',body:JSON.stringify(payload)});
         const updated = result?.profile || result;
-        setProfile(updated); setAvatarUri(updated?.avatar_url || avatarUri); setBackgroundUri(updated?.background_url || backgroundUri); setPersonalSignature(payload.bio);
+        setProfile(updated);
+        setAvatarUri(updated?.avatar_url || avatarUri);
+        setBackgroundUri(updated?.background_url || backgroundUri);
+        setPersonalSignature(payload.bio);
         Alert.alert('Saved','Your personal data has been updated.');
       } catch(e) { Alert.alert('Save failed',e?.message || 'Please try again.'); }
       finally { setProfileSaving(false); }
@@ -8832,9 +8839,9 @@ function renderEvents() {
     if (mePage === 'propStore') return <PropStoreScreen onClose={() => setMePage('home')} userId={session?.user?.id} api={api} profile={profile} />;
     if (mePage === 'cp' || mePage === 'cpSpace') return <CPSpaceScreen onClose={() => setMePage('home')} userId={session?.user?.id} api={api} profile={profile} />;
     if (mePage === 'uniqueId') return <UniqueIdScreen onClose={() => setMePage('home')} api={api} />;
-    if (mePage === 'coinSeller') return <HtmlCoinSellerPanel onClose={() => setMePage('home')} api={api} />;
+    if (mePage === 'coinSeller') return <CoinSellerPanel onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'vip') return <VipScreen onClose={() => setMePage('home')} profile={profile} api={api} />;
-    if (mePage === 'svip') return <HtmlSVIPScreen onClose={() => setMePage('home')} profile={profile} />;
+    if (mePage === 'svip') return <SVIPScreen onClose={() => setMePage('home')} profile={profile} />;
   if (mePage === 'family') return <FamilyScreen onClose={() => setMePage('home')} api={api} profile={profile} countries={countries} onOpenRoom={room => { const isOwner = room?.owner_id === session?.user?.id; if (room?.room_type === 'locked' && !isOwner) { setJoinTargetRoom(room); setJoinMode('tourist'); setJoinPassword(''); setShowJoinPassword(true); return; } submitRoomVisit(room, ''); }} />;
   if (mePage === 'assetStudio' && isFounderAccount) return <FounderControlCenter api={api} onBack={() => setMePage('home')} />;
     if (mePage === 'level') {
@@ -8851,23 +8858,125 @@ function renderEvents() {
       const levelProgress = isActive
         ? (currentLevel >= 270 ? 1 : Math.max(0, Math.min(1, (currentExp - activityCurrentFloor) / Math.max(1, activityNextFloor - activityCurrentFloor))))
         : 0;
-      const activityProgression = Array.from({length:27},(_,i)=>({
-        level:(i+1)*10,
-        exp:activityExpForLevel((i+1)*10)
-      }));
+      const format = value => Math.max(0, Number(value) || 0).toLocaleString();
+      const accent = isWealth ? '#E34BCE' : isCharm ? '#FF8C67' : '#16C6C4';
+      const accent2 = isWealth ? '#4779F5' : isCharm ? '#F44C9D' : '#35D5C2';
+      const ranges = Array.from({length:27},(_,i)=>({from:i*10+1,to:i*10+10,level:(i+1)*10}));
+
+      const rewardGroups = [
+        {title:'Activity level sign',levels:[1,10,20,30,40,50,60,70,80,90,100,110,120,130,140],kind:'sign',bg:'#D9F8F7',colors:['#E9B65B','#50C6E9','#BA75ED','#F06EAB','#47CFA8']},
+        {title:'Activity level medal',levels:[30,50,80,100],kind:'medal',bg:'#EAF1FF',colors:['#36B77C','#347FE8','#B14CE0','#D84C3D']},
+        {title:'Activity level headwear',levels:[10,20,35],kind:'headwear',bg:'#FFF1E1',colors:['#49BDE8','#DB64C7','#E6A23B']},
+        {title:'Activity level mount',levels:[15,25,40],kind:'mount',bg:'#DDF9F0',colors:['#3D9ED8','#E64F4F','#B3B83D']}
+      ];
+      const renderRewardMark = (group,index,level) => {
+        const color = group.colors[index % group.colors.length];
+        if (group.kind === 'sign') return <View style={{minWidth:38,height:22,paddingHorizontal:7,borderRadius:13,backgroundColor:color,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'rgba(255,255,255,0.9)'}}><Text style={{fontSize:10,fontWeight:'900',color:'#FFFFFF'}}>★ {level}</Text></View>;
+        if (group.kind === 'medal') return <View style={{width:42,height:42,alignItems:'center',justifyContent:'center'}}><Svg width="42" height="42" viewBox="0 0 42 42"><Path d="M11 3 L21 12 L31 3 L29 24 L13 24 Z" fill={color}/><Circle cx="21" cy="21" r="14" fill={color} stroke="#F9D77C" strokeWidth="3"/><Circle cx="21" cy="21" r="9" fill="none" stroke="#FFF3B0" strokeWidth="1.5"/></Svg><Text style={{position:'absolute',fontSize:10,fontWeight:'900',color:'#FFFFFF'}}>{level}</Text></View>;
+        if (group.kind === 'headwear') return <View style={{width:43,height:38,alignItems:'center',justifyContent:'center'}}><Svg width="43" height="38" viewBox="0 0 43 38"><Path d="M6 26 C6 8 37 8 37 26" stroke={color} strokeWidth="4" fill="none"/><Path d="M4 27 Q21 33 39 27" stroke="#E7C77A" strokeWidth="3" fill="none"/><Circle cx="21" cy="10" r="4" fill={color}/></Svg></View>;
+        return <View style={{width:48,height:36,alignItems:'center',justifyContent:'center'}}><Svg width="48" height="36" viewBox="0 0 48 36"><Path d="M5 22 L13 11 L27 11 L37 18 L44 20 L42 27 L8 27 Z" fill={color} stroke="#FFFFFF" strokeWidth="1.5"/><Circle cx="15" cy="28" r="4" fill="#48515D"/><Circle cx="35" cy="28" r="4" fill="#48515D"/><Path d="M26 11 L30 4 L35 12" stroke="#48515D" strokeWidth="2" fill="none"/></Svg></View>;
+      };
       return (
-        <HtmlLevelScreen
-          tab={levelTab}
-          currentLevel={currentLevel}
-          currentExp={currentExp}
-          nextLevelExp={nextLevelExp}
-          progress={levelProgress}
-          avatarUrl={profile?.avatar_url}
-          activityProgression={activityProgression}
-          onBack={() => setMePage('home')}
-          onTabChange={setLevelTab}
-          onRefresh={() => setLevelTab(levelTab)}
-        />
+        <View style={lightPage}>
+          <View style={{height:52,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#F1F1F3'}}>
+            <TouchableOpacity onPress={()=>setMePage('home')} style={{position:'absolute',left:12,padding:8}}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
+            <Text style={{fontSize:16,fontWeight:'800',color:'#17191D'}}>Level</Text>
+            <TouchableOpacity onPress={()=>setLevelTab(levelTab)} style={{position:'absolute',right:13,padding:8}}><HtmlCssIcon name="refresh" size={22} color="#F7D98B" /></TouchableOpacity>
+          </View>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:28,backgroundColor:'#FFFFFF'}}>
+            <View style={{height:49,marginHorizontal:15,marginTop:8,borderRadius:25,backgroundColor:'#F4EEFF',flexDirection:'row',alignItems:'center',padding:4}}>
+              {['Wealth','Charm','Activity'].map(tab=><TouchableOpacity key={tab} onPress={()=>setLevelTab(tab)} style={{flex:1,height:39,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:levelTab===tab?'#FFFFFF':'transparent',elevation:levelTab===tab?1:0}}>
+                <Text style={{fontSize:14,fontWeight:levelTab===tab?'800':'600',color:levelTab===tab?'#292B31':'#9996A5'}}>{tab}</Text>
+              </TouchableOpacity>)}
+            </View>
+            <View style={{height:112,marginHorizontal:15,marginTop:11,borderRadius:8,overflow:'hidden',backgroundColor:accent2}}>
+              <Svg width="100%" height="100%" style={{position:'absolute'}}>
+                <Defs><SvgLinearGradient id="levelCardGradient" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={accent2}/><Stop offset="1" stopColor={accent}/></SvgLinearGradient></Defs>
+                <Rect x="0" y="0" width="100%" height="100%" fill="url(#levelCardGradient)"/>
+              </Svg>
+              <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:27,paddingTop:16}}>
+                <View style={{width:61,height:61,borderRadius:31,borderWidth:3,borderColor:'rgba(255,255,255,0.85)',backgroundColor:'rgba(255,255,255,0.25)',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
+                  {profile?.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:55,height:55,borderRadius:28}}/>:<Text style={{fontSize:27}}>👤</Text>}
+                </View>
+                <View style={{flex:1,marginLeft:13}}>
+                  <Text style={{fontSize:26,fontWeight:'900',color:'#FFFFFF'}}>LV.{currentLevel}</Text>
+                  <View style={{height:4,backgroundColor:'rgba(255,255,255,0.5)',marginTop:5,borderRadius:4}}/>
+                  <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:5}}>
+                    <Text style={{fontSize:10,color:'#FFFFFF'}}>LV.{currentLevel}</Text>
+                    <Text style={{fontSize:10,color:'#FFFFFF'}}>LV.{currentLevel+1}</Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+            <View style={{height:69,marginHorizontal:15,backgroundColor:'#FFFFFF',borderBottomLeftRadius:8,borderBottomRightRadius:8,flexDirection:'row',alignItems:'center'}}>
+              <View style={{flex:1,alignItems:'center',borderRightWidth:1,borderRightColor:'#F0F0F0'}}>
+                <Text style={{fontSize:23,fontWeight:'800',color:'#34363A'}}>{format(currentExp)}</Text>
+                <Text style={{fontSize:13,color:'#A2A2A2'}}>Current experience</Text>
+              </View>
+              <View style={{flex:1,alignItems:'center'}}>
+                <Text style={{fontSize:23,fontWeight:'800',color:'#34363A'}}>{format(nextLevelExp)}</Text>
+                <Text style={{fontSize:13,color:'#A2A2A2'}}>Next level experience</Text>
+              </View>
+            </View>
+            {isActive ? (
+              <View style={{marginHorizontal:15,marginTop:18}}>
+                <View style={{backgroundColor:'#E9FBFA',borderRadius:9,padding:13,marginBottom:13,borderWidth:1,borderColor:'#C7F0ED'}}>
+                  <Text style={{fontSize:14,fontWeight:'900',color:'#176E6A',marginBottom:5}}>How to earn Activity EXP</Text>
+                  <Text style={{fontSize:12,color:'#426C6A',lineHeight:19}}>Participate in a Room Rocket Launch and finish in the Top 3 to earn Activity EXP. The EXP reward for each rank is configured separately and is not displayed as an invented amount.</Text>
+                </View>
+                <View style={{backgroundColor:'#FFFFFF',borderRadius:8,padding:13,marginBottom:13}}>
+                  <Text style={{fontSize:14,fontWeight:'900',color:'#333333',marginBottom:9}}>Activity level progression</Text>
+                  <Text style={{fontSize:12,color:'#777777',lineHeight:19}}>Level 1 starts at 500,000 EXP. Progression increases non-linearly through Level 270.</Text>
+                  <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:10}}>
+                    <Text style={{fontSize:11,color:'#777777'}}>LV.1 · 500,000 EXP</Text>
+                    <Text style={{fontSize:11,color:'#777777'}}>LV.270 · 72,765,000,000 EXP</Text>
+                  </View>
+                  <View style={{height:5,backgroundColor:'#EAEAEA',borderRadius:5,marginTop:8,overflow:'hidden'}}>
+                    <View style={{height:5,width:`${Math.round(levelProgress*100)}%`,backgroundColor:'#16BDB5',borderRadius:5}}/>
+                  </View>
+                  <Text style={{fontSize:11,color:'#777777',marginTop:7}}>Current level progress: {Math.round(levelProgress*100)}%</Text>
+                  <View style={{marginTop:12}}>
+                    {Array.from({length:27},(_,i)=>(i+1)*10).map(level=><View key={level} style={{height:30,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:'#F2F2F2'}}>
+                      <Text style={{fontSize:11,color:'#777777'}}>Level {level}</Text>
+                      <Text style={{fontSize:11,color:'#555555',fontWeight:'700'}}>{activityExpForLevel(level).toLocaleString()} EXP</Text>
+                    </View>)}
+                  </View>
+                </View>
+                {rewardGroups.map((group,groupIndex)=><View key={group.title} style={{marginTop:13,borderRadius:7,overflow:'hidden',backgroundColor:group.bg,paddingHorizontal:10,paddingTop:10,paddingBottom:8}}>
+                  <Text style={{fontSize:16,fontWeight:'900',textAlign:'center',color:'#34363A',marginBottom:10}}>{group.title}</Text>
+                  <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around'}}>
+                    {group.levels.map((level,index)=><View key={level} style={{width:group.kind==='sign'?'19%':'23%',alignItems:'center',justifyContent:'center',marginBottom:group.kind==='sign'?8:12}}>
+                      {renderRewardMark(group,index,level)}
+                      {group.kind!=='sign'&&<Text style={{fontSize:10,color:'#50545A',marginTop:3}}>Lv.{level}</Text>}
+                    </View>)}
+                  </View>
+                </View>)}
+              </View>
+            ) : (
+              <View style={{marginHorizontal:15,marginTop:14}}>
+                <View style={{height:32,flexDirection:'row',alignItems:'center'}}>
+                  <Text style={{flex:1,textAlign:'center',fontSize:12,fontWeight:'800',color:'#111111'}}>Level range(Lv.)</Text>
+                  <Text style={{flex:1,textAlign:'center',fontSize:12,fontWeight:'800',color:'#111111'}}>Level icon</Text>
+                  {isWealth&&<Text style={{flex:1,textAlign:'center',fontSize:12,fontWeight:'800',color:'#111111'}}>Entry effect</Text>}
+                </View>
+                {ranges.map((item,index)=><View key={item.from} style={{height:42,flexDirection:'row',alignItems:'center'}}>
+                  <Text style={{flex:1,textAlign:'center',fontSize:12,color:'#999999'}}>{item.from}-{item.to}</Text>
+                  <View style={{flex:1,alignItems:'center'}}>
+                    <View style={{minWidth:36,height:17,borderRadius:10,backgroundColor:isCharm?['#F5B2C9','#F37EAF','#EC579D','#F28C65'][index%4]:['#F6D75B','#6ACD9D','#50B8E8','#A77AE8','#F08E55'][index%5],paddingHorizontal:7,alignItems:'center',justifyContent:'center'}}>
+                      <Text style={{fontSize:9,fontWeight:'900',color:'#FFFFFF'}}>{item.level}</Text>
+                    </View>
+                  </View>
+                  {isWealth&&<View style={{flex:1,alignItems:'center'}}>
+                    <View style={{minWidth:77,height:18,borderRadius:12,backgroundColor:['#58C9A5','#54B6E8','#9C7BE8','#E875A8'][index%4],alignItems:'center',justifyContent:'center',paddingHorizontal:5}}>
+                      <Text style={{fontSize:8,fontWeight:'800',color:'#FFFFFF'}}>✦ Entry effect</Text>
+                    </View>
+                  </View>}
+                </View>)}
+                {isWealth&&<Text style={{fontSize:11,color:'#A5A5A5',lineHeight:17,marginTop:12,marginBottom:8}}>Note: 10 coins' worth of Gold Gifts sent = 1 Wealth EXP.</Text>}
+              </View>
+            )}
+          </ScrollView>
+        </View>
       );
     }
     if (mePage === 'detail') {
@@ -8889,94 +8998,163 @@ function renderEvents() {
         'SVIP': 'SVIP membership details and available benefits will appear here.',
         'BlackList': 'Blocked accounts are managed from your account safety controls. If no blocked accounts are available, this list remains empty.'
       };
-      const detailIcons = {
-        Achievement:'🏅', Influence:'👑', 'Game Level':'🎮', Level:'💚',
-        Mystery:'🎭', 'Props store':'🛍️', 'Special ID':'🛡️', Title:'🎖️',
-        'CP space':'♡', Family:'👨‍👩‍👧', 'Gift received':'🎁',
-        'Ticket Center':'🎫'
-      };
       return (
-        <HtmlMeDetailScreen
-          title={meDetail}
-          description={detailDescriptions[meDetail] || 'This section is not available yet.'}
-          icon={detailIcons[meDetail] || '♡'}
-          medalCount={profile?.medal_count}
-          onBack={() => setMePage('home')}
-        />
+        <View style={lightPage}>
+          {pageHeader(meDetail,()=>setMePage('home'))}
+          <ScrollView contentContainerStyle={{padding:16,paddingBottom:30}}>
+            <View style={{backgroundColor:'#F7F8FA',borderRadius:14,padding:18,marginBottom:14}}>
+              <Text style={{fontSize:34,textAlign:'center',marginBottom:10}}>
+                {meDetail==='Achievement'?'🏅':meDetail==='Influence'?'👑':meDetail==='Game Level'?'🎮':meDetail==='Level'?'💚':meDetail==='Mystery'?'🎭':meDetail==='Props store'?'🛍️':meDetail==='Special ID'?'🛡️':meDetail==='Title'?'🎖️':meDetail==='Family'?'👨‍👩‍👧':meDetail==='Gift received'?'🎁':meDetail==='Ticket Center'?'🎫':'♡'}
+              </Text>
+              <Text style={{fontSize:15,fontWeight:'800',color:'#25272B',textAlign:'center'}}>{meDetail}</Text>
+              <Text style={{fontSize:13,color:'#777D84',textAlign:'center',lineHeight:20,marginTop:8}}>{detailDescriptions[meDetail] || 'This section is not available yet.'}</Text>
+            </View>
+            {meDetail==='Achievement' ? (
+              <View style={{backgroundColor:'#FFFFFF',borderRadius:12,padding:16}}>
+                <Text style={{fontSize:13,color:'#333',fontWeight:'700'}}>Medals earned</Text>
+                <Text style={{fontSize:25,color:'#202226',fontWeight:'900',marginTop:6}}>{Number(profile?.medal_count||0).toLocaleString()}</Text>
+              </View>
+            ) : meDetail==='Invite friends' ? null : null}
+            {['Achievement','Influence','Game Level','Level','Mystery','Props store','Special ID','Title','CP space','Family','Gift received','Help and feedback','Ticket Center','VIP','SVIP','BlackList'].includes(meDetail) && (
+              <Text style={{fontSize:11,color:'#A0A4A8',textAlign:'center',marginTop:16}}>No account records are currently available to display.</Text>
+            )}
+          </ScrollView>
+        </View>
       );
     }
     if (mePage === 'personal') return (
-      <HtmlPersonalDataScreen
-        profile={profile} displayName={displayName} gender={gender} country={country}
-        language={language} personalSignature={personalSignature} dateOfBirth={dateOfBirth}
-        avatarUri={avatarUri} backgroundUri={backgroundUri} busy={profileSaving}
-        onChange={values => {
-          setDisplayName(values.displayName); setGender(values.gender); setCountry(values.country);
-          setLanguage(values.language); setPersonalSignature(values.personalSignature); setDateOfBirth(values.dateOfBirth);
-        }}
-        onChooseAvatar={chooseAvatar} onChooseBackground={chooseBackground}
-        onSave={savePersonalData} onBack={() => setMePage('home')}
-      />
+      <View style={lightPage}>
+        {pageHeader('Personal Data',()=>setMePage('home'))}
+        <ScrollView contentContainerStyle={{paddingBottom:24}} keyboardShouldPersistTaps="handled">
+          <View style={{paddingHorizontal:16,paddingTop:18,paddingBottom:18,borderBottomWidth:1,borderBottomColor:'#F0F0F2'}}>
+            <Text style={{fontSize:14,color:'#34363A',fontWeight:'800',marginBottom:12}}>Home Page Background</Text>
+            <TouchableOpacity onPress={chooseBackground} style={{height:112,borderRadius:10,backgroundColor:'#F3F4F5',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+              {backgroundUri || profile?.background_url ? <Image source={{uri:backgroundUri || profile.background_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/> : <Text style={{fontSize:28,color:'#9DA2A8'}}>＋ Select background photo</Text>}
+              <View style={{position:'absolute',right:8,bottom:8,backgroundColor:'#27C7A3',paddingHorizontal:10,paddingVertical:6,borderRadius:14}}><Text style={{color:'#FFFFFF',fontSize:11,fontWeight:'800'}}>Change background</Text></View>
+            </TouchableOpacity>
+          </View>
+          <TouchableOpacity onPress={chooseAvatar} style={{height:82,paddingHorizontal:16,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:'#F2F2F4'}}>
+            <View><Text style={{fontSize:14,color:'#34363A',fontWeight:'800'}}>Profile DP</Text><Text style={{fontSize:11,color:'#9A9DA2',marginTop:4}}>Shown in your profile header</Text></View>
+            {avatarUri || profile?.avatar_url ? <Image source={{uri:avatarUri || profile.avatar_url}} style={{width:58,height:58,borderRadius:29}}/> : <Text style={{fontSize:22}}>＋</Text>}
+          </TouchableOpacity>
+          {row('','Nickname',displayName || profile?.display_name || 'Add nickname',()=>{setProfileEditField('Nickname');setProfileEditValue(displayName || profile?.display_name || '');})}
+          {row('','Sex',gender === 'Male' ? 'Boy' : gender === 'Female' ? 'Girl' : gender,()=>Alert.alert('Sex','Choose your gender.',[{text:'Boy',onPress:()=>setGender('Male')},{text:'Girl',onPress:()=>setGender('Female')},{text:'Other',onPress:()=>setGender('Other')},{text:'Cancel',style:'cancel'}]))}
+          {row('','Birthday',dateOfBirth || 'Select date',()=>{const d=dateOfBirth?new Date(dateOfBirth+'T00:00:00'):new Date();setDobCalendarMonth(new Date(d.getFullYear(),d.getMonth(),1));setShowDobCalendar(true);})}
+          {row('','Country',country || 'Select country',()=>{setProfileEditField('Country');setProfileEditValue(country || profile?.country || 'India');})}
+          {row('','Personal Signature',personalSignature || 'Add personal signature',()=>{setProfileEditField('Personal Signature');setProfileEditValue(personalSignature || profile?.bio || '');})}
+          <View style={{paddingHorizontal:16,paddingTop:18}}>
+            <TextInput value={personalSignature} onChangeText={setPersonalSignature} placeholder="Enter your personal signature" placeholderTextColor="#A8ADB2" maxLength={100} style={{color:'#33383D',fontSize:13,paddingVertical:10,borderBottomWidth:1,borderBottomColor:'#E9EAEC'}}/>
+            <Text style={{color:'#A3A7AC',fontSize:10,textAlign:'right'}}>{personalSignature.length}/100</Text>
+            <TouchableOpacity disabled={profileSaving} onPress={savePersonalData} style={{backgroundColor:'#28C7A4',padding:13,borderRadius:8,alignItems:'center',marginTop:14}}><Text style={{color:'#FFFFFF',fontWeight:'800'}}>{profileSaving?'Saving…':'Save'}</Text></TouchableOpacity>
+          </View>
+        </ScrollView>
+        <Modal visible={!!profileEditField} transparent animationType="fade" onRequestClose={()=>setProfileEditField(null)}>
+          <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'center',padding:24}}>
+            <View style={{backgroundColor:'#FFFFFF',borderRadius:14,padding:18}}>
+              <Text style={{fontSize:17,fontWeight:'800',color:'#222',marginBottom:12}}>{profileEditField}</Text>
+              <TextInput value={profileEditValue} onChangeText={setProfileEditValue} autoFocus placeholder={'Enter '+String(profileEditField||'').toLowerCase()} placeholderTextColor="#A8ADB2" style={{borderBottomWidth:1,borderBottomColor:'#DDE0E3',paddingVertical:10,color:'#222',fontSize:15}}/>
+              <View style={{flexDirection:'row',justifyContent:'flex-end',marginTop:18}}>
+                <TouchableOpacity onPress={()=>setProfileEditField(null)} style={{padding:10}}><Text style={{color:'#777'}}>Cancel</Text></TouchableOpacity>
+                <TouchableOpacity onPress={()=>{if(profileEditField==='Nickname')setDisplayName(profileEditValue);else if(profileEditField==='Country')setCountry(profileEditValue);else if(profileEditField==='Personal Signature')setPersonalSignature(profileEditValue);setProfileEditField(null);}} style={{padding:10}}><Text style={{color:'#25C7A3',fontWeight:'800'}}>Confirm</Text></TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+        <Modal visible={showDobCalendar} transparent animationType="slide" onRequestClose={()=>setShowDobCalendar(false)}>
+          <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'flex-end'}}>
+            <View style={{backgroundColor:'#FFFFFF',padding:18,borderTopLeftRadius:18,borderTopRightRadius:18}}>
+              <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
+                <TouchableOpacity onPress={()=>setDobCalendarMonth(m=>new Date(m.getFullYear(),m.getMonth()-1,1))}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
+                <Text style={{fontWeight:'800',fontSize:16,color:'#222'}}>{dobCalendarMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
+                <TouchableOpacity onPress={()=>setDobCalendarMonth(m=>new Date(m.getFullYear(),m.getMonth()+1,1))}><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>
+              </View>
+              <View style={{flexDirection:'row',flexWrap:'wrap'}}>
+                {Array.from({length:new Date(dobCalendarMonth.getFullYear(),dobCalendarMonth.getMonth(),1).getDay()},(_,i)=><View key={'blank'+i} style={{width:'14.28%',height:42}}/>)}
+                {Array.from({length:new Date(dobCalendarMonth.getFullYear(),dobCalendarMonth.getMonth()+1,0).getDate()},(_,i)=>{const day=i+1;const val=dobCalendarMonth.getFullYear()+'-'+String(dobCalendarMonth.getMonth()+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');return <TouchableOpacity key={val} onPress={()=>{setDateOfBirth(val);setShowDobCalendar(false);}} style={{width:'14.28%',height:42,alignItems:'center',justifyContent:'center'}}><Text style={{color:val===dateOfBirth?'#28C7A4':'#333',fontWeight:val===dateOfBirth?'900':'500'}}>{day}</Text></TouchableOpacity>;})}
+              </View>
+              <TouchableOpacity onPress={()=>setShowDobCalendar(false)} style={{padding:12,alignItems:'center'}}><Text style={{color:'#28C7A4',fontWeight:'800'}}>Cancel</Text></TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+      </View>
     );
     if (mePage === 'settings') return (
-      <HtmlSettingsScreen
-        broadcastDisplay={broadcastDisplay}
-        micMedalDisplay={micMedalDisplay}
-        privacyMode={privacyMode}
-        language={language}
-        onBack={() => setMePage('home')}
-        onToggleBroadcast={() => setBroadcastDisplay(v => !v)}
-        onTogglePrivacy={() => setPrivacyMode(v => !v)}
-        onSetMicMedal={() => Alert.alert('Mic medal display','Choose medal display.',[
-          {text:'VIP',onPress:()=>setMicMedalDisplay('VIP')},
-          {text:'SVIP',onPress:()=>setMicMedalDisplay('SVIP')},
-          {text:'Hide',onPress:()=>setMicMedalDisplay('Off')},
-          {text:'Cancel',style:'cancel'}
-        ])}
-        onSetLanguage={() => Alert.alert('Language','Choose a language.',[
-          {text:'English',onPress:()=>setLanguage('English')},
-          {text:'Hindi',onPress:()=>setLanguage('Hindi')},
-          {text:'Cancel',style:'cancel'}
-        ])}
-        onOpenAccount={() => Alert.alert('Account','Your account is signed in and protected by TALKZY account authentication.')}
-        onOpenBlacklist={() => Alert.alert('Blacklist','Your blocked users will appear here.')}
-        onOpenAppeals={() => Alert.alert('Appeal Center','No appeals to display.')}
-        onOpenAgreements={kind => Alert.alert('TALKZY',kind==='version'?'Version V1.0.1':'Terms and privacy agreements.')}
-        onClearCache={() => Alert.alert('Clear cache','Clear temporary app cache?',[
-          {text:'Cancel',style:'cancel'},
-          {text:'Clear',onPress:()=>Alert.alert('Cache','Temporary cache cleared.')}
-        ])}
-        onLogout={signOut}
-      />
+      <View style={lightPage}>
+        {pageHeader('Setting',()=>setMePage('home'))}
+        <ScrollView contentContainerStyle={{paddingTop:6,paddingBottom:25}}>
+          {row('♧','Account','🔴 Unprotected',()=>Alert.alert('Account','Your account is signed in and protected by TALKZY account authentication.'))}
+          <View style={{height:10,backgroundColor:'#F5F5F7'}}/>
+          {row('♧','Broadcast display',broadcastDisplay?'On':'Off',()=>setBroadcastDisplay(v=>!v))}
+          {row('♙','Mic medal display',micMedalDisplay,()=>Alert.alert('Mic medal display','Choose medal display.',[{text:'VIP',onPress:()=>setMicMedalDisplay('VIP')},{text:'SVIP',onPress:()=>setMicMedalDisplay('SVIP')},{text:'Hide',onPress:()=>setMicMedalDisplay('Off')},{text:'Cancel',style:'cancel'}]))}
+          {row('♧','Privacy',privacyMode?'Enabled':'',()=>setPrivacyMode(v=>!v))}
+          {row('♙','BlackList','',()=>Alert.alert('BlackList','Your blocked users will appear here.'))}
+          {row('◎','Language',language,()=>Alert.alert('Language','Choose a language.',[{text:'English',onPress:()=>setLanguage('English')},{text:'Hindi',onPress:()=>setLanguage('Hindi')},{text:'Cancel',style:'cancel'}]))}
+          <View style={{height:10,backgroundColor:'#F5F5F7'}}/>
+          {row('▧','Appeal Center','',()=>Alert.alert('Appeal Center','No appeals to display.'))}
+          {row('▱','Version','V1.0.1',()=>Alert.alert('TALKZY','Version V1.0.1'))}
+          {row('▤','Other agreements','',()=>Alert.alert('Agreements','Terms and privacy agreements.'))}
+          <View style={{height:10,backgroundColor:'#F5F5F7'}}/>
+          {row('♜','clear cache','',()=>Alert.alert('Clear cache','Clear temporary app cache?', [{text:'Cancel',style:'cancel'},{text:'Clear',onPress:()=>Alert.alert('Cache','Temporary cache cleared.')}]))}
+          <TouchableOpacity onPress={signOut} style={{height:58,alignItems:'center',justifyContent:'center',backgroundColor:'#FFFFFF',marginTop:10}}><Text style={{fontSize:16,color:'#25C7A3'}}>Logout</Text></TouchableOpacity>
+        </ScrollView>
+      </View>
     );
-
     return (
-      <HtmlMeHomeScreen
-        profile={profile}
-        avatarUri={avatarUri}
-        displayName={displayName}
-        personalSignature={personalSignature}
-        isFounder={isFounderAccount}
-        isCoinSeller={isCoinSeller}
-        onOpenProfile={() => openPublicProfile(profile)}
-        onOpenSettings={() => setMePage('settings')}
-        onOpenWallet={openWallet}
-        onOpenVip={() => openMeDestination('VIP')}
-        onOpenSvip={() => openMeDestination('SVIP')}
-        onOpenSeller={() => setMePage('coinSeller')}
-        onOpenFamily={() => openMeDestination('Family')}
-        onOpenItem={label => {
-          if (label === 'Personal Data') { setMePage('personal'); return; }
-          if (label === 'Setting') { setMePage('settings'); return; }
-          if (label === 'Invite friends') { openMeDestination('Invite friends'); return; }
-          if (label === 'CP') { openMeDestination('CP'); return; }
-          if (label === 'Props store') { openMeDestination('Props store'); return; }
-          if (label === 'Special ID') { openMeDestination('Special ID'); return; }
-          if (label === 'Level') { openMeDestination('Level'); return; }
-          if (label === 'Gift received' || label === 'Achievement' || label === 'Influence' || label === 'Game Level' || label === 'Mystery' || label === 'Title' || label === 'Help and feedback' || label === 'Ticket Center') { openMeDestination(label); return; }
-          Alert.alert(label, 'Your ' + label.toLowerCase() + ' list');
-        }}
-      />
+      <View style={{flex:1,backgroundColor:'#F4F5FA',marginHorizontal:-15}}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:18}}>
+          <View style={{paddingHorizontal:17,paddingTop:18,paddingBottom:18,backgroundColor:'#F0FFF9'}}>
+            <View style={{flexDirection:'row',alignItems:'center'}}>
+              <TouchableOpacity onPress={()=>openPublicProfile(profile)}>
+                {profile?.avatar_url || avatarUri ? <Image source={{uri:avatarUri || profile.avatar_url}} style={{width:54,height:54,borderRadius:27,borderWidth:2,borderColor:'#31D0B0'}}/> : <View style={{width:54,height:54,borderRadius:27,backgroundColor:'#DDEBE7',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:28}}>👤</Text></View>}
+              </TouchableOpacity>
+              <TouchableOpacity onPress={()=>openPublicProfile(profile)} style={{flex:1,marginLeft:10}}>
+                <Text style={{fontSize:16,fontWeight:'900',color:'#17191D'}}>{profile?.display_name || displayName || 'TALKZY User'} ♂</Text>
+                <Text style={{fontSize:11,color:'#737A80',marginTop:4}}>ID:{profile?.talkzy_id || '—'}</Text>
+                <Text style={{fontSize:12,marginTop:5}}>🏅  {profile?.medal_count || 0} medals</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={()=>setMePage('settings')}><HtmlCssIcon name="profile" size={22} color="#F7D98B" /></TouchableOpacity>
+            </View>
+            <TouchableOpacity onPress={()=>setMePage('personal')} style={{marginTop:12,marginLeft:65}}><Text numberOfLines={1} style={{fontSize:11,color:'#A0A4A8'}}>✎ {profile?.bio || personalSignature || 'Add your personal signature'}</Text></TouchableOpacity>
+          </View>
+          <View style={{backgroundColor:'#FFFFFF',paddingVertical:16,flexDirection:'row',justifyContent:'space-around',marginBottom:12}}>
+            {[[String(profile?.visitor_count || 0),'Visitor'],[String(profile?.fans_count || 0),'Fans'],[String(profile?.follow_count || 0),'Follow']].map(([n,l])=><TouchableOpacity key={l} onPress={()=>Alert.alert(l,'Your '+l.toLowerCase()+' list')} style={{alignItems:'center',flex:1}}><Text style={{fontSize:22,fontWeight:'800',color:'#202226'}}>{n}</Text><Text style={{fontSize:12,color:'#A0A3A8',marginTop:5}}>{l}</Text></TouchableOpacity>)}
+          </View>
+          <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,padding:16,marginBottom:12}}>
+            <TouchableOpacity onPress={openWallet} style={{flexDirection:'row',alignItems:'center',marginBottom:14}}><Text style={{fontSize:15,color:'#202226',flex:1}}>Wallet</Text><Text style={{fontSize:11,color:'#FFFFFF',backgroundColor:'#FF9B34',overflow:'hidden',borderRadius:12,paddingHorizontal:9,paddingVertical:4}}>🎁 First Buy Offer</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>
+            <View style={{flexDirection:'row',gap:10}}>
+              {['VIP','SVIP'].map((v,i)=><TouchableOpacity key={v} onPress={()=>openMeDestination(v)} style={{flex:1,height:67,borderRadius:10,backgroundColor:i===0?'#FFF0BD':'#F9D7C5',flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:14}}><Text style={{fontSize:16,fontWeight:'900',color:'#79501D'}}>{v}</Text><Text style={{fontSize:30}}>{i===0?'👑':'🏆'}</Text></TouchableOpacity>)}
+            </View>
+          </View>
+          {isCoinSeller && <TouchableOpacity onPress={()=>setMePage('coinSeller')} style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:12,padding:15,marginBottom:12,flexDirection:'row',alignItems:'center'}}><Text style={{fontSize:14,color:'#202226',fontWeight:'700',flex:1}}>Coin Seller Panel</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>}
+          {isFounderAccount && (
+          <>
+          <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,paddingHorizontal:8,paddingVertical:14,marginBottom:12}}>
+            <View style={{flexDirection:'row',flexWrap:'wrap'}}>
+              {[
+                ['⭐','Achievement','#FFF1D9'],['👑','Influence','#F1EEFF'],['🏆','Game Level','#FFE9E2'],['💚','Level','#E4FFF0'],
+                ['🎭','Mystery','#F4E9FF'],['🛍️','Props store','#E1FFF7'],['🛡️','Special ID','#E4F7FF'],['🎖️','Title','#FFE9FB']
+              ].map(([ic,label,bg])=><TouchableOpacity key={label} onPress={()=>openMeDestination(label)} style={{width:'25%',alignItems:'center',paddingVertical:9}}>
+                <View style={{width:50,height:50,borderRadius:17,backgroundColor:bg,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:26}}>{ic}</Text></View>
+                <Text style={{fontSize:12,fontWeight:'700',color:'#25272B',marginTop:7}}>{label}</Text>
+              </TouchableOpacity>)}
+            </View>
+          </View>
+          <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,overflow:'hidden'}}>
+            {row('♡','CP','',()=>openMeDestination('CP'))}
+            {row('♙','Gift received','',()=>openMeDestination('Gift received'))}
+            {row('♧','Invite friends','',()=>openMeDestination('Invite friends'))}
+            {row('?','Help and feedback','',()=>openMeDestination('Help and feedback'))}
+            {row('▤','Ticket Center','View all tickets',()=>openMeDestination('Ticket Center'))}
+            {row('⚙','Setting','',()=>setMePage('settings'))}
+            {isFounderAccount && row('🎨','Founder Control Center','Manage prices, Prop Store, events, artwork and live content',()=>setMePage('assetStudio'))}
+          </View>
+          </>
+          )}
+          <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,overflow:'hidden',marginBottom:12}}>
+            {row('♧','Family','Explore and join families',()=>openMeDestination('Family'))}
+          </View>
+        </ScrollView>
+      </View>
     );
   }
 
