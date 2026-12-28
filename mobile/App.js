@@ -8972,7 +8972,7 @@ function renderEvents() {
     if (mePage === 'uniqueId') return <UniqueIdScreen onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'coinSeller') return <HtmlCoinSellerPanel onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'vip') return <VipScreen onClose={() => setMePage('home')} profile={profile} api={api} />;
-    if (mePage === 'svip') return <HtmlSVIPScreen onClose={() => setMePage('home')} profile={profile} />;
+    if (mePage === 'svip') return <SVIPScreen onClose={() => setMePage('home')} profile={profile} />;
   if (mePage === 'family') return <FamilyScreen onClose={() => setMePage('home')} api={api} profile={profile} countries={countries} onOpenRoom={room => { const isOwner = room?.owner_id === session?.user?.id; if (room?.room_type === 'locked' && !isOwner) { setJoinTargetRoom(room); setJoinMode('tourist'); setJoinPassword(''); setShowJoinPassword(true); return; } submitRoomVisit(room, ''); }} />;
   if (mePage === 'assetStudio' && isFounderAccount) return <FounderControlCenter api={api} onBack={() => setMePage('home')} />;
     if (mePage === 'level') {
