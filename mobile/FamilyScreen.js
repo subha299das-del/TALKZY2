@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import Svg, { Defs, ClipPath, Polygon, Image as SvgImage, LinearGradient, Stop, Path, Circle } from 'react-native-svg';
 import { appwriteUploadMedia } from './appwrite';
 import FamilySpaceBanner from './FamilySpaceBanner';
+import HtmlFamilyHomeScreen from './HtmlFamilyHomeScreen';
 
 const FAMILY_ART = {
   Bronze: { flag: require('./bronze flag.png') },
@@ -202,6 +203,51 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
   const filtered=(data.families||[]).filter(f=>(f.name+' '+f.tag+' '+f.family_id).toLowerCase().includes(search.toLowerCase()));
   const btn=(label,onPress,disabled=false)=> <TouchableOpacity disabled={disabled||busy} onPress={onPress} style={{backgroundColor:disabled?'#C8C3D2':PURPLE,paddingHorizontal:16,paddingVertical:10,borderRadius:10,alignItems:'center'}}><Text style={{color:'#fff',fontWeight:'800'}}>{label}</Text></TouchableOpacity>;
   if(loading)return <View style={{flex:1,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'}}><ActivityIndicator color={PURPLE}/><Text style={{color:'#777',marginTop:8}}>Loading families…</Text></View>;
+  if (familyPage === 'home') {
+    const homeFamily = data.my_family || {};
+    const activeMemberLimit = Number(familyCurrentConfig?.privileges?.member_limit || 300);
+    return <View style={{flex:1,backgroundColor:'#fff'}}>
+      <View style={{height:56,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderColor:'#ECECEC'}}>
+        <TouchableOpacity onPress={onClose}><Text style={{fontSize:27,color:'#222'}}>‹</Text></TouchableOpacity>
+        <Text style={{fontSize:18,fontWeight:'900',color:'#242424',flex:1,marginLeft:12}}>Family</Text>
+        {data.my_family ? <TouchableOpacity onPress={openFamilyOptions} style={{padding:8}}><Text style={{fontSize:22,color:'#393342'}}>⚙</Text></TouchableOpacity> : data.permission==='approved' ? <TouchableOpacity onPress={()=>setCreating(true)}><Text style={{fontSize:30,color:PURPLE,fontWeight:'700'}}>＋</Text></TouchableOpacity> : null}
+      </View>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);load();}}/>} contentContainerStyle={{paddingBottom:28}}>
+        <HtmlFamilyHomeScreen
+          mode={data.my_family ? 'home' : 'discover'}
+          family={homeFamily}
+          profile={profile}
+          families={filtered}
+          rooms={familyRooms}
+          familyLevel={familyLevelName}
+          currentLevel={familyCurrentLevel}
+          totalExp={familyTotalExp}
+          expGained={familyExpGained}
+          expNeeded={familyExpNeeded}
+          expProgress={familyExpProgress}
+          memberCount={Number(homeFamily.member_count || members.length || 0)}
+          memberLimit={activeMemberLimit}
+          permission={data.permission}
+          search={search}
+          richRank={richRank}
+          giftRanks={giftRanks}
+          height={1080}
+          onMembers={()=>setFamilyPage('members')}
+          onChat={()=>Alert.alert('Family Chat','Family chat is being connected.')}
+          onLevel={()=>{setSelectedLevel(familyCurrentLevel);setFamilyPage('level');}}
+          onAnnouncement={()=>Alert.alert('Family announcement',homeFamily.announcement || 'No announcement yet.')}
+          onRank={rank=>{setSelectedRank(rank || 'Rich');setFamilyPage('rank');}}
+          onRoom={index=>{const room=familyRooms[index];if(room)onOpenRoom?.(room);}}
+          onFamilyDetail={index=>{const family=filtered[index];if(family){setPublicFamily(family);setFamilyPage('public-detail');}}}
+          onJoin={index=>{const family=filtered[index];if(family)join(family.family_id);}}
+          onRequestPermission={requestPermission}
+          onSearch={setSearch}
+        />
+      </ScrollView>
+      {creating&&<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(0,0,0,.45)',justifyContent:'flex-end'}}><View style={{backgroundColor:'#fff',borderTopLeftRadius:22,borderTopRightRadius:22,padding:18,maxHeight:'90%'}}><ScrollView keyboardShouldPersistTaps="handled"><View style={{flexDirection:'row',alignItems:'center',marginBottom:14}}><Text style={{fontSize:18,fontWeight:'900',color:'#292433',flex:1}}>Create family</Text><TouchableOpacity onPress={()=>setCreating(false)}><Text style={{fontSize:24,color:'#555'}}>×</Text></TouchableOpacity></View><TouchableOpacity onPress={chooseDp} style={{alignSelf:'center',width:88,height:88,borderRadius:24,backgroundColor:'#EEE9F8',alignItems:'center',justifyContent:'center',overflow:'hidden',marginBottom:14}}>{dp?<Image source={{uri:dp}} style={{width:88,height:88}}/>:<Text style={{fontSize:30}}>＋</Text>}</TouchableOpacity><Text style={{textAlign:'center',color:'#777',marginBottom:14}}>Family picture</Text>{[['Family name',name,setName,'Enter family name'],['Family tag',tag,setTag,'Enter short tag']].map(([label,value,setter,placeholder])=><View key={label} style={{marginBottom:12}}><Text style={{fontWeight:'800',color:'#444',marginBottom:5}}>{label}</Text><TextInput value={value} onChangeText={setter} placeholder={placeholder} maxLength={label==='Family name'?40:12} style={{backgroundColor:'#F5F3F8',borderRadius:10,padding:12,color:'#222'}}/></View>)}<Text style={{fontWeight:'800',color:'#444',marginBottom:5}}>Announcement</Text><TextInput value={announcement} onChangeText={setAnnouncement} placeholder="Family announcement (optional)" multiline maxLength={500} style={{backgroundColor:'#F5F3F8',borderRadius:10,padding:12,color:'#222',minHeight:86,textAlignVertical:'top'}}/>{btn(busy?'Creating…':'Create family',create,busy)}</ScrollView></View></View>}
+      {settingsOpen&&<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#fff'}}><View style={{height:56,flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderColor:'#eee'}}><TouchableOpacity onPress={()=>setSettingsOpen(false)}><Text style={{fontSize:24,color:'#333'}}>‹</Text></TouchableOpacity><Text style={{fontSize:18,fontWeight:'900',color:'#25222C',flex:1,marginLeft:12}}>Family Settings</Text></View><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:16,paddingBottom:32}}><TouchableOpacity onPress={chooseSettingsDp} style={{alignSelf:'center',width:104,height:104,borderRadius:24,backgroundColor:'#EEE9F8',alignItems:'center',justifyContent:'center',overflow:'hidden',marginBottom:8}}>{settingsDp?<Image source={{uri:settingsDp}} style={{width:104,height:104}}/>:<Text style={{fontSize:30}}>＋</Text>}</TouchableOpacity><Text style={{textAlign:'center',color:'#777',marginBottom:20}}>Change family picture</Text><Text style={{fontWeight:'800',color:'#444',marginBottom:5}}>Family name</Text><TextInput value={settingsName} onChangeText={setSettingsName} maxLength={40} placeholder="Enter family name" style={{backgroundColor:'#F5F3F8',borderRadius:10,padding:12,color:'#222',marginBottom:14}}/><Text style={{fontWeight:'800',color:'#444',marginBottom:5}}>Family tagline</Text><TextInput value={settingsTag} onChangeText={setSettingsTag} maxLength={12} placeholder="Enter family tag" style={{backgroundColor:'#F5F3F8',borderRadius:10,padding:12,color:'#222',marginBottom:14}}/><Text style={{fontWeight:'800',color:'#444',marginBottom:5}}>Announcement</Text><TextInput value={settingsAnnouncement} onChangeText={setSettingsAnnouncement} maxLength={500} multiline placeholder="Write family announcement" style={{backgroundColor:'#F5F3F8',borderRadius:10,padding:12,color:'#222',minHeight:110,textAlignVertical:'top',marginBottom:18}}/>{btn(busy?'Saving…':'Save Changes',saveSettings,busy)}</ScrollView></View>}
+    </View>;
+  }
   return <View style={{flex:1,backgroundColor:'#fff'}}>
     <View style={{height:56,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderColor:'#ECECEC'}}>
       <TouchableOpacity onPress={familyPage==='level'||familyPage==='members'?()=>setFamilyPage('home'):onClose}><Text style={{fontSize:27,color:'#222'}}>‹</Text></TouchableOpacity>
