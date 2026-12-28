@@ -1,0 +1,35 @@
+# TALKZY backend migrations
+
+The additive migrations in this directory are tracked by `migrate.js`. The runner uses a PostgreSQL advisory lock, stores SHA-256 checksums, refuses edits to already-applied migrations, and never runs automatically during API startup.
+
+## Existing Neon database
+
+The current Neon database may already contain these changes but may not yet have a migration ledger. Do **not** run `npm run migrate` against that database until its schema has been checked against every SQL file in this directory.
+
+After verifying that all listed migrations are already present, create a baseline ledger (this records them; it does not execute their SQL):
+
+```sh
+TALKZY_CONFIRM_EXISTING_SCHEMA=1 npm run migrate:baseline
+```
+
+Then inspect the ledger:
+
+```sh
+npm run migrate:status
+```
+
+## Applying new migrations
+
+1. Add a new timestamped SQL file. Never edit a migration that has already been applied.
+2. Review the SQL and back up the database.
+3. Run:
+
+```sh
+npm run migrate
+```
+
+The runner applies pending files in filename order. It is an operator-invoked command; deploying the API does not automatically change the database.
+
+## Scope limitation
+
+This runner tracks only the additive SQL files in `server/migrations/`. It does not replay the historical `supabase/migrations/` archive and is not a complete empty-database bootstrap. The initial TALKZY schema still needs a separately verified baseline/snapshot before a brand-new Neon database can be recreated from this repository alone.
