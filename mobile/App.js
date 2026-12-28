@@ -348,7 +348,7 @@ function createTalkzyDataClient(apiRequest) {
                 try {
                   if (handler.type === 'postgres_changes') {
                     const cfg = handler.config;
-                    const parsed = /^([A-Za-z_][A-Za-z0-9_]*)=eq\\.(.+)$/.exec(String(cfg.filter || ''));
+                    const parsed = /^([A-Za-z_][A-Za-z0-9_]*)=eq\.(.+)$/.exec(String(cfg.filter || ''));
                     const filters = parsed ? [{ column: parsed[1], operator: '=', value: parsed[2] }] : [];
                     const result = await apiRequest('/api/data/query', { method: 'POST', body: JSON.stringify({ table: cfg.table, action: 'select', projection: '*', filters, limit: 250 }) });
                     if (!active) return;
@@ -388,7 +388,7 @@ function createTalkzyDataClient(apiRequest) {
         unsubscribe() { active = false; if (timer) clearInterval(timer); timer = null; channels.delete(channel); return Promise.resolve('ok'); }
       };
       return channel;
-    },,
+    },
     removeChannel: channel => channel?.unsubscribe?.() || Promise.resolve('ok')
   };
 }
