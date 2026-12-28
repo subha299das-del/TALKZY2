@@ -479,7 +479,7 @@ export default function RoomMusicPanel({ visible, roomId, userId, api, uploadMed
     <HtmlRoomMusicPanel
       musicPage={musicPage}
       minimized={minimized}
-      queue={filteredQueue}
+      queue={queue}
       currentIndex={currentIndex}
       playing={playing}
       repeatMode={repeatMode}
@@ -500,7 +500,7 @@ export default function RoomMusicPanel({ visible, roomId, userId, api, uploadMed
       onSkip={skip}
       onRepeat={toggleRepeat}
       onShuffle={toggleShuffle}
-      onVolume={value=>changeVolume(Number(value)-volume)}
+      onVolume={changeVolume}
       onPlayAt={index=>playAt(Number(index),true)}
       onLoadLocal={loadLocalMusic}
       onChooseFiles={chooseFiles}
