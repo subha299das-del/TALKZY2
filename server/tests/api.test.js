@@ -141,6 +141,9 @@ test('malformed JSON is rejected with a client error', async () => {
 
 test('security enforcement and founder restriction APIs reject unauthenticated access', async () => {
   const requests = [
+    ['/api/unique-id/applications', 'POST', { special_id:'7777777', type:'Digit', level:1 }],
+    ['/api/owner/unique-id/catalog', 'PUT', { items:[] }],
+    ['/api/owner/unique-id/applications/test-id', 'PATCH', { status:'approved' }],
     ['/api/admin/security/blocks', 'POST', {
       principalType: 'user',
       identifier: '00000000-0000-4000-8000-000000000001',
