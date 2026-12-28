@@ -1458,6 +1458,9 @@ const hotEventsScrollRef = useRef(null);
 const roomHotEventsScrollRef = useRef(null);
 const popularBannerScrollRef = useRef(null);
 const [discoverBigWins, setDiscoverBigWins] = useState([]);
+  const [loadingDiscoverBigWins, setLoadingDiscoverBigWins] = useState(false);
+  const [discoverBigWinsError, setDiscoverBigWinsError] = useState('');
+  const [discoverActivitiesError, setDiscoverActivitiesError] = useState('');
   const [discoverActivityFilter, setDiscoverActivityFilter] = useState('All');
 
   useEffect(() => {
@@ -3755,13 +3758,15 @@ async function loadUserProfile(currentSession) {
 
   async function loadCommunityActivities(tab = 'subscriptions') {
     if (!session?.user?.id) return;
+    if (tab === 'discover') setDiscoverActivitiesError('');
     setLoadingCommunityActivities(true);
     try {
       const result = await api('/api/community-activities?tab=' + encodeURIComponent(tab));
       setCommunityActivities(Array.isArray(result.activities) ? result.activities : []);
     } catch (error) {
       setCommunityActivities([]);
-      Alert.alert('Activities', error.message || 'Could not load activities.');
+      if (tab === 'discover') setDiscoverActivitiesError(error.message || 'Could not load activities.');
+      else Alert.alert('Activities', error.message || 'Could not load activities.');
     } finally { setLoadingCommunityActivities(false); }
   }
 
@@ -4032,18 +4037,16 @@ setActivityPosterTemplate(null);
   // =========================================
 
   async function loadDiscoverBigWins() {
+    setLoadingDiscoverBigWins(true);
+    setDiscoverBigWinsError('');
     try {
-      const { data, error } = await talkzyData
-        .from('talkzy_greedy_win_announcements')
-        .select('id,game_key,game_name,game_symbol,winner_name,win_amount,created_at')
-        .order('created_at', { ascending: false })
-        .limit(8);
-      if (error) throw error;
-      setDiscoverBigWins(Array.isArray(data) ? data : []);
+      const result = await api('/api/discover/big-wins');
+      setDiscoverBigWins(Array.isArray(result.winners) ? result.winners : []);
     } catch (error) {
       console.log('Discover big wins:', error?.message || error);
+      setDiscoverBigWinsError(error.message || 'Could not load verified big-win history.');
       setDiscoverBigWins([]);
-    }
+    } finally { setLoadingDiscoverBigWins(false); }
   }
 
   async function loadPublicRooms() {
@@ -4546,7 +4549,6 @@ useEffect(() => {
     loadPublicRooms();
     loadOfficialEvents();
   } else if (roomTab === 'Discover') {
-    loadPublicRooms();
     loadCommunityActivities('discover');
     loadDiscoverBigWins();
   } else if (roomTab === 'Events') {
@@ -7782,16 +7784,19 @@ function renderNewRooms() {
   // =========================================
 
 function renderDiscover() {
-  const recommended = [['🇮🇳','India'],['🇵🇰','Pakistan'],['🇧🇩','Bangladesh'],['🇱🇰','Sri Lanka'],['🇳🇵','Nepal'],['🇦🇫','Afghanistan'],['🇦🇱','Albania'],['🇦🇺','Australia'],['🇧🇬','Bulgaria']];
+  const recommended = countries.slice(0, 9);
   const formatWin = value => {const amount=Number(value||0);if(amount>=1e9)return(amount/1e9).toFixed(2)+'B';if(amount>=1e6)return(amount/1e6).toFixed(2)+'M';if(amount>=1e3)return(amount/1e3).toFixed(2)+'K';return amount.toLocaleString();};
   const games = GREEDY_GAMES.filter(game=>game.available).map(game=>({key:game.key,name:game.name,dp:Image.resolveAssetSource(game.dp)?.uri||''}));
-  const wins = discoverBigWins.slice(0,8).map(win=>({id:win.id,game_key:win.game_key,amount:formatWin(win.win_amount),image:Image.resolveAssetSource(GREEDY_GAMES.find(game=>game.key===win.game_key)?.dp||GREEDY_GAMES[0].dp)?.uri||''}));
-  const activities = communityActivities.map(activity=>({id:activity.id,type:activity.activity_type||activity.category||'Chat',room_id:activity.room_id||activity.hosting_room_id||'',poster_url:activity.poster_url||''}));
+  const wins = discoverBigWins.slice(0,8).map(win=>({id:win.id,game_key:win.game_key,game_name:win.game_name||'Greedy Game',game_symbol:win.game_symbol||'🎮',winner_name:win.winner_name||'TALKZY Player',winner_avatar_url:win.winner_avatar_url||'',amount:formatWin(win.win_amount),created_at:win.created_at,image:Image.resolveAssetSource(GREEDY_GAMES.find(game=>game.key===win.game_key)?.dp||GREEDY_GAMES[0].dp)?.uri||''}));
+  const activities = communityActivities.map(activity=>({id:activity.id,title:activity.title||'Room Activity',room_id:activity.room_id||'',room_name:activity.hosting_room?.room_name||'TALKZY Room',room_dp_url:activity.hosting_room?.room_dp_url||'',poster_url:activity.poster_url||'',starts_at:activity.starts_at,ends_at:activity.ends_at,is_subscribed:activity.is_subscribed===true}));
   return <HtmlRoomDiscovery
     games={games} wins={wins} activities={activities} countries={recommended}
-    loadingActivities={loadingCommunityActivities}
-    onOpenGame={key=>openGreedyGame(GREEDY_GAMES.find(game=>game.key===key)||GREEDY_GAMES[0])}
-    onOpenRank={()=>setRoomTab('Popular')}
+    loadingActivities={loadingCommunityActivities} activitiesError={discoverActivitiesError}
+    loadingWins={loadingDiscoverBigWins} winsError={discoverBigWinsError}
+    onRetryActivities={()=>loadCommunityActivities('discover')}
+    onRetryWins={loadDiscoverBigWins}
+    onOpenGame={key=>{const game=GREEDY_GAMES.find(item=>item.key===key);if(game)openGreedyGame(game);}}
+    onOpenRank={()=>setScreen('hotRooms')}
     onSelectCountry={item=>{setSelectedCountry({flag:item[0],name:item[1]});setCountryRoomsFromRegion(false);loadPublicRooms();setShowCountryRooms(true);}}
     onAllCountries={()=>{setCountrySearch('');setShowCountryRegion(true);}}
     onOpenActivity={id=>{const activity=communityActivities.find(item=>String(item.id)===String(id));if(activity)openCommunityActivityDetails(activity);}}
@@ -7824,7 +7829,7 @@ function renderEvents() {
         setRoomTab(item);
         if(item==='Popular'||item==='Mine'){if(item==='Popular')loadPopularRooms('Hot',false);else loadPublicRooms();loadMyRooms();if(item==='Mine')loadFollowedRooms();if(item==='Popular'){loadOfficialEvents();}}
         if(item==='Events')loadOfficialEvents();
-        if(item==='Discover'){loadPublicRooms();loadCommunityActivities('discover');loadDiscoverBigWins();}
+        // Discover data is loaded by the room-tab effect to avoid duplicate requests.
       }} style={{flex:1,minWidth:0,minHeight:37,alignItems:'center',justifyContent:'center',paddingHorizontal:1}}>
         <Text numberOfLines={1} adjustsFontSizeToFit style={{color:active?'#20252B':'#8D969F',fontSize:active?13:11,fontWeight:active?'900':'600'}}>{item}</Text>
         {active&&<View style={{width:21,height:2,borderRadius:2,backgroundColor:'#20B99A',marginTop:4}}/>}
