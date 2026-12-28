@@ -1,10 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
-import HtmlRubyJackpotHeader from './HtmlRubyJackpotHeader';
-import HtmlRubyJackpotControls from './HtmlRubyJackpotControls';
-import HtmlRubyJackpotWinnerOverlay from './HtmlRubyJackpotWinnerOverlay';
-import HtmlRubyJackpotWheel from './HtmlRubyJackpotWheel';
-import HtmlRubyJackpotInfo from './HtmlRubyJackpotInfo';
 import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions, Animated, Easing, StatusBar, Image } from 'react-native';
 
 const GOLD = '#F4D88E';
@@ -80,19 +75,11 @@ function WheelFruit({ symbol, index, size, highlight, blinkOpacity }) {
   );
 }
 
-export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api }) {
+export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api, walletBalance = 0 }) {
   const { width, height } = useWindowDimensions();
   const wheelSize = Math.max(220, Math.min(width - 34, height * 0.64, 920));
+  const [wheelContentSize, setWheelContentSize] = useState(0);
   const spinValue = useRef(new Animated.Value(0)).current;
-  const [wheelRotation, setWheelRotation] = useState(0);
-  useEffect(() => {
-    let lastUpdate = 0;
-    const listener = spinValue.addListener(({ value }) => {
-      const now = Date.now();
-      if (now - lastUpdate >= 32) { lastUpdate = now; setWheelRotation(value); }
-    });
-    return () => spinValue.removeListener(listener);
-  }, [spinValue]);
   const lightValue = useRef(new Animated.Value(0)).current;
   const winnerBlinkValue = useRef(new Animated.Value(0)).current;
   const [selectedBet, setSelectedBet] = useState(1000);
@@ -111,10 +98,8 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api }
   const [infoError, setInfoError] = useState('');
   const [betError, setBetError] = useState('');
   const betQueueRef = useRef(Promise.resolve());
-  // The authenticated Ruby Jackpot wallet endpoint is authoritative. Do not
-  // overwrite it with the app-level wallet prop, which may still be stale
-  // while the main wallet refresh is in flight.
   const [balance, setBalance] = useState(null);
+  useEffect(() => { setBalance(Number(walletBalance) || 0); }, [walletBalance]);
   const [todayWins, setTodayWins] = useState(null);
   const [dailyRound, setDailyRound] = useState(1);
   const dailyRoundDayRef = useRef('');
@@ -158,9 +143,6 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api }
     }
     setBalance(null);
     setTodayWins(null);
-    // Force a fresh wallet read on every panel open, even if it was closed
-    // and reopened within the normal three-second polling interval.
-    lastWalletFetchRef.current = 0;
     setTileBets([0,0,0]);
     setSelectedFruit(-1);
     setSelected77(false);
@@ -500,7 +482,12 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api }
             </View>
             {page === 'game' ? (
               <View style={styles.gameBody}>
-                <HtmlRubyJackpotHeader onMenu={() => setShortcutOpen(value => !value)} />
+                <View style={styles.headingRow}>
+                  <Text style={styles.gameHeading}>Lucky 77</Text>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open game shortcuts" onPress={() => setShortcutOpen(value => !value)} style={styles.shortcutTrigger}>
+                    <View style={styles.shortcutLine} /><View style={styles.shortcutLine} /><View style={styles.shortcutLine} />
+                  </TouchableOpacity>
+                </View>
                 {shortcutOpen && (
                   <View style={styles.shortcutMenu}>
                     <TouchableOpacity onPress={openRules} style={styles.shortcutItem}><Text style={styles.shortcutItemText}>RULES</Text></TouchableOpacity>
@@ -509,52 +496,168 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api }
                   </View>
                 )}
                 <View style={[styles.wheelZone, compact && styles.wheelZoneCompact]}>
-                  <HtmlRubyJackpotWheel
-                    size={wheelSize}
-                    phase={phase}
-                    countdown={countdown}
-                    winningIndex={winningIndex}
-                    rotationDegrees={wheelRotation}
-                    spinning={spinning}
-                  />
+                  <Animated.View style={[styles.pointer, { marginTop: -wheelSize / 2 - 25, opacity: spinning ? lightOpacity : 1 }]}>
+                    <View style={styles.pointerCrown}>
+                      <View style={styles.pointerCrownGem} />
+                    </View>
+                    <View style={styles.pointerStem} />
+                    <View style={styles.pointerTipOuter}>
+                      <View style={styles.pointerTipInner} />
+                    </View>
+                  </Animated.View>
+                  <View style={[styles.wheelFrame, { width: wheelSize, height: wheelSize, padding: wheelSize * 0.018 }]}>
+                    <View style={styles.wheelOuterGold}>
+                      <View style={styles.wheelInnerGold}>
+                        <View style={styles.wheelDarkLip}>
+                          <Animated.View onLayout={({ nativeEvent }) => { const measured = Math.min(nativeEvent.layout.width, nativeEvent.layout.height); setWheelContentSize(previous => previous === measured ? previous : measured); }} style={[styles.wheel, { transform: [{ rotate }] }]}>
+                            <WheelSectors />
+                            {Array.from({ length: 9 }, (_, index) => <View key={'spoke-'+index} pointerEvents="none" style={[styles.wheelSpoke, { transform: [{ rotate: `${index * 40}deg` }] }]}><View style={styles.wheelSpokeLine} /></View>)}
+                            {FRUITS.map((fruit, index) => <WheelFruit key={index} symbol={fruit} index={index} size={wheelContentSize} highlight={phase === 'reveal' && index === winningIndex} blinkOpacity={winnerBlinkValue} />)}
+                          </Animated.View>
+                        </View>
+                      </View>
+                    </View>
+                    <Animated.View style={styles.hubOuter}>
+                      <View style={styles.hub}><Text style={styles.timer}>{phase === 'bet' ? countdown : phase === 'spin' ? '' : 'WIN'}</Text></View>
+                    </Animated.View>
+                  </View>
                 </View>
 
-                <HtmlRubyJackpotControls
-                  dailyRound={dailyRound}
-                  balance={balance}
-                  todayWins={todayWins}
-                  bets={BETS}
-                  selectedBet={selectedBet}
-                  phase={phase}
-                  selectedFruit={selectedFruit}
-                  selected77={selected77}
-                  tileBets={tileBets}
-                  recent={recent}
-                  betError={betError}
-                  onWallet={onOpenWallet}
-                  onSelectBet={setSelectedBet}
-                  onAddBet={addBet}
-                  height={245}
-                />
+                <View style={[styles.roundOfDayWrap, styles.belowWheelShift]}>
+                  <Text style={styles.roundOfDayText}>ROUND {dailyRound}</Text>
+                </View>
 
-                <HtmlRubyJackpotWinnerOverlay
-                  visible={showWinner}
-                  result={winningResult}
-                  totalWin={myRoundWin}
-                  winners={roundWinners}
-                  loading={roundWinnersLoading}
-                />
+                <View style={[styles.coinSummaryRow, styles.belowWheelShift]}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Wallet" activeOpacity={0.8} onPress={onOpenWallet} style={styles.coinSummaryCard}>
+                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={styles.coinSummaryValue}>{balance === null ? '—' : money(balance)}</Text>
+                  </TouchableOpacity>
+                  <View style={styles.coinSummaryCard}>
+                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={styles.coinSummaryValue}>{todayWins === null ? '—' : money(todayWins)}</Text>
+                  </View>
+                </View>
+
+                <View style={[styles.betRow, styles.belowWheelShift]}>
+                  {BETS.map(amount => (
+                    <TouchableOpacity key={amount} onPress={() => setSelectedBet(amount)} disabled={phase !== 'bet'} style={[styles.betButton, styles['betColor' + BETS.indexOf(amount)], selectedBet === amount && styles.betSelected]}>
+                      <Text style={styles.betText}>{amount >= 1000 ? (amount / 1000) + 'K' : amount}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+                {!!betError && <Text accessibilityRole="alert" style={styles.betError}>{betError}</Text>}
+
+                <View style={[styles.tiles, styles.belowWheelShift]}>
+                  {TILE_INFO.map((tile, index) => (
+                    <TouchableOpacity key={tile.label} activeOpacity={0.9} onPress={() => addBet(index)} disabled={phase !== 'bet'} style={[
+                      styles.tile,
+                      index === 1 && styles.tileRuby,
+                      ((index === 1 && selected77) || (index !== 1 && selectedFruit === index)) && styles.tileSelected,
+                      (selected77 || selectedFruit !== -1) && !((index === 1 && selected77) || (index !== 1 && selectedFruit === index)) && styles.tileDimmed
+                    ]}>
+                      {index === 1 ? (
+                        <View style={styles.doubleSeven}>
+                          <View style={styles.sevenTile}><Text style={styles.sevenDigit}>7</Text></View>
+                          <View style={styles.sevenTile}><Text style={styles.sevenDigit}>7</Text></View>
+                        </View>
+                      ) : (
+                        <Text style={styles.tileSymbol}>{tile.icon}</Text>
+                      )}
+                      <Text style={styles.tileMultiplier}>{tile.multiplier}</Text>
+                      {tileBets[index] > 0 && (
+                        <View style={styles.tileBetAmountBox}>
+                          <Text numberOfLines={1} adjustsFontSizeToFit style={styles.tileBetAmount}>{money(tileBets[index])}</Text>
+                        </View>
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+
+                <View style={[styles.results, styles.belowWheelShift]}>
+                  <Text style={styles.resultsLabel}>Results:</Text>
+                  <Text numberOfLines={1} style={styles.resultsIcons}>{recent.join('  ')}</Text>
+                </View>
+
+
+                {showWinner && (
+                  <View style={styles.winnerOverlay}>
+                    <View style={styles.winnerCard}>
+                      <Text style={styles.winnerTitle}>ROUND RESULT</Text>
+                      <View style={styles.winningFruitBadge}>
+                        <Text style={styles.winnerSymbol}>{winningResult === '77' ? '7️⃣7️⃣' : winningResult}</Text>
+                      </View>
+                      <Text style={styles.winnerCaption}>WINNING SYMBOL</Text>
+                      <View style={styles.myWinCard}>
+                        <Text style={styles.myWinLabel}>YOUR TOTAL WIN</Text>
+                        <Text style={styles.myWinAmount}>{money(myRoundWin)} coins</Text>
+                      </View>
+                      <Text style={styles.topRoundTitle}>TOP 3 WINNERS</Text>
+                      {roundWinnersLoading ? (
+                        <Text style={styles.winnerSub}>Loading round winners…</Text>
+                      ) : roundWinners.length ? roundWinners.map((winner, index) => (
+                        <View key={winner.user_id || index} style={styles.roundWinnerRow}>
+                          <Text style={styles.roundWinnerRank}>#{index + 1}</Text>
+                          {winner.avatar_url ? (
+                            <Image source={{ uri: winner.avatar_url }} style={styles.roundWinnerAvatar} />
+                          ) : (
+                            <View style={styles.roundWinnerAvatarFallback}>
+                              <Text style={styles.roundWinnerAvatarText}>{String(winner.display_name || 'P').trim().slice(0,1).toUpperCase()}</Text>
+                            </View>
+                          )}
+                          <Text numberOfLines={1} style={styles.roundWinnerName}>{winner.display_name || 'Player'}</Text>
+                          <Text style={styles.roundWinnerCoins}>{money(winner.coins)} coins</Text>
+                        </View>
+                      )) : (
+                        <Text style={styles.winnerSub}>No winning bets this round.</Text>
+                      )}
+                      <Text style={styles.winnerSub}>Next round starting soon</Text>
+                    </View>
+                  </View>
+                )}
               </View>
             ) : (
-              <HtmlRubyJackpotInfo
-                page={page}
-                history={history}
-                topWinners={topWinners}
-                loading={infoLoading}
-                error={infoError}
-                onBack={() => setPage('game')}
-              />
-
+              <View style={styles.infoPage}>
+                <View style={styles.infoHeader}>
+                  <Text style={styles.infoTitle}>{page === 'rules' ? 'RUBY JACKPOT RULES' : page === 'history' ? 'GAME RECORDS' : 'TODAY’S TOP 30 WINNERS'}</Text>
+                  <TouchableOpacity onPress={() => setPage('game')}><Text style={styles.backText}>BACK</Text></TouchableOpacity>
+                </View>
+                <ScrollView showsVerticalScrollIndicator={false}>
+                  {page === 'rules' ? (
+                    <>
+                      <Text style={styles.infoText}>• Select a coin amount before placing a bet.</Text>
+                      <Text style={styles.infoText}>• Select Watermelon or Mango (only one fruit per round). You may combine that one fruit with Lucky 77, or select Lucky 77 alone.</Text>
+                      <Text style={styles.infoText}>• Watermelon and Mango show ×2; Lucky 77 shows ×7 in this panel reference.</Text>
+                      <Text style={styles.infoText}>• Bets close when the round timer ends. The wheel then spins and displays the result.</Text>
+                      <Text style={styles.infoText}>• The server selects and records one shared result for every player in the same round. Winning bets are paid automatically: ×2 for either fruit and ×7 for Lucky 77.</Text>
+                    </>
+                  ) : infoLoading ? <Text style={styles.infoText}>Loading…</Text>
+                  : infoError ? <Text style={styles.infoText}>{infoError}</Text>
+                  : page === 'history' ? (
+                    history.length ? history.map((item, index) => (
+                      <View key={item.id || index} style={styles.infoListCard}>
+                        <Text style={styles.infoText}>Round {item.round || index + 1} · {item.result || 'Result'}</Text>
+                        <Text style={styles.infoSubText}>
+                          {Array.isArray(item.bets) && item.bets.length
+                            ? 'Bets: ' + item.bets.map(bet => (bet.symbol === '77' ? '77' : bet.symbol) + ' ' + money(bet.amount)).join(' · ')
+                            : 'Your bets'}
+                        </Text>
+                        <Text style={styles.infoSubText}>Total bet {money(item.bet)} · Won {money(item.win)}</Text>
+                        <Text style={styles.infoSubText}>{formatHistoryDate(item.created_at)} IST</Text>
+                      </View>
+                    )) : <Text style={styles.infoText}>No game records yet.</Text>
+                  ) : topWinners.length ? topWinners.slice(0, 30).map((winner, index) => (
+                    <View key={winner.user_id || index} style={styles.infoListCard}>
+                      <View style={styles.winnerRow}>
+                        <Text style={styles.winnerRank}>#{winner.rank || index + 1}</Text>
+                        <View style={styles.winnerIdentity}>
+                          <Text numberOfLines={1} style={styles.winnerName}>{winner.display_name || 'Player'}</Text>
+                          <Text style={styles.infoSubText}>TALKZY ID: {winner.talkzy_id || '—'}</Text>
+                        </View>
+                        <Text style={styles.winnerCoins}>{money(winner.coins)} coins</Text>
+                      </View>
+                    </View>
+                  )) : <Text style={styles.infoText}>No winners yet today.</Text>}
+                </ScrollView>
+              </View>
             )}
           </View>
         </SafeAreaView>
