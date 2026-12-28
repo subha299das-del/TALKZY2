@@ -24,7 +24,7 @@ export default function HtmlRoomHeader({ room, levelImage, people = [], userCoun
       const d=${data};const send=type=>window.ReactNativeWebView?.postMessage(type);
       document.getElementById('name').textContent=d.room.name;document.getElementById('family').textContent=d.room.family?'🏷 '+d.room.family:'';document.getElementById('family').style.display=d.room.family?'inline-block':'none';document.getElementById('rid').textContent='ID: '+d.room.id;
       const dp=document.getElementById('dp');if(d.room.dp){dp.src=d.room.dp}else{dp.replaceWith(Object.assign(document.createElement('div'),{className:'dp fallback',textContent:'♫'}))}
-      if(d.room.levelImage)document.getElementById('level').src=d.room.levelImage;
+      if(d.room.levelImage && Number(d.room.level ?? 0) > 0){document.getElementById('level').src=d.room.levelImage;}else{document.getElementById('level').style.display='none';}
       document.getElementById('tourist').textContent=d.tourist?'TOURIST VISIT · NOT A MEMBER':'';
       document.getElementById('count').textContent=d.userCount;
       document.getElementById('faces').innerHTML=d.people.map(p=>p.avatar?'<img class="face" src="'+String(p.avatar).replace(/["<>]/g,'')+'">':'<span class="face initial">'+String(p.name).slice(0,1).toUpperCase()+'</span>').join('');
