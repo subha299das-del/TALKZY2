@@ -1219,6 +1219,7 @@ export default function App() {
  const [eventStats, setEventStats] = useState(null);
  const [eventStatsLoading, setEventStatsLoading] = useState(false);
  const [eventStatsError, setEventStatsError] = useState('');
+ const [eventStatsRefreshKey, setEventStatsRefreshKey] = useState(0);
 
   const [popularReturnScreen, setPopularReturnScreen] = useState('main');
   const [activeTab, setActiveTab] = useState('Room');
@@ -4345,7 +4346,7 @@ useEffect(() => {
     active = false;
     clearInterval(refreshTimer);
   };
-}, [screen, selectedOfficialEvent?.id, session?.access_token]);
+}, [screen, selectedOfficialEvent?.id, session?.access_token, eventStatsRefreshKey]);
 
  
   // =========================================
@@ -10921,7 +10922,7 @@ function renderEventFront() {
 // =========================================
 
 function renderEventDetail() {
-  return <HtmlOfficialEventDetail event={selectedOfficialEvent} countdown={eventCountdown} section={activeEventSection} onSectionChange={setActiveEventSection} profile={profile} eventStats={eventStats} eventStatsLoading={eventStatsLoading} eventStatsError={eventStatsError} onBack={closeOfficialEvent} />;
+  return <HtmlOfficialEventDetail event={selectedOfficialEvent} countdown={eventCountdown} section={activeEventSection} onSectionChange={setActiveEventSection} profile={profile} eventStats={eventStats} eventStatsLoading={eventStatsLoading} eventStatsError={eventStatsError} onRetry={() => setEventStatsRefreshKey(value => value + 1)} onBack={closeOfficialEvent} />;
 }
 
 function renderMainContent() {
