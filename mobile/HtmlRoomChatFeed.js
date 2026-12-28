@@ -2,9 +2,11 @@ import React, { useMemo, useRef } from 'react';
 import { View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
-const pack = value => JSON.stringify(value ?? null).replace(/</g, '\\u003c');\nconst roomFeedScrollState = new Map();
+const pack = value => JSON.stringify(value ?? null).replace(/</g, '\\u003c');
+const roomFeedScrollState = new Map();
 
-export default function HtmlRoomChatFeed({ roomId, messages = [], giftActivities = [], textColor = '#EAF2F8' }) {\n  const webViewRef = useRef(null);
+export default function HtmlRoomChatFeed({ roomId, messages = [], giftActivities = [], textColor = '#EAF2F8' }) {
+  const webViewRef = useRef(null);
   const html = useMemo(() => {
     const payload = pack({
       messages: messages.slice(-100).map(message => ({
@@ -44,8 +46,22 @@ export default function HtmlRoomChatFeed({ roomId, messages = [], giftActivities
   }, [messages, giftActivities, textColor]);
 
   return <View style={{ flex: 1, minHeight: 0, backgroundColor: 'transparent' }}>
-    <WebView source={{ html }} originWhitelist={['*']} javaScriptEnabled scrollEnabled
-      showsVerticalScrollIndicator={false} overScrollMode="never"
+    <WebView ref={webViewRef} source={{ html }} originWhitelist={['https://*']} javaScriptEnabled scrollEnabled
+      showsVerticalScrollIndicator={false} overScrollMode="never" scrollEventThrottle={100}
+      onScroll={event => {
+        const native = event.nativeEvent || {};
+        const y = Number(native.contentOffset?.y || 0);
+        const height = Number(native.contentSize?.height || 0);
+        const viewport = Number(native.layoutMeasurement?.height || 0);
+        roomFeedScrollState.set(String(roomId || 'default'), { y, nearBottom: height - (y + viewport) < 120 });
+      }}
+      onLoadEnd={() => {
+        const saved = roomFeedScrollState.get(String(roomId || 'default'));
+        const restore = !saved || saved.nearBottom
+          ? 'document.getElementById("feed").scrollTop=document.getElementById("feed").scrollHeight;'
+          : 'document.getElementById("feed").scrollTop=' + Math.max(0, Number(saved.y) || 0) + ';';
+        webViewRef.current?.injectJavaScript('requestAnimationFrame(()=>requestAnimationFrame(()=>{' + restore + '}));true;');
+      }}
       style={{ flex: 1, backgroundColor: 'transparent' }} />
   </View>;
 }
