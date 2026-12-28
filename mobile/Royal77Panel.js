@@ -8,6 +8,7 @@ const C = { bg: '#003F20', panel: '#00652D', panel2: '#07823C', gold: '#F4C94E',
 const REEL_SYMBOLS = ['777', '77', '7', 'BAR3', 'BAR2', 'BAR1', 'CHERRY'];
 const PAYOUT = { '777': 50, '77': 25, '7': 15, BAR3: 8, BAR2: 6, BAR1: 4, CHERRY: 2 };
 const MULTIPLIERS = [2, 3, 5, 10];
+const MULTIPLIER_SYMBOLS = MULTIPLIERS.map(String);
 const REEL_ASSETS = {
   '777': require('./assets/777.png'),
   '77': require('./assets/77.png'),
@@ -368,7 +369,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
             <View style={{ borderRadius: 15, borderWidth: 4, borderTopColor: '#FFE49A', borderLeftColor: '#B77A35', borderRightColor: '#B77A35', borderBottomColor: '#6E431F', padding: 5, backgroundColor: '#6B493A' }}>
               <View style={{ flexDirection: 'row', gap: 3, alignItems: 'stretch' }}>
                 {reels.map((value, i) => <ReelCylinder key={i} value={value} items={REEL_SYMBOLS} spinning={spinning} resultReady={reelResultReady} stopDelay={(turboEnabled ? [850, 1700, 2550] : [1500, 2750, 4000])[i]} width={width} />)}
-                <ReelCylinder value={String(multiplier)} items={MULTIPLIERS.map(String)} spinning={spinning} resultReady={reelResultReady} stopDelay={turboEnabled ? 3400 : 5000} width={width} multiplier />
+                <ReelCylinder value={String(multiplier)} items={MULTIPLIER_SYMBOLS} spinning={spinning} resultReady={reelResultReady} stopDelay={turboEnabled ? 3400 : 5000} width={width} multiplier />
               </View>
             </View>
             <View style={{ height: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginTop: 7 }}>
