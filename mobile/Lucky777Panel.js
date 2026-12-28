@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, SafeAreaView, StatusBar, View, Text, Image, TouchableOpacity, ImageBackground, Alert, useWindowDimensions, Animated, Appearance, Platform, Easing, ScrollView } from 'react-native';
-import HtmlLucky777Game from './HtmlLucky777Game';
 
 const SYMBOLS = ['SEVEN','BELL','DIAMOND','WATERMELON','GRAPES','MANGO','CHERRY'];
 const SYMBOL_ART = {
@@ -305,34 +304,128 @@ export default function Lucky777Panel({ visible, onClose, onOpenWallet, api, wal
     <StatusBar hidden={false} translucent backgroundColor="transparent" barStyle="light-content" />
     <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.48)',justifyContent:'flex-end'}}>
       <View style={{height:'60%',width:'100%',backgroundColor:'#001F0D',borderTopLeftRadius:24,borderTopRightRadius:24,borderWidth:2,borderColor:'#F6D987',overflow:'hidden',elevation:24}}>
-        <HtmlLucky777Game
-          balance={balance}
-          todayWin={todayWin}
-          topWinners={topWinners}
-          activePlayers={activePlayers}
-          win={win}
-          bet={bet}
-          grid={grid}
-          spinning={spinning}
-          auto={auto}
-          history={history}
-          help={help}
-          historyOpen={historyOpen}
-          muted={muted}
-          reelResult={reelResult}
-          winningLines={winningLines}
-          coinBurst={coinBurst}
-          onSpin={spin}
-          onToggleAuto={toggleAuto}
-          onChangeBet={changeBet}
-          onOpenWallet={onOpenWallet}
-          onHistory={historyTap}
-          onToggleMute={()=>setMuted(v=>!v)}
-          onHelp={()=>setHelp(true)}
-          onClose={onClose}
-          onCloseHistory={()=>setHistoryOpen(false)}
-          onCloseHelp={()=>setHelp(false)}
-        />
+        <View style={{flex:1,alignItems:'center',justifyContent:'center'}} onLayout={e=>setViewport({width:e.nativeEvent.layout.width,height:e.nativeEvent.layout.height})}>
+        {scale>0 && <ImageBackground source={require('./assets/lucky 777 background.png')} resizeMode="stretch" style={{position:'absolute',width:canvasWidth,height:canvasHeight,left:0,top:0}}>
+        {<>
+          {/* Decorative artwork values are masked until the live display layout is finalized. */}
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Wallet" activeOpacity={0.8} onPress={onOpenWallet} style={[box(168,232,265,64),{backgroundColor:"#00431F",borderWidth:2*sx,borderColor:"#C99B35",borderRadius:28*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(balance)}</Text></TouchableOpacity>
+          {/* Live session winners and current player count; never use daily leaderboard data here. */}
+          <View pointerEvents="none" style={[box(255,320,680,185),{backgroundColor:"#00351D",borderRadius:14*sx,zIndex:5,alignItems:'center'}]}>
+            <View style={{width:'100%',height:38*sx,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18*sx}}>
+              <Text numberOfLines={1} style={{color:'#FFE7A0',fontSize:23*sx,fontWeight:'900'}}>TOP 3 WINNERS</Text>
+              <Text numberOfLines={1} style={{color:'#FFFFFF',fontSize:19*sx,fontWeight:'900'}}>PLAYING NOW: {fmt(activePlayers)}</Text>
+            </View>
+            <View style={{flex:1,width:'100%',flexDirection:'row',alignItems:'center',justifyContent:'space-evenly',paddingHorizontal:8*sx}}>
+              {[0,1,2].map((rank)=> {
+                const player = topWinners[rank];
+                const name = player?.display_name || player?.name || '—';
+                const avatar = player?.avatar_url || player?.dp_url || player?.avatar || null;
+                return <View key={rank} style={{width:'31%',height:'100%',alignItems:'center',justifyContent:'center'}}>
+                  <View style={{width:58*sx,height:58*sx,borderRadius:29*sx,borderWidth:2*sx,borderColor:rank===0?'#FFE27A':'#C99B45',backgroundColor:'#15512D',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+                    {avatar ? <Image source={{uri:avatar}} resizeMode="cover" style={{width:'100%',height:'100%'}} /> : <Text style={{color:'#FFF1B0',fontSize:25*sx,fontWeight:'900'}}>{player ? String(name).slice(0,1).toUpperCase() : '—'}</Text>}
+                  </View>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={{color:'#FFFFFF',fontSize:19*sx,fontWeight:'900',marginTop:5*sx,maxWidth:'95%'}}>{name}</Text>
+                </View>;
+              })}
+            </View>
+          </View>
+          <TouchableOpacity disabled={auto} onPress={historyTap} style={[box(605,215,70,85),{opacity:auto?0.35:1}]} />
+          <TouchableOpacity disabled={auto} onPress={()=>setMuted(v=>!v)} style={[box(690,215,90,85),{opacity:auto?0.35:1}]} />
+          <TouchableOpacity disabled={auto} onPress={()=>setHelp(true)} style={[box(795,215,80,85),{opacity:auto?0.35:1}]} />
+          <TouchableOpacity onPress={onClose} style={box(890,215,90,85)} />
+          {/* Rebuild only the reel window. The surrounding Lucky 777 artwork stays untouched. */}
+          <View pointerEvents="none" style={[box(112,540,780,540),{zIndex:0,backgroundColor:'#052F20',borderWidth:5*sx,borderColor:'#D9A83D',borderRadius:18*sx,overflow:'hidden',shadowColor:'#F9D66B',shadowOpacity:0.9,shadowRadius:12,elevation:4}]}>
+            <View style={{position:'absolute',left:5*sx,right:5*sx,top:5*sy,bottom:5*sy,borderWidth:2*sx,borderColor:'#F9E5A0',borderRadius:12*sx,backgroundColor:'#FFFDF5'}} />
+            <View style={{position:'absolute',left:0,right:0,top:'33.33%',height:1,backgroundColor:'#C89A43',opacity:0.35}} />
+            <View style={{position:'absolute',left:0,right:0,top:'66.66%',height:1,backgroundColor:'#C89A43',opacity:0.35}} />
+            <View style={{position:'absolute',top:0,bottom:0,left:'33.33%',width:1,backgroundColor:'#C89A43',opacity:0.35}} />
+            <View style={{position:'absolute',top:0,bottom:0,left:'66.66%',width:1,backgroundColor:'#C89A43',opacity:0.35}} />
+          </View>
+          {reelColumns}
+          {winningLines.length > 0 && <View pointerEvents="none" style={{position:'absolute',left:112*sx,top:540*sy,width:780*sx,height:540*sy,zIndex:18,elevation:18}}>
+            {winningLines.map((entry,index)=>{
+              const name=String(entry?.line||'');
+              let left=390*sx, top=270*sy, width=633*sx, angle='0deg';
+              if(name==='top') { top=90*sy; width=520*sx; }
+              else if(name==='middle') { top=270*sy; width=520*sx; }
+              else if(name==='bottom') { top=450*sy; width=520*sx; }
+              else if(name==='diagonal_down') { angle='34.7deg'; }
+              else if(name==='diagonal_up') { angle='-34.7deg'; }
+              else return null;
+              const centerLine = name==='top'||name==='middle'||name==='bottom';
+              return <Animated.View key={name+'-'+index} style={{position:'absolute',left:left-width/2,top:top-3*sx,width,height:6*sx,borderRadius:8*sx,backgroundColor:'#FFF13A',borderWidth:1*sx,borderColor:'#FFFFFF',shadowColor:'#FFF13A',shadowOpacity:1,shadowRadius:10,elevation:8,opacity:winningLineProgress,transform:[{translateX:centerLine?0:0},{rotate:angle},{scaleX:winningLineProgress}]}} />;
+            })}
+          </View>}
+          {flyingCoins}
+          <View pointerEvents="none" style={box(25,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></View>
+          <View pointerEvents="none" style={box(890,745,90,125)}><Text style={[textFit,{fontSize:26*sx}]}>{lines}</Text></View>
+          {/* Live values for BET GEAR, TODAY'S WIN and the latest-round WIN. */}
+          <View pointerEvents="none" style={[box(72,1165,245,68),{backgroundColor:'#00351D',borderWidth:2*sx,borderColor:'#B88A2B',borderRadius:10*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(bet)}</Text></View>
+          <View pointerEvents="none" style={[box(342,1165,300,68),{backgroundColor:'#00351D',borderWidth:2*sx,borderColor:'#B88A2B',borderRadius:10*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(todayWin)}</Text></View>
+          <View pointerEvents="none" style={[box(668,1165,270,68),{backgroundColor:'#00351D',borderWidth:2*sx,borderColor:'#B88A2B',borderRadius:10*sx,alignItems:'center',justifyContent:'center'}]}><Text numberOfLines={1} adjustsFontSizeToFit style={[textFit,{fontSize:30*sx,color:'#FFF4B0'}]}>{fmt(win)}</Text></View>
+          <TouchableOpacity disabled={spinning || auto} onPress={()=>changeBet(-1)} style={[box(55,1260,190,170),{opacity:auto?0.35:1}]} />
+          <TouchableOpacity disabled={spinning || auto} onPress={()=>changeBet(1)} style={[box(270,1260,190,170),{opacity:auto?0.35:1}]} />
+          <TouchableOpacity onPress={toggleAuto} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={auto?'Stop automatic spins':'Start automatic spins'} style={[box(485,1260,195,170),{opacity:auto?0.45:1}]} />
+          <TouchableOpacity disabled={spinning || auto} onPress={spin} style={[box(700,1250,285,185),{opacity:auto?0.35:1}]} />
+        </>}
+        {historyOpen && <View style={{position:'absolute',left:12,right:12,top:'12%',bottom:'12%',zIndex:55,elevation:55,backgroundColor:'#004D25',borderWidth:2,borderColor:'#FFD94F',borderRadius:18,padding:14}}>
+          <TouchableOpacity onPress={()=>setHistoryOpen(false)} accessibilityRole="button" accessibilityLabel="Close history" style={{position:'absolute',top:5,right:7,zIndex:5,width:34,height:34,borderRadius:17,backgroundColor:'#8B1E1E',borderWidth:1,borderColor:'#FFD94F',alignItems:'center',justifyContent:'center'}}>
+            <Text style={{color:'white',fontSize:24,fontWeight:'900',lineHeight:27}}>×</Text>
+          </TouchableOpacity>
+          <Text style={{color:'#FFF3A0',fontSize:20,fontWeight:'900',marginBottom:12,textAlign:'center',paddingRight:28}}>Lucky 777 History</Text>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {history.length ? history.slice(0,50).map((h,index)=><View key={String(h.id||h.created_at||index)} style={{backgroundColor:'#075B31',borderRadius:9,padding:10,marginBottom:7}}>
+              <Text style={{color:'#FFF3A0',fontSize:12,fontWeight:'800'}}>{String(h.created_at||h.date||'Spin')}</Text>
+              <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:5}}>
+                <Text style={{color:'white',fontSize:13}}>Bet: {fmt(h.amount||h.bet)}</Text>
+                <Text style={{color:'#FFD94F',fontSize:13,fontWeight:'900'}}>Win: {fmt(h.payout||h.win)}</Text>
+              </View>
+            </View>) : <Text style={{color:'white',fontSize:14,textAlign:'center',marginTop:28}}>No spins recorded yet.</Text>}
+          </ScrollView>
+        </View>}
+        {help && <View style={{position:'absolute',left:12,right:12,top:'12%',bottom:'12%',zIndex:50,elevation:50,backgroundColor:'#004D25',borderWidth:2,borderColor:'#FFD94F',borderRadius:18,padding:14}}>
+          <TouchableOpacity onPress={()=>setHelp(false)} accessibilityRole="button" accessibilityLabel="Close rules" style={{position:'absolute',top:5,right:7,zIndex:5,width:34,height:34,borderRadius:17,backgroundColor:'#8B1E1E',borderWidth:1,borderColor:'#FFD94F',alignItems:'center',justifyContent:'center'}}>
+            <Text style={{color:'white',fontSize:24,fontWeight:'900',lineHeight:27}}>×</Text>
+          </TouchableOpacity>
+          <Text style={{color:'#FFF3A0',fontSize:20,fontWeight:'900',marginBottom:10,textAlign:'center',paddingRight:28}}>Lucky 777 Rules</Text>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <Text style={{color:'#FFF3A0',fontSize:15,fontWeight:'900',marginBottom:8}}>LINE DIAGRAMS</Text>
+            {[
+              {name:'Line 1 · Top',cells:[0,1,2]},
+              {name:'Line 2 · Middle',cells:[3,4,5]},
+              {name:'Line 3 · Bottom',cells:[6,7,8]},
+              {name:'Line 4 · Diagonal ↘',cells:[0,4,8]},
+              {name:'Line 5 · Diagonal ↗',cells:[6,4,2]}
+            ].map((line,index)=><View key={line.name} style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#075B31',borderRadius:10,padding:8,marginBottom:7}}>
+              <Text style={{color:'white',fontSize:12,fontWeight:'800',width:112}}>{line.name}</Text>
+              <View style={{flexDirection:'row',gap:5}}>
+                {[0,1,2,3,4,5,6,7,8].map(cell=><View key={cell} style={{width:23,height:23,borderRadius:5,backgroundColor:line.cells.includes(cell)?'#FFD94F':'#123F2A',borderWidth:1,borderColor:line.cells.includes(cell)?'#FFF1A3':'#6E9A76',alignItems:'center',justifyContent:'center'}}>
+                  <Text style={{fontSize:10,color:line.cells.includes(cell)?'#4A2600':'#9BB7A2',fontWeight:'900'}}>{line.cells.includes(cell)?'●':'·'}</Text>
+                </View>)}
+              </View>
+            </View>)}
+            <Text style={{color:'#FFF3A0',fontSize:15,fontWeight:'900',marginTop:12,marginBottom:8}}>SYMBOL — MULTIPLIER</Text>
+            {[
+              ['SEVEN','777','200×'],
+              ['BELL','3 Bells','60×'],
+              ['DIAMOND','3 Diamonds','20×'],
+              ['WATERMELON','3 Watermelons','10×'],
+              ['GRAPES','3 Grapes','6×'],
+              ['MANGO','3 Mangoes','3×'],
+              ['CHERRY','3 Cherries','1×'],
+              ['CHERRY','2 Cherries + ANY','0.6×']
+            ].map(([symbol,label,multiplier],index)=><View key={label} style={{flexDirection:'row',alignItems:'center',backgroundColor:'#075B31',borderRadius:9,paddingHorizontal:10,paddingVertical:6,marginBottom:5}}>
+              <Image source={SYMBOL_ART[symbol]} resizeMode="contain" style={{width:34,height:30,marginRight:10}} />
+              <Text style={{color:'white',fontSize:13,fontWeight:'700',flex:1}}>{label}</Text>
+              <Text style={{color:'#FFD94F',fontSize:15,fontWeight:'900'}}>{multiplier}</Text>
+            </View>)}
+            <Text style={{color:'white',fontSize:12,lineHeight:18,marginTop:8}}>Each winning payline uses the full spin bet. If multiple paylines win, add their payouts together. Three Cherries pays 1× and takes precedence over the two Cherries + ANY rule. All results and payouts are confirmed by the secure game service.</Text>
+            <Text style={{color:'white',fontSize:12,lineHeight:18,marginTop:6}}>Spin animation lasts 10 seconds. Left reel stops first, then middle, then right. The symbols shown when the reels stop remain unchanged during the win announcement.</Text>
+          </ScrollView>
+          <TouchableOpacity onPress={()=>setHelp(false)} style={{alignSelf:'flex-end',padding:12}}><Text style={{color:'#FFD94F',fontWeight:'900'}}>CLOSE</Text></TouchableOpacity>
+        </View>}
+      </ImageBackground>}
+        </View>
       </View>
     </View>
   </Modal>;
