@@ -21,7 +21,7 @@ export default function HtmlRoomBottomControls({
     </style></head><body><main id="bar"></main><script>
       const d=${data};document.documentElement.style.setProperty('--bottom-pad',d.bottomPadding+'px');const root=document.getElementById('bar');
       const button=(type,label,icon,extra='')=>'<button data-action="'+type+'" aria-label="'+label+'" class="'+extra+'">'+icon+'</button>';
-      const chat=d.isOnMic?button('CHAT','Open room chat','💬'):('<button data-action="CHAT" aria-label="Write a room message" class="chat"><span>💬</span><span>Write a message...</span></button>');
+      const textDisabled=d.isRoomTourist&&!d.touristsSendText;const chat=d.isOnMic?button('CHAT',textDisabled?'Open room chat (text sending disabled)':'Open room chat','💬',textDisabled?'disabled':''):('<button data-action="CHAT" aria-label="'+(textDisabled?'Text chat disabled for tourists':'Write a room message')+'" class="chat '+(textDisabled?'disabled':'')+'"><span>💬</span><span>'+(textDisabled?'Text chat disabled':'Write a message...')+'</span></button>');
       root.innerHTML='<div class="left">'+chat+(d.isOnMic?button('MUTE',d.isMicMuted?'Unmute microphone':'Mute microphone',d.isMicMuted?'🎙️':'🔇')+button('EMOJI','Mic emoji reactions','😊'):'')+'</div><div class="right">'+button('SPEAKER',d.isRoomSpeakerOn?'Turn speaker off':'Turn speaker on',d.isRoomSpeakerOn?'🔊':'🔇')+button('BELL','Room message options','🔔')+button('TOOLS','Room tools','⊞')+button('GIFT','Send gifts','🎁','gift')+'</div>';
       root.addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(b&&window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'ROOM_BOTTOM_ACTION',action:b.dataset.action}))});
     </script></body></html>`;
