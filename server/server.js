@@ -1249,7 +1249,7 @@ const MOBILE_DATA_POLICIES = {
   talkzy_profiles: { read: 'public' },
   talkzy_world_rocket_launches: { read: 'public' },
   talkzy_greedy_win_announcements: { read: 'public' },
-  talkzy_room_game_lobbies: { read: 'public-room-lobbies', owner: 'host_user_id', insertOwner: 'host_user_id', updateOwner: 'host_user_id', insertFields: ['lobby_id','room_id','host_user_id','game_name','room_name','room_dp_url','host_name','host_avatar_url','bet','mode','player_count','max_players','expires_at'], writeFields: ['lobby_id','room_id','host_user_id','game_name','room_name','room_dp_url','host_name','host_avatar_url','bet','mode','player_count','max_players','expires_at'] },
+  talkzy_room_game_lobbies: { read: 'public-room-lobbies', owner: 'host_user_id', insertOwner: 'host_user_id', updateOwner: 'host_user_id', insertFields: ['lobby_id','room_id','host_user_id','game_name','room_name','room_dp_url','host_name','host_avatar_url','bet','mode','player_count','max_players','expires_at'], writeFields: ['player_count','expires_at'] },
   talkzy_room_mic_seats: { read: 'room' },
   talkzy_room_mic_controls: { read: 'room' },
   talkzy_room_treasure_launches: { read: 'room' },
@@ -1371,7 +1371,7 @@ app.post('/api/data/query', userAuth, async (req, res) => {
     } else {
       const rows = Array.isArray(body.values) ? body.values : [body.values || {}];
       const ownerField = action === 'insert' || action === 'upsert' ? policy.insertOwner || policy.upsertOwner : policy.updateOwner || policy.owner;
-      const allowedFields = action === 'delete' ? [] : action === 'insert' ? policy.insertFields : policy.writeFields;
+      const allowedFields = action === 'delete' ? [] : action === 'insert' ? policy.insertFields : action === 'upsert' ? (policy.insertFields || policy.writeFields) : policy.writeFields;
       if (!ownerField || !allowedFields) return res.status(403).json({ error: 'This table is read-only.' });
       if (rows.some(row => !row || typeof row !== 'object' || Object.keys(row).some(key => !allowedFields.includes(key)))) {
         return res.status(403).json({ error: 'One or more fields cannot be changed.' });
