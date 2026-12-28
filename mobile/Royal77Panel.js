@@ -29,49 +29,60 @@ function PayCell({ title, payout, emoji, symbol, height = 38 }) {
   </View>;
 }
 const REEL_ITEM_HEIGHT = 68;
-function ReelCylinder({ value, items, spinning, stopDelay, width, multiplier = false }) {
+function ReelCylinder({ value, items, spinning, resultReady, stopDelay, width, multiplier = false }) {
   const offset = useRef(new Animated.Value(0)).current;
   const animationRef = useRef(null);
+  const valueRef = useRef(value);
   const [rolling, setRolling] = useState(false);
+  valueRef.current = value;
 
+  // Keep the reel moving smoothly while the server calculates the authoritative result.
   useEffect(() => {
-    let stopTimer;
     if (spinning) {
       setRolling(true);
       offset.setValue(0);
       animationRef.current = Animated.loop(Animated.timing(offset, {
         toValue: -REEL_ITEM_HEIGHT * items.length,
-        duration: 520,
+        duration: 980,
         easing: Easing.linear,
         useNativeDriver: true,
       }));
       animationRef.current.start();
-      stopTimer = setTimeout(() => {
-        animationRef.current?.stop();
-        // Ease the moving cylinder into its final front-facing position instead of
-        // abruptly resetting the reel to the top of its strip.
-        offset.stopAnimation(() => {
-          Animated.timing(offset, {
-            toValue: -REEL_ITEM_HEIGHT * 0.22,
-            duration: 160,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: true,
-          }).start(() => {
-            offset.setValue(0);
-            setRolling(false);
-          });
-        });
-      }, stopDelay);
     } else {
       animationRef.current?.stop();
+      offset.stopAnimation();
       offset.setValue(0);
       setRolling(false);
     }
     return () => {
-      if (stopTimer) clearTimeout(stopTimer);
       animationRef.current?.stop();
+      offset.stopAnimation();
     };
-  }, [spinning, stopDelay, items.length, offset]);
+  }, [spinning, items.length, offset]);
+
+  // Begin the deceleration only after the server result is ready. Land on the
+  // exact result symbol, not an arbitrary position followed by a visual snap.
+  useEffect(() => {
+    if (!spinning || !resultReady) return undefined;
+    const stopTimer = setTimeout(() => {
+      animationRef.current?.stop();
+      offset.stopAnimation(currentOffset => {
+        const symbolIndex = Math.max(0, items.indexOf(valueRef.current));
+        const stripHeight = REEL_ITEM_HEIGHT * items.length;
+        const completedCycles = Math.max(1, Math.floor(Math.abs(currentOffset) / stripHeight) + 1);
+        const targetOffset = -REEL_ITEM_HEIGHT * (completedCycles * items.length + symbolIndex);
+        Animated.timing(offset, {
+          toValue: targetOffset,
+          duration: 780,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }).start(({ finished }) => {
+          if (finished) setRolling(false);
+        });
+      });
+    }, stopDelay);
+    return () => clearTimeout(stopTimer);
+  }, [spinning, resultReady, stopDelay, items, offset]);
 
   const renderToken = (token, index) => {
     const isBar = !multiplier && token.startsWith('BAR');
@@ -128,6 +139,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
   const [biggestWinAmount, setBiggestWinAmount] = useState(null);
   const biggestWinTimeoutRef = useRef(null);
   const [spinning, setSpinning] = useState(false);
+  const [reelResultReady, setReelResultReady] = useState(false);
   const [turboEnabled, setTurboEnabled] = useState(false);
   const [shortcutOpen, setShortcutOpen] = useState(false);
   const [shortcutPage, setShortcutPage] = useState('menu');
@@ -186,6 +198,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
       return;
     }
     setSpinning(true);
+    setReelResultReady(false);
     setLastWin(0);
     // Optimistically debit the visible main TALKZY wallet immediately on Spin.
     // The server remains authoritative and the catch path reloads its balance.
@@ -204,14 +217,16 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
       // Keep the immediate stake deduction visible throughout the reel animation.
       // The confirmed server balance (including any payout) is applied when the spin ends.
       setTodayWinningCoins(Number(result.today_wins || 0));
-      const reelStopTimes = turboEnabled ? [800, 1250, 1700] : [1600, 2600, 3600];
-      const spinDuration = turboEnabled ? 2000 : 4000;
+      setReelResultReady(true);
+      const reelStopTimes = turboEnabled ? [850, 1700, 2550] : [1500, 2750, 4000];
+      const multiplierStopTime = turboEnabled ? 3400 : 5000;
+      const spinDuration = turboEnabled ? 4300 : 5900;
       finalReels.forEach((symbol, index) => {
         spinTimeoutsRef.current.push(setTimeout(() => {
           setReels(current => current.map((value, i) => i === index ? symbol : value));
-          if (index === 2) setMultiplier(nextMultiplier);
-        }, reelStopTimes[index]));
+        }, Math.max(0, reelStopTimes[index] - 120)));
       });
+      spinTimeoutsRef.current.push(setTimeout(() => setMultiplier(nextMultiplier), multiplierStopTime - 120));
       spinTimeoutsRef.current.push(setTimeout(() => {
         setReels(finalReels);
         setMultiplier(nextMultiplier);
@@ -231,6 +246,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
         };
         setSpinHistory(current => [historyEntry, ...current].slice(0, 50));
         setSpinning(false);
+        setReelResultReady(false);
         spinTimeoutsRef.current = [];
         api('/api/games/royal-77/state').then(state => {
           setBalance(Number(state?.balance || result.balance || 0));
@@ -245,6 +261,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
       }, spinDuration));
     } catch (error) {
       setSpinning(false);
+      setReelResultReady(false);
       Alert.alert('Spin failed', error?.message || 'Your spin could not be processed. Your balance has not been assumed.');
       try {
         const state = await api('/api/games/royal-77/state');
@@ -350,8 +367,8 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
             </View>
             <View style={{ borderRadius: 15, borderWidth: 4, borderTopColor: '#FFE49A', borderLeftColor: '#B77A35', borderRightColor: '#B77A35', borderBottomColor: '#6E431F', padding: 5, backgroundColor: '#6B493A' }}>
               <View style={{ flexDirection: 'row', gap: 3, alignItems: 'stretch' }}>
-                {reels.map((value, i) => <ReelCylinder key={i} value={value} items={REEL_SYMBOLS} spinning={spinning} stopDelay={(turboEnabled ? [1050, 1450, 1800] : [2200, 3000, 3700])[i]} width={width} />)}
-                <ReelCylinder value={String(multiplier)} items={MULTIPLIERS.map(String)} spinning={spinning} stopDelay={turboEnabled ? 1800 : 3700} width={width} multiplier />
+                {reels.map((value, i) => <ReelCylinder key={i} value={value} items={REEL_SYMBOLS} spinning={spinning} resultReady={reelResultReady} stopDelay={(turboEnabled ? [850, 1700, 2550] : [1500, 2750, 4000])[i]} width={width} />)}
+                <ReelCylinder value={String(multiplier)} items={MULTIPLIERS.map(String)} spinning={spinning} resultReady={reelResultReady} stopDelay={turboEnabled ? 3400 : 5000} width={width} multiplier />
               </View>
             </View>
             <View style={{ height: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginTop: 7 }}>
