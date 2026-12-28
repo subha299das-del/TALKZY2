@@ -121,7 +121,7 @@ export default function HtmlFamilyHomeScreen({
       document.querySelectorAll('[data-join]').forEach(b=>b.onclick=()=>send('JOIN',Number(b.dataset.join)));
       document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>send('DETAIL',Number(b.dataset.detail)));
       const request=document.getElementById('request');if(request)request.onclick=()=>send('REQUEST_PERMISSION');
-      document.querySelectorAll('[data-permission]').forEach(b=>b.onclick=()=>send('REVIEW_PERMISSION',{id:Number(b.dataset.permission),approved:b.dataset.approved==='true'}));
+      document.querySelectorAll('[data-permission]').forEach(b=>b.onclick=()=>send('REVIEW_PERMISSION',{id:b.dataset.permission,approved:b.dataset.approved==='true'}));
     }
     </script></body></html>`;
   }, [payload]);
