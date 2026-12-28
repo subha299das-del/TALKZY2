@@ -242,7 +242,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, onOpen
         <HtmlFamilyHomeScreen
           mode={data.my_family ? 'home' : 'discover'}
           family={homeFamily}
-          familyFlag={Image.resolveAssetSource(FAMILY_ART[familyLevelName]?.flag || FAMILY_ART.Bronze.flag)?.uri || ''}
+          familyFlag={'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/' + ({ Bronze: 'bronze%20flag.png', Silver: 'silver%20flag.png', Amethyst: 'amethyst%20flag.png', Gold: 'gold%20flag.png', Obsidian: 'obsidian%20flag.png' }[familyLevelName] || 'bronze%20flag.png')}
           profile={profile}
           families={filtered}
           rooms={familyRooms}
