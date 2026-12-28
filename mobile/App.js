@@ -332,7 +332,7 @@ function createTalkzyDataClient(apiRequest) {
       } catch (error) { return { data: null, error: { message: error.message } }; }
     },
     channel: name => {
-      const handlers = []; let timer = null; let active = false; let lastRows = new Map(); let snapshotInitialized = false; const broadcastCursors = new Map();
+      const handlers = []; let timer = null; let active = false; let polling = false; let lastRows = new Map(); let snapshotInitialized = false; const broadcastCursors = new Map();
       const channel = {
         name,
         on(type, config, callback) { handlers.push({ type, config: config || {}, callback }); return channel; },
@@ -340,37 +340,45 @@ function createTalkzyDataClient(apiRequest) {
           if (active) return channel;
           active = true; channels.add(channel);
           const poll = async () => {
-            if (!active) return;
-            for (const handler of handlers) {
-              try {
-                if (handler.type === 'postgres_changes') {
-                  const cfg = handler.config;
-                  const parsed = /^([A-Za-z_][A-Za-z0-9_]*)=eq\.(.+)$/.exec(String(cfg.filter || ''));
-                  const filters = parsed ? [{ column: parsed[1], operator: '=', value: parsed[2] }] : [];
-                  const result = await apiRequest('/api/data/query', { method: 'POST', body: JSON.stringify({ table: cfg.table, action: 'select', projection: '*', filters, limit: 250 }) });
-                  const rows = Array.isArray(result.data) ? result.data : result.data ? [result.data] : [];
-                  const next = new Map(rows.map(row => [String(row.id || row.launch_id || row.lobby_id || JSON.stringify(row)), row]));
-                  if (snapshotInitialized) {
-                    for (const [id,row] of next) {
-                      const old = lastRows.get(id);
-                      if (!old) { if (cfg.event === '*' || cfg.event === 'INSERT') handler.callback?.({ eventType: 'INSERT', new: row, old: {} }); }
-                      else if (JSON.stringify(old) !== JSON.stringify(row) && (cfg.event === '*' || cfg.event === 'UPDATE')) handler.callback?.({ eventType: 'UPDATE', new: row, old }); 
+            if (!active || polling) return;
+            polling = true;
+            try {
+              for (const handler of handlers) {
+                if (!active) break;
+                try {
+                  if (handler.type === 'postgres_changes') {
+                    const cfg = handler.config;
+                    const parsed = /^([A-Za-z_][A-Za-z0-9_]*)=eq\\.(.+)$/.exec(String(cfg.filter || ''));
+                    const filters = parsed ? [{ column: parsed[1], operator: '=', value: parsed[2] }] : [];
+                    const result = await apiRequest('/api/data/query', { method: 'POST', body: JSON.stringify({ table: cfg.table, action: 'select', projection: '*', filters, limit: 250 }) });
+                    if (!active) return;
+                    const rows = Array.isArray(result.data) ? result.data : result.data ? [result.data] : [];
+                    const next = new Map(rows.map(row => [String(row.id || row.launch_id || row.lobby_id || JSON.stringify(row)), row]));
+                    if (snapshotInitialized) {
+                      for (const [id,row] of next) {
+                        const old = lastRows.get(id);
+                        if (!old) { if (cfg.event === '*' || cfg.event === 'INSERT') handler.callback?.({ eventType: 'INSERT', new: row, old: {} }); }
+                        else if (JSON.stringify(old) !== JSON.stringify(row) && (cfg.event === '*' || cfg.event === 'UPDATE')) handler.callback?.({ eventType: 'UPDATE', new: row, old });
+                      }
+                      for (const [id,row] of lastRows) if (!next.has(id) && (cfg.event === '*' || cfg.event === 'DELETE')) handler.callback?.({ eventType: 'DELETE', new: {}, old: row });
                     }
-                    for (const [id,row] of lastRows) if (!next.has(id) && (cfg.event === '*' || cfg.event === 'DELETE')) handler.callback?.({ eventType: 'DELETE', new: {}, old: row });
+                    lastRows = next;
+                    snapshotInitialized = true;
+                  } else if (handler.type === 'broadcast') {
+                    const cursor = broadcastCursors.has(handler) ? broadcastCursors.get(handler) : null;
+                    const response = await apiRequest('/api/realtime/broadcast?channel=' + encodeURIComponent(name) + '&after=' + (cursor === null ? 'latest' : cursor));
+                    if (!active) return;
+                    broadcastCursors.set(handler, Number(response.cursor || cursor || 0));
+                    for (const item of response.events || []) if (item.event === handler.config.event) handler.callback?.({ payload: item.payload });
                   }
-                  lastRows = next;
-                  snapshotInitialized = true;
-                } else if (handler.type === 'broadcast') {
-                  const cursor = broadcastCursors.has(handler) ? broadcastCursors.get(handler) : null;
-                  const response = await apiRequest('/api/realtime/broadcast?channel=' + encodeURIComponent(name) + '&after=' + (cursor === null ? 'latest' : cursor));
-                  broadcastCursors.set(handler, Number(response.cursor || cursor || 0));
-                  for (const item of response.events || []) if (item.event === handler.config.event) handler.callback?.({ payload: item.payload });
-                }
-              } catch (error) { console.warn('TALKZY live update poll failed:', error.message); }
+                } catch (error) { if (active) console.warn('TALKZY live update poll failed:', error.message); }
+              }
+            } finally {
+              polling = false;
             }
           };
           timer = setInterval(poll, 3000);
-          poll().then(() => statusCallback?.('SUBSCRIBED'));
+          poll().then(() => { if (active) statusCallback?.('SUBSCRIBED'); });
           return channel;
         },
         async send(message) {
@@ -380,7 +388,7 @@ function createTalkzyDataClient(apiRequest) {
         unsubscribe() { active = false; if (timer) clearInterval(timer); timer = null; channels.delete(channel); return Promise.resolve('ok'); }
       };
       return channel;
-    },
+    },,
     removeChannel: channel => channel?.unsubscribe?.() || Promise.resolve('ok')
   };
 }
