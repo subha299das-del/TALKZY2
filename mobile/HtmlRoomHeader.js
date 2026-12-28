@@ -6,7 +6,7 @@ const pack = value => JSON.stringify(value ?? null).replace(/</g, '\\u003c');
 
 export default function HtmlRoomHeader({ room, levelImage, people = [], userCount = 0, tourist = false, onDetails, onLevel, onMicLayout, onShare, onMenu, onUsers }) {
   const html = useMemo(() => {
-    const data = pack({ room: { name: room?.room_name || room?.name || 'Room', family: room?.family_name || '', id: room?.room_talkzy_id || '—', dp: room?.room_dp_url || '', levelImage, tourist }, people: people.slice(0, 4).map(p => ({ name: p.display_name || 'U', avatar: p.avatar_url || '' })), userCount });
+    const data = pack({ room: { name: room?.room_name || room?.name || 'Room', family: room?.family_name || '', id: room?.room_talkzy_id || '—', dp: room?.room_dp_url || '', level: Number(room?.room_level ?? room?.level ?? 0), levelImage, tourist }, people: people.slice(0, 4).map(p => ({ name: p.display_name || 'U', avatar: p.avatar_url || '' })), userCount });
     return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
       *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Arial,sans-serif;color:#fff}
       .bar{height:76px;padding:8px 11px;display:flex;align-items:center;gap:8px;background:linear-gradient(110deg,rgba(12,26,42,.92),rgba(18,31,51,.82));border-bottom:1px solid rgba(215,183,116,.25)}
@@ -30,7 +30,7 @@ export default function HtmlRoomHeader({ room, levelImage, people = [], userCoun
       document.getElementById('faces').innerHTML=d.people.map(p=>p.avatar?'<img class="face" src="'+String(p.avatar).replace(/["<>]/g,'')+'">':'<span class="face initial">'+String(p.name).slice(0,1).toUpperCase()+'</span>').join('');
       [['details','ROOM_DETAILS'],['details2','ROOM_DETAILS'],['level','ROOM_LEVEL'],['mic','ROOM_MIC_LAYOUT'],['share','ROOM_SHARE'],['menu','ROOM_MENU'],['users','ROOM_USERS']].forEach(([id,type])=>document.getElementById(id).addEventListener('click',()=>send(type)));
     </script></body></html>`;
-  }, [room?.room_name, room?.name, room?.family_name, room?.room_talkzy_id, room?.room_dp_url, levelImage, people, userCount, tourist]);
+  }, [room?.room_name, room?.name, room?.family_name, room?.room_talkzy_id, room?.room_dp_url, room?.room_level, room?.level, levelImage, people, userCount, tourist]);
 
   return <View style={{ height: 76, backgroundColor: 'transparent' }}>
     <WebView source={{ html }} originWhitelist={['*']} javaScriptEnabled scrollEnabled={false} onMessage={event => {
