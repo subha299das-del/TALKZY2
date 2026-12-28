@@ -4711,7 +4711,9 @@ async function toggleFollowRoom(room) {
       setIsRoomMinimized(false); setShowRoomMenu(false);
       setMicCount(8); setMicSeats([]); setIsOnMic(false); setMyMicSeat(null); setIsMicMuted(false);
       setRoomChatMessages(createRoomEntryNotices(room));
+      setTouristsOnMic(true); setTouristsSendText(true); setTouristsSendPic(false);
       setScreen('roomInterior');
+      loadRoomAccessSettings(room.id);
       loadRoomMicSeats(room.id);
       loadRoomMessages(room.id);
     } catch (error) {
@@ -4811,6 +4813,21 @@ async function toggleFollowRoom(room) {
     }
   }
 
+
+  async function loadRoomAccessSettings(roomId) {
+    if (!roomId) return;
+    try {
+      const settings = await api(`/api/rooms/${roomId}/access-settings`);
+      if (roomChatActiveRoomIdRef.current !== roomId) return;
+      setTouristsOnMic(settings.tourists_on_mic !== false);
+      setTouristsSendText(settings.tourists_send_text !== false);
+      setTouristsSendPic(settings.tourists_send_pic === true);
+    } catch (error) {
+      if (roomChatActiveRoomIdRef.current === roomId) {
+        console.log('Room access settings loading error:', error.message);
+      }
+    }
+  }
 
   async function loadRoomMessages(roomId) {
     if (!roomId || roomChatActiveRoomIdRef.current !== roomId) return;
@@ -5780,6 +5797,7 @@ function renderRoomInterior() {
   return (
   <View style={{ flex: 1, minHeight: chatMinHeight, minWidth: 0, paddingLeft: 12, paddingRight: 104, paddingTop: 7, paddingBottom: 4 }}>
     <HtmlRoomChatFeed
+      roomId={selectedRoom.id}
       messages={roomChatMessages}
       giftActivities={roomGiftActivities}
       textColor={C.text}
