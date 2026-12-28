@@ -13,10 +13,10 @@ export default function HtmlFamilyHomeScreen({
   mode = 'home', family = {}, profile = {}, families = [], rooms = [],
   familyLevel = 'Bronze', currentLevel = 'Bronze I', familyFlag = '',
   totalExp = 0, expGained = 0, expNeeded = null, expProgress = 0,
-  memberCount = 0, memberLimit = 300, permission = 'none', search = '',
+  memberCount = 0, memberLimit = 300, permission = 'none', search = '', management = false, permissionRequests = [],
   richRank = {}, giftRanks = {},
   onMembers, onChat, onLevel, onAnnouncement, onRank, onRoom, onFamilyDetail,
-  onJoin, onRequestPermission, onSearch, height = 700
+  onJoin, onRequestPermission, onSearch, onReviewPermission, height = 700
 }) {
   const payload = useMemo(() => ({
     mode, family: {
@@ -47,8 +47,8 @@ export default function HtmlFamilyHomeScreen({
       Honour: ((giftRanks.honor?.members || [])[0] || null) ? {name:(giftRanks.honor.members||[])[0].display_name||'TALKZY User',avatar:safeImage((giftRanks.honor.members||[])[0].avatar_url),coins:money((giftRanks.honor.members||[])[0].total_coins),hasActivity:Number((giftRanks.honor.members||[])[0].total_coins||0)>0} : null,
       Charm: ((giftRanks.charm?.members || [])[0] || null) ? {name:(giftRanks.charm.members||[])[0].display_name||'TALKZY User',avatar:safeImage((giftRanks.charm.members||[])[0].avatar_url),coins:money((giftRanks.charm.members||[])[0].total_coins),hasActivity:Number((giftRanks.charm.members||[])[0].total_coins||0)>0} : null
     },
-    memberCount, memberLimit, permission, search
-  }), [mode, family, profile, families, rooms, familyLevel, currentLevel, familyFlag, totalExp, expGained, expNeeded, expProgress, memberCount, memberLimit, permission, search, richRank, giftRanks]);
+    memberCount, memberLimit, permission, search, management, permissionRequests: (permissionRequests || []).map(r => ({id:r.id,name:r.display_name||r.email||'TALKZY User',talkzyId:r.talkzy_id||'—'}))
+  }), [mode, family, profile, families, rooms, familyLevel, currentLevel, familyFlag, totalExp, expGained, expNeeded, expProgress, memberCount, memberLimit, permission, search, management, permissionRequests, richRank, giftRanks]);
 
   const html = useMemo(() => {
     const data = JSON.stringify(payload).replace(/</g, '\\u003c');
@@ -116,11 +116,12 @@ export default function HtmlFamilyHomeScreen({
     }else{
       app.innerHTML='<h2 style="font-size:20px;margin:2px 0 0">Discover families</h2><p class="intro">Find a community and send a joining appeal.</p><input class="search" id="search" placeholder="Search family name, tag or ID" value="'+E(d.search)+'">'+
       (d.families.length?d.families.map((f,i)=>'<section class="discover">'+img(f.dp,'discoverdp')+'<div style="flex:1;min-width:0"><div class="dname">'+E(f.name)+'</div><div class="dtag">'+E(f.tag)+' · '+E(f.level)+'</div><div class="dmeta">'+E(f.members)+' members · '+E(f.country)+'</div></div><button class="join '+(f.pending?'pending':'')+'" data-join="'+i+'" '+(f.pending?'disabled':'')+'>'+(f.pending?'Pending':'Join')+'</button><button class="link" data-detail="'+i+'">›</button></section>').join(''):'<div class="empty">No families found yet.</div>')+
-      '<section class="createbox"><strong>Create a family</strong><p>'+(d.permission==='approved'?'Your creation permission is approved. Tap ＋ above to create your family.':d.permission==='pending'?'Your permission request is awaiting official management approval.':'Creation is available only after official management grants permission.')+'</p>'+(d.permission==='approved'?'':'<button class="request" id="request">Request permission</button>')+'</section>';
+      '<section class="createbox"><strong>Create a family</strong><p>'+(d.permission==='approved'?'Your creation permission is approved. Tap ＋ above to create your family.':d.permission==='pending'?'Your permission request is awaiting official management approval.':'Creation is available only after official management grants permission.')+'</p>'+(d.permission==='approved'?'':'<button class="request" id="request">Request permission</button>')+'</section>'+(d.management&&d.permissionRequests.length?'<section class="createbox"><strong>Family creation requests</strong>'+d.permissionRequests.map((r,i)=>'<div class="discover"><div style="flex:1"><b>'+E(r.name)+'</b><div class="dmeta">TALKZY ID: '+E(r.talkzyId)+'</div></div><button class="join" data-permission="'+i+'" data-approved="true">Approve</button><button class="join pending" data-permission="'+i+'" data-approved="false">Reject</button></div>').join('')+'</section>':'');
       document.getElementById('search').addEventListener('change',e=>send('SEARCH',e.target.value));
       document.querySelectorAll('[data-join]').forEach(b=>b.onclick=()=>send('JOIN',Number(b.dataset.join)));
       document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>send('DETAIL',Number(b.dataset.detail)));
       const request=document.getElementById('request');if(request)request.onclick=()=>send('REQUEST_PERMISSION');
+      document.querySelectorAll('[data-permission]').forEach(b=>b.onclick=()=>send('REVIEW_PERMISSION',{id:Number(b.dataset.permission),approved:b.dataset.approved==='true'}));
     }
     </script></body></html>`;
   }, [payload]);
@@ -137,6 +138,7 @@ export default function HtmlFamilyHomeScreen({
       else if (message.type === 'DETAIL') onFamilyDetail?.(Number(message.index));
       else if (message.type === 'JOIN') onJoin?.(Number(message.index));
       else if (message.type === 'REQUEST_PERMISSION') onRequestPermission?.();
+      else if (message.type === 'REVIEW_PERMISSION') onReviewPermission?.(Number(message.index?.id), !!message.index?.approved);
       else if (message.type === 'SEARCH') onSearch?.(String(message.index || ''));
     } catch (_) {}
   };
