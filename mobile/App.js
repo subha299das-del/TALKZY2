@@ -346,7 +346,7 @@ function createTalkzyDataClient(apiRequest) {
       } catch (error) { return { data: null, error: { message: error.message } }; }
     },
     channel: name => {
-      const handlers = []; let timer = null; let active = false; let polling = false; let lastRows = new Map(); let snapshotInitialized = false; const broadcastCursors = new Map();
+      const handlers = []; let timer = null; let active = false; let polling = false; let consecutivePollFailures = 0; let nextPollAllowedAt = 0; let lastRows = new Map(); let snapshotInitialized = false; const broadcastCursors = new Map();
       const channel = {
         name,
         on(type, config, callback) { handlers.push({ type, config: config || {}, callback }); return channel; },
@@ -354,8 +354,9 @@ function createTalkzyDataClient(apiRequest) {
           if (active) return channel;
           active = true; channels.add(channel);
           const poll = async () => {
-            if (!active || polling || AppState.currentState === 'background' || AppState.currentState === 'inactive') return;
+            if (!active || polling || Date.now() < nextPollAllowedAt || AppState.currentState === 'background' || AppState.currentState === 'inactive') return;
             polling = true;
+            let pollFailed = false;
             try {
               for (const handler of handlers) {
                 if (!active) break;
@@ -385,10 +386,17 @@ function createTalkzyDataClient(apiRequest) {
                     broadcastCursors.set(handler, Number(response.cursor || cursor || 0));
                     for (const item of response.events || []) if (item.event === handler.config.event) handler.callback?.({ payload: item.payload });
                   }
-                } catch (error) { if (active) console.warn('TALKZY live update poll failed:', error.message); }
+                } catch (error) { pollFailed = true; if (active) console.warn('TALKZY live update poll failed:', error.message); }
               }
             } finally {
               polling = false;
+              if (pollFailed) {
+                consecutivePollFailures = Math.min(consecutivePollFailures + 1, 5);
+                nextPollAllowedAt = Date.now() + Math.min(30000, 3000 * (2 ** consecutivePollFailures));
+              } else {
+                consecutivePollFailures = 0;
+                nextPollAllowedAt = 0;
+              }
             }
           };
           timer = setInterval(poll, 3000);
