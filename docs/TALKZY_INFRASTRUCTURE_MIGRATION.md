@@ -322,26 +322,27 @@ Cloudflare Worker `talkzy-api` now contains these six authenticated endpoints:
 The Worker verifies the supplied Appwrite JWT server-side before handling any `/v1/*` request. Account status is checked for protected profile/settings access. The six endpoints are marked `implemented` in the D1 inventory, **not tested**. They are a separate Worker identity preview and are not the current mobile sign-in path. The current mobile app uses `/api/auth/me`, which the Worker proxies to Render; the Render route verifies Appwrite JWTs and links them to Neon-backed TALKZY profiles. A real authenticated Appwrite test user and mobile client are still needed for end-to-end verification.
 
 ## Known blockers / not yet done
-- Appwrite Auth is connected to the mobile app through the Render API compatibility path. The `/api/auth/me` route is now implemented and deployed; a real authenticated Appwrite sign-in/profile-creation test is still required.
-- The six identity/profile/settings endpoints are implemented in the Worker but not end-to-end tested; the remaining app feature endpoints have not been implemented.
-- The 46-table / 72-RPC / 118-route / 189-migration inventory remains pending; the D1 tracker records those objects as pending.
-- No user accounts or user data have been migrated; fresh IDs are intended, so account creation and mapping must be tested before cutover.
+- Appwrite Auth is connected to the mobile app through the Render API compatibility path. The `/api/auth/me` route is implemented and deployed, but a real authenticated Appwrite sign-in and profile-creation journey has not yet been run.
+- The Worker's six `/v1/*` identity/profile/settings routes remain a separate preview and are not the mobile app's active identity path. The Worker currently forwards `/api/*` to Render.
+- The application still depends on the existing Neon-backed API for its room, wallet, gifts, game, family, Moment, event and messaging domains. Automated API/security tests pass, but complete database-backed end-to-end coverage for all routes and financial/game journeys is not established.
+- The historical SQL archive contains 189 migration files. Do not replay it blindly or run the new additive migration runner against production without first verifying the live Neon schema and migration baseline.
+- Existing user data remains in the current Neon-backed application database; it has not been fully migrated into the Worker's D1 identity preview. No account/data cutover to D1 is certified.
 - Appwrite media upload/download adapters exist, but authenticated upload, read, permission and deletion flows still need end-to-end tests.
-- No 1,000-account load test has been run. This means capacity for 1,000 logins is not yet certified.
-- Existing Render, managed Supabase, Neon and original Appwrite projects must not be deleted until all safety gates pass.
+- No 1,000-account load test has been run. Capacity for 1,000 concurrent or registered users is not certified.
+- Render remains the API host behind the Cloudflare Worker proxy. Its auto-deploy is disabled; deployments must be triggered deliberately. Do not retire existing infrastructure until all safety gates and rollback checks pass.
 
 ## Next implementation sequence
-1. Finish schema/RPC dependency analysis from all SQL migrations and identify triggers, scheduled jobs, realtime and storage policies.
-2. Define and implement the replacement identity/session contract using Appwrite Auth.
-3. Implement and test the Worker API with secure Appwrite token verification and D1 transactions.
-4. Port the app domains in dependency order: identity/profile; wallets/ledger; room core; room realtime/media; Greedy engines; room rewards/Treasure; Moment/message center/events.
-5. Add mobile adapter changes behind a controlled config switch without touching presentation or game behaviour.
-6. Run regression, security, concurrency and 1,000-account login/load tests.
-7. Only after user approval and successful rollback-ready cutover, retire old services.
+1. Verify the live Neon schema against the additive `server/migrations/` files and establish a safe migration baseline; do not execute migrations as part of this audit.
+2. Run a real Appwrite email/Google sign-in, session restore, identity mapping and profile-creation test against the deployed API.
+3. Exercise Appwrite media upload, read, ownership permissions and deletion with a test account.
+4. Add database-backed integration tests for wallet transfers, gifts, room permissions and game settlement, including duplicate-request and concurrent-request cases.
+5. Verify the 10 Greedy games, family progression, rooms/realtime, CP Space, Special ID, events and messaging against their existing product rules without changing presentation.
+6. Run capacity, recovery and rollback tests before changing any production data path or moving endpoints from Render into Worker-native handlers.
+7. Only after the complete verification gates pass and the user approves the cutover, retire obsolete services or data stores.
 
 
 ## 2026-12-13 deployment correction
 - Corrected the Worker Appwrite API origin from the generic cloud hostname to the Singapore project regional origin: `https://sgp.cloud.appwrite.io/v1`.
 - Redeployed the Worker while preserving its existing D1 binding and compatibility date.
 - Post-deployment source/settings inspection confirms the regional origin is present, the generic origin is absent, the D1 binding remains `DB`, and the identity/profile/settings route handlers remain present.
-- This is a deployment/source verification only. No authenticated live request could be completed in this pass, so the six endpoints remain **implemented, not tested**. The mobile app remains on Supabase and no production cutover has occurred.
+- This is a deployment/source verification only. No authenticated live request could be completed in this pass, so the six Worker preview endpoints remain **implemented, not tested**. The mobile app now uses Appwrite Auth through the Render API compatibility path; the full application-data migration and end-to-end certification are still incomplete.
