@@ -12,6 +12,8 @@ After verifying that all listed migrations are already present, create a baselin
 TALKZY_CONFIRM_EXISTING_SCHEMA=1 npm run migrate:baseline
 ```
 
+**Production baseline recorded on 2026-12-28:** the live Neon schema was checked against all 14 timestamped migrations, including the family tables/triggers/indexes, sequential ID sequence, Crash Rocket clock function, Billionaire 9 free-spin/jackpot/chest functions and constraints, and profile schema alignment. The 14 SHA-256 checksums were recorded in `public.talkzy_schema_migrations`; no historical migration SQL was replayed.
+
 Then inspect the ledger:
 
 ```sh
