@@ -53,6 +53,7 @@ test('private room and chat APIs reject requests without a user session', async 
     '/api/wallet/recharge-history',
     '/api/rooms/mine',
     '/api/rooms/test-room/messages',
+    '/api/rooms/test-room/access-settings',
     '/api/rooms/test-room/presence',
     '/api/rooms/test-room/music',
     '/api/rooms/test-room/youtube',
