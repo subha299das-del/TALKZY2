@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, SafeAreaView, Modal, Image, Dimensions, Animated, Easing } from 'react-native';
 import Svg, { Path, Circle, Ellipse, Rect, Polygon, Defs, Mask, Image as SvgImage, LinearGradient, Stop } from 'react-native-svg';
 import { DynamicAssetImage, useDynamicAsset } from './DynamicAssets';
-import HtmlVIPScreen from './HtmlVIPScreen';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 const VIP_BACKGROUND = require('./assets/vip page background.png');
@@ -198,10 +197,7 @@ const ICONS = {
 
 function OptionIcon({name}) {
  const remote = useDynamicAsset('vip.privilege.' + name);
- const [failed, setFailed] = useState(false);
- useEffect(() => { setFailed(false); }, [name, remote?.url, remote?.localUri]);
- const uri = remote?.localUri || remote?.url;
- if (uri && !failed) return <Image source={{uri}} style={{width:27,height:27}} resizeMode="contain" onError={() => setFailed(true)}/>;
+ if (remote?.url) return <Image source={{uri:remote.url}} style={{width:27,height:27}} resizeMode="contain"/>;
  return <Svg width={27} height={27} viewBox="0 0 24 24" fill="none" stroke="#F5EFE6" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">{ICONS[name] || ICONS.medal}</Svg>;
 }
 
@@ -271,22 +267,71 @@ export default function VipScreen({ onClose, profile, api }) {
  const allPrivileges=useMemo(()=>Array.from(new Map(VIP_PRIVILEGES.flat().map(item=>[item[0],item])).values()),[]);
  const unlocked=VIP_PRIVILEGES[tier];
  const price=useMemo(()=>`${(Number(vipPrices[tier]||0)*(activeTierDiscount?0.75:1)).toLocaleString('en-IN',{maximumFractionDigits:3})}M`,[tier,vipPrices,activeTierDiscount]);
- const assetUris=useMemo(()=>Object.fromEntries(TIERS.map(name=>[name,Image.resolveAssetSource(VIP_EMBLEMS[name])?.uri||''])),[]);
- const backgroundUri=Image.resolveAssetSource(VIP_BACKGROUND)?.uri||'';
- const membershipText=selectedMembership?(selectedIsQueued?'30 Days Left · Starts after current VIP':selectedDaysLeft+' Days Left · Active'):'';
- const onHeaderAction=()=>{if(page==='main'){setPage('bag');setBagOptions(false);}else if(page==='bag'){setBagOptions(v=>!v);}else{setPage('bag');setBagOptions(false);}};
- return <HtmlVIPScreen
-  tier={tier} tiers={TIERS} page={page} bagTab={bagTab} recordsTab={recordsTab}
-  bagOptions={bagOptions} privileges={allPrivileges} unlocked={unlocked}
-  price={price} current={current} membershipText={membershipText}
-  discount={activeTierDiscount} busy={vipBusy} popup={privilegePopup}
-  assetUris={assetUris} backgroundUri={backgroundUri}
-  onClose={onClose} onTier={setTier} onPage={setPage}
-  onBagTab={setBagTab} onRecordsTab={setRecordsTab}
-  onBagOptions={onHeaderAction}
-  onPrivilege={label=>{const item=unlocked.find(x=>x[0]===label);const icon=item?.[1]||allPrivileges.find(x=>x[0]===label)?.[1]||'medal';setPrivilegePopup({label,icon,description:item?.[2]||PRIVILEGE_DESCRIPTIONS[label]||'VIP privilege details.'});}}
-  onClosePrivilege={()=>setPrivilegePopup(null)} onPurchase={purchaseVip}
- />;
+ const header=page==='bag'?'VIP Bag':page==='records'?'VIP Records':'VIP';
+ return <SafeAreaView style={styles.root}><DynamicAssetImage assetKey="vip.background" fallback={VIP_BACKGROUND} style={styles.backgroundImage} resizeMode="cover"/>
+  <View style={styles.header}>
+   <TouchableOpacity onPress={page==='main'?onClose:()=>setPage('main')} style={styles.back}><Text style={styles.backText}>‹</Text></TouchableOpacity>
+   <Text style={styles.headerTitle}>{header}</Text>
+   <TouchableOpacity onPress={()=>{if(page==='main'){setPage('bag');setBagOptions(false);}else if(page==='bag'){setBagOptions(v=>!v);}else{setPage('bag');setBagOptions(false);}}} style={styles.headerAction}><Text style={styles.headerActionText}>{page==='main'?'▣':'⋮'}</Text></TouchableOpacity>
+   {page==='bag'&&bagOptions&&<View style={styles.headerMenu}><TouchableOpacity style={styles.headerMenuItem} onPress={()=>{setPage('records');setBagOptions(false);}}><Text style={styles.headerMenuText}>VIP Records</Text></TouchableOpacity></View>}
+  </View>
+  {page==='main' ? <>
+   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tierRow}>
+    {TIERS.map((name,i)=><TouchableOpacity key={name} onPress={()=>setTier(i)} style={styles.tierButton}>
+      <DynamicAssetImage assetKey={"vip.badge." + name.toLowerCase()} fallback={VIP_EMBLEMS[name]} style={styles.tierEmblem} resizeMode="contain"/>
+      <Text style={[styles.tierText,tier===i&&styles.tierSelected]}>{name}</Text>
+      {tier===i&&<View style={styles.underline}/>}
+    </TouchableOpacity>)}
+   </ScrollView>
+   <View style={styles.hero}>
+    <MainVipLight size={Math.min(245,SCREEN_HEIGHT*.30)} assetKey={"vip.badge." + current.toLowerCase()} fallback={VIP_EMBLEMS[current]}/>
+   </View>
+   {selectedMembership&&<View style={styles.durationPill}><Text style={styles.duration}>{selectedIsQueued?'30 Days Left · Starts after current VIP':selectedDaysLeft+' Days Left · Active'}</Text></View>}
+   <View style={styles.privilegePanel}>
+    <View style={styles.panelHeading}><Text style={styles.panelHeadingText}>✦  VIP PRIVILEGES  ✦</Text></View>
+    <ScrollView style={styles.privilegeScroll} contentContainerStyle={styles.privilegeScrollContent} showsVerticalScrollIndicator={true}>
+     <View style={styles.grid}>
+      {allPrivileges.map(([label,icon])=>{const activeItem=unlocked.find(item=>item[0]===label);const active=!!activeItem;return <TouchableOpacity key={label} activeOpacity={0.8} onPress={()=>setPrivilegePopup({label,icon,description:activeItem?.[2] || PRIVILEGE_DESCRIPTIONS[label] || 'VIP privilege details.'})} style={[styles.privilege,!active&&styles.privilegeLocked]}>
+       <View style={styles.privilegeIconGlow}><OptionIcon name={icon}/></View><Text style={[styles.privilegeText,active?styles.privilegeTextActive:styles.privilegeTextLocked]}>{label}</Text>{active&&!!activeItem[2]&&<Text style={styles.privilegeDetail}>{activeItem[2]}</Text>}
+      </TouchableOpacity>;})}
+     </View>
+    </ScrollView>
+   </View>
+   <View style={styles.purchaseBar}>
+    <View style={{flex:1}}><Text style={styles.price}>New: {price} Gold</Text><Text style={styles.priceSub}>{activeTierDiscount?'25% active-tier renewal discount · ':selectedIsQueued?'Purchased · Waiting for activation · ':' ' }30 days · {current}</Text></View>
+    <TouchableOpacity style={[styles.buy,vipBusy&&{opacity:0.6}]} disabled={vipBusy} onPress={purchaseVip}><Text style={styles.buyText}>{vipBusy?'Please wait…':activeTierDiscount?'Renew':selectedIsQueued?'Buy Again':'Buy'}</Text></TouchableOpacity>
+   </View>
+  </> : page==='bag' ? <View style={styles.pageBody}>
+    <View style={styles.segment}>{['Received','Sent'].map(t=><TouchableOpacity key={t} onPress={()=>setBagTab(t)} style={[styles.segmentItem,bagTab===t&&styles.segmentActive]}><Text style={[styles.segmentText,bagTab===t&&styles.segmentTextActive]}>{t}</Text></TouchableOpacity>)}</View>
+    <View style={styles.bagRules}>
+      <Text style={styles.bagRulesTitle}>EVENT VIP REWARDS</Text>
+      <Text style={styles.bagRulesText}>VIP cards enter your Bag only when you earn them through an official event milestone or a top-three event reward.</Text>
+      <Text style={styles.bagRulesText}>Only cards in your Bag can be gifted. Each card follows its own gifting eligibility and criteria.</Text>
+      <Text style={styles.bagRulesText}>If a card is non-giftable, it stays for your personal use. Its Gift option unlocks only after you complete the criteria shown on that card.</Text>
+      <Text style={styles.bagRulesText}>Buying VIP for yourself does not add a gift card to your Bag. VIP renewal is only for your own membership.</Text>
+    </View>
+    <View style={styles.empty}><Text style={styles.emptyIcon}>♜</Text><Text style={styles.emptyText}>No {bagTab.toLowerCase()} event VIP cards yet.</Text></View>
+   </View> : <View style={styles.pageBody}>
+    <View style={styles.segment}>{['Purchase','Renewal','Send','Use'].map(t=><TouchableOpacity key={t} onPress={()=>setRecordsTab(t)} style={[styles.segmentItem,recordsTab===t&&styles.segmentActive]}><Text style={[styles.segmentText,recordsTab===t&&styles.segmentTextActive]}>{t}</Text></TouchableOpacity>)}</View>
+    <View style={styles.empty}><Text style={styles.emptyIcon}>▤</Text><Text style={styles.emptyText}>No {recordsTab.toLowerCase()} records yet.</Text></View>
+   </View>}
+  <Modal transparent visible={!!privilegePopup} animationType="fade" onRequestClose={()=>setPrivilegePopup(null)}>
+   <View style={styles.privilegeModalOverlay}>
+    <View style={styles.privilegeModal}>
+     <View style={styles.privilegeModalHeader}>
+      <Text style={styles.privilegeModalEyebrow}>✦ VIP PRIVILEGE</Text>
+      <TouchableOpacity onPress={()=>setPrivilegePopup(null)} hitSlop={{top:10,bottom:10,left:10,right:10}}><Text style={styles.privilegeModalClose}>×</Text></TouchableOpacity>
+     </View>
+     {privilegePopup&&<View style={styles.privilegeModalContent}>
+      <View style={styles.privilegeModalIcon}><OptionIcon name={privilegePopup.icon}/></View>
+      <Text style={styles.privilegeModalTitle}>{privilegePopup.label}</Text>
+      <Text style={styles.privilegeModalDescription}>{privilegePopup.description}</Text>
+     </View>}
+     <TouchableOpacity style={styles.privilegeModalButton} onPress={()=>setPrivilegePopup(null)}><Text style={styles.privilegeModalButtonText}>GOT IT</Text></TouchableOpacity>
+    </View>
+   </View>
+  </Modal>
+ </SafeAreaView>;
 }
 const styles=StyleSheet.create({
  root:{flex:1,backgroundColor:'#0B0917'},backgroundImage:{...StyleSheet.absoluteFillObject,width:'100%',height:'100%'},header:{height:52,flexDirection:'row',alignItems:'center',justifyContent:'center',backgroundColor:'#100D1BCC',borderBottomWidth:1,borderBottomColor:'#8A603955'},
