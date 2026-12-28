@@ -45,7 +45,9 @@ function AnimalArtwork({ animalName, size }) {
   if (!source || imageFailed) {
     return (
       <View pointerEvents="none" style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontSize: size * 0.72, lineHeight: size, textAlign: 'center' }}>{JUNGLE_ANIMAL_FALLBACK[animalName] || '🐾'}</Text>
+        <View style={{ width: size * 0.58, height: size * 0.58, borderRadius: size, backgroundColor: '#174F22', borderWidth: 2, borderColor: '#B8FF70', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: '#E6FFD2', fontSize: size * 0.34, fontWeight: '900' }}>?</Text>
+        </View>
       </View>
     );
   }
@@ -57,6 +59,39 @@ function AnimalArtwork({ animalName, size }) {
         onError={() => setImageFailed(true)}
         style={{ width: size, height: size }}
       />
+    </View>
+  );
+}
+
+function SpecialFoodArtwork({ type, size = 82 }) {
+  const isSalad = type === 'salad';
+  return (
+    <View pointerEvents="none" style={{ width: size, height: size * 0.82, alignItems: 'center', justifyContent: 'center' }}>
+      {isSalad ? (
+        <>
+          <View style={{ position: 'absolute', bottom: size * 0.08, width: size * 0.76, height: size * 0.34, borderBottomLeftRadius: size * 0.42, borderBottomRightRadius: size * 0.42, backgroundColor: '#E9F0D1', borderWidth: 3, borderColor: '#B8C98B', shadowColor: '#071B0B', shadowOpacity: 0.35, shadowRadius: 5, elevation: 5 }} />
+          {[
+            { left: 0.20, top: 0.24, color: '#37B84A', rotate: '-32deg' },
+            { left: 0.38, top: 0.12, color: '#80C943', rotate: '12deg' },
+            { left: 0.56, top: 0.22, color: '#1E963E', rotate: '32deg' },
+            { left: 0.30, top: 0.38, color: '#A5D94E', rotate: '-12deg' },
+            { left: 0.51, top: 0.40, color: '#45A83A', rotate: '18deg' }
+          ].map((leaf, index) => (
+            <View key={index} style={{ position: 'absolute', left: size * leaf.left, top: size * leaf.top, width: size * 0.25, height: size * 0.34, borderRadius: size * 0.22, backgroundColor: leaf.color, borderWidth: 1.5, borderColor: '#D9F69A', transform: [{ rotate: leaf.rotate }], shadowColor: '#174F22', shadowOpacity: 0.4, shadowRadius: 3, elevation: 3 }} />
+          ))}
+          <View style={{ position: 'absolute', top: size * 0.18, left: size * 0.44, width: size * 0.07, height: size * 0.27, borderRadius: size, backgroundColor: '#F4D75B', transform: [{ rotate: '35deg' }] }} />
+        </>
+      ) : (
+        <>
+          <View style={{ position: 'absolute', left: size * 0.16, top: size * 0.20, width: size * 0.58, height: size * 0.50, borderRadius: size * 0.24, backgroundColor: '#A92F22', borderWidth: 3, borderColor: '#F1A15A', transform: [{ rotate: '-12deg' }], shadowColor: '#3A100B', shadowOpacity: 0.5, shadowRadius: 5, elevation: 5 }}>
+            <View style={{ position: 'absolute', left: size * 0.10, top: size * 0.09, width: size * 0.36, height: size * 0.27, borderRadius: size, borderWidth: 3, borderColor: '#F6C27D', backgroundColor: '#C94A32' }} />
+            <View style={{ position: 'absolute', left: size * 0.20, top: size * 0.16, width: size * 0.12, height: size * 0.09, borderRadius: size, backgroundColor: '#F7D08C' }} />
+          </View>
+          <View style={{ position: 'absolute', right: size * 0.06, top: size * 0.38, width: size * 0.25, height: size * 0.14, borderRadius: size, backgroundColor: '#F4E7C8', borderWidth: 2, borderColor: '#B9A27B', transform: [{ rotate: '-22deg' }] }} />
+          <View style={{ position: 'absolute', right: size * 0.17, top: size * 0.26, width: size * 0.18, height: size * 0.20, borderRadius: size, backgroundColor: '#F4E7C8', borderWidth: 2, borderColor: '#B9A27B' }} />
+          <View style={{ position: 'absolute', right: size * 0.00, top: size * 0.42, width: size * 0.18, height: size * 0.20, borderRadius: size, backgroundColor: '#F4E7C8', borderWidth: 2, borderColor: '#B9A27B' }} />
+        </>
+      )}
     </View>
   );
 }
@@ -528,9 +563,9 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
               <View style={{ alignItems: 'center', justifyContent: 'center', marginBottom: 7 }}>
                 <View style={{ width: 100, height: 88, alignItems: 'center', justifyContent: 'center' }}>
                   {winningFood.special === 'salad' ? (
-                    <Text style={{ fontSize: 68, lineHeight: 78, textShadowColor: '#24552B', textShadowOffset: { width: 0, height: 5 }, textShadowRadius: 8, includeFontPadding: false }}>🥗</Text>
+                    <SpecialFoodArtwork type="salad" size={92} />
                   ) : winningFood.special === 'meat' ? (
-                    <Text style={{ fontSize: 68 }}>🍖</Text>
+                    <SpecialFoodArtwork type="meat" size={92} />
                   ) : (
                     <AnimalArtwork animalName={winningFood.name} size={82} />
                   )}
