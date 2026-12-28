@@ -1,11 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import HtmlCssIcon from './HtmlCssIcon';
+import HtmlCasinoTitle from './HtmlCasinoTitle';
+import HtmlRoyal77Panel from './HtmlRoyal77Panel';
 import { Modal, SafeAreaView, ScrollView, View, Text, TouchableOpacity, Pressable, StatusBar, Alert, useWindowDimensions, Animated, Easing, Image, ImageBackground, Platform } from 'react-native';
 
 const C = { bg: '#003F20', panel: '#00652D', panel2: '#07823C', gold: '#F4C94E', gold2: '#FFF3B8', pink: '#FF2B83', white: '#FFF8EC', green: '#27C978' };
 const REEL_SYMBOLS = ['777', '77', '7', 'BAR3', 'BAR2', 'BAR1', 'CHERRY'];
 const PAYOUT = { '777': 50, '77': 25, '7': 15, BAR3: 8, BAR2: 6, BAR1: 4, CHERRY: 2 };
 const MULTIPLIERS = [2, 3, 5, 10];
+const MULTIPLIER_SYMBOLS = MULTIPLIERS.map(String);
 const REEL_ASSETS = {
   '777': require('./assets/777.png'),
   '77': require('./assets/77.png'),
@@ -27,49 +30,60 @@ function PayCell({ title, payout, emoji, symbol, height = 38 }) {
   </View>;
 }
 const REEL_ITEM_HEIGHT = 68;
-function ReelCylinder({ value, items, spinning, stopDelay, width, multiplier = false }) {
+function ReelCylinder({ value, items, spinning, resultReady, stopDelay, width, multiplier = false }) {
   const offset = useRef(new Animated.Value(0)).current;
   const animationRef = useRef(null);
+  const valueRef = useRef(value);
   const [rolling, setRolling] = useState(false);
+  valueRef.current = value;
 
+  // Keep the reel moving smoothly while the server calculates the authoritative result.
   useEffect(() => {
-    let stopTimer;
     if (spinning) {
       setRolling(true);
       offset.setValue(0);
       animationRef.current = Animated.loop(Animated.timing(offset, {
         toValue: -REEL_ITEM_HEIGHT * items.length,
-        duration: 520,
+        duration: 980,
         easing: Easing.linear,
         useNativeDriver: true,
       }));
       animationRef.current.start();
-      stopTimer = setTimeout(() => {
-        animationRef.current?.stop();
-        // Ease the moving cylinder into its final front-facing position instead of
-        // abruptly resetting the reel to the top of its strip.
-        offset.stopAnimation(() => {
-          Animated.timing(offset, {
-            toValue: -REEL_ITEM_HEIGHT * 0.22,
-            duration: 160,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: true,
-          }).start(() => {
-            offset.setValue(0);
-            setRolling(false);
-          });
-        });
-      }, stopDelay);
     } else {
       animationRef.current?.stop();
+      offset.stopAnimation();
       offset.setValue(0);
       setRolling(false);
     }
     return () => {
-      if (stopTimer) clearTimeout(stopTimer);
       animationRef.current?.stop();
+      offset.stopAnimation();
     };
-  }, [spinning, stopDelay, items.length, offset]);
+  }, [spinning, items.length, offset]);
+
+  // Begin the deceleration only after the server result is ready. Land on the
+  // exact result symbol, not an arbitrary position followed by a visual snap.
+  useEffect(() => {
+    if (!spinning || !resultReady) return undefined;
+    const stopTimer = setTimeout(() => {
+      animationRef.current?.stop();
+      offset.stopAnimation(currentOffset => {
+        const symbolIndex = Math.max(0, items.indexOf(valueRef.current));
+        const stripHeight = REEL_ITEM_HEIGHT * items.length;
+        const completedCycles = Math.max(1, Math.floor(Math.abs(currentOffset) / stripHeight) + 1);
+        const targetOffset = -REEL_ITEM_HEIGHT * (completedCycles * items.length + symbolIndex);
+        Animated.timing(offset, {
+          toValue: targetOffset,
+          duration: 780,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }).start(({ finished }) => {
+          if (finished) setRolling(false);
+        });
+      });
+    }, stopDelay);
+    return () => clearTimeout(stopTimer);
+  }, [spinning, resultReady, stopDelay, items, offset]);
 
   const renderToken = (token, index) => {
     const isBar = !multiplier && token.startsWith('BAR');
@@ -126,6 +140,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
   const [biggestWinAmount, setBiggestWinAmount] = useState(null);
   const biggestWinTimeoutRef = useRef(null);
   const [spinning, setSpinning] = useState(false);
+  const [reelResultReady, setReelResultReady] = useState(false);
   const [turboEnabled, setTurboEnabled] = useState(false);
   const [shortcutOpen, setShortcutOpen] = useState(false);
   const [shortcutPage, setShortcutPage] = useState('menu');
@@ -184,6 +199,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
       return;
     }
     setSpinning(true);
+    setReelResultReady(false);
     setLastWin(0);
     // Optimistically debit the visible main TALKZY wallet immediately on Spin.
     // The server remains authoritative and the catch path reloads its balance.
@@ -202,14 +218,16 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
       // Keep the immediate stake deduction visible throughout the reel animation.
       // The confirmed server balance (including any payout) is applied when the spin ends.
       setTodayWinningCoins(Number(result.today_wins || 0));
-      const reelStopTimes = turboEnabled ? [800, 1250, 1700] : [1600, 2600, 3600];
-      const spinDuration = turboEnabled ? 2000 : 4000;
+      setReelResultReady(true);
+      const reelStopTimes = turboEnabled ? [850, 1700, 2550] : [1500, 2750, 4000];
+      const multiplierStopTime = turboEnabled ? 3400 : 5000;
+      const spinDuration = turboEnabled ? 4300 : 5900;
       finalReels.forEach((symbol, index) => {
         spinTimeoutsRef.current.push(setTimeout(() => {
           setReels(current => current.map((value, i) => i === index ? symbol : value));
-          if (index === 2) setMultiplier(nextMultiplier);
-        }, reelStopTimes[index]));
+        }, Math.max(0, reelStopTimes[index] - 120)));
       });
+      spinTimeoutsRef.current.push(setTimeout(() => setMultiplier(nextMultiplier), multiplierStopTime - 120));
       spinTimeoutsRef.current.push(setTimeout(() => {
         setReels(finalReels);
         setMultiplier(nextMultiplier);
@@ -229,6 +247,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
         };
         setSpinHistory(current => [historyEntry, ...current].slice(0, 50));
         setSpinning(false);
+        setReelResultReady(false);
         spinTimeoutsRef.current = [];
         api('/api/games/royal-77/state').then(state => {
           setBalance(Number(state?.balance || result.balance || 0));
@@ -243,6 +262,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
       }, spinDuration));
     } catch (error) {
       setSpinning(false);
+      setReelResultReady(false);
       Alert.alert('Spin failed', error?.message || 'Your spin could not be processed. Your balance has not been assumed.');
       try {
         const state = await api('/api/games/royal-77/state');
@@ -262,8 +282,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
 
           <View style={{ alignItems: 'center', justifyContent: 'center' }}>
             
-            <Text style={{ color: '#FFD36A', fontSize: compact ? 27 : 32, fontWeight: '900', letterSpacing: 2.5, textShadowColor: '#A34E18', textShadowRadius: 7, textShadowOffset: { width: 0, height: 2 } }}>Talkzy lucky 77</Text>
-            <View style={{ height: 1, width: compact ? 150 : 180, backgroundColor: '#B98A43', marginTop: 2 }} />
+            <HtmlCasinoTitle title="Talkzy lucky 77" compact={compact} height={50} />
             
           </View>
 
@@ -326,47 +345,21 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
             </Pressable>
           </Pressable>
         </Modal>
-        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Wallet" activeOpacity={0.8} onPress={onOpenWallet} style={{ flex: 1, minHeight: 58, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 13, borderWidth: 1.5, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68453F', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 8, elevation: 7 }}>
-            <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 13, borderRadius: 12, backgroundColor: 'rgba(255,239,180,0.16)' }} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minWidth: 0 }}>
-              <View style={{ width: 32, height: 32, flexShrink: 0, borderRadius: 16, borderWidth: 2.5, borderColor: '#FFF0A8', backgroundColor: '#B87516', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD96A', shadowOpacity: 0.8, shadowRadius: 4, elevation: 4 }}><View style={{ width: 23, height: 23, borderRadius: 12, borderWidth: 1.5, borderColor: '#FFE9A0', backgroundColor: '#E9B83F', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#8A4C12', fontSize: 15, lineHeight: 18, fontWeight: '900', includeFontPadding: false }}>T</Text></View></View>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#FFF1D7', fontSize: compact ? 17 : 20, fontWeight: '900', flexShrink: 1 }}>{balance.toLocaleString('en-IN')}</Text>
-            </View>
-          </TouchableOpacity>
-          <View style={{ flex: 1, minHeight: 58, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 13, borderWidth: 1.5, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#68453F', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 8, elevation: 7 }}>
-            <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 13, borderRadius: 12, backgroundColor: 'rgba(255,239,180,0.16)' }} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minWidth: 0 }}>
-              <View style={{ width: 32, height: 32, flexShrink: 0, borderRadius: 16, borderWidth: 2.5, borderColor: '#FFF0A8', backgroundColor: '#B87516', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD96A', shadowOpacity: 0.8, shadowRadius: 4, elevation: 4 }}><View style={{ width: 23, height: 23, borderRadius: 12, borderWidth: 1.5, borderColor: '#FFE9A0', backgroundColor: '#E9B83F', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#8A4C12', fontSize: 15, lineHeight: 18, fontWeight: '900', includeFontPadding: false }}>T</Text></View></View>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#FFF1D7', fontSize: compact ? 17 : 20, fontWeight: '900', flexShrink: 1 }}>{todayWinningCoins.toLocaleString('en-IN')}</Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={{ borderRadius: 13, borderWidth: 1, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', padding: 4, backgroundColor: '#8A5A43', marginBottom: 7, shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 9, elevation: 7 }}>
-          <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 17, borderRadius: 10, backgroundColor: 'rgba(255,239,180,0.12)' }} />
-          <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 13 : 15, fontWeight: '900', letterSpacing: 0.7, marginBottom: 4 }}>✦ ROYAL PAYTABLE ✦</Text>
-          <View style={{ flexDirection: 'row', gap: 4, marginBottom: 4 }}>
-            <PayCell title="777" symbol="777" payout="3 × 50" height={50} /><PayCell title="77" symbol="77" payout="3 × 25" height={50} /><PayCell title="7" symbol="7" payout="3 × 15" height={50} />
-          </View>
-          <View style={{ flexDirection: 'row', gap: 4, marginBottom: 4 }}>
-            <PayCell title="BAR BAR BAR" symbol="BAR3" payout="3 × 8" height={50} /><PayCell title="BAR BAR" symbol="BAR2" payout="3 × 6" height={50} /><PayCell title="BAR" symbol="BAR1" payout="3 × 4" height={50} />
-          </View>
-          <View style={{ flexDirection: 'row', gap: 4 }}>
-            <PayCell title="CHERRY" emoji="🍒" payout="3 × 2" height={50} /><PayCell title="ANY 777" payout="3 × 5" height={50} /><PayCell title="ANY BAR" payout="3 × 1" height={50} />
-          </View>
-        </View>
-
-        <View style={{ borderRadius: 13, borderWidth: 1, borderTopColor: '#FFE7A0', borderLeftColor: '#C9944D', borderRightColor: '#986331', borderBottomColor: '#633D25', padding: 5, backgroundColor: '#8A5A43', marginBottom: 7, shadowColor: '#FFD36B', shadowOpacity: 0.5, shadowRadius: 9, elevation: 7 }}>
-          <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 8, right: 8, height: 15, borderRadius: 10, backgroundColor: 'rgba(255,239,180,0.12)' }} />
-          <Text style={{ color: '#F0D28B', fontSize: compact ? 12 : 14, fontWeight: '900', letterSpacing: 0.5, textAlign: 'center', marginBottom: 4 }}>✦ MULTIPLIER ✦</Text>
-          <View style={{ flexDirection: 'row', gap: 4 }}>
-            {MULTIPLIERS.map((m, i) => <View key={m} style={{ flex: 1, minHeight: 36, borderRadius: 8, borderWidth: 1, borderTopColor: '#FFF0B0', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#80543C', alignItems: 'center', justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 2, shadowColor: '#FFD36B', shadowOpacity: 0.55, shadowRadius: 6, elevation: 6 }}>
-              <Text style={{ color: '#FFF0A8', fontSize: compact ? 12 : 14, fontWeight: '900' }}>{m}×</Text>
-              <Text style={{ color: '#FFF8ED', fontSize: compact ? 6 : 7, fontWeight: '900', marginTop: 1 }}>{['DOUBLE WIN', 'TRIPLE WIN', 'FIVE TIMES', 'TEN TIMES'][i]}</Text>
-            </View>)}
-          </View>
-        </View>
+        <HtmlRoyal77Panel
+          section="top"
+          balance={balance}
+          todayWinningCoins={todayWinningCoins}
+          symbolAssets={{
+            '777':Image.resolveAssetSource(REEL_ASSETS['777']).uri,
+            '77':Image.resolveAssetSource(REEL_ASSETS['77']).uri,
+            '7':Image.resolveAssetSource(REEL_ASSETS['7']).uri,
+            BAR3:Image.resolveAssetSource(REEL_ASSETS.BAR3).uri,
+            BAR2:Image.resolveAssetSource(REEL_ASSETS.BAR2).uri,
+            BAR1:Image.resolveAssetSource(REEL_ASSETS.BAR1).uri
+          }}
+          onWallet={onOpenWallet}
+          height={300}
+        />
 
         <View style={{ borderRadius: 25, borderWidth: 3, borderTopColor: '#FFF1B5', borderLeftColor: '#D99B43', borderRightColor: '#B77A35', borderBottomColor: '#70401F', padding: 7, backgroundColor: '#A87550', marginBottom: 12, shadowColor: '#FFD66B', shadowOpacity: spinning ? 0.18 : 0.9, shadowRadius: spinning ? 4 : 18, elevation: spinning ? 5 : 14 }}>
           <View style={{ borderRadius: 19, borderWidth: 2, borderTopColor: '#FFE6A0', borderLeftColor: '#D69B55', borderRightColor: '#9D6537', borderBottomColor: '#63391F', padding: 7, backgroundColor: '#8A5A43', shadowColor: '#FFCF70', shadowOpacity: 0.35, shadowRadius: 8, elevation: 7 }}>
@@ -375,8 +368,8 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
             </View>
             <View style={{ borderRadius: 15, borderWidth: 4, borderTopColor: '#FFE49A', borderLeftColor: '#B77A35', borderRightColor: '#B77A35', borderBottomColor: '#6E431F', padding: 5, backgroundColor: '#6B493A' }}>
               <View style={{ flexDirection: 'row', gap: 3, alignItems: 'stretch' }}>
-                {reels.map((value, i) => <ReelCylinder key={i} value={value} items={REEL_SYMBOLS} spinning={spinning} stopDelay={(turboEnabled ? [1050, 1450, 1800] : [2200, 3000, 3700])[i]} width={width} />)}
-                <ReelCylinder value={String(multiplier)} items={MULTIPLIERS.map(String)} spinning={spinning} stopDelay={turboEnabled ? 1800 : 3700} width={width} multiplier />
+                {reels.map((value, i) => <ReelCylinder key={i} value={value} items={REEL_SYMBOLS} spinning={spinning} resultReady={reelResultReady} stopDelay={(turboEnabled ? [850, 1700, 2550] : [1500, 2750, 4000])[i]} width={width} />)}
+                <ReelCylinder value={String(multiplier)} items={MULTIPLIER_SYMBOLS} spinning={spinning} resultReady={reelResultReady} stopDelay={turboEnabled ? 3400 : 5000} width={width} multiplier />
               </View>
             </View>
             <View style={{ height: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginTop: 7 }}>
@@ -385,18 +378,20 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
           </View>
         </View>
 
-        <Text style={{ textAlign: 'center', color: '#F0D28B', fontSize: compact ? 13 : 15, fontWeight: '900', marginTop: 1, marginBottom: 3 }}>WIN {lastWin.toLocaleString('en-IN')}</Text>
-        <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5, marginBottom: 8 }}>
-          <GoldButton onPress={() => setBet(v => Math.max(10, v - 10))} style={{ width: compact ? 29 : 32, height: 32 }}>−</GoldButton>
-          <View style={{ minWidth: compact ? 72 : 84, height: 32, borderRadius: 14, borderWidth: 1.5, borderTopColor: '#FFF0B0', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#805344', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.55, shadowRadius: 7, elevation: 6 }}><Text style={{ color: '#FFF0C8', fontSize: compact ? 12 : 14, fontWeight: '900' }}>BET {bet}</Text></View>
-          <GoldButton onPress={() => setBet(v => Math.min(50000, v + 10))} style={{ width: compact ? 38 : 44, height: 44 }}>+</GoldButton>
-          <GoldButton onPress={() => setBet(Math.max(10, Math.min(50000, balance)))} style={{ minWidth: compact ? 43 : 50, height: 32, fontSize: 15 }}><Text style={{ color: C.gold2, fontSize: compact ? 13 : 15, fontWeight: '900' }}>MAX</Text></GoldButton>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TouchableOpacity onPress={() => setTurboEnabled(value => !value)} disabled={spinning} style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: turboEnabled ? 2 : 1, borderTopColor: '#FFF3B5', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: turboEnabled ? '#C17A22' : '#68404E', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.58, shadowRadius: 8, elevation: 7, opacity: spinning ? 0.6 : 1 }}><Text style={{ color: '#FFE7A8', fontSize: compact ? 10 : 12, fontWeight: '900' }}>⚡ TURBO {turboEnabled ? 'ON' : 'OFF'}</Text></TouchableOpacity>
-          <TouchableOpacity onPress={spinRoyal77} disabled={spinning} style={{ flex: 1.25, height: compact ? 52 : 58, borderRadius: 17, borderWidth: 3, borderTopColor: '#E8FFC8', borderLeftColor: '#A7D987', borderRightColor: '#176D4A', borderBottomColor: '#0B4A34', backgroundColor: '#1CA96E', alignItems: 'center', justifyContent: 'center', shadowColor: '#75F2B3', shadowOpacity: 0.72, shadowRadius: 12, elevation: 10, opacity: spinning ? 0.65 : 1 }}><Text style={{ color: 'white', fontSize: compact ? 18 : 23, fontWeight: '900' }}>{spinning ? 'SPINNING…' : 'SPIN ↻'}</Text></TouchableOpacity>
-          <View style={{ flex: 1, height: compact ? 36 : 40, borderRadius: 11, borderWidth: 1, borderTopColor: '#FFF3B5', borderLeftColor: '#D5A050', borderRightColor: '#986331', borderBottomColor: '#633D25', backgroundColor: '#805344', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD36B', shadowOpacity: 0.55, shadowRadius: 7, elevation: 6 }}><HtmlCssIcon name="refresh" size={20} color="#FFE7A8" /></View>
-        </View>
+        <HtmlRoyal77Panel
+          section="bottom"
+          lastWin={lastWin}
+          bet={bet}
+          compact={compact}
+          spinning={spinning}
+          turboEnabled={turboEnabled}
+          onBetDown={()=>setBet(v=>Math.max(10,v-10))}
+          onBetUp={()=>setBet(v=>Math.min(50000,v+10))}
+          onMax={()=>setBet(Math.max(10,Math.min(50000,balance)))}
+          onTurbo={()=>setTurboEnabled(value=>!value)}
+          onSpin={spinRoyal77}
+          height={132}
+        />
         </ScrollView>
       {biggestWinAmount !== null && <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.58)', zIndex: 50 }}>
         <View style={{ width: '82%', minHeight: 142, borderRadius: 22, borderWidth: 3, borderTopColor: '#FFF2B8', borderLeftColor: '#E0AD54', borderRightColor: '#A86B32', borderBottomColor: '#684020', backgroundColor: '#68453F', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 20, shadowColor: '#FFD66B', shadowOpacity: 0.9, shadowRadius: 18, elevation: 20 }}>
