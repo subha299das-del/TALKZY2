@@ -24,7 +24,7 @@ const LEGACY_FRUITS = {
   lemon: { name: 'Lemon', emoji: '🍋', multiplier: null },
   cherry: { name: 'Cherry', emoji: '🍒', multiplier: null },
   peach: { name: 'Peach', emoji: '🍑', multiplier: null },
-  plum: { name: 'Plum', emoji: '🟣', multiplier: null }
+  plum: { name: 'Plum', emoji: '🫐', multiplier: null }
 };
 const getFruitByName = value => {
   const key = String(value || '').trim().toLowerCase();
