@@ -6793,6 +6793,13 @@ function renderRoomInterior() {
                 <ActivityIndicator size="large" color={C.accent} />
                 <Text style={{ color: C.muted, marginTop: 8, fontSize: 11 }}>Loading events...</Text>
               </View>
+            ) : officialEventsError && officialEvents.length === 0 ? (
+              <View style={{ paddingVertical: 20, alignItems: 'center' }}>
+                <Text style={{ color: C.muted, textAlign: 'center', fontSize: 12, marginBottom: 12 }}>{officialEventsError}</Text>
+                <TouchableOpacity onPress={loadOfficialEvents} style={{ backgroundColor: C.accent, borderRadius: 9, paddingHorizontal: 18, paddingVertical: 10 }}>
+                  <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>RETRY</Text>
+                </TouchableOpacity>
+              </View>
             ) : officialEvents.length === 0 ? (
               <Text style={{ color: C.muted, textAlign: 'center', paddingVertical: 22, fontSize: 12 }}>No live events available right now.</Text>
             ) : (
