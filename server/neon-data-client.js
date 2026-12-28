@@ -1,9 +1,10 @@
 'use strict';
 const crypto = require('crypto');
 const { Pool } = require('pg');
+const { databaseSslConfig } = require('./database-ssl');
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_SSL === 'disable' ? false : { rejectUnauthorized: false },
+  ssl: databaseSslConfig(),
   max: Number(process.env.PG_POOL_MAX || 10),
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000
