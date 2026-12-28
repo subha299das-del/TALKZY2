@@ -157,4 +157,3 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
     />
   );
 }
-}
