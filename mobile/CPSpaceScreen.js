@@ -5,14 +5,6 @@ import {
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import HtmlCssIcon from './HtmlCssIcon';
-import HtmlCPSummary from './HtmlCPSummary';
-import HtmlCPManagementScreen from './HtmlCPManagementScreen';
-import HtmlCPRelationshipPanel from './HtmlCPRelationshipPanel';
-import HtmlCPPublicScreen from './HtmlCPPublicScreen';
-import HtmlCPLevelPanel from './HtmlCPLevelPanel';
-import HtmlCPIntroModal from './HtmlCPIntroModal';
-import HtmlCPRingGallery from './HtmlCPRingGallery';
-import HtmlCPBindPrompt from './HtmlCPBindPrompt';
 import { DynamicAssetImage, DynamicAssetImageBackground } from './DynamicAssets';
 
 const PINK = '#F45AB5';
@@ -160,6 +152,7 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
   const [page, setPage] = useState('home');
   const [activeSection, setActiveSection] = useState('Privileges');
   const [showIntro, setShowIntro] = useState(false);
+  const [showPrivileges, setShowPrivileges] = useState(false);
   const [level, setLevel] = useState(1);
   const [relationship, setRelationship] = useState(null);
   const [incomingRequests, setIncomingRequests] = useState([]);
@@ -404,101 +397,275 @@ export default function CPSpaceScreen({ onClose, api, profile, userId, targetUse
 
 
   const renderInlineRingGallery = () => (
-    <HtmlCPRingGallery rings={ownedRings} onBuy={() => setPage('ringShop')} />
+    <View style={s.inlineRingPanel}>
+      <View style={{alignItems:'flex-end',marginBottom:8}}>
+        <TouchableOpacity onPress={() => setPage('ringShop')} style={s.ringPreviewButton}><Text style={s.ringPreview}>＋ Buy Rings</Text></TouchableOpacity>
+      </View>
+      {ownedRings.length ? <View style={s.inlineRingGrid}>
+        {ownedRings.map(ring => <View key={ring.id} style={s.inlineRingTile}>
+          <Text style={s.inlineRingIcon}>{ring.icon || '💍'}</Text>
+          <Text style={s.inlineRingName}>{ring.name}</Text>
+          <Text style={s.inlineRingPrice}>Owned by CP pair</Text>
+        </View>)}
+      </View> : <View style={s.inlineRingEmpty}><Text style={s.inlineRingEmptyIcon}>💍</Text><Text style={s.inlineRingEmptyText}>No purchased rings yet.</Text></View>}
+    </View>
   );
   const renderLevel = () => (!relationship?.partner && !isFounderPreview ? (
-    <View style={s.levelCard}><HtmlCPBindPrompt /></View>
+    <View style={s.levelCard}><Text style={{ color: '#9A287C', fontWeight: '800', textAlign: 'center', padding: 18 }}>Bind a CP partner to unlock and view CP privileges.</Text></View>
   ) : (
     <View style={s.levelCard}>
-      <HtmlCPLevelPanel
-        level={level}
-        availableLevel={availableLevel}
-        founderPreview={isFounderPreview && !relationship?.partner}
-        badgeUris={levels.map(item => 'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%20'+item.n+'%20badge.png')}
-        rewardHtml={rewardGridHtml(level)}
-        onLevelChange={setLevel}
-      />
+      {isFounderPreview && !relationship?.partner && <Text style={{ color: '#9A287C', fontWeight: '800', textAlign: 'center', marginBottom: 6 }}>FOUNDER PREVIEW · All 6 CP levels available for inspection only</Text>}
+      <ScrollView horizontal style={{height:66,flexGrow:0,flexShrink:0}} showsHorizontalScrollIndicator={false} contentContainerStyle={s.levelSelector}>
+        {levels.map(item => (
+          <TouchableOpacity key={item.n} disabled={!isFounderPreview && item.n > availableLevel} onPress={() => { if (isFounderPreview || item.n <= availableLevel) setLevel(item.n); }} style={[s.levelTab, level === item.n && s.levelTabActive, level !== item.n && s.levelTabDimmed, !isFounderPreview && item.n > availableLevel && s.levelTabLocked]}>
+            {item.n <= cpLevelBadges.length
+              ? <DynamicAssetImage assetKey={"cp.badge.level" + item.n} fallback={cpLevelBadges[item.n - 1]} style={s.levelTabMedalWeb} resizeMode="contain" />
+              : <WebView originWhitelist={['*']} source={{ html: miniLevelMedalHtml(item.n) }} style={s.levelTabMedalWeb} scrollEnabled={false} javaScriptEnabled />}
+            {!isFounderPreview && item.n > availableLevel && <Text style={s.levelTabLock}>🔒</Text>}
+            {level === item.n && <View style={s.levelTabUnderline} />}
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+      <View style={s.levelRewardsViewport}><WebView originWhitelist={['*']} source={{ html: rewardGridHtml(level) }} style={s.levelRewardsWebView} scrollEnabled javaScriptEnabled /></View>
     </View>
   ));
 
   if (readOnly) return (
     <DynamicAssetImageBackground assetKey="cp.background" fallback={require('./assets/cp background.png')} resizeMode="cover" imageStyle={s.fullScreenBackgroundImage} style={s.fullScreenBackground}>
-      {loading ? <View style={s.cpLoading}><ActivityIndicator color={PINK} size="large"/><Text style={s.cpLoadingText}>Loading CP details…</Text></View> : relationship?.partner ? (
-        <HtmlCPPublicScreen
-          gallery={showPublicRingGallery}
-          owner={relationship.owner || {}}
-          partner={relationship.partner || {}}
-          certificateUrl={'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20level%20'+Math.max(1,Math.min(6,Number(availableLevel || level || 1)))+'%20certificate.png'}
-          rings={ownedRings.filter(ring => { const category=String(ring.category || ring.type || '').toLowerCase(); return !category || category.includes('ring'); })}
-          onBack={showPublicRingGallery ? () => setShowPublicRingGallery(false) : onClose}
-          onOpenGallery={() => setShowPublicRingGallery(true)}
-        />
-      ) : <View style={s.cpUnavailable}><Text style={s.cpUnavailableIcon}>♡</Text><Text style={s.cpUnavailableTitle}>CP Certificate unavailable</Text><Text style={s.cpUnavailableText}>This user’s CP relationship details are not available right now.</Text></View>}
+      <View style={s.cpTopbar}>
+        <TouchableOpacity onPress={showPublicRingGallery ? () => setShowPublicRingGallery(false) : onClose} style={s.cpSpaceBack}><Text style={{fontSize:28,color:'#FFFFFF'}}>‹</Text></TouchableOpacity>
+        <Text style={s.cpSpaceTitle}>{showPublicRingGallery ? 'CP Ring Gallery' : 'CP Certificate'}</Text>
+        <View style={{width:44}} />
+      </View>
+      {loading ? <View style={s.cpLoading}><ActivityIndicator color={PINK} size="large" /><Text style={s.cpLoadingText}>Loading CP details…</Text></View> : relationship?.partner ? (
+        showPublicRingGallery ? (
+          <View style={{flex:1,paddingTop:4}}>
+            <View style={s.cpPartnerRow}>
+              <View style={s.cpPartnerItem}>
+                <View style={s.cpAvatarCircle}>
+                  {(relationship.owner?.avatar_url || relationship.owner?.photo_url || relationship.owner?.avatar) ? <Image source={{uri:relationship.owner.avatar_url || relationship.owner.photo_url || relationship.owner.avatar}} style={s.cpAvatarImage} resizeMode="cover" /> : <Text style={s.cpAvatarFallback}>👤</Text>}
+                </View>
+                <Text numberOfLines={1} style={s.cpPartnerName}>{relationship.owner?.display_name || relationship.owner?.name || 'CP Partner'}</Text>
+              </View>
+              <View style={s.cpCenterHeart}>
+                <WebView source={{html:cpHeartHtml(availableLevel || level)}} originWhitelist={['*']} javaScriptEnabled scrollEnabled={false} style={s.cpCenterHeartWeb} />
+              </View>
+              <View style={s.cpPartnerItem}>
+                <View style={s.cpAvatarCircle}>
+                  {(relationship.partner?.avatar_url || relationship.partner?.photo_url || relationship.partner?.avatar) ? <Image source={{uri:relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar}} style={s.cpAvatarImage} resizeMode="cover" /> : <Text style={s.cpAvatarFallback}>👤</Text>}
+                </View>
+                <Text numberOfLines={1} style={s.cpPartnerName}>{relationship.partner?.display_name || relationship.partner?.name || 'CP Partner'}</Text>
+              </View>
+            </View>
+            <View style={{flex:1,marginTop:4}}>
+              <Text style={{color:'#FFFFFF',fontSize:19,fontWeight:'900',textAlign:'center',marginBottom:8}}>💍 CP Ring Gallery</Text>
+              <View style={[s.referenceBottomPanel,{flex:1,height:undefined}]}>
+                <ScrollView contentContainerStyle={s.ringGrid}>
+                  {ownedRings.length ? ownedRings.filter(ring => {
+                    const category = String(ring.category || ring.type || '').toLowerCase();
+                    return !category || category.includes('ring');
+                  }).map(ring => (
+                    <View key={ring.id} style={s.ringTile}>
+                      <Text style={s.ringIcon}>{ring.icon || '💍'}</Text>
+                      <Text style={s.rewardLabel}>{ring.name}</Text>
+                    </View>
+                  )) : <Text style={s.empty}>This couple has not purchased any CP rings yet.</Text>}
+                </ScrollView>
+              </View>
+            </View>
+          </View>
+        ) : (
+          <View style={{flex:1,justifyContent:'center',alignItems:'center',paddingHorizontal:18}}>
+            <DynamicAssetImageBackground
+              assetKey={"cp.certificate.level" + Math.max(1, Math.min(6, Number(availableLevel || level || 1)))}
+              fallback={cpCertificateArtwork[Math.max(1, Math.min(6, Number(availableLevel || level || 1)))]}
+              resizeMode="contain"
+              style={{height:SCREEN_HEIGHT*0.56,width:'100%',backgroundColor:'transparent',alignItems:'center',justifyContent:'center'}}
+            >
+              <View style={{width:'100%',flexDirection:'row',alignItems:'center',justifyContent:'space-evenly',paddingHorizontal:12}}>
+                <View style={s.publicCpAvatarFrame}>
+                  {(relationship.owner?.avatar_url || relationship.owner?.photo_url || relationship.owner?.avatar) ? <Image source={{uri:relationship.owner.avatar_url || relationship.owner.photo_url || relationship.owner.avatar}} style={s.publicCpAvatar} resizeMode="cover" /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
+                </View>
+                <View style={s.publicCpAvatarFrame}>
+                  {(relationship.partner?.avatar_url || relationship.partner?.photo_url || relationship.partner?.avatar) ? <Image source={{uri:relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar}} style={s.publicCpAvatar} resizeMode="cover" /> : <Text style={s.publicCpAvatarFallback}>👤</Text>}
+                </View>
+              </View>
+            </DynamicAssetImageBackground>
+            <TouchableOpacity activeOpacity={0.86} onPress={() => setShowPublicRingGallery(true)} style={{height:54,width:'88%',marginTop:13,borderRadius:27,backgroundColor:'#35152F',borderWidth:1.8,borderColor:'#F8D88B',alignItems:'center',justifyContent:'center',flexDirection:'row',shadowColor:'#FF75C7',shadowOpacity:0.38,shadowRadius:12,shadowOffset:{width:0,height:4},elevation:9,overflow:'hidden'}}>
+              <View pointerEvents="none" style={{position:'absolute',top:2,left:18,right:18,height:1,borderRadius:2,backgroundColor:'rgba(255,255,255,0.42)'}} />
+              <Text style={{fontSize:19,marginRight:9,color:'#FFD98C',textShadowColor:'#FF8FCB',textShadowRadius:7}}>♥</Text>
+              <Text style={{color:'#FFF4D5',fontSize:16,fontWeight:'900',letterSpacing:1.1,textShadowColor:'#F06CB9',textShadowRadius:8}}>CP SPACE</Text>
+              <Text style={{color:'#F8D88B',fontSize:20,fontWeight:'900',marginLeft:10}}>›</Text>
+            </TouchableOpacity>
+          </View>
+        )
+      ) : (
+        <View style={s.cpUnavailable}><Text style={s.cpUnavailableIcon}>♡</Text><Text style={s.cpUnavailableTitle}>CP Certificate unavailable</Text><Text style={s.cpUnavailableText}>This user’s CP relationship details are not available right now.</Text></View>
+      )}
     </DynamicAssetImageBackground>
   );
 
   // The CP certificate preview uses the remotely replaceable background wrapper above.
-  if (['contacts','bind','rings','ringShop'].includes(page)) return (
-    <View style={{flex:1,backgroundColor:'#FFEAF6'}}>
-      <HtmlCPManagementScreen
-        page={page}
-        contacts={filteredContacts}
-        rings={rings}
-        ownedRings={ownedRings}
-        filteredRings={filteredRings}
-        selectedContact={selectedContact}
-        selectedRing={selectedRing}
-        ringCategory={ringCategory}
-        loading={loading}
-        busy={busy}
-        error={ringsError}
-        onBack={() => setPage(page === 'bind' ? 'contacts' : 'home')}
-        onSearch={setQuery}
-        onSelectContact={(index) => { const contact=filteredContacts[index]; if(contact){setSelectedContact(contact);setPage('bind');} }}
-        onSelectRing={(index) => { const ring=filteredRings[index]; if(ring) chooseRing(ring); }}
-        onCategory={setRingCategory}
-        onBuy={(index) => { const ring=rings[index]; if(ring) buyRing(ring); }}
-        onSend={bindPartner}
-        onChooseContacts={openContacts}
-        onChooseRing={() => setPage('rings')}
-      />
+  if (page === 'contacts') return (
+    <View style={s.screen}>{header('Contacts')}
+      <View style={s.search}><HtmlCssIcon name="search" size={20} color="#B6A0B0" /><TextInput value={query} onChangeText={setQuery} placeholder="Search username/ID" placeholderTextColor="#B9AAB4" style={s.searchInput}/></View>
+      {loading ? <ActivityIndicator color={PINK} style={{ marginTop: 30 }}/> :
+        <ScrollView>{filteredContacts.map((c, i) => (
+          <TouchableOpacity key={c.user_id || c.id || i} onPress={() => { setSelectedContact(c); setPage('bind'); }} style={s.contactRow}>
+            {c.avatar_url ? <Image source={{ uri: c.avatar_url }} style={s.avatar}/> : <View style={s.avatar}><Text>👤</Text></View>}
+            <View style={{ flex: 1 }}><Text style={s.contactName}>{c.display_name || c.name || 'TALKZY User'}</Text><Text style={s.contactId}>ID: {c.talkzy_id || '—'}</Text></View>
+            <Text style={{ color: PINK, fontWeight: '800' }}>Select ›</Text>
+          </TouchableOpacity>
+        ))}{!filteredContacts.length && <Text style={s.empty}>No contacts found.</Text>}</ScrollView>}
+    </View>
+  );
+
+  if (page === 'bind') return (
+    <View style={s.screen}>{header('Bind CP', () => setPage('contacts'))}
+      <View style={s.bindCard}>
+        <Text style={s.bindHeart}>💞</Text>
+        <Text style={s.sectionTitle}>Choose your CP partner</Text>
+        {selectedContact ? <View style={s.contactSelected}>
+          {selectedContact.avatar_url ? <Image source={{ uri: selectedContact.avatar_url }} style={s.avatar}/> : <View style={s.avatar}><Text>👤</Text></View>}
+          <Text style={s.contactName}>{selectedContact.display_name || selectedContact.name || 'TALKZY User'}</Text>
+          <Text style={s.contactId}>ID: {selectedContact.talkzy_id || '—'}</Text>
+        </View> : <View style={s.contactSelected}><Text style={s.empty}>Select a contact to continue.</Text>{pinkButton('Choose partner', openContacts)}</View>}
+        <Text style={s.sectionTitle}>Selected ring</Text>
+        <TouchableOpacity onPress={() => setPage('rings')} style={s.ringPreviewButton}><Text style={s.ringPreview}>{selectedRing?.icon || '💍'} {selectedRing?.name || 'Choose a ring'}  ›</Text></TouchableOpacity>
+        {pinkButton(busy ? 'SENDING…' : 'Send CP request', bindPartner, busy || !selectedContact || !selectedRing)}
+      </View>
+    </View>
+  );
+
+  if (page === 'ringShop') return (
+    <View style={s.screen}>{header('Buy CP Rings', () => setPage('home'))}
+      <ScrollView contentContainerStyle={s.ringGrid}>
+        {rings.length ? rings.map(ring => {
+          const owned = ownedRings.some(item => String(item.id) === String(ring.id));
+          return <View key={ring.id} style={s.ringTile}>
+            <Text style={s.ringIcon}>{ring.icon || '💍'}</Text>
+            <Text style={s.rewardLabel}>{ring.name}</Text>
+            <Text style={s.ringPrice}>{Number(ring.price || 0) ? Number(ring.price).toLocaleString('en-IN') + ' Gold Coins' : 'Free'}</Text>
+            {owned
+              ? <Text style={s.ringDetails}>Already owned by CP pair</Text>
+              : <TouchableOpacity disabled={busy} onPress={() => buyRing(ring)} style={s.button}><Text style={s.buttonText}>{busy ? 'PLEASE WAIT…' : 'Buy Ring'}</Text></TouchableOpacity>}
+          </View>;
+        }) : <Text style={s.empty}>{ringsError || 'No rings are currently available.'}</Text>}
+      </ScrollView>
+    </View>
+  );
+
+  if (page === 'rings') return (
+    <View style={s.screen}>{header('Ring Gallery')}
+      <View style={s.storeTabs}>
+        {['Card','CP Ring'].map(tab => <TouchableOpacity key={tab} onPress={() => setRingCategory(tab)} style={[s.storeTab, ringCategory===tab && s.storeTabActive]}><Text style={[s.storeTabText,ringCategory===tab&&s.storeTabTextActive]}>{tab}</Text></TouchableOpacity>)}
+      </View>
+      <ScrollView contentContainerStyle={s.ringGrid}>
+        {filteredRings.length ? filteredRings.map(r => (
+          <TouchableOpacity key={r.id} onPress={() => chooseRing(r)} style={[s.ringTile, selectedRing?.id === r.id && s.ringSelected]}>
+            <Text style={s.ringIcon}>{r.icon || '💍'}</Text><Text style={s.rewardLabel}>{r.name}</Text>
+            <Text style={s.ringPrice}>{Number(r.price || 0) ? Number(r.price).toLocaleString('en-IN') + ' coins' : 'Free'}</Text>
+            <Text style={s.ringDetails}>Details  ›</Text>
+          </TouchableOpacity>
+        )) : <Text style={s.empty}>{ringsError || `No ${ringCategory} items are currently available.`}</Text>}
+      </ScrollView>
     </View>
   );
 
   return (
-    <View style={s.fullScreenBackground}>
-      <WebView
-        source={{ html: '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#FFEAF6}.bg{position:absolute;inset:0;background:#FFEAF6 url("https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/cp%20background.png") center/cover no-repeat}</style></head><body><div class="bg"></div></body></html>' }}
-        style={StyleSheet.absoluteFillObject}
-        originWhitelist={['*']}
-        javaScriptEnabled={false}
-        domStorageEnabled={false}
-        scrollEnabled={false}
-        bounces={false}
-        overScrollMode="never"
-        setSupportMultipleWindows={false}
-        backgroundColor="transparent"
-        androidLayerType="software"
-        pointerEvents="none"
-      />
-      <HtmlCPSummary days={cpCountdownDays} hours={cpCountdownHours} minutes={cpCountdownMinutes} seconds={cpCountdownSeconds} points={cpTotalPoints.toLocaleString('en-IN')} active={activeSection} onRules={()=>setShowIntro(true)} onSection={setActiveSection}/>
+    <ImageBackground source={require('./assets/cp background.png')} resizeMode="cover" imageStyle={s.fullScreenBackgroundImage} style={s.fullScreenBackground}>
+      <View style={s.cpTopbar}>
+        <TouchableOpacity style={s.cpTopTabActive}><Text style={s.cpTopTabActiveText}>CP</Text></TouchableOpacity>
+        <TouchableOpacity style={s.rulesButton} onPress={() => setShowIntro(true)}><Text style={s.rulesButtonText}>Rules</Text></TouchableOpacity>
+      </View>
       <View style={{ flex: 1 }}>
         {loading && <ActivityIndicator color={PINK} style={{ marginTop: 4 }}/>}
-        <HtmlCPRelationshipPanel
-          profile={profile}
-          partner={relationship?.partner}
-          incomingRequests={incomingRequests}
-          outgoingRequests={outgoingRequests}
-          busy={busy}
-          level={relationship?.partner ? availableLevel : (isFounderPreview ? level : 1)}
-          onRespond={(index, accept) => { const request=incomingRequests[index]; if(request?.id) respondToRequest(request.id, accept); }}
-        />
+        <View style={{ flex: 1, minHeight: 132, justifyContent: 'center' }}>
+          <View style={[s.cpPartnerRow, { marginTop: 0, marginBottom: 0 }]}>
+            <View style={s.cpPartnerItem}>
+              <View style={s.cpAvatarCircle}>
+                {(profile?.avatar_url || profile?.photo_url || profile?.avatar) ? <Image source={{ uri: profile.avatar_url || profile.photo_url || profile.avatar }} style={s.cpAvatarImage} resizeMode="cover" /> : <Text style={s.cpAvatarFallback}>👤</Text>}
+              </View>
+              <Text numberOfLines={1} style={s.cpPartnerName}>{displayName}</Text>
+            </View>
+            <View style={s.cpCenterHeart}>
+              <WebView source={{ html: cpHeartHtml(level) }} originWhitelist={['*']} javaScriptEnabled scrollEnabled={false} style={s.cpCenterHeartWeb} />
+            </View>
+            <View style={s.cpPartnerItem}>
+              <View style={s.cpAvatarCircle}>
+                {relationship?.partner ? ((relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar) ? <Image source={{ uri: relationship.partner.avatar_url || relationship.partner.photo_url || relationship.partner.avatar }} style={s.cpAvatarImage} resizeMode="cover" /> : <Text style={s.cpAvatarFallback}>👤</Text>) : null}
+              </View>
+              {relationship?.partner ? <Text numberOfLines={1} style={s.cpPartnerName}>{relationship.partner.display_name || relationship.partner.name || 'CP Partner'}</Text> : <Text style={s.cpPartnerName}> </Text>}
+            </View>
+          </View>
+        </View>
+        <ScrollView style={{ maxHeight: 110, flexGrow: 0 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 4 }}>
+          {incomingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>CP invitations</Text>{incomingRequests.map(request => <View key={request.id} style={s.requestRow}><Text style={s.requestName}>{request.display_name || 'TALKZY User'} wants to bind CP with you</Text><View style={s.requestActions}><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, true)} style={s.acceptButton}><Text style={s.requestActionText}>Accept</Text></TouchableOpacity><TouchableOpacity disabled={busy} onPress={() => respondToRequest(request.id, false)} style={s.declineButton}><Text style={s.requestActionText}>Decline</Text></TouchableOpacity></View></View>)}</View>}
+          {outgoingRequests.length > 0 && <View style={s.inviteCard}><Text style={s.inviteTitle}>Waiting for response</Text>{outgoingRequests.map(request => <Text key={request.id} style={s.inviteCopy}>{request.display_name || 'TALKZY User'} • Invitation pending</Text>)}</View>}
+        </ScrollView>
         <View style={[s.referenceBottomPanel,{marginTop:65}]}>
+          <View style={s.cpProgressStrip}>
+            <View style={s.cpCountdownBlock}>
+              <Text style={s.cpProgressEyebrow}>TIME LEFT</Text>
+              <View style={s.cpCountdownValues}>
+                <View style={s.cpCountdownUnit}><Text style={s.cpCountdownNumber}>{cpCountdownDays}</Text><Text style={s.cpCountdownLabel}>D</Text></View>
+                <Text style={s.cpCountdownColon}>:</Text>
+                <View style={s.cpCountdownUnit}><Text style={s.cpCountdownNumber}>{cpCountdownHours}</Text><Text style={s.cpCountdownLabel}>H</Text></View>
+                <Text style={s.cpCountdownColon}>:</Text>
+                <View style={s.cpCountdownUnit}><Text style={s.cpCountdownNumber}>{cpCountdownMinutes}</Text><Text style={s.cpCountdownLabel}>M</Text></View>
+                <Text style={s.cpCountdownColon}>:</Text>
+                <View style={s.cpCountdownUnit}><Text style={s.cpCountdownNumber}>{cpCountdownSeconds}</Text><Text style={s.cpCountdownLabel}>S</Text></View>
+              </View>
+            </View>
+            <View style={s.cpProgressDetails}>
+              <View style={s.cpProgressTopLine}>
+                <Text style={s.cpProgressEyebrow}>TOTAL CP POINTS</Text>
+                <Text style={s.cpProgressTotal}>{cpTotalPoints.toLocaleString('en-IN')}</Text>
+              </View>
+              <View style={s.cpProgressTrack}><View style={[s.cpProgressPointer,{left:0}]} /></View>
+              <Text style={s.cpPointsRemaining}>Points to next level: Waiting for level targets</Text>
+            </View>
+          </View>
+          <View style={s.referenceSectionTabs}>
+            <TouchableOpacity onPress={() => setActiveSection('Privileges')} style={[s.referenceSectionTab, activeSection === 'Privileges' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Privileges</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => setActiveSection('Ring Gallery')} style={[s.referenceSectionTab, activeSection === 'Ring Gallery' && s.referenceSectionTabActive]}><Text style={s.referenceSectionText}>Ring Gallery</Text></TouchableOpacity>
+          </View>
           {activeSection === 'Privileges' ? renderLevel() : renderInlineRingGallery()}
         </View>
       </View>
-      <HtmlCPIntroModal visible={showIntro} onClose={() => setShowIntro(false)} />
-    </View>
+            <Modal visible={showIntro} transparent animationType="fade" onRequestClose={() => setShowIntro(false)}>
+        <View style={s.overlay}><View style={s.modalCard}>
+          <Text style={s.modalTitle}>CP Introduction</Text>
+          <ScrollView style={{ maxHeight: 390 }}>
+            <Text style={s.modalText}>Level-exclusive gifts</Text>
+            <Text style={s.modalText}>Each CP level has corresponding exclusive gifts and benefits. As CP level increases, tier-exclusive gifts are gradually unlocked. Gifts at each level can also unlock medals and collectibles that record relationship advancement.</Text>
+            <Text style={s.modalText}>Max Level Celebration Event</Text>
+            <Text style={s.modalText}>A CP pair receives one celebration opportunity on first reaching the maximum level. The celebration must be scheduled within 30 days after reaching maximum level.</Text>
+            <Text style={s.modalText}>Celebration privileges</Text>
+            <Text style={s.modalText}>During the celebration period, both CPs receive limited-time exclusive benefits, including celebration outfits and decorations, exclusive gifts, a 1.1× intimacy bonus and a commemorative ring. CP relationships cannot be dissolved during the celebration period. Cancelling an official room reservation for personal reasons incurs a 100K coin fee. SVIP and celebration intimacy bonuses are either/or, not cumulative.</Text>
+            <Text style={s.modalText}>30 Day Rank Retention Card</Text>
+            <Text style={s.modalText}>After reaching the specified level, the system sends a retention card to both parties' backpacks. Using it keeps the CP level at the current level for 30 days after the current expiration date. The card is valid for 15 days from issue.</Text>
+            <Text style={s.modalText}>How to bind the CP relationship</Text>
+            <Text style={s.modalText}>Each user can bind only one CP. Invite a friend; when they agree, you immediately become CP. If they refuse, the coins spent initiating the invitation are returned. If there is no response within 24 hours, the invitation becomes invalid. The invitation can be cancelled before binding succeeds.</Text>
+            <Text style={s.modalText}>Unbinding</Text>
+            <Text style={s.modalText}>If the other party does not deal with the invitation within 24 hours, it is automatically unbound. Once a CP relationship is unbound, it cannot be restored; CP intimacy is cleared and shared CP titles, rings and privileges disappear.</Text>
+            <Text style={s.modalText}>How to get CP value</Text>
+            <Text style={s.modalText}>Send gifts or rings to your CP. Gift value of 2 coins equals 1 CP value. CP value is issued after the gift is sent, and both CP parties share the same CP value.</Text>
+            <Text style={s.modalText}>CP level rules</Text>
+            <Text style={s.modalText}>When the CP level expires, it is re-evaluated according to the current CP value. If the conditions are met, the original level remains; otherwise, the level is downgraded. Once unbound, all CP privileges obtained disappear and cannot be restored.</Text>
+          </ScrollView>
+          {pinkButton('OK', () => setShowIntro(false))}
+        </View></View>
+      </Modal>
+      <Modal visible={showPrivileges} transparent animationType="fade" onRequestClose={() => setShowPrivileges(false)}>
+        <View style={s.overlay}><View style={s.modalCard}>
+          <Text style={s.modalTitle}>CP privileges</Text>
+          <Text style={s.modalText}>{currentLevel.title}</Text>
+          {currentLevel.rewards.map(x => <Text key={x} style={s.modalText}>♥  {x}</Text>)}
+          {pinkButton('OK', () => setShowPrivileges(false))}
+        </View></View>
+      </Modal>
+    </ImageBackground>
   );
 }
 
