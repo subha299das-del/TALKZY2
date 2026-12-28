@@ -184,5 +184,6 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
     onRegister={()=>runAction(`/api/rooms/${roomId}/support/register`,'Registration successful','You have been added to this room’s weekly reward candidate list.')}
     onQuit={()=>Alert.alert('Quit registration?','You will leave this room’s weekly reward candidate list.',[{text:'Cancel',style:'cancel'},{text:'Quit',style:'destructive',onPress:()=>runAction(`/api/rooms/${roomId}/support/quit`,'Registration removed','You have left the candidate list.')}])}
     onToggleRules={()=>setShowRules(value=>!value)}
+    onRemoveCandidate={id=>{const candidate=(data?.candidates||[]).find(item=>String(item.id)===String(id));if(candidate)removeCandidate(candidate);}}
   />;
 }
