@@ -107,6 +107,19 @@ import FamilyScreen from './FamilyScreen';
 import FounderControlCenter from './FounderControlCenter';
 import { DynamicAssetImage, DynamicAssetLottie, useDynamicAsset } from './DynamicAssets';
 
+function createSingleFlightTask(task) {
+  let inFlight = false;
+  return async (...args) => {
+    if (inFlight) return undefined;
+    inFlight = true;
+    try {
+      return await task(...args);
+    } finally {
+      inFlight = false;
+    }
+  };
+}
+
 WebBrowser.maybeCompleteAuthSession();
 const MIC_ON_ICON = require('./assets/mic_on.png');
 const CP_MIC_EFFECT_HTML = {
@@ -2327,8 +2340,9 @@ useEffect(() => {
       console.log('Room presence refresh:', error.message);
     }
   };
-  refresh();
-  const interval = setInterval(refresh, 20000);
+  const refreshOnce = createSingleFlightTask(refresh);
+  refreshOnce();
+  const interval = setInterval(refreshOnce, 20000);
   return () => {
     active = false;
     clearInterval(interval);
@@ -2371,8 +2385,9 @@ useEffect(() => {
       console.log('YouTube state refresh:', error.message);
     }
   };
-  refreshYoutube();
-  const interval = setInterval(refreshYoutube, 5000);
+  const refreshYoutubeOnce = createSingleFlightTask(refreshYoutube);
+  refreshYoutubeOnce();
+  const interval = setInterval(refreshYoutubeOnce, 5000);
   return () => { active = false; clearInterval(interval); };
 }, [selectedRoom?.id]);
 
@@ -2638,8 +2653,9 @@ useEffect(() => {
       if (active) console.log('Wallet balance refresh:', error.message);
     }
   }
-  refreshWalletBalances();
-  const interval = setInterval(refreshWalletBalances, 15000);
+  const refreshWalletBalancesOnce = createSingleFlightTask(refreshWalletBalances);
+  refreshWalletBalancesOnce();
+  const interval = setInterval(refreshWalletBalancesOnce, 15000);
   return () => { active = false; clearInterval(interval); };
 }, [session?.user?.id]);
 
@@ -3038,8 +3054,9 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
         if (!result.group) { setSelectedFamilyGroup(null); setFamilyGroupMessages([]); }
       } catch (error) { console.log('Family group inbox:', error?.message || error); }
     };
-    loadFamilyGroup();
-    const timer = setInterval(loadFamilyGroup, 12000);
+    const loadFamilyGroupOnce = createSingleFlightTask(loadFamilyGroup);
+    loadFamilyGroupOnce();
+    const timer = setInterval(loadFamilyGroupOnce, 12000);
     return () => { active = false; clearInterval(timer); };
   }, [activeTab, session?.user?.id, messageCenterRefreshKey]);
 
@@ -3053,8 +3070,9 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
         if (active) setFamilyGroupMessages(result.messages || []);
       } catch (error) { if (active) Alert.alert('Family group', error.message || 'Could not load group messages.'); }
     };
-    loadMessages();
-    const timer = setInterval(loadMessages, 4000);
+    const loadMessagesOnce = createSingleFlightTask(loadMessages);
+    loadMessagesOnce();
+    const timer = setInterval(loadMessagesOnce, 4000);
     return () => { active = false; clearInterval(timer); };
   }, [selectedFamilyGroup?.family_id]);
 
@@ -7895,11 +7913,12 @@ function renderEvents() {
       }
     };
     setGameRoomLobbiesLoading(true);
-    refreshGameRoomLobbies();
+    const refreshGameRoomLobbiesOnce = createSingleFlightTask(refreshGameRoomLobbies);
+    refreshGameRoomLobbiesOnce();
     const channel = talkzyData.channel('talkzy-public-game-lobbies')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_room_game_lobbies' }, refreshGameRoomLobbies)
       .subscribe();
-    const timer = setInterval(refreshGameRoomLobbies, 15000);
+    const timer = setInterval(refreshGameRoomLobbiesOnce, 15000);
     return () => { active = false; clearInterval(timer); talkzyData.removeChannel(channel); };
   }, [session?.user?.id, activeTab, screen, talkzyData]);
 
