@@ -38,7 +38,7 @@ let familyTagInstanceCounter = 0;
 
 function FamilyTierTag({ level='Bronze I', label='FAMILY NAME', width=116, height=28 }) {
   const [instanceId] = useState(() => 'familyTag' + (++familyTagInstanceCounter));
-  const match = String(level || 'Bronze I').trim().match(/^(Bronze|Silver|Amethyst|Gold|Obsidian)\\s+(I{1,3}|IV|V)$/i);
+  const match = String(level || 'Bronze I').trim().match(/^(Bronze|Silver|Amethyst|Gold|Obsidian)\s+(I{1,3}|IV|V)$/i);
   const tier = match ? Object.keys(FAMILY_TAG_PALETTES).find(k=>k.toLowerCase()===match[1].toLowerCase()) : 'Bronze';
   const romanKey = match ? match[2].toUpperCase() : 'I';
   const palette = FAMILY_TAG_PALETTES[tier];
