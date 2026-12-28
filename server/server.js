@@ -1492,6 +1492,19 @@ async function canStartRoomGame(room, userId, gameName) {
   return data?.game_start_permissions?.[gameName] === 'all_members';
 }
 
+async function canJoinRoomGame(room, userId, lobbyId) {
+  if (!room || typeof lobbyId !== 'string' || !lobbyId || lobbyId.length > 100) return false;
+  const { data, error } = await db.from('talkzy_room_game_lobbies')
+    .select('lobby_id,room_id,host_user_id,game_name,expires_at,player_count,max_players')
+    .eq('lobby_id', lobbyId).eq('room_id', room.id)
+    .gt('expires_at', new Date().toISOString()).maybeSingle();
+  if (error) throw error;
+  if (!data || data.host_user_id === userId || !ROOM_GAME_NAMES.has(String(data.game_name || ''))) return false;
+  const count = Number(data.player_count || 0);
+  const maximum = Number(data.max_players || 0);
+  return Number.isFinite(count) && Number.isFinite(maximum) && maximum > 0 && count < maximum;
+}
+
 async function canAccessRealtimeChannel(channel, userId, payload = null, event = '', operation = 'read') {
   const policy = resolveRealtimeChannel(channel);
   if (!policy) return false;
@@ -1555,6 +1568,10 @@ async function canAccessRealtimeChannel(channel, userId, payload = null, event =
     }
     if (type === 'request_private_state') {
       return payload?.recipientId === userId && typeof payload?.lobbyId === 'string';
+    }
+    if (type === 'join_game') {
+      return payload?.player?.id === userId &&
+        await canJoinRoomGame(room, userId, payload?.lobbyId);
     }
     if (['lobby_state','game_state','game_sound','lobby_closed'].includes(type)) {
       if (typeof payload?.lobbyId !== 'string' || !payload.lobbyId.endsWith('-' + userId)) return false;
