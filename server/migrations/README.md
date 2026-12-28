@@ -40,3 +40,8 @@ This runner tracks only the additive SQL files in `server/migrations/`. It does 
 ## Special ID catalogue and review
 
 The migration `20261229120000_special_id_catalogue_and_review.sql` creates the Neon-backed Special ID catalogue, application state, and review queue. It is tracked by the same `server/migrate.js` runner. After reviewing the SQL and checking the target database, run `npm run migrate:status` first, then apply pending migrations with `npm run migrate`. The Founder APIs are `PUT /api/owner/unique-id/catalog`, `GET /api/owner/unique-id/applications`, and `PATCH /api/owner/unique-id/applications/:id`; user catalogue reads use `GET /api/unique-id/catalog`.
+
+
+## Royal Fruit Crown payout and global clock
+
+The migration `20261229140000_royal_fruit_crown_payout_and_clock.sql` adds the current player's settled round payout to the live state response as `my_winning_amount`, then installs and schedules the existing unified game-clock dispatcher through Neon `pg_cron` at one-second intervals. Before applying it on Neon, set the production compute's `cron.database_name` setting to `talkzy` and restart that compute as described in Neon documentation. This restart drops active database connections briefly. The migration is additive and does not modify fruit rules, multipliers, bets, wallets, or historical records.
