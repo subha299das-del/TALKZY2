@@ -1503,7 +1503,7 @@ async function canAccessRealtimeChannel(channel, userId, payload = null, event =
     const room = await getRoom(roomId);
     if (!room || !(await canEnterRoom(room, userId))) return false;
     const { data, error } = await db.from('talkzy_lucky_bags')
-      .select('id').eq('id', bagId).eq('sender_id', userId).eq('scope', 'world').maybeSingle();
+      .select('id').eq('id', bagId).eq('sender_id', userId).eq('room_id', roomId).eq('scope', 'world').maybeSingle();
     if (error) throw error;
     return Boolean(data);
   }
