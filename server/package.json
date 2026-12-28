@@ -7,7 +7,10 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "migrate": "node migrate.js",
+    "migrate:status": "node migrate.js --status",
+    "migrate:baseline": "node migrate.js --baseline-existing"
   },
   "dependencies": {
     "express": "^4.21.2",

@@ -30,7 +30,11 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Check backend JavaScript syntax
         working-directory: server
-        run: node --check server.js
+        run: |
+          node --check server.js
+          node --check migrate.js
+          node --check database-ssl.js
+          node --check realtime-channel-policy.js
       - name: Run backend API and security regression tests
         working-directory: server
         run: npm test

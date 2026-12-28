@@ -71,7 +71,7 @@ export default function HtmlFruitCrownGame({
   }, [data, loaded]);
 
   return <View style={{ flex: 1, minHeight: 0, backgroundColor: 'transparent' }}>
-    <WebView ref={webRef} source={{ html }} onLoadEnd={() => setLoaded(true)} originWhitelist={['*']} javaScriptEnabled scrollEnabled
+    <WebView ref={webRef} source={{ html, baseUrl: 'https://talkzy.local/' }} onLoadEnd={() => setLoaded(true)} onError={event => console.log('Royal Fruit Crown WebView load error:', event.nativeEvent?.description || event.nativeEvent?.code)} onHttpError={event => console.log('Royal Fruit Crown WebView HTTP error:', event.nativeEvent?.statusCode)} originWhitelist={['*']} javaScriptEnabled domStorageEnabled allowFileAccess allowFileAccessFromFileURLs scrollEnabled
       showsVerticalScrollIndicator={false} overScrollMode="never" bounces={false}
       onMessage={event => {
         try {

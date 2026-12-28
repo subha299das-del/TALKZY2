@@ -21,6 +21,7 @@ Animated,
 Easing,
 Dimensions,
   BackHandler,
+  AppState,
   Keyboard,
   PanResponder
 
@@ -106,6 +107,19 @@ import HtmlSVIPScreen from './HtmlSVIPScreen';
 import FamilyScreen from './FamilyScreen';
 import FounderControlCenter from './FounderControlCenter';
 import { DynamicAssetImage, DynamicAssetLottie, useDynamicAsset } from './DynamicAssets';
+
+function createSingleFlightTask(task) {
+  let inFlight = false;
+  return async (...args) => {
+    if (inFlight || AppState.currentState === 'background' || AppState.currentState === 'inactive') return undefined;
+    inFlight = true;
+    try {
+      return await task(...args);
+    } finally {
+      inFlight = false;
+    }
+  };
+}
 
 WebBrowser.maybeCompleteAuthSession();
 const MIC_ON_ICON = require('./assets/mic_on.png');
@@ -332,7 +346,7 @@ function createTalkzyDataClient(apiRequest) {
       } catch (error) { return { data: null, error: { message: error.message } }; }
     },
     channel: name => {
-      const handlers = []; let timer = null; let active = false; let lastRows = new Map(); let snapshotInitialized = false; const broadcastCursors = new Map();
+      const handlers = []; let timer = null; let active = false; let polling = false; let consecutivePollFailures = 0; let nextPollAllowedAt = 0; let lastRows = new Map(); let snapshotInitialized = false; const broadcastCursors = new Map();
       const channel = {
         name,
         on(type, config, callback) { handlers.push({ type, config: config || {}, callback }); return channel; },
@@ -340,37 +354,53 @@ function createTalkzyDataClient(apiRequest) {
           if (active) return channel;
           active = true; channels.add(channel);
           const poll = async () => {
-            if (!active) return;
-            for (const handler of handlers) {
-              try {
-                if (handler.type === 'postgres_changes') {
-                  const cfg = handler.config;
-                  const parsed = /^([A-Za-z_][A-Za-z0-9_]*)=eq\.(.+)$/.exec(String(cfg.filter || ''));
-                  const filters = parsed ? [{ column: parsed[1], operator: '=', value: parsed[2] }] : [];
-                  const result = await apiRequest('/api/data/query', { method: 'POST', body: JSON.stringify({ table: cfg.table, action: 'select', projection: '*', filters, limit: 250 }) });
-                  const rows = Array.isArray(result.data) ? result.data : result.data ? [result.data] : [];
-                  const next = new Map(rows.map(row => [String(row.id || row.launch_id || row.lobby_id || JSON.stringify(row)), row]));
-                  if (snapshotInitialized) {
-                    for (const [id,row] of next) {
-                      const old = lastRows.get(id);
-                      if (!old) { if (cfg.event === '*' || cfg.event === 'INSERT') handler.callback?.({ eventType: 'INSERT', new: row, old: {} }); }
-                      else if (JSON.stringify(old) !== JSON.stringify(row) && (cfg.event === '*' || cfg.event === 'UPDATE')) handler.callback?.({ eventType: 'UPDATE', new: row, old }); 
+            if (!active || polling || Date.now() < nextPollAllowedAt || AppState.currentState === 'background' || AppState.currentState === 'inactive') return;
+            polling = true;
+            let pollFailed = false;
+            try {
+              for (const handler of handlers) {
+                if (!active) break;
+                try {
+                  if (handler.type === 'postgres_changes') {
+                    const cfg = handler.config;
+                    const parsed = /^([A-Za-z_][A-Za-z0-9_]*)=eq\.(.+)$/.exec(String(cfg.filter || ''));
+                    const filters = parsed ? [{ column: parsed[1], operator: '=', value: parsed[2] }] : [];
+                    const result = await apiRequest('/api/data/query', { method: 'POST', body: JSON.stringify({ table: cfg.table, action: 'select', projection: '*', filters, limit: 250 }) });
+                    if (!active) return;
+                    const rows = Array.isArray(result.data) ? result.data : result.data ? [result.data] : [];
+                    const next = new Map(rows.map(row => [String(row.id || row.launch_id || row.lobby_id || JSON.stringify(row)), row]));
+                    if (snapshotInitialized) {
+                      for (const [id,row] of next) {
+                        const old = lastRows.get(id);
+                        if (!old) { if (cfg.event === '*' || cfg.event === 'INSERT') handler.callback?.({ eventType: 'INSERT', new: row, old: {} }); }
+                        else if (JSON.stringify(old) !== JSON.stringify(row) && (cfg.event === '*' || cfg.event === 'UPDATE')) handler.callback?.({ eventType: 'UPDATE', new: row, old });
+                      }
+                      for (const [id,row] of lastRows) if (!next.has(id) && (cfg.event === '*' || cfg.event === 'DELETE')) handler.callback?.({ eventType: 'DELETE', new: {}, old: row });
                     }
-                    for (const [id,row] of lastRows) if (!next.has(id) && (cfg.event === '*' || cfg.event === 'DELETE')) handler.callback?.({ eventType: 'DELETE', new: {}, old: row });
+                    lastRows = next;
+                    snapshotInitialized = true;
+                  } else if (handler.type === 'broadcast') {
+                    const cursor = broadcastCursors.has(handler) ? broadcastCursors.get(handler) : null;
+                    const response = await apiRequest('/api/realtime/broadcast?channel=' + encodeURIComponent(name) + '&after=' + (cursor === null ? 'latest' : cursor));
+                    if (!active) return;
+                    broadcastCursors.set(handler, Number(response.cursor || cursor || 0));
+                    for (const item of response.events || []) if (item.event === handler.config.event) handler.callback?.({ payload: item.payload });
                   }
-                  lastRows = next;
-                  snapshotInitialized = true;
-                } else if (handler.type === 'broadcast') {
-                  const cursor = broadcastCursors.has(handler) ? broadcastCursors.get(handler) : null;
-                  const response = await apiRequest('/api/realtime/broadcast?channel=' + encodeURIComponent(name) + '&after=' + (cursor === null ? 'latest' : cursor));
-                  broadcastCursors.set(handler, Number(response.cursor || cursor || 0));
-                  for (const item of response.events || []) if (item.event === handler.config.event) handler.callback?.({ payload: item.payload });
-                }
-              } catch (error) { console.warn('TALKZY live update poll failed:', error.message); }
+                } catch (error) { pollFailed = true; if (active) console.warn('TALKZY live update poll failed:', error.message); }
+              }
+            } finally {
+              polling = false;
+              if (pollFailed) {
+                consecutivePollFailures = Math.min(consecutivePollFailures + 1, 5);
+                nextPollAllowedAt = Date.now() + Math.min(30000, 3000 * (2 ** consecutivePollFailures));
+              } else {
+                consecutivePollFailures = 0;
+                nextPollAllowedAt = 0;
+              }
             }
           };
           timer = setInterval(poll, 3000);
-          poll().then(() => statusCallback?.('SUBSCRIBED'));
+          poll().then(() => { if (active) statusCallback?.('SUBSCRIBED'); });
           return channel;
         },
         async send(message) {
@@ -1553,17 +1583,19 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
     }
     let active = true;
     const roomId = selectedRoom.id;
-    const refreshRoomTrophy = () => {
-      api('/api/rooms/' + roomId + '/coins')
-        .then(summary => {
-          if (active) setRoomTrophyDisplay(Number(summary?.roomTrophy || 0));
-        })
-        .catch(error => console.log('Room trophy header:', error.message));
+    const refreshRoomTrophy = async () => {
+      try {
+        const summary = await api('/api/rooms/' + roomId + '/coins');
+        if (active) setRoomTrophyDisplay(Number(summary?.roomTrophy || 0));
+      } catch (error) {
+        if (active) console.log('Room trophy header:', error.message);
+      }
     };
-    refreshRoomTrophy();
-    const refreshTimer = setInterval(refreshRoomTrophy, 15000);
+    const refreshRoomTrophyOnce = createSingleFlightTask(refreshRoomTrophy);
+    refreshRoomTrophyOnce();
+    const refreshTimer = setInterval(refreshRoomTrophyOnce, 15000);
     const channel = talkzyData.channel('room-trophy-header-' + roomId)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talkzy_room_gift_transactions', filter: 'room_id=eq.' + roomId }, refreshRoomTrophy)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'talkzy_room_gift_transactions', filter: 'room_id=eq.' + roomId }, refreshRoomTrophyOnce)
       .subscribe();
     return () => {
       active = false;
@@ -2319,8 +2351,9 @@ useEffect(() => {
       console.log('Room presence refresh:', error.message);
     }
   };
-  refresh();
-  const interval = setInterval(refresh, 20000);
+  const refreshOnce = createSingleFlightTask(refresh);
+  refreshOnce();
+  const interval = setInterval(refreshOnce, 20000);
   return () => {
     active = false;
     clearInterval(interval);
@@ -2363,8 +2396,9 @@ useEffect(() => {
       console.log('YouTube state refresh:', error.message);
     }
   };
-  refreshYoutube();
-  const interval = setInterval(refreshYoutube, 5000);
+  const refreshYoutubeOnce = createSingleFlightTask(refreshYoutube);
+  refreshYoutubeOnce();
+  const interval = setInterval(refreshYoutubeOnce, 5000);
   return () => { active = false; clearInterval(interval); };
 }, [selectedRoom?.id]);
 
@@ -2630,18 +2664,20 @@ useEffect(() => {
       if (active) console.log('Wallet balance refresh:', error.message);
     }
   }
-  refreshWalletBalances();
-  const interval = setInterval(refreshWalletBalances, 15000);
+  const refreshWalletBalancesOnce = createSingleFlightTask(refreshWalletBalances);
+  refreshWalletBalancesOnce();
+  const interval = setInterval(refreshWalletBalancesOnce, 15000);
   return () => { active = false; clearInterval(interval); };
 }, [session?.user?.id]);
 
 useEffect(() => {
   if (screen !== 'roomInterior' || !selectedRoom?.id || !session?.user?.id) { setActiveLuckyBags([]); return; }
-  refreshActiveLuckyBags();
+  const refreshActiveLuckyBagsOnce = createSingleFlightTask(refreshActiveLuckyBags);
+  refreshActiveLuckyBagsOnce();
   const channel=talkzyData.channel('lucky-bag-room-feed-' + selectedRoom.id)
-    .on('postgres_changes',{event:'*',schema:'public',table:'talkzy_lucky_bags'},refreshActiveLuckyBags)
+    .on('postgres_changes',{event:'*',schema:'public',table:'talkzy_lucky_bags'},refreshActiveLuckyBagsOnce)
     .subscribe();
-  const interval=setInterval(refreshActiveLuckyBags,5000);
+  const interval=setInterval(refreshActiveLuckyBagsOnce,5000);
   return () => { clearInterval(interval); talkzyData.removeChannel(channel); };
 }, [screen,selectedRoom?.id,session?.user?.id]);
 
@@ -3030,8 +3066,9 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
         if (!result.group) { setSelectedFamilyGroup(null); setFamilyGroupMessages([]); }
       } catch (error) { console.log('Family group inbox:', error?.message || error); }
     };
-    loadFamilyGroup();
-    const timer = setInterval(loadFamilyGroup, 12000);
+    const loadFamilyGroupOnce = createSingleFlightTask(loadFamilyGroup);
+    loadFamilyGroupOnce();
+    const timer = setInterval(loadFamilyGroupOnce, 12000);
     return () => { active = false; clearInterval(timer); };
   }, [activeTab, session?.user?.id, messageCenterRefreshKey]);
 
@@ -3045,8 +3082,9 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
         if (active) setFamilyGroupMessages(result.messages || []);
       } catch (error) { if (active) Alert.alert('Family group', error.message || 'Could not load group messages.'); }
     };
-    loadMessages();
-    const timer = setInterval(loadMessages, 4000);
+    const loadMessagesOnce = createSingleFlightTask(loadMessages);
+    loadMessagesOnce();
+    const timer = setInterval(loadMessagesOnce, 4000);
     return () => { active = false; clearInterval(timer); };
   }, [selectedFamilyGroup?.family_id]);
 
@@ -4343,10 +4381,8 @@ async function loadMyRooms(currentSession = session) {
   } catch (error) {
     // Cached room cards remain visible if the backend is asleep/offline.
     if (isCurrentUserRequest()) {
-      if (!hasCachedData) {
-        setRoomCreationEligibilityLoaded(false);
-        setRoomLoadError(error.message || 'Could not load your room information.');
-      }
+      setRoomLoadError(error.message || 'Could not load your room information.');
+      if (!hasCachedData) setRoomCreationEligibilityLoaded(false);
       console.log('My rooms:', error.message);
     }
   }
@@ -4847,20 +4883,35 @@ async function createRoom(form = {}) {
       if (!isCurrentUserRequest()) return;
     }
 
-    // Create room
-    await api('/api/rooms', {
+    // Create room and show the server-confirmed room immediately.
+    const creationResult = await api('/api/rooms', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${session.access_token}`
+        Authorization: `Bearer ${requestAccessToken}`
       },
       body: JSON.stringify({
         roomName: chosenRoomName,
         description: chosenRoomDescription,
         roomType: chosenRoomType,
-password: chosenRoomType === 'locked' ? chosenRoomPassword : null,
+        password: chosenRoomType === 'locked' ? chosenRoomPassword : null,
         roomDpUrl
       })
     });
+    const createdRoom = creationResult?.room;
+    if (createdRoom && isCurrentUserRequest()) {
+      const visibleCreatedRoom = { ...createdRoom, owner_id: createdRoom.owner_id || requestUserId };
+      setMyRooms([visibleCreatedRoom]);
+      setHasEverCreatedRoom(true);
+      setRoomCreationEligibilityLoaded(true);
+      setRoomLoadError('');
+      try {
+        await AsyncStorage.setItem(`talkzy_my_rooms_${requestUserId}`, JSON.stringify({
+          rooms: [visibleCreatedRoom], hasEverCreatedRoom: true, cachedAt: Date.now()
+        }));
+      } catch (cacheError) {
+        console.log('Created room cache write:', cacheError.message);
+      }
+    }
     const gameToStartAfterCreation = pendingGameEntryName;
     if (gameToStartAfterCreation) setPendingGameEntryName(null);
     if (!isCurrentUserRequest()) return;
@@ -7298,9 +7349,21 @@ function renderRoomInterior() {
     return (
       <>
         {myRooms.length > 0 ? <View style={{ marginBottom: 8 }}>{renderRoomCard(myRooms[0], false, true)}</View>
+          : roomLoadError ? <View style={{ paddingVertical: 12, alignItems: 'center' }}>
+              <Text style={{ color: '#D8A66B', fontSize: 11, textAlign: 'center' }}>Your room could not be loaded.</Text>
+              <TouchableOpacity onPress={() => loadMyRooms()} style={{ paddingHorizontal: 14, paddingVertical: 7, marginTop: 5, borderRadius: 7, backgroundColor: '#25352F' }}>
+                <Text style={{ color: '#20B99A', fontSize: 11, fontWeight: '800' }}>Retry</Text>
+              </TouchableOpacity>
+            </View>
           : !roomCreationEligibilityLoaded ? <View style={{ paddingVertical: 12, alignItems: 'center' }}><ActivityIndicator color="#20B99A" /></View>
           : !hasEverCreatedRoom ? <TouchableOpacity onPress={() => setScreen('createRoom')} style={{ backgroundColor: '#20B99A', borderRadius: 7, paddingVertical: 10, marginBottom: 9, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>＋ Create Your Room</Text></TouchableOpacity>
           : null}
+        {myRooms.length > 0 && roomLoadError ? <View style={{ marginBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: '#D8A66B', fontSize: 10 }}>Room refresh failed.</Text>
+          <TouchableOpacity onPress={() => loadMyRooms()} style={{ paddingHorizontal: 10, paddingVertical: 5 }}>
+            <Text style={{ color: '#20B99A', fontSize: 10, fontWeight: '800' }}>Retry</Text>
+          </TouchableOpacity>
+        </View> : null}
         <View style={{ marginBottom: 8 }}>
           <HtmlRoomListTabs mode="mine" activeTab={mineTab} onChange={value => {
             setMineTab(value);
@@ -7862,11 +7925,12 @@ function renderEvents() {
       }
     };
     setGameRoomLobbiesLoading(true);
-    refreshGameRoomLobbies();
+    const refreshGameRoomLobbiesOnce = createSingleFlightTask(refreshGameRoomLobbies);
+    refreshGameRoomLobbiesOnce();
     const channel = talkzyData.channel('talkzy-public-game-lobbies')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_room_game_lobbies' }, refreshGameRoomLobbies)
       .subscribe();
-    const timer = setInterval(refreshGameRoomLobbies, 15000);
+    const timer = setInterval(refreshGameRoomLobbiesOnce, 15000);
     return () => { active = false; clearInterval(timer); talkzyData.removeChannel(channel); };
   }, [session?.user?.id, activeTab, screen, talkzyData]);
 
