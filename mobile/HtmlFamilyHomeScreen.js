@@ -61,7 +61,7 @@ export default function HtmlFamilyHomeScreen({
     .crest .family-dp{position:absolute;left:50%;top:29%;width:45%;height:45%;transform:translateX(-50%);object-fit:cover;clip-path:polygon(50% 0,95% 22%,91% 75%,50% 100%,9% 75%,5% 22%);border:2px solid #f3d88b;background:#173c2b}
     .crest .crown{position:absolute;top:4px;color:#f5d98d;font-size:15px;text-shadow:0 1px 5px #000;z-index:2}
     .family-name{font-size:19px;font-weight:900;line-height:1.2;overflow-wrap:anywhere}
-     .tag{display:block;width:65%;height:17px;margin:4px auto 0;filter:drop-shadow(0 1px 2px rgba(174,255,190,.6))}.tag svg{display:block;width:100%;height:100%}
+     .tag{display:block;width:50%;height:13px;margin:3px auto 0;filter:drop-shadow(0 1px 2px rgba(174,255,190,.6))}.tag svg{display:block;width:100%;height:100%}
     .meta{font-size:11px;color:#e2e8e4;margin-top:8px;line-height:1.55}
     .announcement{width:100%;padding:13px 14px;background:#f4f4f7;text-align:left;color:#676474;font-size:12px;line-height:1.4;border:0}
     .profile{display:flex;align-items:center;gap:11px;padding:10px 2px 14px;border-bottom:1px solid #ecebf0;margin-bottom:14px}
