@@ -85,8 +85,8 @@ async function main() {
       process.stdout.write('APPLYING ' + migration.name + '\n');
       try {
         const executableSql = migration.sql
-          .replace(/^\s*BEGIN\s*;\s*/i, '')
-          .replace(/\s*COMMIT\s*;\s*$/i, '');
+          .replace(/^\s*BEGIN\s*;\s*$/im, '')
+          .replace(/^\s*COMMIT\s*;\s*$/im, '');
         await client.query('BEGIN');
         await client.query(executableSql);
         await client.query(
