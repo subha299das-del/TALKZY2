@@ -35,3 +35,8 @@ The runner applies pending files in filename order. It is an operator-invoked co
 ## Scope limitation
 
 This runner tracks only the additive SQL files in `server/migrations/`. It does not replay the historical `supabase/migrations/` archive and is not a complete empty-database bootstrap. The initial TALKZY schema still needs a separately verified baseline/snapshot before a brand-new Neon database can be recreated from this repository alone.
+
+
+## Special ID catalogue and review
+
+The migration `20261229120000_special_id_catalogue_and_review.sql` creates the Neon-backed Special ID catalogue, application state, and review queue. It is tracked by the same `server/migrate.js` runner. After reviewing the SQL and checking the target database, run `npm run migrate:status` first, then apply pending migrations with `npm run migrate`. The Founder APIs are `PUT /api/owner/unique-id/catalog`, `GET /api/owner/unique-id/applications`, and `PATCH /api/owner/unique-id/applications/:id`; user catalogue reads use `GET /api/unique-id/catalog`.
