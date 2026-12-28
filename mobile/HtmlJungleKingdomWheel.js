@@ -18,5 +18,5 @@ export default function HtmlJungleKingdomWheel({size=320,cabinSize=72,centerSize
  </script></body></html>`;
  const html=useMemo(()=>doc.replace('__DATA__',data),[doc,data]);
  useEffect(()=>{if(loaded)ref.current?.injectJavaScript('window.updateData&&window.updateData('+data+');true;')},[loaded,data]);
- return <View style={{width:size,height:size}}><WebView ref={ref} source={{html}} onLoadEnd={()=>setLoaded(true)} originWhitelist={['*']} javaScriptEnabled allowFileAccess scrollEnabled={false} bounces={false} onMessage={e=>{const m=String(e.nativeEvent.data||'');if(m.startsWith('BET:'))onAnimalBet?.(m.slice(4))}} style={{flex:1,backgroundColor:'transparent'}} containerStyle={{backgroundColor:'transparent'}}/></View>;
+ return <View style={{width:size,height:size}}><WebView ref={ref} source={{html}} onLoadEnd={()=>setLoaded(true)} originWhitelist={['*']} javaScriptEnabled allowFileAccess={true} allowFileAccessFromFileURLs={true} allowUniversalAccessFromFileURLs={true} androidLayerType="hardware" scrollEnabled={false} bounces={false} onMessage={e=>{const m=String(e.nativeEvent.data||'');if(m.startsWith('BET:'))onAnimalBet?.(m.slice(4))}} style={{flex:1,backgroundColor:'transparent'}} containerStyle={{backgroundColor:'transparent'}}/></View>;
 }
