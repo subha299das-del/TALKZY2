@@ -12,7 +12,7 @@ After verifying that all listed migrations are already present, create a baselin
 TALKZY_CONFIRM_EXISTING_SCHEMA=1 npm run migrate:baseline
 ```
 
-**Production baseline recorded on 2026-12-28:** the live Neon schema was checked against all 14 timestamped migrations, including the family tables/triggers/indexes, sequential ID sequence, Crash Rocket clock function, Billionaire 9 free-spin/jackpot/chest functions and constraints, and profile schema alignment. The 14 SHA-256 checksums were recorded in `public.talkzy_schema_migrations`; no historical migration SQL was replayed.
+**Production baseline recorded on 2026-12-28:** the live Neon schema was checked against the initial 14 timestamped migrations, including the family tables/triggers/indexes, sequential ID sequence, Crash Rocket clock function, Billionaire 9 free-spin/jackpot/chest functions and constraints, and profile schema alignment. The 14 SHA-256 checksums were recorded in `public.talkzy_schema_migrations`; no historical migration SQL was replayed. The later `20261228170000_room_gift_presence_and_family_eligibility.sql` migration was applied and checksum-recorded on the same date. It requires the gift sender to be present in the room and excludes room tourists from family gift progress while preserving their ability to send gifts.
 
 Then inspect the ledger:
 
