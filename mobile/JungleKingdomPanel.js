@@ -34,11 +34,6 @@ const ANIMALS = [
 ];
 const COIN_AMOUNTS = [100, 500, 1000, 5000];
 
-const JUNGLE_ANIMAL_FALLBACK = {
-  Lion: '🦁', Rabbit: '🐰', Monkey: '🐵', Tiger: '🐯',
-  Sheep: '🐑', Bear: '🐻', Wolf: '🐺', Horse: '🐴'
-};
-
 function AnimalArtwork({ animalName, size }) {
   const [imageFailed, setImageFailed] = useState(false);
   const source = JUNGLE_ANIMAL_IMAGES[animalName];
