@@ -3913,10 +3913,10 @@ setActivityPosterTemplate(null);
   async function completeProfile(values = {}) {
     const submitted = {
       displayName: String(values.displayName ?? displayName).trim(),
-      gender: String(values.gender ?? gender),
+      gender: String(values.gender ?? gender).trim() || 'Male',
       dateOfBirth: (String(values.dateOfBirth ?? dateOfBirth).trim().match(/^\d{4}-\d{2}-\d{2}/)?.[0] || String(values.dateOfBirth ?? dateOfBirth).trim()),
-      country: String(values.country ?? country).trim(),
-      language: String(values.language ?? language).trim(),
+      country: String(values.country ?? country).trim() || 'India',
+      language: String(values.language ?? language).trim() || 'English',
       bio: String(values.bio ?? bio).trim()
     };
     if (!session?.user?.id) {
