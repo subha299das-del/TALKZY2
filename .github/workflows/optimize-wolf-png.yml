@@ -19,21 +19,28 @@ jobs:
         with:
           ref: main
           token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Optimize PNG losslessly
+      - name: Install and run lossless PNG optimizer
+        shell: bash
         run: |
+          set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y oxipng
+          sudo apt-get install -y optipng
+          file mobile/assets/wolf.png
           before=$(stat -c%s mobile/assets/wolf.png)
-          oxipng -o 4 --strip safe mobile/assets/wolf.png
+          optipng -o7 -strip all -quiet mobile/assets/wolf.png
           after=$(stat -c%s mobile/assets/wolf.png)
+          file mobile/assets/wolf.png
           echo "Original bytes: $before"
           echo "Optimized bytes: $after"
           echo "Saved bytes: $((before-after))"
+          test -s mobile/assets/wolf.png
           test "$after" -le "$before"
       - name: Commit optimized asset
+        shell: bash
         run: |
+          set -euo pipefail
           if git diff --quiet -- mobile/assets/wolf.png; then
-            echo "PNG already optimally encoded; no commit needed."
+            echo "PNG is already optimally encoded; no commit needed."
             exit 0
           fi
           git config user.name "github-actions[bot]"
