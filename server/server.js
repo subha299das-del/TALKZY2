@@ -1543,11 +1543,18 @@ async function canAccessRealtimeChannel(channel, userId, payload = null, event =
       'start_game','game_action','game_state','game_sound','leave_game','lobby_closed'].includes(type)) return false;
     if (type === 'create_lobby' || type === 'start_game') {
       const gameName = type === 'create_lobby' ? payload?.gameName : payload?.snapshot?.name;
+      if (typeof payload?.lobbyId !== 'string' || !payload.lobbyId.endsWith('-' + userId)) return false;
       return await canStartRoomGame(room, userId, gameName);
     }
     if (type === 'request_private_state') {
       return payload?.recipientId === userId && typeof payload?.lobbyId === 'string';
     }
+    if (['lobby_state','game_state','game_sound','lobby_closed'].includes(type)) {
+      if (typeof payload?.lobbyId !== 'string' || !payload.lobbyId.endsWith('-' + userId)) return false;
+      const gameName = payload?.selected || payload?.state?.name || payload?.snapshot?.name;
+      return await canStartRoomGame(room, userId, gameName);
+    }
+    if (type === 'leave_game' && payload?.playerId !== userId) return false;
     return true;
   }
 
