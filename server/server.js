@@ -7,6 +7,7 @@ const { rateLimit } = require('express-rate-limit');
 const { promisify } = require('util');
 const { createNeonDataClient, pool, Query } = require('./neon-data-client');
 const { resolveRealtimeChannel } = require('./realtime-channel-policy');
+const { canJoinRoomGameRecord } = require('./room-game-policy');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -1499,10 +1500,7 @@ async function canJoinRoomGame(room, userId, lobbyId) {
     .eq('lobby_id', lobbyId).eq('room_id', room.id)
     .gt('expires_at', new Date().toISOString()).maybeSingle();
   if (error) throw error;
-  if (!data || data.host_user_id === userId || !ROOM_GAME_NAMES.has(String(data.game_name || ''))) return false;
-  const count = Number(data.player_count || 0);
-  const maximum = Number(data.max_players || 0);
-  return Number.isFinite(count) && Number.isFinite(maximum) && maximum > 0 && count < maximum;
+  return canJoinRoomGameRecord(room, userId, data);
 }
 
 async function canAccessRealtimeChannel(channel, userId, payload = null, event = '', operation = 'read') {
