@@ -5200,6 +5200,26 @@ app.get('/api/rooms/:roomId/settings', userAuth, async (req, res) => {
   }
 });
 
+app.get('/api/rooms/:roomId/access-settings', userAuth, async (req, res) => {
+  try {
+    const room = await requireRoom(req, res);
+    if (!room) return;
+    if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
+    if (!(await canEnterRoom(room, req.talkzyUser.id))) {
+      return res.status(403).json({ error: 'Enter the room to view its access settings.' });
+    }
+    const settings = await getRoomTouristPermissions(room.id);
+    res.set('Cache-Control', 'no-store').json({
+      tourists_on_mic: settings.tourists_on_mic !== false,
+      tourists_send_text: settings.tourists_send_text !== false,
+      tourists_send_pic: settings.tourists_send_pic === true
+    });
+  } catch (error) {
+    console.error('Could not load room access settings:', error.message);
+    res.status(500).json({ error: 'Could not load room access settings.' });
+  }
+});
+
 app.get('/api/rooms/:roomId/game-permissions', userAuth, async (req, res) => {
   try {
     const room = await requireRoom(req, res);
