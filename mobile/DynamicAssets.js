@@ -141,15 +141,38 @@ export function useDynamicAsset(assetKey) {
   return asset;
 }
 
-export function DynamicAssetImage({ assetKey, fallback, style, resizeMode = 'contain', ...props }) {
+export function DynamicAssetImage({ assetKey, fallback, style, resizeMode = 'contain', onError, ...props }) {
   const asset = useDynamicAsset(assetKey);
-  return <Image source={asset?.localUri || asset?.url ? { uri: asset.localUri || asset.url } : fallback} style={style} resizeMode={resizeMode} {...props} />;
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFailed(false); }, [assetKey, asset?.url, asset?.localUri]);
+  const remoteSource = asset?.localUri || asset?.url;
+  const source = !failed && remoteSource ? { uri: remoteSource } : fallback;
+  return (
+    <Image
+      source={source}
+      style={style}
+      resizeMode={resizeMode}
+      onError={event => { setFailed(true); onError?.(event); }}
+      {...props}
+    />
+  );
 }
 
-export function DynamicAssetImageBackground({ assetKey, fallback, children, imageStyle, style, resizeMode = 'cover', ...props }) {
+export function DynamicAssetImageBackground({ assetKey, fallback, children, imageStyle, style, resizeMode = 'cover', onError, ...props }) {
   const asset = useDynamicAsset(assetKey);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFailed(false); }, [assetKey, asset?.url, asset?.localUri]);
+  const remoteSource = asset?.localUri || asset?.url;
+  const source = !failed && remoteSource ? { uri: remoteSource } : fallback;
   return (
-    <ImageBackground source={asset?.localUri || asset?.url ? { uri: asset.localUri || asset.url } : fallback} style={style} imageStyle={imageStyle} resizeMode={resizeMode} {...props}>
+    <ImageBackground
+      source={source}
+      style={style}
+      imageStyle={imageStyle}
+      resizeMode={resizeMode}
+      onError={event => { setFailed(true); onError?.(event); }}
+      {...props}
+    >
       {children}
     </ImageBackground>
   );
