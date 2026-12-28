@@ -17,8 +17,8 @@ export default function HtmlRoomDiscovery({games=[],wins=[],activities=[],countr
   else h+='<div class="empty">No recent verified wins</div>';
   h+='</div>';
   h+='<div class="section">Featured Greedy Games</div><div class="scroller">'+(d.games.length?d.games.map(g=>'<button class="game" data-game="'+esc(g.key)+'">'+img(g.dp)+'<span>'+esc(g.name)+'</span></button>').join(''):'<div class="empty">No games available</div>')+'</div>';
-  h+='<div class="section">Celebrity Ranking</div><button class="rank" id="rank"><span class="crown">👑</span><strong>View Celebrity Ranking</strong><span class="medals">🥈 🥇 🥉</span></button>';
-  h+='<div class="section">Recommend Country</div><div class="countries">'+d.countries.map(c=>'<button class="country" data-country="'+esc(c[1])+'"><i>'+esc(c[0])+'</i><span>'+esc(c[1])+'</span></button>').join('')+'<button class="country" id="all"><i>•••</i><span>All</span></button></div>';
+  h+='<div class="section">Celebrity Ranking</div><div class="rank"><span class="crown">👑</span><strong>Celebrity Ranking</strong><span style="font-size:10px;font-weight:800;background:#ffffff26;border-radius:10px;padding:5px 8px">Coming soon</span></div>';
+  h+='<div class="section">Explore Countries</div><div class="countries">'+d.countries.map(c=>'<button class="country" data-country="'+esc(c[1])+'"><i>'+esc(c[0])+'</i><span>'+esc(c[1])+'</span></button>').join('')+'<button class="country" id="all"><i>•••</i><span>All</span></button></div>';
   h+='<div class="section" style="display:flex;justify-content:space-between"><span>Activity</span><button id="subscription" style="border:0;background:none;color:#7b8490;font-size:11px">My subscription ›</button></div>';
   if(d.loadingActivities)h+='<div class="empty">Loading activities…</div>';
   else if(d.activitiesError)h+='<div class="empty">'+esc(d.activitiesError)+'<br>'+retry('activities')+'</div>';
@@ -29,7 +29,7 @@ export default function HtmlRoomDiscovery({games=[],wins=[],activities=[],countr
   document.querySelectorAll('[data-country]').forEach(b=>b.addEventListener('click',()=>{const c=d.countries.find(x=>x[1]===b.dataset.country);if(c)send('COUNTRY',c)}));
   document.querySelectorAll('[data-activity]').forEach(b=>b.addEventListener('click',()=>send('ACTIVITY',b.dataset.activity)));
   document.querySelectorAll('[data-retry]').forEach(b=>b.addEventListener('click',()=>send('RETRY',b.dataset.retry)));
-  document.getElementById('rank').onclick=()=>send('RANK');document.getElementById('all').onclick=()=>send('ALL');document.getElementById('subscription').onclick=()=>send('SUBSCRIPTION');
+  document.getElementById('all').onclick=()=>send('ALL');document.getElementById('subscription').onclick=()=>send('SUBSCRIPTION');
   </script></body></html>`;
  },[games,wins,activities,countries,loadingActivities,activitiesError,loadingWins,winsError]);
  return <View style={{width:'100%'}}><WebView originWhitelist={['*']} source={{html}} javaScriptEnabled domStorageEnabled scrollEnabled style={{height:700,backgroundColor:'transparent'}} showsVerticalScrollIndicator={false} onMessage={e=>{try{const m=JSON.parse(e.nativeEvent.data||'{}');if(m.type==='GAME')onOpenGame?.(m.value);if(m.type==='COUNTRY')onSelectCountry?.(m.value);if(m.type==='ALL')onAllCountries?.();if(m.type==='ACTIVITY')onOpenActivity?.(m.value);if(m.type==='RANK')onOpenRank?.();if(m.type==='SUBSCRIPTION')onOpenSubscription?.();if(m.type==='RETRY'&&m.value==='wins')onRetryWins?.();if(m.type==='RETRY'&&m.value==='activities')onRetryActivities?.()}catch(_){}}}/></View>;
