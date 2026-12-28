@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {View,Image,useWindowDimensions} from 'react-native';
 import {WebView} from 'react-native-webview';
 const A={
- bg:Image.resolveAssetSource(require('./assets/baby elephant face.png')).uri,
+ bg:Image.resolveAssetSource(require('./assets/greedy elephant background.jpg')).uri,
  elephant:Image.resolveAssetSource(require('./assets/baby elephant face.png')).uri,
  basket:Image.resolveAssetSource(require('./assets/fruit_basket-removebg-preview.png')).uri,
  biryani:Image.resolveAssetSource(require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')).uri
