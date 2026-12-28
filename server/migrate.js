@@ -84,11 +84,16 @@ async function main() {
       }
       process.stdout.write('APPLYING ' + migration.name + '\n');
       try {
-        await client.query(migration.sql);
+        const executableSql = migration.sql
+          .replace(/^\\s*BEGIN\\s*;\\s*/i, '')
+          .replace(/\\s*COMMIT\\s*;\\s*$/i, '');
+        await client.query('BEGIN');
+        await client.query(executableSql);
         await client.query(
           'INSERT INTO public.talkzy_schema_migrations(migration_name,checksum_sha256) VALUES($1,$2)',
           [migration.name, migration.checksum]
         );
+        await client.query('COMMIT');
       } catch (error) {
         await client.query('ROLLBACK').catch(() => {});
         throw new Error('Migration failed (' + migration.name + '): ' + error.message);
