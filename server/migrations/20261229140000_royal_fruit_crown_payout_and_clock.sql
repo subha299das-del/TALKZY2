@@ -122,8 +122,7 @@ BEGIN
 END
 $function$;
 
-REVOKE ALL ON FUNCTION public.talkzy_royal_fruit_get_state_for_user(uuid) FROM public,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.talkzy_royal_fruit_get_state_for_user(uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.talkzy_royal_fruit_get_state_for_user(uuid) FROM PUBLIC;
 
 -- Neon requires cron.database_name to be set on the production compute before
 -- pg_cron can be installed. The operator configures that setting and restarts
