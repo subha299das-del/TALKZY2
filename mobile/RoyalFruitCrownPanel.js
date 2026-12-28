@@ -292,7 +292,7 @@ export default function RoyalFruitCrownPanel({ visible, onClose, onOpenWallet, a
         })
       });
       if (!result?.accepted) throw new Error('The server did not confirm this bet.');
-      setBalance(Number.isFinite(Number(result?.balance)) ? Number(result.balance) : value => value);
+      if (Number.isFinite(Number(result?.balance))) setBalance(Number(result.balance));
       setSelectedFruit(fruit.name);
       setRoundBet(value => value + betAmount);
       setMyRoundBets(items => [...items, { fruitName: fruit.name, amount: betAmount }]);
