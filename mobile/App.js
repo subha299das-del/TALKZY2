@@ -7319,14 +7319,13 @@ function renderRoomInterior() {
     return (
       <>
         {myRooms.length > 0 ? <View style={{ marginBottom: 8 }}>{renderRoomCard(myRooms[0], false, true)}</View>
-          : !roomCreationEligibilityLoaded ? roomLoadError
-            ? <View style={{ paddingVertical: 12, alignItems: 'center' }}>
-                <Text style={{ color: '#D8A66B', fontSize: 11, textAlign: 'center' }}>Your room could not be loaded.</Text>
-                <TouchableOpacity onPress={() => loadMyRooms()} style={{ paddingHorizontal: 14, paddingVertical: 7, marginTop: 5, borderRadius: 7, backgroundColor: '#25352F' }}>
-                  <Text style={{ color: '#20B99A', fontSize: 11, fontWeight: '800' }}>Retry</Text>
-                </TouchableOpacity>
-              </View>
-            : <View style={{ paddingVertical: 12, alignItems: 'center' }}><ActivityIndicator color="#20B99A" /></View>
+          : roomLoadError ? <View style={{ paddingVertical: 12, alignItems: 'center' }}>
+              <Text style={{ color: '#D8A66B', fontSize: 11, textAlign: 'center' }}>Your room could not be loaded.</Text>
+              <TouchableOpacity onPress={() => loadMyRooms()} style={{ paddingHorizontal: 14, paddingVertical: 7, marginTop: 5, borderRadius: 7, backgroundColor: '#25352F' }}>
+                <Text style={{ color: '#20B99A', fontSize: 11, fontWeight: '800' }}>Retry</Text>
+              </TouchableOpacity>
+            </View>
+          : !roomCreationEligibilityLoaded ? <View style={{ paddingVertical: 12, alignItems: 'center' }}><ActivityIndicator color="#20B99A" /></View>
           : !hasEverCreatedRoom ? <TouchableOpacity onPress={() => setScreen('createRoom')} style={{ backgroundColor: '#20B99A', borderRadius: 7, paddingVertical: 10, marginBottom: 9, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>＋ Create Your Room</Text></TouchableOpacity>
           : null}
         {myRooms.length > 0 && roomLoadError ? <View style={{ marginBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
