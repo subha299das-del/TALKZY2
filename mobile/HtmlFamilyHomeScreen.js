@@ -143,7 +143,7 @@ export default function HtmlFamilyHomeScreen({
   };
 
   return <View style={{ height, width: '100%', backgroundColor: '#fff' }}>
-    <WebView source={{ html }} originWhitelist={['*']} javaScriptEnabled domStorageEnabled
+    <WebView source={{ html }} originWhitelist={['*']} javaScriptEnabled domStorageEnabled allowFileAccess
       scrollEnabled={false} onMessage={handleMessage}
       style={{ flex: 1, backgroundColor: 'transparent' }} containerStyle={{ backgroundColor: 'transparent' }} />
   </View>;
