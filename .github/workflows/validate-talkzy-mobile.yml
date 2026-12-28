@@ -2,7 +2,7 @@ name: Validate TALKZY mobile migration - final Appwrite bundle
 
 on:
   push:
-    branches: [migration/remove-supabase]
+    branches: [main]
     paths:
       - 'mobile/**'
       - '.github/workflows/validate-talkzy-mobile.yml'
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: migration/remove-supabase
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
