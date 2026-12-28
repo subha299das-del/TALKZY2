@@ -198,7 +198,10 @@ const ICONS = {
 
 function OptionIcon({name}) {
  const remote = useDynamicAsset('vip.privilege.' + name);
- if (remote?.url) return <Image source={{uri:remote.url}} style={{width:27,height:27}} resizeMode="contain"/>;
+ const [failed, setFailed] = useState(false);
+ useEffect(() => { setFailed(false); }, [name, remote?.url, remote?.localUri]);
+ const uri = remote?.localUri || remote?.url;
+ if (uri && !failed) return <Image source={{uri}} style={{width:27,height:27}} resizeMode="contain" onError={() => setFailed(true)}/>;
  return <Svg width={27} height={27} viewBox="0 0 24 24" fill="none" stroke="#F5EFE6" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">{ICONS[name] || ICONS.medal}</Svg>;
 }
 
