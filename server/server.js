@@ -559,7 +559,7 @@ app.get('/api/unique-id/catalog', userAuth, async (req, res) => {
          FROM public.talkzy_unique_id_catalog
         WHERE active=true AND ($1='' OR id_type=$1) AND ($2=0 OR level=$2)
           AND ($3='' OR category=$3)
-        ORDER BY sort_order, special_id LIMIT 1000`,
+        ORDER BY sort_order, special_id LIMIT 5000`,
       [type, Number.isInteger(level) && level >= 1 && level <= 8 ? level : 0, category]
     );
     res.set('Cache-Control','no-store').json({items:result.rows});
