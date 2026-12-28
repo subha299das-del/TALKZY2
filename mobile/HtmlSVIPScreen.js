@@ -66,6 +66,9 @@ paint();
     originWhitelist={['*']}
     javaScriptEnabled
     domStorageEnabled
+    allowFileAccess
+    allowFileAccessFromFileURLs
+    mixedContentMode="always"
     onMessage={event => {
       try { const message = JSON.parse(event.nativeEvent.data || '{}'); if (message.type === 'CLOSE') onClose?.(); } catch (_) {}
     }}
