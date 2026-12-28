@@ -22,7 +22,7 @@ export default function HtmlFamilyHomeScreen({
     mode, family: {
       name: family.name || 'TALKZY Family', tag: String(family.tag || '').replace(/^#/, ''),
       id: family.family_id || '—', role: family.role || 'member',
-      dp: safeImage(family.dp_url), announcement: family.announcement || '',
+      dp: safeImage(family.dp_url), flag: safeImage(familyFlag), announcement: family.announcement || '',
       country: family.owner_country || 'Country unavailable'
     },
     profile: { name: profile.display_name || 'Your profile', id: profile.talkzy_id || '—', avatar: safeImage(profile.avatar_url), country: profile.country || '—' },
@@ -56,9 +56,10 @@ export default function HtmlFamilyHomeScreen({
     *{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;background:#fff;font-family:Arial,sans-serif;color:#252333}
     body{padding:14px 14px 28px}.card{border-radius:16px;margin-bottom:13px;overflow:hidden}
     .hero{display:flex;align-items:center;gap:13px;padding:15px;background:linear-gradient(135deg,#142b25,#101b2d);color:#fff;min-height:144px}
-    .crest{width:104px;height:118px;flex:none;position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#2b7651,#092e20 58%,#06170f);clip-path:polygon(50% 0,95% 22%,91% 75%,50% 100%,9% 75%,5% 22%);border:2px solid #e5c574}
-    .crest img{width:69px;height:79px;object-fit:cover;clip-path:polygon(50% 0,95% 22%,91% 75%,50% 100%,9% 75%,5% 22%);border:2px solid #f3d88b}
-    .crest .crown{position:absolute;top:4px;color:#f5d98d;font-size:15px;text-shadow:0 1px 5px #000}
+    .crest{width:104px;height:118px;flex:none;position:relative;display:flex;align-items:center;justify-content:center;background:transparent;overflow:visible}
+    .crest .family-flag{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
+    .crest .family-dp{position:absolute;left:50%;top:29%;width:45%;height:45%;transform:translateX(-50%);object-fit:cover;clip-path:polygon(50% 0,95% 22%,91% 75%,50% 100%,9% 75%,5% 22%);border:2px solid #f3d88b;background:#173c2b}
+    .crest .crown{position:absolute;top:4px;color:#f5d98d;font-size:15px;text-shadow:0 1px 5px #000;z-index:2}
     .family-name{font-size:19px;font-weight:900;line-height:1.2;overflow-wrap:anywhere}
      .tag{display:block;width:100%;height:27px;margin-top:7px;filter:drop-shadow(0 1px 2px rgba(174,255,190,.6))}.tag svg{display:block;width:100%;height:100%}
     .meta{font-size:11px;color:#e2e8e4;margin-top:8px;line-height:1.55}
@@ -95,7 +96,7 @@ export default function HtmlFamilyHomeScreen({
     const app=document.getElementById('app');
     if(d.mode==='home'){
       const roomHtml=d.rooms.length?d.rooms.map((r,i)=>'<button class="room" data-room="'+i+'">'+img(r.dp,'roomdp')+'<span style="flex:1;min-width:0"><span class="roomname">'+E(r.name)+(r.locked?' 🔒':'')+'</span><span class="roommeta">'+E(r.country)+(r.family?' · '+E(r.family):'')+'</span><span class="roomdesc">'+E(r.description)+'</span></span><span class="users">▂▄▆ '+r.users+'</span></button>').join(''):'<div class="empty">No rooms created by family members were found.</div>';
-      app.innerHTML='<section class="card hero"><div class="crest"><span class="crown">♛</span>'+img(d.family.dp,'')+'</div><div style="min-width:0;flex:1"><div class="family-name">'+E(d.family.name)+'</div><div class="tag">'+tierTag(d.currentLevel,d.family.tag||'FAMILY')+'</div><div class="meta">ID: '+E(d.family.id)+'<br>Members: '+E(d.memberCount)+'/'+E(d.memberLimit)+'<br>Your role: '+E(d.family.role)+'</div></div></section>'+
+      app.innerHTML='<section class="card hero"><div class="crest">'+img(d.family.flag,'family-flag','Family flag')+(d.family.dp?img(d.family.dp,'family-dp','Family picture'):'')+'</div><div style="min-width:0;flex:1"><div class="family-name">'+E(d.family.name)+'</div><div class="tag">'+tierTag(d.currentLevel,d.family.tag||'FAMILY')+'</div><div class="meta">ID: '+E(d.family.id)+'<br>Members: '+E(d.memberCount)+'/'+E(d.memberLimit)+'<br>Your role: '+E(d.family.role)+'</div></div></section>'+
       '<button class="card announcement" id="announcement">▣ &nbsp;'+E(d.family.announcement||'No family announcement')+' &nbsp; ›</button>'+
       '<button class="card announcement" id="familychat">✉ &nbsp; Family Group Chat &nbsp; ›</button>'+ 
       '<section class="profile">'+img(d.profile.avatar,'avatar')+'<div style="flex:1;min-width:0"><div class="pname">'+E(d.profile.name)+'</div><div class="pid">ID '+E(d.profile.id)+' · '+E(d.profile.country)+'</div><div class="role">Role: '+E(d.family.role)+'</div></div><button class="link" id="members">Members ›</button></section>'+
