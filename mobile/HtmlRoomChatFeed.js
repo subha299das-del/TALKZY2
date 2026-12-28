@@ -46,7 +46,7 @@ export default function HtmlRoomChatFeed({ roomId, messages = [], giftActivities
   }, [messages, giftActivities, textColor]);
 
   return <View style={{ flex: 1, minHeight: 0, backgroundColor: 'transparent' }}>
-    <WebView ref={webViewRef} source={{ html }} originWhitelist={['https://*']} javaScriptEnabled scrollEnabled
+    <WebView ref={webViewRef} source={{ html }} originWhitelist={['*']} javaScriptEnabled scrollEnabled
       showsVerticalScrollIndicator={false} overScrollMode="never" scrollEventThrottle={100}
       onScroll={event => {
         const native = event.nativeEvent || {};
