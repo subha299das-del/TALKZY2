@@ -46,6 +46,7 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
   useEffect(() => {
     let active = true;
     if (!api) { setRechargeLoading(false); return () => { active = false; }; }
+    setRechargeLoading(true);
     api('/api/unique-id/historical-recharge').then(result => {
       if (active) {
         setVerifiedPurchasedCoins(Math.max(0, Number(result?.eligible_coins) || 0));
@@ -55,7 +56,7 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
       if (active) Alert.alert('Recharge history unavailable', 'Your verified Coin Seller recharge total could not be loaded. Please try again.');
     }).finally(() => { if (active) setRechargeLoading(false); });
     return () => { active = false; };
-  }, [api]);
+  }, [api, refreshKey]);
   useEffect(() => {
     let active = true;
     if (!api) { setCatalogLoading(false); return () => { active = false; }; }
@@ -86,7 +87,7 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
   const items = useMemo(() => {
     const source = Array.isArray(remoteCatalog) ? remoteCatalog : [];
     return source.filter(item =>
-      String(item.level || 'L1') === tier &&
+      String(item.level || 1).replace(/^L/i,'') === tier.slice(1) &&
       String(item.type || 'Digit') === tab &&
       String(item.category || groups[0]) === group &&
       (!query.trim() || String(item.id || '').toLowerCase().includes(query.trim().toLowerCase()))
