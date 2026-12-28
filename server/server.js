@@ -1517,7 +1517,12 @@ async function canAccessRealtimeChannel(channel, userId, payload = null, event =
   if (!room || !(await canEnterRoom(room, userId))) return false;
 
   if (policy.kind === 'private-game') {
-    if (operation === 'read') return userId === policy.recipientId || userId === policy.hostId;
+    if (operation === 'read') {
+      if (userId !== policy.recipientId && userId !== policy.hostId) return false;
+      return await isRoomMicSeat(policy.roomId, policy.hostId) &&
+        await isRoomMicSeat(policy.roomId, policy.recipientId) &&
+        await isRoomMicSeat(policy.roomId, userId);
+    }
     if (event !== 'private_game_state' || userId !== policy.hostId ||
         payload?.userId !== userId || payload?.roomId !== policy.roomId ||
         payload?.lobbyId !== policy.lobbyId || payload?.recipientId !== policy.recipientId) return false;
