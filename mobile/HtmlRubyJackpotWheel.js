@@ -15,5 +15,5 @@ export default function HtmlRubyJackpotWheel({size=300,phase='bet',countdown=0,w
  </script></body></html>`;
  const html=useMemo(()=>doc.replace('__DATA__',data),[doc,data]);
  useEffect(()=>{if(loaded)ref.current?.injectJavaScript('window.updateData&&window.updateData('+data+');true;')},[loaded,data]);
- return <View style={{width:size,height:size}}><WebView ref={ref} source={{html}} onLoadEnd={()=>setLoaded(true)} originWhitelist={['*']} javaScriptEnabled scrollEnabled={false} bounces={false} androidLayerType="software" style={{flex:1,backgroundColor:'transparent'}} containerStyle={{backgroundColor:'transparent'}}/></View>;
+ return <View style={{width:size,height:size}}><WebView ref={ref} source={{html,baseUrl:'https://talkzy.local/'}} onLoadEnd={()=>setLoaded(true)} onError={()=>setLoaded(false)} originWhitelist={['*']} javaScriptEnabled domStorageEnabled scrollEnabled={false} bounces={false} androidLayerType="hardware" style={{flex:1,backgroundColor:'transparent'}} containerStyle={{backgroundColor:'transparent'}}/></View>;
 }
