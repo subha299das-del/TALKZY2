@@ -271,15 +271,19 @@ The current `server/server.js` audit found:
 - `/api/rooms/mine`
 
 
-## Mobile-side direct Supabase dependencies (additional audit)
-The current `mobile/App.js` is approximately 703 KB / 14,436 lines and still calls Supabase directly in addition to the Render API. The static scan found:
-- 27 distinct direct table names used by mobile code.
-- 2 direct RPC calls: `talkzy_lucky_bag_claim`, `talkzy_moment_send_gift`.
-- 17 Realtime channel name patterns.
-- 2 Storage bucket names used by mobile code.
-- 9 Supabase Auth methods: `exchangeCodeForSession`, `getSession`, `onAuthStateChange`, `refreshSession`, `setSession`, `signInWithOAuth`, `signInWithPassword`, `signOut`, `signUp`.
+## Mobile runtime integration (source audit: 2026-12-28)
+The current mobile app no longer imports the Supabase JavaScript SDK or calls Supabase Auth directly. `mobile/App.js` imports the Appwrite authentication functions from `mobile/appwrite.js` and uses a TALKZY API compatibility client for data, RPC and realtime operations.
 
-This confirms the migration cannot be completed by changing only the API base URL. The mobile data/auth/realtime/storage adapters must be ported as well, while preserving all presentation and game logic. The complete distinct mobile-side dependency names are also recorded in D1 under object types `mobile_direct_table`, `mobile_rpc`, `mobile_realtime_channel`, `mobile_storage_bucket`, and `mobile_auth_method`; all remain pending.
+Current identity path:
+1. Appwrite Auth creates or restores the user's session.
+2. The mobile app creates an Appwrite JWT and calls `GET /api/auth/me`.
+3. The Cloudflare Worker forwards `/api/*` requests to the existing Render API origin.
+4. The Render API verifies the Appwrite JWT against the regional Appwrite `/account` endpoint, maps the Appwrite identity to the existing Neon-backed TALKZY profile, and returns the TALKZY user ID.
+5. The mobile compatibility client uses the Render API routes for application data and server-authoritative operations.
+
+The current codebase search found no `@supabase/supabase-js` package import, `supabase.auth` call, `supabase.from` call or `supabase.channel` call in the mobile runtime. The server retains a Supabase-shaped query-builder compatibility interface over PostgreSQL and an `auth.users` compatibility table in Neon; these are not evidence of a live managed-Supabase client connection. The historical `supabase/migrations/` directory remains as a migration archive and must not be replayed blindly.
+
+Appwrite media upload/storage adapters are present in the mobile and server code. Their permissions, existing-file access and deletion paths still require authenticated end-to-end verification.
 
 ## Additional setup completed
 - Registered Appwrite Android platform `TALKZY Android` with application ID `com.talkzy.app`.
@@ -308,21 +312,21 @@ Do not mark a table, RPC, route or migration as migrated merely because it has b
 7. Rollback path is documented before production cutover.
 
 
-## Identity API foundation now deployed (not yet connected to mobile)
+## Cloudflare Worker identity preview and current mobile API path
 Cloudflare Worker `talkzy-api` now contains these six authenticated endpoints:
 - `POST /v1/me/bootstrap`: validates an Appwrite JWT against the Appwrite `/account` endpoint, then allocates a unique 7-digit Talkzy ID and creates the D1 account/profile/settings records.
 - `GET /v1/me`: returns the authenticated identity and linked TALKZY account.
 - `GET/PATCH /v1/profile`: reads and updates the user's own profile only.
 - `GET/PATCH /v1/settings`: reads and updates the user's own settings/privacy/notification JSON only.
 
-The Worker verifies the supplied Appwrite JWT server-side before handling any `/v1/*` request. Account status is checked for protected profile/settings access. The six endpoints are marked `implemented` in the D1 inventory, **not tested**. A real Appwrite test user and authenticated mobile client are still needed to complete end-to-end verification. The current mobile app has not been switched to this API.
+The Worker verifies the supplied Appwrite JWT server-side before handling any `/v1/*` request. Account status is checked for protected profile/settings access. The six endpoints are marked `implemented` in the D1 inventory, **not tested**. They are a separate Worker identity preview and are not the current mobile sign-in path. The current mobile app uses `/api/auth/me`, which the Worker proxies to Render; the Render route verifies Appwrite JWTs and links them to Neon-backed TALKZY profiles. A real authenticated Appwrite test user and mobile client are still needed for end-to-end verification.
 
 ## Known blockers / not yet done
-- No production Appwrite auth flow has been connected to the mobile app; the identity API exists but the app still uses Supabase Auth.
+- Appwrite Auth is connected to the mobile app through the Render API compatibility path. The `/api/auth/me` route is now implemented and deployed; a real authenticated Appwrite sign-in/profile-creation test is still required.
 - The six identity/profile/settings endpoints are implemented in the Worker but not end-to-end tested; the remaining app feature endpoints have not been implemented.
 - The 46-table / 72-RPC / 118-route / 189-migration inventory remains pending; the D1 tracker records those objects as pending.
 - No user accounts or user data have been migrated; fresh IDs are intended, so account creation and mapping must be tested before cutover.
-- Appwrite media storage upload/download flows are not wired into the app.
+- Appwrite media upload/download adapters exist, but authenticated upload, read, permission and deletion flows still need end-to-end tests.
 - No 1,000-account load test has been run. This means capacity for 1,000 logins is not yet certified.
 - Existing Render, managed Supabase, Neon and original Appwrite projects must not be deleted until all safety gates pass.
 
