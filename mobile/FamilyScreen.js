@@ -181,7 +181,7 @@ function FamilyLevelEmblem({ tier, active }) {
 const getFamilyLevelName = (family, fallback='Bronze I') =>
   family?.current_level || family?.level_name || family?.level || fallback;
 
-export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countries = [] }) {
+export default function FamilyScreen({ onClose, api, profile, onOpenRoom, onOpenFamilyChat, countries = [] }) {
   const [data,setData]=useState({families:[],my_family:null,permission:'none',permission_request:null,management:false});
   const [loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[busy,setBusy]=useState(false);
   const [creating,setCreating]=useState(false),[name,setName]=useState(''),[tag,setTag]=useState(''),[announcement,setAnnouncement]=useState(''),[dp,setDp]=useState(null),[search,setSearch]=useState('');
