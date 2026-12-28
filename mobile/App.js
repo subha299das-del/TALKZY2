@@ -4351,10 +4351,8 @@ async function loadMyRooms(currentSession = session) {
   } catch (error) {
     // Cached room cards remain visible if the backend is asleep/offline.
     if (isCurrentUserRequest()) {
-      if (!hasCachedData) {
-        setRoomCreationEligibilityLoaded(false);
-        setRoomLoadError(error.message || 'Could not load your room information.');
-      }
+      setRoomLoadError(error.message || 'Could not load your room information.');
+      if (!hasCachedData) setRoomCreationEligibilityLoaded(false);
       console.log('My rooms:', error.message);
     }
   }
@@ -4855,20 +4853,35 @@ async function createRoom(form = {}) {
       if (!isCurrentUserRequest()) return;
     }
 
-    // Create room
-    await api('/api/rooms', {
+    // Create room and show the server-confirmed room immediately.
+    const creationResult = await api('/api/rooms', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${session.access_token}`
+        Authorization: `Bearer ${requestAccessToken}`
       },
       body: JSON.stringify({
         roomName: chosenRoomName,
         description: chosenRoomDescription,
         roomType: chosenRoomType,
-password: chosenRoomType === 'locked' ? chosenRoomPassword : null,
+        password: chosenRoomType === 'locked' ? chosenRoomPassword : null,
         roomDpUrl
       })
     });
+    const createdRoom = creationResult?.room;
+    if (createdRoom && isCurrentUserRequest()) {
+      const visibleCreatedRoom = { ...createdRoom, owner_id: createdRoom.owner_id || requestUserId };
+      setMyRooms([visibleCreatedRoom]);
+      setHasEverCreatedRoom(true);
+      setRoomCreationEligibilityLoaded(true);
+      setRoomLoadError('');
+      try {
+        await AsyncStorage.setItem(`talkzy_my_rooms_${requestUserId}`, JSON.stringify({
+          rooms: [visibleCreatedRoom], hasEverCreatedRoom: true, cachedAt: Date.now()
+        }));
+      } catch (cacheError) {
+        console.log('Created room cache write:', cacheError.message);
+      }
+    }
     const gameToStartAfterCreation = pendingGameEntryName;
     if (gameToStartAfterCreation) setPendingGameEntryName(null);
     if (!isCurrentUserRequest()) return;
@@ -7306,9 +7319,22 @@ function renderRoomInterior() {
     return (
       <>
         {myRooms.length > 0 ? <View style={{ marginBottom: 8 }}>{renderRoomCard(myRooms[0], false, true)}</View>
-          : !roomCreationEligibilityLoaded ? <View style={{ paddingVertical: 12, alignItems: 'center' }}><ActivityIndicator color="#20B99A" /></View>
+          : !roomCreationEligibilityLoaded ? roomLoadError
+            ? <View style={{ paddingVertical: 12, alignItems: 'center' }}>
+                <Text style={{ color: '#D8A66B', fontSize: 11, textAlign: 'center' }}>Your room could not be loaded.</Text>
+                <TouchableOpacity onPress={() => loadMyRooms()} style={{ paddingHorizontal: 14, paddingVertical: 7, marginTop: 5, borderRadius: 7, backgroundColor: '#25352F' }}>
+                  <Text style={{ color: '#20B99A', fontSize: 11, fontWeight: '800' }}>Retry</Text>
+                </TouchableOpacity>
+              </View>
+            : <View style={{ paddingVertical: 12, alignItems: 'center' }}><ActivityIndicator color="#20B99A" /></View>
           : !hasEverCreatedRoom ? <TouchableOpacity onPress={() => setScreen('createRoom')} style={{ backgroundColor: '#20B99A', borderRadius: 7, paddingVertical: 10, marginBottom: 9, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>＋ Create Your Room</Text></TouchableOpacity>
           : null}
+        {myRooms.length > 0 && roomLoadError ? <View style={{ marginBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: '#D8A66B', fontSize: 10 }}>Room refresh failed.</Text>
+          <TouchableOpacity onPress={() => loadMyRooms()} style={{ paddingHorizontal: 10, paddingVertical: 5 }}>
+            <Text style={{ color: '#20B99A', fontSize: 10, fontWeight: '800' }}>Retry</Text>
+          </TouchableOpacity>
+        </View> : null}
         <View style={{ marginBottom: 8 }}>
           <HtmlRoomListTabs mode="mine" activeTab={mineTab} onChange={value => {
             setMineTab(value);
