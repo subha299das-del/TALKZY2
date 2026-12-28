@@ -9,7 +9,7 @@ on:
       - 'server/**'
       - '.github/workflows/android-apk.yml'
   push:
-    branches: [migration/remove-supabase]
+    branches: [main]
     paths:
       - 'mobile/**'
       - 'server/**'
