@@ -9164,17 +9164,162 @@ function renderEvents() {
 
   function renderProfileSetup() {
     return (
-      <HtmlProfileSetupScreen
-        profile={profile}
-        avatarUri={avatarUri}
-        onPickAvatar={chooseAvatar}
-        onComplete={completeProfile}
-        saving={saving}
-      />
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: 35 }}
+      >
+
+        <Heading>Complete Your Profile</Heading>
+
+        <Text style={{ color: C.muted, marginBottom: 15 }}>
+          Complete your details before entering TALKZY.
+        </Text>
+
+        <TouchableOpacity
+          onPress={chooseAvatar}
+          style={{ alignItems: 'center', marginVertical: 15 }}
+        >
+          {avatarUri ? (
+            <Image
+              source={{ uri: avatarUri }}
+              style={{
+                width: 105,
+                height: 105,
+                borderRadius: 55
+              }}
+            />
+          ) : (
+            <View
+              style={{
+                width: 105,
+                height: 105,
+                borderRadius: 55,
+                backgroundColor: C.panel2,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderWidth: 2,
+                borderColor: C.accent
+              }}
+            >
+              <Text style={{ fontSize: 36 }}>📷</Text>
+            </View>
+          )}
+
+          <Text
+            style={{
+              color: C.accent,
+              marginTop: 10,
+              fontWeight: '800'
+            }}
+          >
+            Add Profile Picture
+          </Text>
+        </TouchableOpacity>
+
+        <Field
+          label="Display Name"
+          value={displayName}
+          onChangeText={setDisplayName}
+          placeholder="Enter your name"
+        />
+
+        <SectionTitle>Gender</SectionTitle>
+
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          {['Male', 'Female', 'Other', 'Prefer not to say'].map(item => (
+            <Chip
+              key={item}
+              title={item}
+              active={gender === item}
+              onPress={() => setGender(item)}
+            />
+          ))}
+        </View>
+
+        <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', marginTop: 15, marginBottom: 7 }}>Date of Birth</Text>
+        <Pressable
+          onPress={() => {
+            const existing = dateOfBirth ? new Date(dateOfBirth + 'T00:00:00') : new Date();
+            setDobCalendarMonth(Number.isNaN(existing.getTime()) ? new Date(new Date().getFullYear(), new Date().getMonth(), 1) : new Date(existing.getFullYear(), existing.getMonth(), 1));
+            setShowDobCalendar(true);
+          }}
+          style={{ backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, borderRadius: 11, paddingHorizontal: 14, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
+          <Text style={{ color: dateOfBirth ? C.text : C.muted, fontSize: 14 }}>
+            {dateOfBirth ? new Date(dateOfBirth + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : 'Select your date of birth'}
+          </Text>
+          <HtmlCssIcon name="grid" size={22} color="#F7D98B" />
+        </Pressable>
+        <Modal visible={showDobCalendar} transparent animationType="slide" onRequestClose={() => setShowDobCalendar(false)}>
+          <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.68)', justifyContent: 'flex-end' }}>
+            <View style={{ backgroundColor: C.panel, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, paddingBottom: 28 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+                <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>Date of Birth</Text>
+                <Pressable onPress={() => setShowDobCalendar(false)}><Text style={{ color: C.accent, fontWeight: '900' }}>CLOSE</Text></Pressable>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                <Pressable onPress={() => setDobCalendarMonth(m => new Date(m.getFullYear(), m.getMonth() - 1, 1))} style={{ padding: 10 }}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></Pressable>
+                <Text style={{ color: C.text, fontSize: 16, fontWeight: '900' }}>{dobCalendarMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</Text>
+                <Pressable
+                  disabled={dobCalendarMonth.getFullYear() === new Date().getFullYear() && dobCalendarMonth.getMonth() === new Date().getMonth()}
+                  onPress={() => setDobCalendarMonth(m => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
+                  style={{ padding: 10, opacity: dobCalendarMonth.getFullYear() === new Date().getFullYear() && dobCalendarMonth.getMonth() === new Date().getMonth() ? 0.25 : 1 }}
+                ><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></Pressable>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginBottom: 8 }}>
+                {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(day => <Text key={day} style={{ width: '13%', textAlign: 'center', color: C.muted, fontSize: 11, fontWeight: '800' }}>{day}</Text>)}
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {Array.from({ length: new Date(dobCalendarMonth.getFullYear(), dobCalendarMonth.getMonth(), 1).getDay() }, (_, i) => <View key={'blank-' + i} style={{ width: '14.2857%', height: 43 }} />)}
+                {Array.from({ length: new Date(dobCalendarMonth.getFullYear(), dobCalendarMonth.getMonth() + 1, 0).getDate() }, (_, i) => {
+                  const day = i + 1;
+                  const date = new Date(dobCalendarMonth.getFullYear(), dobCalendarMonth.getMonth(), day);
+                  const value = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+                  const today = new Date(); today.setHours(0,0,0,0);
+                  const disabled = date > today;
+                  const selected = value === dateOfBirth;
+                  return <Pressable key={value} disabled={disabled} onPress={() => { setDateOfBirth(value); setShowDobCalendar(false); }} style={{ width: '14.2857%', height: 43, alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={{ width: 35, height: 35, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? C.accent : 'transparent', borderWidth: !selected && value === (today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0')) ? 1 : 0, borderColor: C.accent }}>
+                      <Text style={{ color: disabled ? C.muted : selected ? '#FFFFFF' : C.text, fontWeight: selected ? '900' : '600', opacity: disabled ? 0.35 : 1 }}>{day}</Text>
+                    </View>
+                  </Pressable>;
+                })}
+              </View>
+              <Text style={{ color: C.muted, fontSize: 11, textAlign: 'center', marginTop: 12 }}>Future dates are unavailable.</Text>
+            </View>
+          </View>
+        </Modal>
+
+        <Field
+          label="Country"
+          value={country}
+          onChangeText={setCountry}
+          placeholder="Enter your country"
+        />
+            <Field
+  label="Language"
+  value={language}
+  onChangeText={setLanguage}
+  placeholder="Select your language"
+/>
+
+<Field
+  label="Bio"
+  value={bio}
+  onChangeText={setBio}
+  placeholder="Tell us about yourself"
+/>
+
+        <Button
+          title={saving ? 'Saving Profile...' : 'Complete Profile'}
+          onPress={completeProfile}
+          disabled={saving}
+        />
+      </ScrollView>
     );
   }
 
-    // =========================================
+  // =========================================
   // LOGIN / SIGNUP SCREEN
   // =========================================
 
@@ -10866,7 +11011,7 @@ function renderMainContent() {
         }}
       >
         <StatusBar barStyle="light-content" />
-        <HtmlAuthScreen onLogin={signIn} onSignup={signUp} onGoogle={signInWithGoogle} saving={saving} />
+        {renderAuth()}
       </SafeAreaView>
     );
   }
