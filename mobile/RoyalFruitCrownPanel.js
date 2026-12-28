@@ -22,7 +22,9 @@ const STAKES = [100, 500, 1000, 5000];
 // Keep historical results readable when rounds were recorded with legacy fruit names.
 const LEGACY_FRUITS = {
   lemon: { name: 'Lemon', emoji: '🍋', multiplier: null },
-  cherry: { name: 'Cherry', emoji: '🍒', multiplier: null }
+  cherry: { name: 'Cherry', emoji: '🍒', multiplier: null },
+  peach: { name: 'Peach', emoji: '🍑', multiplier: null },
+  plum: { name: 'Plum', emoji: '🟣', multiplier: null }
 };
 const getFruitByName = value => {
   const key = String(value || '').trim().toLowerCase();
@@ -290,7 +292,7 @@ export default function RoyalFruitCrownPanel({ visible, onClose, onOpenWallet, a
         })
       });
       if (!result?.accepted) throw new Error('The server did not confirm this bet.');
-      setBalance(value => Math.max(0, Number(value || 0) - betAmount));
+      setBalance(Number.isFinite(Number(result?.balance)) ? Number(result.balance) : value => value);
       setSelectedFruit(fruit.name);
       setRoundBet(value => value + betAmount);
       setMyRoundBets(items => [...items, { fruitName: fruit.name, amount: betAmount }]);
