@@ -5865,6 +5865,7 @@ function renderRoomInterior() {
             left: showRoomGiftPanel ? 10 : 12,
             right: showRoomGiftPanel ? 10 : 12,
             bottom: 86,
+            height: showRoomTools ? '48%' : '58%',
             maxHeight: showRoomTools ? '48%' : '58%',
             backgroundColor: showRoomGiftPanel ? '#101114' : C.card,
             borderRadius: showRoomGiftPanel ? 22 : 14,
@@ -5890,8 +5891,8 @@ function renderRoomInterior() {
             </View>
           )}
           <ScrollView
-            style={{ flexShrink: 1 }}
-            contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap' }}
+            style={{ flex: 1, minHeight: 0 }}
+            contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', paddingBottom: 4 }}
             nestedScrollEnabled
             showsVerticalScrollIndicator
             keyboardShouldPersistTaps="handled"
