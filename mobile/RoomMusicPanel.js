@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import HtmlCssIcon from './HtmlCssIcon';
 import HtmlRoomMusicPanel from './HtmlRoomMusicPanel';
 import {
   ActivityIndicator,
@@ -494,23 +495,22 @@ export default function RoomMusicPanel({ visible, roomId, userId, api, uploadMed
       otherStreams={otherStreams}
       librarySearch={librarySearch}
       localSearch={localSearch}
-      onBack={()=>musicPage==='player'?onClose?.():setMusicPage(musicPage==='local'?'library':'player')}
-      onMinimize={()=>{setMinimized(true);onMinimize?.();}}
+      onBack={() => musicPage === 'player' ? onClose() : setMusicPage(musicPage === 'local' ? 'library' : 'player')}
+      onMinimize={() => { setMinimized(true); onMinimize?.(); }}
       onPlay={togglePlayback}
       onSkip={skip}
       onRepeat={toggleRepeat}
       onShuffle={toggleShuffle}
       onVolume={changeVolume}
-      onPlayAt={index=>playAt(Number(index),true)}
+      onPlayAt={index => playAt(Number(index), true)}
       onLoadLocal={loadLocalMusic}
       onChooseFiles={chooseFiles}
       onStop={stopMyStream}
-      onSelectAll={()=>setSelectedLocalIds(selectedLocalIds.length===filteredLocal.length&&filteredLocal.length?[]:filteredLocal.map(asset=>asset.id))}
-      onToggleLocal={toggleLocalSelection}
+      onSelectAll={() => setSelectedLocalIds(selectedLocalIds.length === filteredLocal.length && filteredLocal.length ? [] : filteredLocal.map(asset => asset.id))}
+      onToggleLocal={index => toggleLocalSelection(filteredLocal[Number(index)]?.id)}
       onUploadSelected={uploadSelectedMusic}
       onLibrarySearch={setLibrarySearch}
       onLocalSearch={setLocalSearch}
     />
   );
-}
 }
