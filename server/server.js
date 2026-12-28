@@ -547,6 +547,86 @@ app.post('/api/coin-seller/transfers', userAuth, async (req, res) => {
   }
 });
 
+// Founder-managed Special ID catalogue. Only published entries are visible/applicable.
+app.get('/api/unique-id/catalog', userAuth, async (req, res) => {
+  const type = String(req.query.type || '').trim();
+  const level = Number(req.query.level || 0);
+  const category = String(req.query.category || '').trim();
+  if (type && !['Digit','Letter'].includes(type)) return res.status(400).json({error:'Invalid ID type.'});
+  try {
+    const result = await pool.query(
+      `SELECT special_id AS id,id_type AS type,level,category
+         FROM public.talkzy_unique_id_catalog
+        WHERE active=true AND ($1='' OR id_type=$1) AND ($2=0 OR level=$2)
+          AND ($3='' OR category=$3)
+        ORDER BY sort_order, special_id LIMIT 1000`,
+      [type, Number.isInteger(level) && level >= 1 && level <= 8 ? level : 0, category]
+    );
+    res.set('Cache-Control','no-store').json({items:result.rows});
+  } catch (error) {
+    console.error('Special ID catalogue read failed:',error.message);
+    res.status(503).json({error:'Special ID catalogue is temporarily unavailable.'});
+  }
+});
+app.put('/api/owner/unique-id/catalog', userAuth, founderAuth, async (req,res) => {
+  const items=req.body?.items;
+  if(!Array.isArray(items)||items.length>5000) return res.status(400).json({error:'Send up to 5,000 catalogue entries.'});
+  const seen=new Set();
+  for(const item of items){
+    const id=String(item?.id||'').trim(), type=String(item?.type||''), level=Number(item?.level), category=String(item?.category||'').trim();
+    const key=id.toLowerCase();
+    if(!/^[A-Za-z0-9]{1,12}$/.test(id)||!['Digit','Letter'].includes(type)||
+      !Number.isInteger(level)||level<1||level>8||!category||category.length>60||
+      (type==='Digit'&&!/^\d+$/.test(id))||(type==='Letter'&&(level<4||!/^[A-Za-z0-9]+$/.test(id)))||seen.has(key)){
+      return res.status(400).json({error:'Catalogue contains an invalid or duplicate ID.'});
+    }
+    seen.add(key);
+  }
+  const client=await pool.connect();
+  try{
+    await client.query('BEGIN');
+    await client.query('UPDATE public.talkzy_unique_id_catalog SET active=false,updated_at=now()');
+    for(let i=0;i<items.length;i++){
+      const item=items[i];
+      await client.query(`INSERT INTO public.talkzy_unique_id_catalog(special_id,id_type,level,category,active,sort_order,updated_at)
+        VALUES($1,$2,$3,$4,$5,$6,now())
+        ON CONFLICT (lower(special_id)) DO UPDATE SET id_type=EXCLUDED.id_type,level=EXCLUDED.level,
+          category=EXCLUDED.category,active=EXCLUDED.active,sort_order=EXCLUDED.sort_order,updated_at=now()`,
+        [String(item.id).trim(),item.type,Number(item.level),String(item.category).trim(),item.active!==false,
+         Number.isSafeInteger(Number(item.sort_order))?Number(item.sort_order):i]);
+    }
+    await client.query('COMMIT');
+    res.set('Cache-Control','no-store').json({saved:true,count:items.length});
+  }catch(error){
+    await client.query('ROLLBACK').catch(()=>{});
+    console.error('Special ID catalogue save failed:',error.message);
+    res.status(503).json({error:'Could not save the Special ID catalogue.'});
+  }finally{client.release();}
+});
+app.get('/api/owner/unique-id/applications', userAuth, founderAuth, async (req,res)=>{
+  try{
+    const result=await pool.query(`SELECT a.id,a.special_id,a.id_type,a.level,a.status,a.review_note,a.created_at,
+      p.talkzy_id,p.display_name FROM public.talkzy_unique_id_applications a
+      JOIN public.talkzy_profiles p ON p.id=a.user_id
+      WHERE a.status='pending_review' ORDER BY a.created_at ASC LIMIT 500`);
+    res.set('Cache-Control','no-store').json({applications:result.rows});
+  }catch(error){console.error('Special ID review queue failed:',error.message);res.status(503).json({error:'Review queue unavailable.'});}
+});
+app.patch('/api/owner/unique-id/applications/:id', userAuth, founderAuth, async (req,res)=>{
+  const status=String(req.body?.status||'');
+  const note=String(req.body?.note||'').trim().slice(0,500);
+  if(!['approved','rejected'].includes(status)) return res.status(400).json({error:'Status must be approved or rejected.'});
+  try{
+    const result=await pool.query(`UPDATE public.talkzy_unique_id_applications
+      SET status=$2,reviewer_user_id=$3,review_note=$4,reviewed_at=now()
+      WHERE id=$1 AND status='pending_review' RETURNING id,special_id,status,reviewed_at`,
+      [req.params.id,status,req.talkzyUser.id,note||null]);
+    if(!result.rowCount) return res.status(404).json({error:'Pending application not found.'});
+    res.set('Cache-Control','no-store').json({application:result.rows[0]});
+  }catch(error){if(error.code==='23505')return res.status(409).json({error:'That ID is already reserved.'});
+    console.error('Special ID review update failed:',error.message);res.status(503).json({error:'Could not update application.'});}
+});
+
 app.get('/api/unique-id/historical-recharge', userAuth, async (req, res) => {
   let client;
   try {
@@ -639,6 +719,16 @@ app.post('/api/unique-id/applications', userAuth, async (req, res) => {
     if (!state.rows[0]?.application_chance) {
       await client.query('ROLLBACK');
       return res.status(409).json({ error: 'You do not have an unused Special ID application chance. Refresh your recharge status.' });
+    }
+    const catalogueEntry = await client.query(
+      `SELECT 1 FROM public.talkzy_unique_id_catalog
+        WHERE lower(special_id)=lower($1) AND id_type=$2 AND level=$3 AND active=true
+        FOR SHARE`,
+      [specialId,type,requestedLevel]
+    );
+    if (!catalogueEntry.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({error:'This Special ID is not currently published or available. Refresh the catalogue.'});
     }
     const pending = await client.query(
       `INSERT INTO public.talkzy_unique_id_applications(user_id,special_id,id_type,level,status)
