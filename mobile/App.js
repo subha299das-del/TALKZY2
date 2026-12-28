@@ -5001,18 +5001,139 @@ async function createRoom(form = {}) {
 
 
 function renderCreateRoom() {
-  return (
-    <HtmlCreateRoomScreen
-      roomName={roomName} roomDescription={roomDescription} roomType={roomType}
-      roomPassword={roomPassword} roomDpUri={roomDpUri} saving={saving}
-      roomDpUploading={roomDpUploading} onNameChange={setRoomName}
-      onDescriptionChange={setRoomDescription} onChooseDp={chooseRoomDp}
-      onPassword={setRoomPassword} onCreate={createRoom}
-      onCancel={() => { setRoomDpUri(null); setRoomName(''); setRoomDescription(''); setRoomType('public'); setRoomPassword(''); setScreen('main'); }}
-    />
-  );
-}
+  
 
+  return (
+    <Card>
+      <Heading>Create your room</Heading>
+
+      <Text
+        style={{
+          color: '#FFFFFF',
+          fontSize: 14,
+          fontWeight: '600',
+          marginBottom: 10
+        }}
+      >
+        Room Display Picture
+      </Text>
+
+      <TouchableOpacity
+        onPress={chooseRoomDp}
+        disabled={saving}
+        style={{
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginBottom: 20,
+          padding: 15,
+          borderWidth: 1,
+          borderColor: '#777777',
+          borderStyle: 'dashed',
+          borderRadius: 14
+        }}
+      >
+        {roomDpUri ? (
+          <Image
+            source={{ uri: roomDpUri }}
+            style={{
+              width: 110,
+              height: 110,
+              borderRadius: 55
+            }}
+          />
+        ) : (
+          <View
+            style={{
+              width: 110,
+              height: 110,
+              borderRadius: 55,
+              backgroundColor: '#252535',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+          >
+            <Text style={{ fontSize: 35, color: '#FFFFFF' }}>
+              +
+            </Text>
+          </View>
+        )}
+
+        <Text style={{ color: '#FFFFFF', marginTop: 10 }}>
+          {roomDpUri ? 'Change Room Picture' : 'Choose Room Picture'}
+        </Text>
+      </TouchableOpacity>
+
+      <Field
+        label="Room name"
+        value={roomName}
+        onChangeText={setRoomName}
+        placeholder="Enter room name"
+      />
+
+      <Field
+        label="Room announcement"
+        value={roomDescription}
+        onChangeText={setRoomDescription}
+        placeholder="Write your room announcement"
+      />
+      <TouchableOpacity
+        activeOpacity={0.82}
+        onPress={() => setShowCreateRoomPasswordPopup(true)}
+        style={{
+          minHeight: 52,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingHorizontal: 14,
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: '#41445A',
+          backgroundColor: '#171827',
+          marginTop: 2,
+          marginBottom: 8
+        }}
+      >
+        <View>
+          <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>Room password</Text>
+          <Text style={{ color: '#A6A8B8', fontSize: 11, marginTop: 3 }}>
+            {roomType === 'locked' ? 'Password protected' : 'Public room'}
+          </Text>
+        </View>
+        <Text style={{ color: roomType === 'locked' ? '#F5C76B' : '#A6A8B8', fontSize: 12, fontWeight: '900' }}>
+          {roomType === 'locked' ? 'LOCKED  ›' : 'UNLOCKED  ›'}
+        </Text>
+      </TouchableOpacity>
+
+      <Button
+        title={
+          saving
+            ? roomDpUploading
+              ? 'Uploading picture...'
+              : 'Creating...'
+            : 'Create Room'
+        }
+        onPress={createRoom}
+        disabled={saving}
+      />
+
+      <Button
+  title="Cancel"
+  secondary
+  onPress={() => {
+    setRoomDpUri(null);
+    setRoomName('');
+    setRoomDescription('');
+setRoomType('public');
+setRoomPassword('');
+setScreen('main');
+  }}
+/>
+    </Card>
+  );
+          }
+
+
+          
   // =========================================
   // ROOM: ROOM CARD
   // =========================================
@@ -5022,6 +5143,8 @@ function renderRoomCard(room, showJoin = true, isMineHeader = false) {
   const isOwner = room.owner_id === session?.user?.id;
   const countryFlag = countries.find(item => String(item[1]).toLowerCase() === String(room.country_name || '').toLowerCase())?.[0] || '🌍';
   const enterRoom = async () => {
+    // The room owner can always enter their own locked room without a password.
+    // Admins, members, and visitors must enter the password like other users.
     if (room.room_type === 'locked' && !isOwner) {
       setJoinTargetRoom(room);
       setJoinMode('tourist');
@@ -5029,49 +5152,44 @@ function renderRoomCard(room, showJoin = true, isMineHeader = false) {
       setShowJoinPassword(true);
       return;
     }
+    // Unlocked rooms are open to all signed-in users; visiting is not joining.
     await submitRoomVisit(room, '');
   };
-  const payload = JSON.stringify({
-    id:String(room.id || ''),
-    name:String(room.room_name || 'TALKZY Room'),
-    dp:String(room.room_dp_url || ''),
-    locked:room.room_type === 'locked',
-    family:String(room.family_name || ''),
-    country:String(room.country_name || ''),
-    flag:String(countryFlag),
-    active:Number(room.active_users || 0),
-    owner:Boolean(isOwner),
-    description:String(room.description || 'welcome'),
-    mine:Boolean(isMineHeader)
-  }).replace(/</g, '\\u003c');
-  const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
-*{box-sizing:border-box}html,body{margin:0;padding:0;background:transparent;font-family:Arial,sans-serif;color:#252b31}.card{height:78px;display:flex;align-items:center;padding:8px 10px;margin:0 0 7px;border-radius:12px;background:#fff;border:1px solid #edf0f2;box-shadow:0 2px 7px #00000008;gap:10px}.card.compact{height:74px;padding:6px;border-radius:10px}.dp{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#e2f7f1;flex:none}.compact .dp{width:62px;height:62px}.mine .dp{width:52px;height:52px}.identity{min-width:0;flex:1}.titleline{display:flex;align-items:center;gap:5px;min-width:0}.name{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mine .name{font-size:16px}.family{font-size:8px;font-weight:900;color:#a56d18;background:#fff2d6;border-radius:9px;padding:3px 6px;max-width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.country{font-size:10px;color:#929ba2;margin-top:5px}.desc{font-size:10px;color:#9aa1a8;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mine .desc{font-size:12px;margin-top:7px}.stats{display:flex;align-items:center;color:#77818a;font-size:11px;gap:6px;white-space:nowrap}.wave{color:#20c99a;font-size:15px;font-weight:900;letter-spacing:-3px}.lock{position:absolute;right:-3px;bottom:-3px;width:19px;height:19px;border-radius:50%;background:#68727a;color:#fff;border:1px solid #fff;display:grid;place-items:center;font-size:10px}.photo{position:relative;flex:none}.settings{border:0;background:#f7f2e8;color:#9e7b3e;border-radius:8px;padding:3px 6px;font-size:14px;font-weight:900}.tap{border:0;background:transparent;padding:0;display:flex;align-items:center;text-align:left;min-width:0;flex:1;height:100%;gap:10px}
-</style></head><body><div id="root"></div><script>
-const r=${payload};function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function send(type){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type}))}
-const root=document.getElementById('root');root.innerHTML='<div class="card '+(r.mine?'mine':'compact')+'"><button class="tap" id="enter"><span class="photo"><img class="dp" src="'+(r.dp?esc(r.dp):'')+'" onerror="this.style.display=\'none\'">'+(r.locked?'<span class="lock">🔒</span>':'')+'</span><span class="identity"><span class="titleline"><span class="name">'+esc(r.name)+'</span>'+(r.family&&!r.mine?'<span class="family">👑 '+esc(r.family)+'</span>':'')+'</span>'+(r.mine?'':'<div class="country">'+esc(r.flag)+' '+esc(r.country)+'</div>')+'<div class="desc">'+esc(r.description)+'</div></span></button><span class="stats">'+(r.owner?'<button class="settings" id="settings" aria-label="Room settings">⚙</button>':'')+'<span class="wave">▂▄▆</span><span>'+r.active+'</span></span></div>';
-document.getElementById('enter').addEventListener('click',()=>send('ENTER'));const settings=document.getElementById('settings');if(settings)settings.addEventListener('click',()=>send('SETTINGS'));
-</script></body></html>`;
+  const photoSize = isMineHeader ? 52 : 62;
   return (
-    <View style={{ height: isMineHeader ? 85 : 81, marginBottom: 0 }}>
-      <WebView
-        key={String(room.id || room.room_talkzy_id || 'room-card')}
-        source={{ html }}
-        originWhitelist={['*']}
-        javaScriptEnabled
-        domStorageEnabled
-        scrollEnabled={false}
-        onMessage={event => {
-          try {
-            const message = JSON.parse(event.nativeEvent.data || '{}');
-            if (message.type === 'ENTER') enterRoom();
-            if (message.type === 'SETTINGS' && isOwner) openRoomSettings(room);
-          } catch (_) {}
-        }}
-        style={{ flex: 1, backgroundColor: 'transparent' }}
-      />
-    </View>
+    <TouchableOpacity key={room.id} activeOpacity={0.86} onPress={enterRoom}>
+      <View style={{
+        flexDirection:'row',alignItems:'center',padding:isMineHeader?12:6,
+        minHeight:isMineHeader?78:74,marginBottom:7,borderRadius:isMineHeader?12:10,
+        backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#EEF0F2',
+        shadowColor:'#000000',shadowOpacity:0.035,shadowRadius:3,elevation:1
+      }}>
+        <View style={{width:photoSize,height:photoSize,marginRight:10}}>
+          {room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:photoSize,height:photoSize,borderRadius:9}} resizeMode="cover"/>:
+            <View style={{width:photoSize,height:photoSize,borderRadius:9,backgroundColor:'#E1F7F2',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:29}}>🏠</Text></View>}
+          {room.room_type==='locked'&&<View style={{position:'absolute',right:-2,bottom:-2,width:19,height:19,borderRadius:10,backgroundColor:'#68727A',borderWidth:1,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#FFFFFF',fontSize:10}}>🔒</Text></View>}
+        </View>
+        <View style={{flex:1,minWidth:0,justifyContent:'center',marginRight:6}}>
+          <View style={{flexDirection:'row',alignItems:'center',minWidth:0}}>
+            <Text numberOfLines={1} style={{color:'#242A30',fontSize:isMineHeader?16:14,fontWeight:'700',flexShrink:1}}>{room.room_name||'TALKZY Room'}</Text>
+            {!isMineHeader&&!!room.family_name&&<View style={{marginLeft:5,backgroundColor:'#FFF2D6',borderRadius:10,paddingHorizontal:5,paddingVertical:2,maxWidth:116}}><Text numberOfLines={1} style={{color:'#B8791D',fontSize:8,fontWeight:'900'}}>👑 {room.family_name}</Text></View>}
+            {isOwner&&<TouchableOpacity onPress={event=>{event.stopPropagation?.();openRoomSettings(room);}} style={{marginLeft:5,paddingHorizontal:3}}><Text style={{color:'#A68A4D',fontSize:14}}>⚙</Text></TouchableOpacity>}
+          </View>
+          {!isMineHeader&&<View style={{flexDirection:'row',alignItems:'center',marginTop:5}}>
+            <Text style={{fontSize:13}}>{countryFlag}</Text>
+            {!!room.country_name&&<Text numberOfLines={1} style={{color:'#A0A7AE',fontSize:9,marginLeft:4}}>{room.country_name}</Text>}
+          </View>}
+          <Text numberOfLines={1} ellipsizeMode="tail" style={{color:'#9AA1A8',fontSize:isMineHeader?12:10,marginTop:isMineHeader?8:7}}>{room.description||'welcome'}</Text>
+        </View>
+        <View style={{flexDirection:'row',alignItems:'center',alignSelf:'flex-start',marginTop:isMineHeader?20:5}}>
+          <Text style={{color:'#20C99A',fontSize:14,fontWeight:'900',letterSpacing:-3}}>▂▄▆</Text>
+          <Text style={{color:'#777F87',fontSize:11,marginLeft:6}}>{room.active_users??0}</Text>
+        </View>
+      </View>
+    </TouchableOpacity>
   );
 }
+
 
 
 // =========================================
@@ -9103,8 +9221,27 @@ function renderEvents() {
   }
 
   function renderGames() {
+    const games = ROOM_GAME_CATALOG;
+    const tileWidth = (Dimensions.get('window').width - 58) / 4;
+    const featured = [
+      { title: 'Ludo', game: 'Ludo', art: 'ludo', color: '#168B69' },
+      { title: 'Carrom', game: 'Carrom', art: 'carrom', color: '#A84B35' },
+      { title: 'Playcards – Breez', game: 'Playcards – Breez', art: 'breez', color: '#365D9C' },
+      { title: 'UNO', game: 'UNO', art: 'uno', color: '#B72D3B' },
+      { title: 'Monster Crush', game: 'Monster Crush', art: 'monster', color: '#7437A8' },
+      { title: 'Truth and Dare', game: 'Truth and Dare', art: 'truth', color: '#A64E87' },
+      { title: 'Snakes and Ladders', game: 'Snakes and Ladders', art: 'snake', color: '#287B9B' },
+      { title: 'Jackaroo', game: 'Jackaroo', art: 'jackaroo', color: '#477E37' },
+      { title: 'Brainstorm', game: 'Brainstorm', art: 'brain', color: '#7956A5' },
+      { title: '29', game: '29', art: 'twentynine', color: '#A36A2D' }
+    ];
+    const filters = ['All', ...featured.map(item => item.title)];
+    const selectedFilter = selectedGameRoomFilter;
+    const visibleGames = selectedFilter === 'All'
+      ? featured
+      : featured.filter(item => item.title === selectedFilter);
     const startGame = gameName => {
-      const game = ROOM_GAME_CATALOG.find(item => item.name === gameName);
+      const game = games.find(item => item.name === gameName);
       if (!game) return;
       if (['Truth and Dare', 'Brainstorm'].includes(game.name)) {
         Alert.alert(game.name, 'This game is listed in the catalogue, but its playable rules are not available yet.');
@@ -9113,14 +9250,81 @@ function renderEvents() {
       handleMainGamePress(game.name);
     };
     return (
-      <HtmlGamesScreen
-        lobbies={gameRoomLobbies}
-        loading={gameRoomLobbiesLoading}
-        selectedFilter={selectedGameRoomFilter}
-        onFilterChange={setSelectedGameRoomFilter}
-        onOpenGame={startGame}
-        onJoinLobby={openDiscoveredGameRoom}
-      />
+      <View style={{ flex: 1, backgroundColor: '#F3F4F9', marginHorizontal: -14, marginTop: -8, paddingHorizontal: 17, paddingTop: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 15 }}>
+          <Text style={{ color: '#303238', fontSize: 19, fontWeight: '900' }}>Games</Text>
+          <Text style={{ color: '#858A95', fontSize: 12, fontWeight: '700' }}>{featured.length} games</Text>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+          {visibleGames.map(item => {
+            const unavailable = ['Truth and Dare', 'Brainstorm'].includes(item.game);
+            return (
+              <TouchableOpacity key={item.game} activeOpacity={0.88}
+                accessibilityRole="button"
+                accessibilityLabel={'Open ' + item.title}
+                onPress={() => startGame(item.game)}
+                style={{
+                  width: tileWidth,
+                  height: 104,
+                  marginBottom: 9,
+                  borderRadius: 12,
+                  overflow: 'hidden',
+                  backgroundColor: item.color,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: 4,
+                  borderWidth: 1,
+                  borderColor: 'rgba(255,255,255,0.35)',
+                  opacity: unavailable ? 0.78 : 1
+                }}>
+                <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(20,15,35,0.28)', alignItems: 'center', justifyContent: 'center', marginBottom: 5 }}>
+                  <View style={{ transform: [{ scale: 1.18 }] }}>
+                    <RoyalGameArtwork art={item.art} />
+                  </View>
+                </View>
+                <Text numberOfLines={2} style={{ color: '#FFFFFF', fontSize: 10, lineHeight: 12, fontWeight: '900', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 3 }}>{item.title}</Text>
+                {unavailable ? <Text style={{ color: '#F6E9FF', fontSize: 8, fontWeight: '700', marginTop: 2 }}>Coming soon</Text> : null}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 13, marginBottom: 13 }}>
+          <Text style={{ color: '#303238', fontSize: 19, fontWeight: '900' }}>Game Rooms</Text>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 12 }} contentContainerStyle={{ paddingRight: 12 }}>
+          {filters.map(filter => {
+            const active = selectedFilter === filter;
+            return (
+              <TouchableOpacity key={filter} onPress={() => setSelectedGameRoomFilter(filter)}
+                style={{ height: 38, paddingHorizontal: 13, marginRight: 8, borderRadius: 9, backgroundColor: active ? '#12B98D' : '#E2E5EB', alignItems: 'center', justifyContent: 'center' }}>
+                <Text numberOfLines={1} style={{ color: active ? '#FFFFFF' : '#737986', fontSize: 12, fontWeight: active ? '800' : '600' }}>{filter}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+        <View style={{ flex: 1, minHeight: 145, paddingBottom: 16 }}>
+          {gameRoomLobbiesLoading && gameRoomLobbies.length === 0 ? (
+            <View style={{ alignItems: 'center', paddingVertical: 28 }}><ActivityIndicator color="#12B98D" /><Text style={{ color: '#8A909B', fontSize: 11, marginTop: 8 }}>Finding active game rooms…</Text></View>
+          ) : gameRoomLobbies.filter(item => selectedFilter === 'All' || item.game_name === selectedFilter).length === 0 ? (
+            <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 24 }}>
+              <HtmlCssIcon name="members" size={22} color="#F7D98B" />
+              <Text style={{ color: '#777E8B', fontSize: 13, marginTop: 9, fontWeight: '700' }}>No active game rooms</Text>
+              <Text style={{ color: '#A0A5AE', fontSize: 11, marginTop: 4, textAlign: 'center' }}>When someone opens a public game lobby, it will appear here.</Text>
+            </View>
+          ) : gameRoomLobbies.filter(item => selectedFilter === 'All' || item.game_name === selectedFilter).map(item => (
+            <TouchableOpacity key={item.lobby_id} activeOpacity={0.86} onPress={() => openDiscoveredGameRoom(item)}
+              style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 13, padding: 11, marginBottom: 9, borderWidth: 1, borderColor: '#E2E6EC' }}>
+              {item.room_dp_url ? <Image source={{ uri: item.room_dp_url }} style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: '#E9EDF2' }} /> : <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: '#E9EDF2', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 23 }}>🎮</Text></View>}
+              <View style={{ flex: 1, minWidth: 0, marginLeft: 10 }}>
+                <Text numberOfLines={1} style={{ color: '#252B36', fontSize: 13, fontWeight: '900' }}>{item.game_name}</Text>
+                <Text numberOfLines={1} style={{ color: '#6D7480', fontSize: 11, marginTop: 3 }}>{item.room_name || 'TALKZY Room'} · Host: {item.host_name || 'Player'}</Text>
+                <Text style={{ color: '#8A909B', fontSize: 10, marginTop: 3 }}>{Number(item.player_count || 1)}/{Number(item.max_players || 4)} players · {Number(item.bet || 0) > 0 ? Number(item.bet).toLocaleString('en-IN') + ' Gold Coins' : 'Free play'}</Text>
+              </View>
+              <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, backgroundColor: '#12B98D' }}><Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>JOIN</Text></View>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
     );
   }
 
@@ -9142,12 +9346,11 @@ function renderEvents() {
       }
     };
     setGameRoomLobbiesLoading(true);
-    const refreshGameRoomLobbiesOnce = createSingleFlightTask(refreshGameRoomLobbies);
-    refreshGameRoomLobbiesOnce();
+    refreshGameRoomLobbies();
     const channel = talkzyData.channel('talkzy-public-game-lobbies')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_room_game_lobbies' }, refreshGameRoomLobbies)
       .subscribe();
-    const timer = setInterval(refreshGameRoomLobbiesOnce, 15000);
+    const timer = setInterval(refreshGameRoomLobbies, 15000);
     return () => { active = false; clearInterval(timer); talkzyData.removeChannel(channel); };
   }, [session?.user?.id, activeTab, screen, talkzyData]);
 
@@ -9254,12 +9457,10 @@ function renderEvents() {
     setMomentMedia(current => [...current, ...assets.map(asset => asset.uri)].slice(0, 4));
   }
 
-  async function publishMoment(payload = {}) {
-    const draft = typeof payload.draft === 'string' ? payload.draft : momentDraft;
-    const draftTopic = typeof payload.topic === 'string' ? payload.topic : momentDraftTopic;
+  async function publishMoment() {
     const userId = session?.user?.id;
     if (!userId) return Alert.alert('Sign in required', 'Please sign in to publish a moment.');
-    if (!draft.trim() && !momentMedia.length) return Alert.alert('Moment is empty', 'Write something or add a photo.');
+    if (!momentDraft.trim() && !momentMedia.length) return Alert.alert('Moment is empty', 'Write something or add a photo.');
     try {
       setMomentPosting(true);
       const urls = [];
@@ -9271,9 +9472,9 @@ function renderEvents() {
         author_id: userId,
         author_name: momentProfile.display_name || session?.user?.user_metadata?.display_name || 'TALKZY User',
         author_avatar: momentProfile.avatar_url || null,
-        body: draft.trim(),
+        body: momentDraft.trim(),
         media_urls: urls,
-        topic: draftTopic || null
+        topic: momentDraftTopic || null
       });
       if (error) throw error;
       setMomentDraft(''); setMomentDraftTopic(''); setMomentMedia([]); setMomentComposerVisible(false);
@@ -9435,67 +9636,41 @@ function renderEvents() {
   }
 
   function renderMomentContent() {
+    if (momentTab === 'Topic' && momentSelectedTopic) {
+      const topicFeed = momentRows.filter(row => row.topic === momentSelectedTopic.name);
+      return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#EEF1EF' }}>
+          <TouchableOpacity onPress={() => setMomentSelectedTopic(null)}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
+          <Text style={{ color: '#26312D', fontSize: 15, fontWeight: '900', flex: 1 }}>{momentSelectedTopic.name}</Text>
+          <TouchableOpacity onPress={() => toggleMomentTopic(momentSelectedTopic.name)} style={{ backgroundColor: '#20D9B5', borderRadius: 14, paddingHorizontal: 13, paddingVertical: 6 }}><Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>{momentJoinedTopics.includes(momentSelectedTopic.name) ? 'Joined' : '+ Join'}</Text></TouchableOpacity>
+        </View>
+        <View style={{ flexDirection: 'row', height: 38, alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#F0F2F1' }}>
+          {['Hot', 'New'].map(tab => <TouchableOpacity key={tab} onPress={() => setMomentTopicSubtab(tab)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: momentTopicSubtab === tab ? '#202A25' : '#8A9690', fontSize: 12, fontWeight: '800' }}>{tab}</Text>{momentTopicSubtab === tab && <View style={{ position: 'absolute', bottom: 0, width: 28, height: 2, backgroundColor: '#20D9B5' }} />}</TouchableOpacity>)}
+        </View>
+        {topicFeed.length ? topicFeed.slice().sort((a,b) => momentTopicSubtab === 'Hot' ? Number(b.like_count || 0) - Number(a.like_count || 0) : new Date(b.created_at) - new Date(a.created_at)).map(renderMomentPost) : <View style={{ alignItems: 'center', paddingTop: 65 }}><Text style={{ fontSize: 30 }}>{momentSelectedTopic.icon}</Text><Text style={{ color: '#4B5751', fontWeight: '800', marginTop: 8 }}>No posts in this topic yet</Text></View>}
+      </View>;
+    }
     if (momentTab === 'Topic') {
       const categories = ['Popular', 'New', 'Talkzy', 'Sports', 'Daily'];
       const topics = momentTopics.filter(item => momentTopicFilter === 'Joined' ? momentJoinedTopics.includes(item.name) : momentTopicFilter === 'Popular' ? true : momentTopicFilter === 'New' ? ['Happy new year', 'Spring', 'Music'].includes(item.name) : momentTopicFilter === 'Sports' ? item.category === 'Sports' : momentTopicFilter === 'Talkzy' ? item.category === 'Talkzy' : item.category === 'Daily');
-      const topicFeed = momentSelectedTopic ? momentRows.filter(row => row.topic === momentSelectedTopic.name).slice().sort((a,b) => momentTopicSubtab === 'Hot' ? Number(b.like_count || 0) - Number(a.like_count || 0) : new Date(b.created_at) - new Date(a.created_at)) : [];
-      return (
-        <HtmlMomentTopics
-          topics={topics}
-          selectedTopic={momentSelectedTopic}
-          rows={topicFeed}
-          joinedTopics={momentJoinedTopics}
-          filter={momentTopicFilter}
-          subtab={momentTopicSubtab}
-          onBack={() => setMomentSelectedTopic(null)}
-          onFilter={setMomentTopicFilter}
-          onOpenTopic={item => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }}
-          onToggleJoin={toggleMomentTopic}
-          onSubtab={setMomentTopicSubtab}
-          onOpenProfile={item => item && openPublicProfile({ id:item.author_id, display_name:item.author_name, avatar_url:item.author_avatar })}
-          onMedia={(item,index) => { if(item){setMomentOpenPost({...item,_mediaIndex:index});setMomentImageVisible(true);} }}
-          onLike={item => item && toggleMomentLike(item)}
-          onComments={item => item && openMomentComments(item)}
-        />
-      );
+      return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 42 }} contentContainerStyle={{ paddingHorizontal: 10, alignItems: 'center' }}>
+          {['Joined', ...categories].map(name => <TouchableOpacity key={name} onPress={() => setMomentTopicFilter(name)} style={{ paddingHorizontal: 11, paddingVertical: 8, borderRadius: 15, backgroundColor: momentTopicFilter === name ? '#20D9B5' : '#F0F5F2', marginRight: 7 }}><Text style={{ color: momentTopicFilter === name ? '#FFFFFF' : '#65736D', fontSize: 11, fontWeight: '800' }}>{name}</Text></TouchableOpacity>)}
+        </ScrollView>
+        <View style={{ paddingHorizontal: 13, paddingTop: 7, paddingBottom: 3, flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: '#252E2B', fontSize: 13, fontWeight: '900' }}>Topics to explore</Text><Text style={{ color: '#9AA49F', fontSize: 10 }}>{topics.length} topics</Text></View>
+        {topics.map(item => <View key={item.name} style={{ minHeight: 66, paddingHorizontal: 13, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F1F3F2', flexDirection: 'row', alignItems: 'center' }}>
+          <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ width: 46, height: 46, borderRadius: 8, backgroundColor: '#EEF8F4', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ fontSize: 25 }}>{item.icon}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#29312E', fontSize: 12, fontWeight: '800' }}>{item.name}</Text><Text numberOfLines={2} style={{ color: '#9AA49F', fontSize: 9, marginTop: 3 }}>{item.description}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => toggleMomentTopic(item.name)} style={{ minWidth: 53, alignItems: 'center', borderWidth: 1, borderColor: '#20D9B5', borderRadius: 14, paddingHorizontal: 9, paddingVertical: 5, marginLeft: 5 }}><Text style={{ color: '#18B99B', fontSize: 10, fontWeight: '800' }}>{momentJoinedTopics.includes(item.name) ? 'Joined' : '+ Join'}</Text></TouchableOpacity>
+        </View>)}
+      </View>;
     }
     const feed = momentTab === 'Follow' ? momentRows.filter(item => item.author_id === session?.user?.id || momentFollowingIds.includes(item.author_id)) : momentRows.slice().sort((a, b) => (Number(b.like_count || 0) + Number(b.comment_count || 0) * 2) - (Number(a.like_count || 0) + Number(a.comment_count || 0) * 2));
-    return (
-      <HtmlMomentFeed
-        rows={feed}
-        tab={momentTab}
-        loading={momentLoading}
-        currentUserId={session?.user?.id || ''}
-        followingIds={momentFollowingIds}
-        onTabChange={setMomentTab}
-        onFollow={authorId => toggleMomentFollow(authorId)}
-        onProfile={postId => {
-          const item = momentRows.find(row => String(row.id) === String(postId));
-          if (item) openPublicProfile({ id: item.author_id, display_name: item.author_name, avatar_url: item.author_avatar });
-        }}
-        onMedia={(postId, index) => {
-          const item = momentRows.find(row => String(row.id) === String(postId));
-          if (item) { setMomentOpenPost({ ...item, _mediaIndex: index }); setMomentImageVisible(true); }
-        }}
-        onShare={postId => {
-          const item = momentRows.find(row => String(row.id) === String(postId));
-          if (item) Share.share({ message: item.body || 'See this moment on TALKZY' });
-        }}
-        onComments={postId => {
-          const item = momentRows.find(row => String(row.id) === String(postId));
-          if (item) openMomentComments(item);
-        }}
-        onLike={postId => {
-          const item = momentRows.find(row => String(row.id) === String(postId));
-          if (item) toggleMomentLike(item);
-        }}
-        onGift={postId => {
-          const item = momentRows.find(row => String(row.id) === String(postId));
-          if (item) { setMomentOpenPost(item); setMomentGiftName('Rose'); setMomentGiftQuantity('1'); setMomentGiftVisible(true); }
-        }}
-        onMore={() => Alert.alert('Moment', 'More post actions')}
-      />
-    );
+    return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      {momentLoading && <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} />}
+      {!momentLoading && !feed.length && <View style={{ alignItems: 'center', paddingHorizontal: 30, paddingTop: 48 }}><Text style={{ fontSize: 32 }}>🌿</Text><Text style={{ color: '#3C4843', fontSize: 14, fontWeight: '800', marginTop: 8 }}>{momentTab === 'Follow' ? 'Your moments feed is quiet' : 'No moments yet'}</Text><Text style={{ color: '#97A19C', fontSize: 11, textAlign: 'center', marginTop: 5 }}>Be the first to share a photo or a thought with the TALKZY community.</Text></View>}
+      {feed.map(renderMomentPost)}
+    </View>;
   }
 
   function renderMoment() {
@@ -9708,86 +9883,151 @@ function renderEvents() {
     if (showFriendRequestsPage) {
       const requests = friendRequests.slice().sort((a,b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
       return (
-        <HtmlFriendCenter
-          mode="requests"
-          requests={requests}
-          onBack={() => setShowFriendRequestsPage(false)}
-          onOpenProfile={id => {
-            const item = requests.find(row => String(row.otherUser?.id) === String(id));
-            if (item?.otherUser) openPublicProfile(item.otherUser);
-          }}
-          onAccept={id => { const item = requests.find(row => String(row.id) === String(id)); if (item) updateMessageFriendRequest(item, 'accepted'); }}
-          onDecline={id => { const item = requests.find(row => String(row.id) === String(id)); if (item) updateMessageFriendRequest(item, 'declined'); }}
-        />
+        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+          <View>
+            {requests.map(item => (
+              <View key={item.id} style={{ minHeight: 74, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 8, backgroundColor: '#FFFFFF' }}>
+                <TouchableOpacity onPress={()=>openPublicProfile(item.otherUser)}>{renderMessageAvatar(item.otherUser, 43)}</TouchableOpacity>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700', flexShrink: 1 }}>{item.otherUser?.display_name || 'TALKZY User'}</Text>
+                  </View>
+                  <Text style={{ color: '#B0B7B3', fontSize: 10, marginTop: 4 }}>Let's make friends</Text>
+                </View>
+                {item.status === 'pending' && item.direction === 'received' ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <TouchableOpacity onPress={() => updateMessageFriendRequest(item, 'accepted')} style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 13, backgroundColor: '#E7F8F1', marginRight: 4 }}><Text style={{ color: '#18B996', fontSize: 10, fontWeight: '800' }}>Accept</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => updateMessageFriendRequest(item, 'declined')} style={{ paddingHorizontal: 6, paddingVertical: 7 }}><Text style={{ color: '#A1AAA5', fontSize: 10 }}>×</Text></TouchableOpacity>
+                  </View>
+                ) : (
+                  <Text style={{ color: '#A4ADA8', fontSize: 10, marginLeft: 7 }}>{item.status === 'accepted' ? 'Accepted' : item.status === 'declined' ? 'Expired' : 'Added'}</Text>
+                )}
+              </View>
+            ))}
+            {!requests.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 28, fontSize: 12 }}>No friend requests yet.</Text> : null}
+          </View>
+        </View>
       );
     }
     if (showFriendSearchPage) {
       return (
-        <HtmlFriendCenter
-          mode="search"
-          query={friendSearchText}
-          results={friendSearchResults}
-          loading={friendSearchLoading}
-          onBack={() => setShowFriendSearchPage(false)}
-          onQueryChange={setFriendSearchText}
-          onSearch={searchMessageFriends}
-          onClear={() => { setFriendSearchText(''); setFriendSearchResults([]); }}
-          onOpenProfile={id => { const person = friendSearchResults.find(row => String(row.id) === String(id)); if (person) openPublicProfile(person); }}
-          onSendRequest={id => { const person = friendSearchResults.find(row => String(row.id) === String(id)); if (person) sendMessageFriendRequest(person); }}
-        />
+        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+          <View style={{ height: 42, marginHorizontal: 15, marginTop: 8, marginBottom: 12, borderRadius: 22, backgroundColor: '#F0F3F2', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13 }}>
+            <HtmlCssIcon name="search" size={22} color="#F7D98B" />
+            <TextInput value={friendSearchText} onChangeText={value => { setFriendSearchText(value); }} onSubmitEditing={() => searchMessageFriends(friendSearchText)} placeholder="Search username/ID" placeholderTextColor="#B8C0BC" returnKeyType="search" style={{ flex: 1, color: '#303A35', fontSize: 12, paddingVertical: 0 }} />
+            <TouchableOpacity onPress={() => { setFriendSearchText(''); setFriendSearchResults([]); }}><Text style={{ color: '#7E8983', fontSize: 12 }}>Cancel</Text></TouchableOpacity>
+          </View>
+          <View style={{ paddingHorizontal: 17, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ color: '#A2AAA6', fontSize: 11, fontWeight: '600' }}>History</Text>
+            <TouchableOpacity onPress={() => setFriendSearchResults([])}><HtmlCssIcon name="history" size={22} color="#F7D98B" /></TouchableOpacity>
+          </View>
+          <View style={{ flex: 1 }}>
+            {friendSearchLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
+            {friendSearchResults.map(person => (
+              <View key={person.id} style={{ minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 }}>
+                <TouchableOpacity onPress={()=>openPublicProfile(person)}>{renderMessageAvatar(person, 43)}</TouchableOpacity>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <TouchableOpacity onPress={()=>openPublicProfile(person)}><Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{person.display_name || 'TALKZY User'}</Text></TouchableOpacity>
+                  <Text style={{ color: '#A2AAA6', fontSize: 10, marginTop: 3 }}>ID:{person.talkzy_id || '—'}</Text>
+                </View>
+                <TouchableOpacity onPress={() => sendMessageFriendRequest(person)} style={{ width: 33, height: 33, borderRadius: 17, backgroundColor: '#E9F9F3', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#20C99C', fontSize: 18 }}>＋</Text></TouchableOpacity>
+              </View>
+            ))}
+            {!friendSearchLoading && friendSearchText.trim().length >= 2 && !friendSearchResults.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 24, fontSize: 12 }}>No users found.</Text> : null}
+          </View>
+        </View>
       );
     }
     if (selectedFamilyGroup) {
       return (
-        <HtmlFamilyChat
-          family={selectedFamilyGroup}
-          messages={familyGroupMessages}
-          currentUserId={session?.user?.id || ''}
-          sending={familyGroupSending}
-          onBack={() => { setSelectedFamilyGroup(null); setFamilyGroupDraft(''); }}
-          onRefresh={async () => { try { const result = await api('/api/families/' + selectedFamilyGroup.family_id + '/group/messages'); setFamilyGroupMessages(result.messages || []); } catch (error) { Alert.alert('Family group', error.message || 'Could not refresh group messages.'); } }}
-          onSend={sendFamilyGroupMessage}
-        />
+        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 14, flexGrow: 1 }}>
+            {!familyGroupMessages.length ? <Text style={{ color: '#9AA39F', textAlign: 'center', marginTop: 38, fontSize: 12 }}>Your family group chat starts here. Say hello!</Text> : null}
+            {familyGroupMessages.map((item,index) => {
+              const mine = item.sender_id === session?.user?.id;
+              return <View key={item.id || index} style={{ flexDirection: 'row', justifyContent: mine ? 'flex-end' : 'flex-start', alignItems: 'flex-end', marginBottom: 12 }}>
+                {!mine ? <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: '#E9F8F2', alignItems: 'center', justifyContent: 'center', marginRight: 7, overflow: 'hidden' }}>{item.avatar_url ? <Image source={{ uri: item.avatar_url }} style={{ width: 30, height: 30 }} /> : <Text>●</Text>}</View> : null}
+                <View style={{ maxWidth: '78%', backgroundColor: mine ? '#DDF8EF' : '#F3F5F4', borderRadius: 13, paddingHorizontal: 12, paddingVertical: 9 }}>
+                  {!mine ? <Text style={{ color: '#159B7C', fontSize: 10, fontWeight: '900', marginBottom: 4 }}>{item.display_name || 'Family member'} · ID {item.talkzy_id || '—'}</Text> : null}
+                  <Text style={{ color: '#26312C', fontSize: 14, lineHeight: 20 }}>{item.message_text}</Text>
+                  <Text style={{ color: '#9AA39F', fontSize: 9, textAlign: 'right', marginTop: 4 }}>{item.created_at ? new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</Text>
+                </View>
+              </View>;
+            })}
+          </ScrollView>
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <View style={{ minHeight: 66, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: 1, borderTopColor: '#E8EEEB' }}>
+              <TextInput value={familyGroupDraft} onChangeText={setFamilyGroupDraft} placeholder="Message your family…" placeholderTextColor="#9AA39F" multiline maxLength={2000} style={{ flex: 1, maxHeight: 95, minHeight: 42, borderRadius: 22, backgroundColor: '#F1F5F3', paddingHorizontal: 15, paddingVertical: 10, color: '#202923', fontSize: 14 }} />
+              <TouchableOpacity disabled={!familyGroupDraft.trim() || familyGroupSending} onPress={sendFamilyGroupMessage} style={{ width: 44, height: 44, borderRadius: 22, marginLeft: 8, backgroundColor: familyGroupDraft.trim() ? '#20CFAE' : '#D8E2DD', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '900' }}>{familyGroupSending ? '…' : '➤'}</Text></TouchableOpacity>
+            </View>
+          </KeyboardAvoidingView>
+        </View>
       );
     }
     if (messageDetailType) {
       const rows = messageDetailType === 'system' ? systemNotifications
         : messageDetailType === 'official' ? officialAnnouncements : momentNotifications;
       return (
-        <HtmlNotificationDetails
-          type={messageDetailType}
-          rows={rows}
-          onBack={() => setMessageDetailType(null)}
-          onOpenProfile={person => { if (person) openPublicProfile(person); }}
-          onMarkRead={async item => {
-            if (!item?.id || !currentUserId) return;
-            const { error } = await talkzyData.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', currentUserId);
-            if (error) Alert.alert('Notification', error.message);
-            else setSystemNotifications(current => current.map(row => row.id === item.id ? { ...row, is_read: true } : row));
-          }}
-        />
+        <View style={{ flex: 1, backgroundColor: '#F7F8FA' }}>
+          <View>
+            {rows.map(item => (
+              <View key={item.id} style={{ backgroundColor: '#FFFFFF', borderRadius: 3, marginBottom: 18, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 12 }}>
+                {messageDetailType === 'moment' ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 9 }}>
+                    <TouchableOpacity onPress={()=>openPublicProfile(item.actor)}>{renderMessageAvatar(item.actor, 37)}</TouchableOpacity>
+                    <TouchableOpacity onPress={()=>openPublicProfile(item.actor)} style={{flex:1}}><Text style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{item.actor?.display_name || 'TALKZY User'}</Text></TouchableOpacity>
+                  </View>
+                ) : null}
+                <Text style={{ color: '#333B37', fontSize: 13, fontWeight: '700' }}>{item.title || (messageDetailType === 'system' ? 'TALKZY System' : messageDetailType === 'official' ? 'Official Announcement' : 'Moment activity')}</Text>
+                <Text style={{ color: '#929B96', fontSize: 11, lineHeight: 17, marginTop: 8 }}>{item.body || (messageDetailType === 'moment' ? item.event_type : '')}</Text>
+                <Text style={{ color: '#A5ADA9', fontSize: 9, marginTop: 9 }}>{relativeTime(item.created_at || item.published_at)}</Text>
+                {messageDetailType === 'system' ? <TouchableOpacity onPress={async () => {
+                  const { error } = await talkzyData.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', currentUserId);
+                  if (error) Alert.alert('Notification', error.message);
+                  else setSystemNotifications(current => current.map(row => row.id === item.id ? { ...row, is_read: true } : row));
+                }} style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 0.7, borderTopColor: '#EEF0EF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: '#6F7974', fontSize: 11 }}>View Now</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity> : null}
+              </View>
+            ))}
+            {!rows.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 28, fontSize: 12 }}>No notifications yet.</Text> : null}
+          </View>
+        </View>
       );
     }
     if (messageTab === 'Message') {
+      const unreadSystem = systemNotifications.filter(item => !item.is_read).length;
+      const unreadMoments = momentNotifications.length;
       return (
-        <HtmlMessageInbox
-          systemNotifications={systemNotifications}
-          officialAnnouncements={officialAnnouncements}
-          momentNotifications={momentNotifications}
-          familyGroup={familyGroup}
-          conversations={conversations}
-          loading={messageCenterLoading}
-          onOpenDetail={type => setMessageDetailType(type)}
-          onOpenFamily={() => { setSelectedFamilyGroup(familyGroup); setFamilyGroupMessages([]); }}
-          onOpenConversation={personId => {
-            const conversation = conversations.find(item => item.personId === personId);
-            if (conversation) openConversation({ ...(conversation.user || {}), id: personId });
-          }}
-          onOpenProfile={personId => {
-            const conversation = conversations.find(item => item.personId === personId);
-            if (conversation?.user) openPublicProfile(conversation.user);
-          }}
-        />
+        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+          <Svg pointerEvents="none" width="100%" height="190" viewBox="0 0 360 190" preserveAspectRatio="none" style={{ position: 'absolute', top: 0, left: 0 }}>
+            <Defs><SvgLinearGradient id="messageBodyFadeV2" x1="0%" y1="0%" x2="0%" y2="100%"><Stop offset="0%" stopColor="#E6FFF5" stopOpacity="0.82" /><Stop offset="72%" stopColor="#F5FFFB" stopOpacity="0.5" /><Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" /></SvgLinearGradient></Defs>
+            <Rect x="0" y="0" width="360" height="190" fill="url(#messageBodyFadeV2)" />
+          </Svg>
+          {notificationRow('system', 'System Notification', systemNotifications[0]?.body || 'Play Lucky777 for free!', relativeTime(systemNotifications[0]?.created_at), unreadSystem, () => setMessageDetailType('system'))}
+          {notificationRow('official', 'Official Announcement', officialAnnouncements[0]?.body || 'Happy Victory Day, Bangladesh!', relativeTime(officialAnnouncements[0]?.published_at || officialAnnouncements[0]?.created_at), 0, () => setMessageDetailType('official'))}
+          {notificationRow('moment', 'Moment Notification', momentNotifications[0]?.body || 'BLACK mentioned you', relativeTime(momentNotifications[0]?.created_at), unreadMoments, () => setMessageDetailType('moment'))}
+          {familyGroup ? (
+            <TouchableOpacity onPress={() => { setSelectedFamilyGroup(familyGroup); setFamilyGroupMessages([]); }} activeOpacity={0.78} style={{ minHeight: 78, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 19, paddingVertical: 9, backgroundColor: 'transparent', borderBottomWidth: 0.5, borderBottomColor: '#EDF1EF' }}>
+              {familyGroup.dp_url ? <Image source={{ uri: familyGroup.dp_url }} style={{ width: 47, height: 47, borderRadius: 24, marginRight: 12 }} /> : <View style={{ width: 47, height: 47, borderRadius: 24, backgroundColor: '#E5F8F1', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 23 }}>👨‍👩‍👧‍👦</Text></View>}
+              <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#26332D', fontSize: 12, fontWeight: '900' }}>{familyGroup.name}</Text><Text numberOfLines={1} style={{ color: '#87948D', fontSize: 10, marginTop: 4 }}>{familyGroup.latest_sender ? familyGroup.latest_sender + ': ' : ''}{familyGroup.latest_message || 'Family group created. Start chatting!'}</Text></View>
+              <View style={{ alignItems: 'flex-end', marginLeft: 8 }}><Text style={{ color: '#A1AAA5', fontSize: 9 }}>{familyGroup.latest_message_at ? relativeTime(familyGroup.latest_message_at) : 'Group'}</Text><Text style={{ color: '#20B995', fontSize: 9, fontWeight: '800', marginTop: 5 }}>GROUP</Text></View>
+            </TouchableOpacity>
+          ) : null}
+          {conversations.map(conversation => (
+            <TouchableOpacity key={conversation.personId} onPress={() => openConversation({ ...(conversation.user || {}), id: conversation.personId })} activeOpacity={0.76} style={{ minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 19, paddingVertical: 8, backgroundColor: 'transparent' }}>
+              <TouchableOpacity onPress={e=>{e.stopPropagation();openPublicProfile(conversation.user);}}>{renderMessageAvatar(conversation.user, 47)}</TouchableOpacity>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <TouchableOpacity onPress={e=>{e.stopPropagation();openPublicProfile(conversation.user);}}><Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '800' }}>{conversation.user?.display_name || 'TALKZY User'}</Text></TouchableOpacity>
+                <Text numberOfLines={1} style={{ color: '#A1AAA5', fontSize: 10, marginTop: 4 }}>{conversation.latest.body || ''}</Text>
+              </View>
+              <View style={{ alignItems: 'flex-end', marginLeft: 8 }}>
+                <Text style={{ color: '#B1B9B5', fontSize: 10 }}>{relativeTime(conversation.latest.created_at)}</Text>
+                {conversation.unread > 0 ? <View style={{ minWidth: 15, height: 15, borderRadius: 8, backgroundColor: '#F23F4D', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, marginTop: 6 }}><Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>{conversation.unread > 99 ? '99+' : conversation.unread}</Text></View> : null}
+              </View>
+            </TouchableOpacity>
+          ))}
+          {!conversations.length && !messageCenterLoading ? <Text style={{ color: '#AAB2AE', textAlign: 'center', paddingVertical: 24, fontSize: 11 }}>No recent conversations.</Text> : null}
+          {messageCenterLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
+        </View>
       );
     }
     return (
@@ -9907,16 +10147,68 @@ function renderEvents() {
           <Text numberOfLines={1} style={{flex:1,textAlign:'center',fontSize:15,fontWeight:'900',color:'#FFFFFF',marginRight:30}}>{displayNameValue}</Text>
           <TouchableOpacity onPress={()=>Alert.alert('Profile','Profile options')}><HtmlCssIcon name="profile" size={22} color="#F7D98B" /></TouchableOpacity>
         </View>
-        <HtmlPublicProfileScreen
-          profile={u}
-          relationship={publicCpProfileRelationship}
-          tab={publicProfileTab}
-          showFollow={!isSelf}
-          onTabChange={setPublicProfileTab}
-          onBack={() => setPublicProfileUser(null)}
-          onOpenCp={openPublicCpCertificate}
-          onFollow={() => Alert.alert('Follow','Follow feature is not connected yet.')}
-        />
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:24}}>
+          <View style={{height:290,backgroundColor:'#172638',overflow:'hidden'}}>
+            {u.background_url ? <Image source={{uri:u.background_url}} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="cover"/> : null}
+            <View style={{position:'absolute',left:18,top:68,alignItems:'flex-start',maxWidth:'65%'}}>
+              <View style={{width:112,height:112,borderRadius:56,borderWidth:4,borderColor:'#F4D27A',backgroundColor:'#E7ECEF',overflow:'hidden',alignItems:'center',justifyContent:'center',shadowColor:'#000000',shadowOpacity:0.35,shadowRadius:8,elevation:8}}>
+                {avatar ? <Image source={{uri:avatar}} style={{width:'100%',height:'100%'}} resizeMode="cover"/> : <Text style={{fontSize:46}}>👤</Text>}
+              </View>
+              <Text numberOfLines={1} style={{color:'#FFFFFF',fontSize:18,fontWeight:'900',marginTop:12,textShadowColor:'#000000',textShadowRadius:5}}>{displayNameValue}</Text>
+              <Text style={{color:'#FFE18A',fontSize:12,fontWeight:'900',marginTop:3,textShadowColor:'#000000',textShadowRadius:4}}>Level {Number(u.account_level || 1)}</Text>
+              <Text style={{color:'#D8E6FF',fontSize:10,fontWeight:'800',marginTop:5,textShadowColor:'#000000',textShadowRadius:4}}>Wealth Lv {Number(u.experience?.wealth_level || 0)} · {Number(u.experience?.wealth_exp || 0).toLocaleString()} EXP</Text>
+              <Text style={{color:'#D8E6FF',fontSize:10,fontWeight:'800',marginTop:2,textShadowColor:'#000000',textShadowRadius:4}}>Charm Lv {Number(u.experience?.charm_level || 0)} · {Number(u.experience?.charm_exp || 0).toLocaleString()} EXP</Text>
+              <Text style={{color:'#FFFFFF',fontSize:11,marginTop:8,textShadowColor:'#000000',textShadowRadius:4}}>{u.gender || '—'}{u.country ? '  |  '+u.country : ''}</Text>
+              <Text style={{color:'#FFFFFF',fontSize:11,marginTop:3,textShadowColor:'#000000',textShadowRadius:4}}>ID: {u.talkzy_id || '—'}</Text>
+              <Text style={{color:'#FFFFFF',fontSize:10,marginTop:5,textShadowColor:'#000000',textShadowRadius:4}}>🏅 {count(u.medal_count)} medals</Text>
+            </View>
+          </View>
+
+          <View style={{backgroundColor:'#FFFFFF',paddingVertical:13,flexDirection:'row',justifyContent:'space-around'}}>
+            {[[count(u.follow_count),'Follow'],[count(u.fans_count),'Fans'],[count(u.visitor_count),'Visitor']].map(([n,label])=><View key={label} style={{alignItems:'center',flex:1}}><Text style={{fontSize:18,fontWeight:'900',color:'#25292E'}}>{n}</Text><Text style={{fontSize:11,color:'#9299A1',marginTop:4}}>{label}</Text></View>)}
+          </View>
+          <View style={{paddingHorizontal:14,paddingVertical:12,backgroundColor:'#FFFFFF',marginTop:8}}>
+            <Text style={{fontSize:11,color:'#8A929A'}}>{u.bio || 'Add a personal signature'}</Text>
+            <Text style={{fontSize:10,color:'#A0A6AC',marginTop:8}}>◷ Joined TALKZY: {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}</Text>
+          </View>
+          <View style={{flexDirection:'row',marginTop:8,backgroundColor:'#FFFFFF',padding:12,gap:8}}>
+            <View style={{flex:1,backgroundColor:'#286BEA',borderRadius:8,padding:10}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>🏆 {u.game_level || 'Bronze'}</Text><Text style={{color:'#FFFFFF',fontSize:10}}>Game Level</Text></View>
+            <View style={{flex:1,backgroundColor:'#C75BE7',borderRadius:8,padding:10}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>◉ {u.ring_level || 1}</Text><Text style={{color:'#FFFFFF',fontSize:10}}>Ring collection</Text></View>
+          </View>
+          <View style={{flexDirection:'row',backgroundColor:'#FFFFFF',marginTop:8,paddingHorizontal:14}}>
+            {['Profile','Moment'].map(tab=><TouchableOpacity key={tab} onPress={()=>setPublicProfileTab(tab)} style={{paddingVertical:13,marginRight:28,borderBottomWidth:2,borderBottomColor:publicProfileTab===tab?'#20C9A0':'transparent'}}><Text style={{fontSize:14,fontWeight:'900',color:publicProfileTab===tab?'#25292E':'#9AA1A8'}}>{tab}</Text></TouchableOpacity>)}
+          </View>
+          {publicProfileTab==='Moment' ? <View style={{padding:28,alignItems:'center',backgroundColor:'#FFFFFF'}}><Text style={{color:'#A1A7AD',fontSize:12}}>No moments to display.</Text></View> : <View style={{marginTop:8,backgroundColor:'#FFFFFF'}}>
+            <View style={{padding:15,borderBottomWidth:1,borderBottomColor:'#F0F1F3'}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Family <Text style={{fontSize:11,fontWeight:'500',color:'#8E969E'}}>Family Center</Text></Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:13}}>No family information yet.</Text></View>
+            <View style={{paddingHorizontal:15,paddingTop:15,paddingBottom:8}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Relationship</Text></View>
+          {!!publicCpProfileRelationship?.partner && <TouchableOpacity activeOpacity={0.9} onPress={openPublicCpCertificate} style={{marginTop:8,marginHorizontal:2,width:'auto',height:154,overflow:'hidden',backgroundColor:'#28162D'}}>
+            <DynamicAssetImage assetKey={"cp.banner.level" + Math.max(1,Math.min(6,Number(publicCpProfileRelationship.level || 1)))} fallback={cpSpaceProfileBannerImages[Math.max(0,Math.min(5,Number(publicCpProfileRelationship.level || 1)-1))]} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="stretch" />
+            <View pointerEvents="none" style={{position:'absolute',left:'8%',top:18,width:'27%',alignItems:'center'}}>
+              <View style={{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFE9A8',backgroundColor:'rgba(255,220,242,0.35)',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+                {avatar ? <Image source={{uri:avatar}} style={{position:'absolute',left:'-5%',top:'-5%',width:'110%',height:'110%',borderRadius:999}} resizeMode="cover" /> : <Text style={{fontSize:28}}>👤</Text>}
+              </View>
+              <Text numberOfLines={1} style={{width:'100%',textAlign:'center',marginTop:3,color:'#FFFFFF',fontSize:10,fontWeight:'900',textShadowColor:'#5B174B',textShadowRadius:4}}>{displayNameValue}</Text>
+            </View>
+            <View pointerEvents="none" style={{position:'absolute',right:'8%',top:18,width:'27%',alignItems:'center'}}>
+              <View style={{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFE9A8',backgroundColor:'rgba(255,220,242,0.35)',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+                {cpPartnerAvatar ? <Image source={{uri:cpPartnerAvatar}} style={{width:'100%',height:'100%'}} resizeMode="cover" /> : <Text style={{fontSize:28}}>👤</Text>}
+              </View>
+              <Text numberOfLines={1} style={{width:'100%',textAlign:'center',marginTop:3,color:'#FFFFFF',fontSize:10,fontWeight:'900',textShadowColor:'#5B174B',textShadowRadius:4}}>{cpPartnerName}</Text>
+            </View>
+            <View pointerEvents="none" style={{position:'absolute',left:'39%',right:'39%',top:23,alignItems:'center'}}>
+              <Text style={{fontSize:42,lineHeight:49,color:'#FF5DBA',textShadowColor:'#FFFFFF',textShadowRadius:8}}>♥</Text>
+              <Text numberOfLines={1} style={{marginTop:2,paddingHorizontal:5,paddingVertical:3,borderRadius:10,overflow:'hidden',backgroundColor:'rgba(75,20,64,0.72)',color:'#FFFFFF',fontSize:9,fontWeight:'900',textAlign:'center',textShadowColor:'#8D2869',textShadowRadius:3}}>{cpContinuingDays === null ? 'CP' : (cpContinuingDays + (cpContinuingDays === 1 ? ' day' : ' days'))}</Text>
+            </View>
+          </TouchableOpacity>}
+
+            {profileRow('Supporter','('+count(u.supporter_count)+')')}
+            {profileRow('Room','('+count(u.room_count)+')')}
+            <View style={{padding:15}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Medal ({count(u.medal_count)})</Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:12}}>Earned medals and badges will appear here.</Text></View>
+            {profileRow('Mount','('+count(u.mount_count)+')')}
+            <View style={{padding:15}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Gift ({count(u.gift_count)})</Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:12}}>Gift collection</Text></View>
+          </View>}
+          {!isSelf && <View style={{padding:14,backgroundColor:'#FFFFFF',marginTop:8}}><TouchableOpacity onPress={()=>Alert.alert('Follow','Follow feature is not connected yet.')} style={{backgroundColor:'#20C9A0',borderRadius:22,padding:12,alignItems:'center'}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>Follow</Text></TouchableOpacity></View>}
+        </ScrollView>
         <Modal visible={cpCertificateVisible} transparent animationType="fade" onRequestClose={()=>setCpCertificateVisible(false)}>
           <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.82)',justifyContent:'center',alignItems:'center',padding:18}}>
             <TouchableOpacity onPress={()=>setCpCertificateVisible(false)} style={{position:'absolute',top:28,right:22,zIndex:5,width:38,height:38,borderRadius:19,backgroundColor:'rgba(255,255,255,0.18)',alignItems:'center',justifyContent:'center'}}>
