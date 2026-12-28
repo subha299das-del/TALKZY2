@@ -3729,7 +3729,7 @@ app.get('/api/rooms', async (req, res) => {
       .eq('status', 'active')
       .eq('room_type', 'public')
       .order('created_at', { ascending: false })
-      .limit(50);
+      .range(0, 9999);
 
     if (error) throw error;
 
