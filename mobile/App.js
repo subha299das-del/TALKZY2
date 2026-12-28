@@ -5001,139 +5001,18 @@ async function createRoom(form = {}) {
 
 
 function renderCreateRoom() {
-  
-
   return (
-    <Card>
-      <Heading>Create your room</Heading>
-
-      <Text
-        style={{
-          color: '#FFFFFF',
-          fontSize: 14,
-          fontWeight: '600',
-          marginBottom: 10
-        }}
-      >
-        Room Display Picture
-      </Text>
-
-      <TouchableOpacity
-        onPress={chooseRoomDp}
-        disabled={saving}
-        style={{
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginBottom: 20,
-          padding: 15,
-          borderWidth: 1,
-          borderColor: '#777777',
-          borderStyle: 'dashed',
-          borderRadius: 14
-        }}
-      >
-        {roomDpUri ? (
-          <Image
-            source={{ uri: roomDpUri }}
-            style={{
-              width: 110,
-              height: 110,
-              borderRadius: 55
-            }}
-          />
-        ) : (
-          <View
-            style={{
-              width: 110,
-              height: 110,
-              borderRadius: 55,
-              backgroundColor: '#252535',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            <Text style={{ fontSize: 35, color: '#FFFFFF' }}>
-              +
-            </Text>
-          </View>
-        )}
-
-        <Text style={{ color: '#FFFFFF', marginTop: 10 }}>
-          {roomDpUri ? 'Change Room Picture' : 'Choose Room Picture'}
-        </Text>
-      </TouchableOpacity>
-
-      <Field
-        label="Room name"
-        value={roomName}
-        onChangeText={setRoomName}
-        placeholder="Enter room name"
-      />
-
-      <Field
-        label="Room announcement"
-        value={roomDescription}
-        onChangeText={setRoomDescription}
-        placeholder="Write your room announcement"
-      />
-      <TouchableOpacity
-        activeOpacity={0.82}
-        onPress={() => setShowCreateRoomPasswordPopup(true)}
-        style={{
-          minHeight: 52,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingHorizontal: 14,
-          borderRadius: 12,
-          borderWidth: 1,
-          borderColor: '#41445A',
-          backgroundColor: '#171827',
-          marginTop: 2,
-          marginBottom: 8
-        }}
-      >
-        <View>
-          <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>Room password</Text>
-          <Text style={{ color: '#A6A8B8', fontSize: 11, marginTop: 3 }}>
-            {roomType === 'locked' ? 'Password protected' : 'Public room'}
-          </Text>
-        </View>
-        <Text style={{ color: roomType === 'locked' ? '#F5C76B' : '#A6A8B8', fontSize: 12, fontWeight: '900' }}>
-          {roomType === 'locked' ? 'LOCKED  ›' : 'UNLOCKED  ›'}
-        </Text>
-      </TouchableOpacity>
-
-      <Button
-        title={
-          saving
-            ? roomDpUploading
-              ? 'Uploading picture...'
-              : 'Creating...'
-            : 'Create Room'
-        }
-        onPress={createRoom}
-        disabled={saving}
-      />
-
-      <Button
-  title="Cancel"
-  secondary
-  onPress={() => {
-    setRoomDpUri(null);
-    setRoomName('');
-    setRoomDescription('');
-setRoomType('public');
-setRoomPassword('');
-setScreen('main');
-  }}
-/>
-    </Card>
+    <HtmlCreateRoomScreen
+      roomName={roomName} roomDescription={roomDescription} roomType={roomType}
+      roomPassword={roomPassword} roomDpUri={roomDpUri} saving={saving}
+      roomDpUploading={roomDpUploading} onNameChange={setRoomName}
+      onDescriptionChange={setRoomDescription} onChooseDp={chooseRoomDp}
+      onPassword={setRoomPassword} onCreate={createRoom}
+      onCancel={() => { setRoomDpUri(null); setRoomName(''); setRoomDescription(''); setRoomType('public'); setRoomPassword(''); setScreen('main'); }}
+    />
   );
-          }
+}
 
-
-          
   // =========================================
   // ROOM: ROOM CARD
   // =========================================
@@ -5143,8 +5022,6 @@ function renderRoomCard(room, showJoin = true, isMineHeader = false) {
   const isOwner = room.owner_id === session?.user?.id;
   const countryFlag = countries.find(item => String(item[1]).toLowerCase() === String(room.country_name || '').toLowerCase())?.[0] || '🌍';
   const enterRoom = async () => {
-    // The room owner can always enter their own locked room without a password.
-    // Admins, members, and visitors must enter the password like other users.
     if (room.room_type === 'locked' && !isOwner) {
       setJoinTargetRoom(room);
       setJoinMode('tourist');
@@ -5152,44 +5029,49 @@ function renderRoomCard(room, showJoin = true, isMineHeader = false) {
       setShowJoinPassword(true);
       return;
     }
-    // Unlocked rooms are open to all signed-in users; visiting is not joining.
     await submitRoomVisit(room, '');
   };
-  const photoSize = isMineHeader ? 52 : 62;
+  const payload = JSON.stringify({
+    id:String(room.id || ''),
+    name:String(room.room_name || 'TALKZY Room'),
+    dp:String(room.room_dp_url || ''),
+    locked:room.room_type === 'locked',
+    family:String(room.family_name || ''),
+    country:String(room.country_name || ''),
+    flag:String(countryFlag),
+    active:Number(room.active_users || 0),
+    owner:Boolean(isOwner),
+    description:String(room.description || 'welcome'),
+    mine:Boolean(isMineHeader)
+  }).replace(/</g, '\\u003c');
+  const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:transparent;font-family:Arial,sans-serif;color:#252b31}.card{height:78px;display:flex;align-items:center;padding:8px 10px;margin:0 0 7px;border-radius:12px;background:#fff;border:1px solid #edf0f2;box-shadow:0 2px 7px #00000008;gap:10px}.card.compact{height:74px;padding:6px;border-radius:10px}.dp{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#e2f7f1;flex:none}.compact .dp{width:62px;height:62px}.mine .dp{width:52px;height:52px}.identity{min-width:0;flex:1}.titleline{display:flex;align-items:center;gap:5px;min-width:0}.name{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mine .name{font-size:16px}.family{font-size:8px;font-weight:900;color:#a56d18;background:#fff2d6;border-radius:9px;padding:3px 6px;max-width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.country{font-size:10px;color:#929ba2;margin-top:5px}.desc{font-size:10px;color:#9aa1a8;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mine .desc{font-size:12px;margin-top:7px}.stats{display:flex;align-items:center;color:#77818a;font-size:11px;gap:6px;white-space:nowrap}.wave{color:#20c99a;font-size:15px;font-weight:900;letter-spacing:-3px}.lock{position:absolute;right:-3px;bottom:-3px;width:19px;height:19px;border-radius:50%;background:#68727a;color:#fff;border:1px solid #fff;display:grid;place-items:center;font-size:10px}.photo{position:relative;flex:none}.settings{border:0;background:#f7f2e8;color:#9e7b3e;border-radius:8px;padding:3px 6px;font-size:14px;font-weight:900}.tap{border:0;background:transparent;padding:0;display:flex;align-items:center;text-align:left;min-width:0;flex:1;height:100%;gap:10px}
+</style></head><body><div id="root"></div><script>
+const r=${payload};function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function send(type){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type}))}
+const root=document.getElementById('root');root.innerHTML='<div class="card '+(r.mine?'mine':'compact')+'"><button class="tap" id="enter"><span class="photo"><img class="dp" src="'+(r.dp?esc(r.dp):'')+'" onerror="this.style.display=\'none\'">'+(r.locked?'<span class="lock">🔒</span>':'')+'</span><span class="identity"><span class="titleline"><span class="name">'+esc(r.name)+'</span>'+(r.family&&!r.mine?'<span class="family">👑 '+esc(r.family)+'</span>':'')+'</span>'+(r.mine?'':'<div class="country">'+esc(r.flag)+' '+esc(r.country)+'</div>')+'<div class="desc">'+esc(r.description)+'</div></span></button><span class="stats">'+(r.owner?'<button class="settings" id="settings" aria-label="Room settings">⚙</button>':'')+'<span class="wave">▂▄▆</span><span>'+r.active+'</span></span></div>';
+document.getElementById('enter').addEventListener('click',()=>send('ENTER'));const settings=document.getElementById('settings');if(settings)settings.addEventListener('click',()=>send('SETTINGS'));
+</script></body></html>`;
   return (
-    <TouchableOpacity key={room.id} activeOpacity={0.86} onPress={enterRoom}>
-      <View style={{
-        flexDirection:'row',alignItems:'center',padding:isMineHeader?12:6,
-        minHeight:isMineHeader?78:74,marginBottom:7,borderRadius:isMineHeader?12:10,
-        backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#EEF0F2',
-        shadowColor:'#000000',shadowOpacity:0.035,shadowRadius:3,elevation:1
-      }}>
-        <View style={{width:photoSize,height:photoSize,marginRight:10}}>
-          {room.room_dp_url?<Image source={{uri:room.room_dp_url}} style={{width:photoSize,height:photoSize,borderRadius:9}} resizeMode="cover"/>:
-            <View style={{width:photoSize,height:photoSize,borderRadius:9,backgroundColor:'#E1F7F2',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:29}}>🏠</Text></View>}
-          {room.room_type==='locked'&&<View style={{position:'absolute',right:-2,bottom:-2,width:19,height:19,borderRadius:10,backgroundColor:'#68727A',borderWidth:1,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#FFFFFF',fontSize:10}}>🔒</Text></View>}
-        </View>
-        <View style={{flex:1,minWidth:0,justifyContent:'center',marginRight:6}}>
-          <View style={{flexDirection:'row',alignItems:'center',minWidth:0}}>
-            <Text numberOfLines={1} style={{color:'#242A30',fontSize:isMineHeader?16:14,fontWeight:'700',flexShrink:1}}>{room.room_name||'TALKZY Room'}</Text>
-            {!isMineHeader&&!!room.family_name&&<View style={{marginLeft:5,backgroundColor:'#FFF2D6',borderRadius:10,paddingHorizontal:5,paddingVertical:2,maxWidth:116}}><Text numberOfLines={1} style={{color:'#B8791D',fontSize:8,fontWeight:'900'}}>👑 {room.family_name}</Text></View>}
-            {isOwner&&<TouchableOpacity onPress={event=>{event.stopPropagation?.();openRoomSettings(room);}} style={{marginLeft:5,paddingHorizontal:3}}><Text style={{color:'#A68A4D',fontSize:14}}>⚙</Text></TouchableOpacity>}
-          </View>
-          {!isMineHeader&&<View style={{flexDirection:'row',alignItems:'center',marginTop:5}}>
-            <Text style={{fontSize:13}}>{countryFlag}</Text>
-            {!!room.country_name&&<Text numberOfLines={1} style={{color:'#A0A7AE',fontSize:9,marginLeft:4}}>{room.country_name}</Text>}
-          </View>}
-          <Text numberOfLines={1} ellipsizeMode="tail" style={{color:'#9AA1A8',fontSize:isMineHeader?12:10,marginTop:isMineHeader?8:7}}>{room.description||'welcome'}</Text>
-        </View>
-        <View style={{flexDirection:'row',alignItems:'center',alignSelf:'flex-start',marginTop:isMineHeader?20:5}}>
-          <Text style={{color:'#20C99A',fontSize:14,fontWeight:'900',letterSpacing:-3}}>▂▄▆</Text>
-          <Text style={{color:'#777F87',fontSize:11,marginLeft:6}}>{room.active_users??0}</Text>
-        </View>
-      </View>
-    </TouchableOpacity>
+    <View style={{ height: isMineHeader ? 85 : 81, marginBottom: 0 }}>
+      <WebView
+        key={String(room.id || room.room_talkzy_id || 'room-card')}
+        source={{ html }}
+        originWhitelist={['*']}
+        javaScriptEnabled
+        domStorageEnabled
+        scrollEnabled={false}
+        onMessage={event => {
+          try {
+            const message = JSON.parse(event.nativeEvent.data || '{}');
+            if (message.type === 'ENTER') enterRoom();
+            if (message.type === 'SETTINGS' && isOwner) openRoomSettings(room);
+          } catch (_) {}
+        }}
+        style={{ flex: 1, backgroundColor: 'transparent' }}
+      />
+    </View>
   );
 }
-
 
 
 // =========================================
@@ -5481,20 +5363,7 @@ function renderRoomInterior() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, minHeight: 0 }}>
       <RoomLevelPanel key={selectedRoom?.id || selectedRoom?.room_talkzy_id || 'active-room'} visible={showRoomLevel} room={selectedRoom} client={talkzyData} api={api} onRoomUpdated={levelState => setSelectedRoom(previous => previous?.id === selectedRoom?.id ? { ...previous, ...levelState } : previous)} onClose={() => setShowRoomLevel(false)} />
-      {!roomThemePreviewUri && (
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#061522', overflow: 'hidden' }}>
-          {/* Layered ambient lighting creates a full-screen voice lounge rather than a flat black panel. */}
-          <View style={{ position: 'absolute', width: 310, height: 310, borderRadius: 155, top: -145, left: -105, backgroundColor: 'rgba(24,143,190,0.24)' }} />
-          <View style={{ position: 'absolute', width: 260, height: 260, borderRadius: 130, top: '28%', right: -150, backgroundColor: 'rgba(54,91,190,0.20)' }} />
-          <View style={{ position: 'absolute', width: 300, height: 300, borderRadius: 150, bottom: -190, left: '18%', backgroundColor: 'rgba(25,172,177,0.16)' }} />
-          <View style={{ position: 'absolute', width: '145%', height: 1, top: '18%', left: '-18%', backgroundColor: 'rgba(105,218,244,0.20)', transform: [{ rotate: '-17deg' }] }} />
-          <View style={{ position: 'absolute', width: '118%', height: 1, top: '43%', left: '-8%', backgroundColor: 'rgba(105,218,244,0.12)', transform: [{ rotate: '11deg' }] }} />
-          <View style={{ position: 'absolute', width: '132%', height: 1, top: '69%', left: '-15%', backgroundColor: 'rgba(105,218,244,0.15)', transform: [{ rotate: '-9deg' }] }} />
-          <View style={{ position: 'absolute', width: 1, height: '68%', top: '8%', left: '23%', backgroundColor: 'rgba(105,218,244,0.07)', transform: [{ rotate: '24deg' }] }} />
-          <View style={{ position: 'absolute', width: 1, height: '74%', top: '22%', right: '19%', backgroundColor: 'rgba(105,218,244,0.08)', transform: [{ rotate: '-21deg' }] }} />
-          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(1,8,18,0.24)' }} />
-        </View>
-      )}
+      {!roomThemePreviewUri && <HtmlRoomAmbientBackground />}
       {roomThemePreviewUri && (
         <>
           <Image source={{ uri: roomThemePreviewUri }} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%', opacity: 0.72 }} />
@@ -5506,175 +5375,29 @@ function renderRoomInterior() {
       )}
 
 
-      {/* ROOM HEADER */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: 12,
-          paddingVertical: 12,
+      {/* HTML ROOM HEADER — actions remain connected to native room handlers */}
+      <HtmlRoomHeader
+        room={selectedRoom}
+        levelImage={Image.resolveAssetSource([require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(0, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0))]).uri}
+        people={roomPresence.slice(0, 4)}
+        userCount={roomPresence.length}
+        tourist={isRoomTourist}
+        onDetails={() => openRoomDetails(selectedRoom)}
+        onLevel={() => setShowRoomLevel(true)}
+        onMicLayout={() => setShowMicCountPicker(true)}
+        onShare={async () => {
+          try {
+            await Share.share({ message: `Join my room "${selectedRoom.room_name}" on TALKZY!` });
+          } catch (error) {
+            console.log('Room share error:', error.message);
+          }
         }}
-      >
-
-        {/* ROOM DP — square identity tile with a champagne-gold frame; tap for room information */}
-        <TouchableOpacity
-          activeOpacity={0.86}
-          onPress={() => openRoomDetails(selectedRoom)}
-          accessibilityRole="button"
-          accessibilityLabel="Open room information"
-          style={{ width: 48, height: 48, borderRadius: 9, marginRight: 8, padding: 2, borderWidth: 1, borderColor: C.gold, backgroundColor: '#17120A', alignItems: 'center', justifyContent: 'center', shadowColor: C.gold, shadowOpacity: 0.18, shadowRadius: 5, elevation: 3 }}
-        >
-          {selectedRoom.room_dp_url ? (
-            <Image source={{ uri: selectedRoom.room_dp_url }} style={{ width: 42, height: 42, borderRadius: 6, borderWidth: 1, borderColor: '#8F713D' }} />
-          ) : (
-            <View style={{ width: 42, height: 42, borderRadius: 6, backgroundColor: '#211A10', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 25, color: C.gold }}>♬</Text>
-            </View>
-          )}
-        </TouchableOpacity>
-
-        {/* ROOM DETAILS: name, optional family tag, then ID and level on one row */}
-<View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
-  <TouchableOpacity
-    onPress={() => openRoomDetails(selectedRoom)}
-    style={{ alignSelf: 'stretch', minWidth: 0, flexDirection: 'row', alignItems: 'center' }}
-  >
-    <Text
-      style={{
-        color: '#FFFFFF',
-        fontSize: 15,
-        fontWeight: '900',
-        letterSpacing: 0.15,
-        flexShrink: 1
-      }}
-      numberOfLines={1}
-    >
-      {selectedRoom.room_name || selectedRoom.name || 'Room'}
-    </Text>
-    {selectedRoom.family_name ? (
-      <View
-        style={{
-          marginLeft: 5,
-          paddingHorizontal: 6,
-          paddingVertical: 3,
-          borderRadius: 7,
-          backgroundColor: C.panel2,
-          borderWidth: 1,
-          borderColor: C.line,
-          flexShrink: 1,
-          maxWidth: '55%'
+        onMenu={() => setShowRoomMenu(!showRoomMenu)}
+        onUsers={() => {
+          setShowRoomUsers(true);
+          loadRoomPresence(selectedRoom.id, true);
         }}
-      >
-        <Text
-          numberOfLines={1}
-          style={{
-            color: C.text,
-            fontSize: 9,
-            fontWeight: '800'
-          }}
-        >
-          🏷️ {selectedRoom.family_name}
-        </Text>
-      </View>
-    ) : null}
-  </TouchableOpacity>
-
-  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-    <Text
-      numberOfLines={1}
-      style={{
-        color: '#C4B89F',
-        fontSize: 10,
-        flexShrink: 1
-      }}
-    >
-      ID: {selectedRoom.room_talkzy_id || '—'}
-    </Text>
-    <TouchableOpacity
-      onPress={() => setShowRoomLevel(true)}
-      activeOpacity={0.8}
-      accessibilityRole="button"
-      accessibilityLabel={`Room Level ${Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0}`}
-      style={{ marginLeft: 7, flexShrink: 0 }}
-    >
-      <Image
-        source={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(0, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0))]}
-        style={{ width: 40, height: 28 }}
-        resizeMode="contain"
       />
-    </TouchableOpacity>
-  </View>
-
-  {isRoomTourist && (
-    <Text style={{ color: '#F2C56B', fontSize: 8, fontWeight: '900', marginTop: 1, letterSpacing: 0.5 }}>
-      TOURIST VISIT · NOT A MEMBER
-    </Text>
-  )}
-</View>
-
-        {/* TOP-RIGHT ROOM ACTIONS + LIVE USERS PREVIEW */}
-        <View style={{ alignItems: 'flex-end', marginLeft: 5 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {/* ROOM TYPE + MICROPHONE LAYOUT */}
-            <TouchableOpacity
-              onPress={() => setShowMicCountPicker(true)}
-              activeOpacity={0.75}
-              style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Text style={{ fontSize: 19 }}>🏠</Text>
-            </TouchableOpacity>
-
-            {/* SHARE */}
-            <TouchableOpacity
-              activeOpacity={0.75}
-              style={{ width: 34, height: 34, marginLeft: 6, borderRadius: 11, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}
-              onPress={async () => {
-                try {
-                  await Share.share({ message: `Join my room "${selectedRoom.room_name}" on TALKZY!` });
-                } catch (error) {
-                  console.log('Room share error:', error.message);
-                }
-              }}
-            >
-              <Text style={{ fontSize: 19, color: C.text }}>↗</Text>
-            </TouchableOpacity>
-
-            {/* POWER / EXIT MENU */}
-            <TouchableOpacity
-              activeOpacity={0.75}
-              style={{ width: 34, height: 34, marginLeft: 6, borderRadius: 11, backgroundColor: 'rgba(255, 82, 82, 0.12)', borderWidth: 1, borderColor: 'rgba(255, 82, 82, 0.28)', alignItems: 'center', justifyContent: 'center' }}
-              onPress={() => setShowRoomMenu(!showRoomMenu)}
-            >
-              <Text style={{ fontSize: 21, color: '#FF6666' }}>⏻</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* LIVE ROOM USERS PREVIEW */}
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={() => {
-              setShowRoomUsers(true);
-              loadRoomPresence(selectedRoom.id, true);
-            }}
-            style={{ flexDirection: 'row', alignItems: 'center', marginTop: 7, paddingVertical: 3, paddingHorizontal: 5, borderRadius: 12, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line }}
-          >
-            <Text style={{ color: C.muted, fontSize: 12, marginRight: 4 }}>👥</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: 5 }}>
-              {roomPresence.slice(0, 4).map((person, index) => (
-                <View key={person.user_id} style={{ width: 19, height: 19, borderRadius: 10, overflow: 'hidden', borderWidth: 1.5, borderColor: C.panel2, marginLeft: index === 0 ? 0 : -5, backgroundColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
-                  {person.avatar_url ? (
-                    <Image source={{ uri: person.avatar_url }} style={{ width: 19, height: 19 }} />
-                  ) : (
-                    <Text style={{ color: C.text, fontSize: 8, fontWeight: '900' }}>{(person.display_name || 'U').slice(0, 1).toUpperCase()}</Text>
-                  )}
-                </View>
-              ))}
-            </View>
-            <Text style={{ color: C.text, fontSize: 10, fontWeight: '900' }}>{roomPresence.length}</Text>
-          </TouchableOpacity>
-        </View>
-
-            </View>
 
       {/* YOUTUBE QUICK CONTROLS — shown only while the shared screen is open */}
       {youtubeScreenVisible && (
@@ -5922,40 +5645,33 @@ function renderRoomInterior() {
     // Give each couple seat the same column width as a regular seat below.
     const couplePairWidth = `${200 / maxSeatsPerRow}%`;
     return (
-    <View key={rowIndex} onLayout={event => { const width = event.nativeEvent.layout.width; setMicRowWidths(current => current[rowIndex] === width ? current : { ...current, [rowIndex]: width }); }} style={{ width: isTopCoupleRow ? couplePairWidth : '100%', flexShrink: 0, alignSelf: 'center', flexDirection: 'row', justifyContent: 'center', alignItems: 'stretch', position: 'relative', backgroundColor: isTopCoupleRow ? 'transparent' : youtubeScreenVisible ? '#360D14' : 'transparent', borderWidth: isTopCoupleRow ? 0 : youtubeScreenVisible ? 1.5 : 0, borderColor: '#B88743', borderRadius: youtubeScreenVisible ? 10 : 0, paddingHorizontal: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, paddingTop: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, paddingBottom: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, marginBottom: micSeatRowGap, shadowColor: youtubeScreenVisible && !isTopCoupleRow ? '#D5A64E' : 'transparent', shadowOpacity: youtubeScreenVisible && !isTopCoupleRow ? 0.22 : 0, shadowRadius: youtubeScreenVisible && !isTopCoupleRow ? 7 : 0, elevation: youtubeScreenVisible && !isTopCoupleRow ? 4 : 0 }}>
-      {rowSeats.map((seat) => {
-
-    const occupiedSeat = micSeats.find(
-      item => item.seat_number === seat
-    );
-
-    const isMySeat =
-      occupiedSeat?.user_id === session?.user?.id;
-
-    const isOccupied = !!occupiedSeat;
-    const seatControl = micControls.find(item => item.seat_number === seat) || {};
-    const seatIsClosed = !!seatControl.seat_closed;
-    const seatMicIsClosed = !!seatControl.mic_closed;
-    const isRoomOwner = selectedRoom?.owner_id === session?.user?.id;
-    const isRoomAdmin = roomPresence.some(person => person.user_id === session?.user?.id && person.presence_role === 'admin');
-    const canControlMics = isRoomOwner || isRoomAdmin;
-
-    return (
-      <TouchableOpacity
-        key={seat}
-        disabled={isRoomTourist && !touristsOnMic && !canControlMics}
-        onPress={async () => {
+    <View key={rowIndex} onLayout={event => { const width = event.nativeEvent.layout.width; setMicRowWidths(current => current[rowIndex] === width ? current : { ...current, [rowIndex]: width }); }} style={{ height: micSeatRowHeight, width: isTopCoupleRow ? couplePairWidth : '100%', flexShrink: 0, alignSelf: 'center', flexDirection: 'row', justifyContent: 'center', alignItems: 'stretch', position: 'relative', backgroundColor: isTopCoupleRow ? 'transparent' : youtubeScreenVisible ? '#360D14' : 'transparent', borderWidth: isTopCoupleRow ? 0 : youtubeScreenVisible ? 1.5 : 0, borderColor: '#B88743', borderRadius: youtubeScreenVisible ? 10 : 0, paddingHorizontal: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, paddingTop: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, paddingBottom: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, marginBottom: micSeatRowGap, shadowColor: youtubeScreenVisible && !isTopCoupleRow ? '#D5A64E' : 'transparent', shadowOpacity: youtubeScreenVisible && !isTopCoupleRow ? 0.22 : 0, shadowRadius: youtubeScreenVisible && !isTopCoupleRow ? 7 : 0, elevation: youtubeScreenVisible && !isTopCoupleRow ? 4 : 0 }}>
+      <HtmlMicSeatRow
+        seats={rowSeats}
+        occupied={micSeats}
+        controls={micControls}
+        myUserId={session?.user?.id}
+        myDisplayName={displayName || profile?.display_name || 'You'}
+        micCount={micCount}
+        compact={youtubeScreenVisible}
+        game={micGame?.roomId === selectedRoom?.id ? micGame : null}
+        reactions={roomReactions}
+        onSeatPress={async seat => {
+          const occupiedSeat = micSeats.find(item => item.seat_number === seat);
+          const isMySeat = occupiedSeat?.user_id === session?.user?.id;
+          const isOccupied = !!occupiedSeat;
+          const seatControl = micControls.find(item => item.seat_number === seat) || {};
+          const seatIsClosed = !!seatControl.seat_closed;
+          const isRoomOwner = selectedRoom?.owner_id === session?.user?.id;
+          const isRoomAdmin = roomPresence.some(person => person.user_id === session?.user?.id && person.presence_role === 'admin');
+          const canControlMics = isRoomOwner || isRoomAdmin;
+          if (isRoomTourist && !touristsOnMic && !canControlMics) return;
           if (canControlMics) { setMicControlSeat(seat); setShowMicControlPopup(true); return; }
           if (seatIsClosed) { Alert.alert('Seat closed', 'The room owner or admin has closed this seat.'); return; }
-          // Occupied by another person: no request needed.
           if (isOccupied && !isMySeat) {
-            Alert.alert(
-              'Seat occupied',
-              `${occupiedSeat.display_name || 'Someone'} is already on this microphone.`
-            );
+            Alert.alert('Seat occupied', `${occupiedSeat.display_name || 'Someone'} is already on this microphone.`);
             return;
           }
-
           const roomId = selectedRoom.id;
           const userId = session?.user?.id;
           const previousSeats = micSeats;
@@ -5964,223 +5680,41 @@ function renderRoomInterior() {
             actionVersion === micSeatActionVersionRef.current &&
             activeAuthUserIdRef.current === userId &&
             roomChatActiveRoomIdRef.current === roomId;
-
-          // Invalidate any in-flight seat fetch before applying this tap.
           ++micSeatLoadVersionRef.current;
           if (roomChatActiveRoomIdRef.current !== roomId) return;
           beginMicSeatAction();
-
           try {
-            // Optimistic UI: update the seat immediately.
             if (isMySeat) {
-              setMicSeats(current => current.filter(
-                item => item.user_id !== userId
-              ));
+              setMicSeats(current => current.filter(item => item.user_id !== userId));
               setIsOnMic(false);
               setMyMicSeat(null);
               setIsMicMuted(false);
-
-              await api(`/api/rooms/${roomId}/mic-seats`, {
-                method: 'DELETE'
-              });
+              await api(`/api/rooms/${roomId}/mic-seats`, { method: 'DELETE' });
               return;
             }
-
             const preservedMute = isMicMuted;
             const optimisticSeat = {
-              room_id: roomId,
-              seat_number: seat,
-              user_id: userId,
+              room_id: roomId, seat_number: seat, user_id: userId,
               display_name: profile?.display_name || displayName || 'You',
               avatar_url: profile?.avatar_url || avatarUri || null,
               is_muted: preservedMute
             };
-
-            setMicSeats(current => [
-              ...current.filter(item => item.user_id !== userId),
-              optimisticSeat
-            ]);
+            setMicSeats(current => [...current.filter(item => item.user_id !== userId), optimisticSeat]);
             setIsOnMic(true);
             setMyMicSeat(seat);
             setIsMicMuted(preservedMute);
-
-            await api(
-              `/api/rooms/${roomId}/mic-seats/${seat}`,
-              { method: 'POST' }
-            );
-            // Realtime sync updates other participants. Avoid an extra GET here.
+            await api(`/api/rooms/${roomId}/mic-seats/${seat}`, { method: 'POST' });
           } catch (error) {
             if (!isCurrentRoomAction()) return;
-            // Restore authoritative server state if the action fails.
             setMicSeats(previousSeats);
             await loadRoomMicSeats(roomId);
-            if (isCurrentRoomAction()) Alert.alert(
-              'Microphone error',
-              error.message || 'Could not change microphone seat.'
-            );
+            if (isCurrentRoomAction()) Alert.alert('Microphone error', error.message || 'Could not change microphone seat.');
           } finally {
             endMicSeatAction();
           }
         }}
-        style={{
-          opacity: (isRoomTourist && !touristsOnMic) || (seatIsClosed && !canControlMics) ? 0.4 : 1,
-          width: isTopCoupleRow ? '50%' : `${100 / Math.max(...(MIC_LAYOUTS[micLayout] || MIC_LAYOUTS.eight).rows.map(row => row.length))}%`,
-          height: micSeatRowHeight,
-          flexShrink: 0,
-          alignItems: 'center',
-          justifyContent: 'flex-start',
-          marginBottom: 0,
-          paddingHorizontal: 1,
-          paddingTop: youtubeScreenVisible ? 0 : 2,
-          backgroundColor: youtubeScreenVisible ? '#581822' : 'transparent',
-          borderLeftWidth: youtubeScreenVisible ? 1 : 0,
-          borderRightWidth: youtubeScreenVisible ? 1 : 0,
-          borderColor: '#7E3B32',
-          borderTopLeftRadius: youtubeScreenVisible ? 15 : 0,
-          borderTopRightRadius: youtubeScreenVisible ? 15 : 0,
-          overflow: youtubeScreenVisible ? 'hidden' : 'visible'
-        }}
-      >
-        <View
-          style={{
-            width: youtubeScreenVisible ? 22 : (micCount >= 17 ? 52 : micCount >= 14 ? 56 : 58),
-            height: youtubeScreenVisible ? 22 : (micCount >= 17 ? 52 : micCount >= 14 ? 56 : 58),
-            borderRadius: youtubeScreenVisible ? 11 : (micCount >= 17 ? 26 : micCount >= 14 ? 28 : 29),
-            borderWidth: 0,
-            backgroundColor: 'rgba(255,255,255,0.4)',
-            shadowColor: '#D8B66D',
-            shadowOpacity: 0.18,
-            shadowRadius: 4,
-            elevation: 2,
-            alignItems: 'center',
-            justifyContent: 'center',
-            overflow: 'hidden'
-          }}
-        >
-          {isOccupied ? (
-            <>
-              <Image
-                source={
-                  occupiedSeat.avatar_url
-                    ? { uri: occupiedSeat.avatar_url }
-                    : MIC_ON_ICON
-                }
-                style={{
-                  width: youtubeScreenVisible ? 20 : (micCount >= 17 ? 49 : micCount >= 14 ? 53 : 55),
-                  height: youtubeScreenVisible ? 20 : (micCount >= 17 ? 49 : micCount >= 14 ? 53 : 57),
-                  borderRadius: youtubeScreenVisible ? 10 : (micCount >= 17 ? 24.5 : micCount >= 14 ? 26.5 : 27.5),
-                  resizeMode: 'cover',
-                  opacity: occupiedSeat.avatar_url ? 1 : 0.4
-                }}
-              />
-
-              {micGame?.roomId === selectedRoom?.id && micGame?.seat === seat && (
-                <View style={{
-                  position: 'absolute',
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  bottom: 0,
-                  backgroundColor: 'rgba(10,12,20,0.88)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: micCount >= 17 ? 25 : micCount >= 14 ? 27 : 29
-                }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: micGame.kind === 'Lucky Number' ? 15 : 22, fontWeight: '900' }}>
-                    {micGame.value}
-                  </Text>
-                  <Text style={{ color: '#FFD66B', fontSize: 7, fontWeight: '900', marginTop: 1 }}>
-                    {micGame.phase === 'spinning' ? 'SPINNING' : micGame.kind === 'Lucky Number' ? 'LUCKY' : 'DICE'}
-                  </Text>
-                </View>
-              )}
-
-              {occupiedSeat.is_muted && (
-                <View
-                  style={{
-                    position: 'absolute',
-                    bottom: 2,
-                    right: 2,
-                    backgroundColor: '#222222',
-                    borderRadius: 12,
-                    padding: 3
-                  }}
-                >
-                  <Image
-                    source={MIC_OFF_ICON}
-                    style={{
-                      width: 15,
-                      height: 15,
-                      resizeMode: 'contain',
-                      opacity: 0.4
-                    }}
-                  />
-                </View>
-              )}
-            </>
-          ) : (
-            <Image
-              source={MIC_ON_ICON}
-              style={{
-                width: 26,
-                height: 26,
-                resizeMode: 'contain',
-                opacity: 0.4
-              }}
-            />
-          )}
-          {seatIsClosed && (
-            <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(15,8,27,0.78)', alignItems: 'center', justifyContent: 'center', borderRadius: 30 }}>
-              <View style={{ width: 26, height: 20, borderWidth: 2, borderColor: '#D8B66D', borderRadius: 4, transform: [{ rotate: '-8deg' }] }}>
-                <View style={{ position: 'absolute', width: 33, height: 3, backgroundColor: '#FF6685', top: 8, left: -4, transform: [{ rotate: '42deg' }] }} />
-              </View>
-            </View>
-          )}
-          {seatMicIsClosed && !seatIsClosed && (
-            <View style={{ position: 'absolute', bottom: 2, right: 2, width: 20, height: 20, borderRadius: 10, backgroundColor: '#211A10', borderWidth: 1, borderColor: '#D8B66D', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#E8C982', fontSize: 11, fontWeight: '900' }}>×</Text>
-            </View>
-          )}
-        </View>
-
-          {isOccupied && roomReactions.filter(item => item.userId === occupiedSeat.user_id).slice(-1).map(item => (
-            <Animated.View key={item.id} pointerEvents="none" style={{
-              position: 'absolute', top: youtubeScreenVisible ? -18 : 2, alignSelf: 'center', zIndex: 30, elevation: 12,
-              backgroundColor: 'transparent', borderWidth: 0,
-              borderRadius: 0, paddingHorizontal: 0, paddingVertical: 0,
-              opacity: item.progress.interpolate({ inputRange: [0, 0.12, 0.82, 1], outputRange: [0, 1, 1, 0] }),
-              transform: [{ translateX: item.direction === 'left'
-                ? item.progress.interpolate({ inputRange: [0, 1], outputRange: [24, -24] })
-                : item.direction === 'right'
-                  ? item.progress.interpolate({ inputRange: [0, 1], outputRange: [-24, 24] })
-                  : item.progress.interpolate({ inputRange: [0, 1], outputRange: [0, 0] }) }]
-            }}>
-              <MicReactionSticker emoji={item.emoji} size={58} direction={item.direction} />
-            </Animated.View>
-          ))}
-
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.65}
-          style={{
-            color: isOccupied ? (isMySeat ? C.accent : C.text) : C.text,
-            fontSize: youtubeScreenVisible ? 7 : 11,
-            marginTop: youtubeScreenVisible ? 0 : 5,
-            fontWeight: 'bold',
-            width: '100%',
-            textAlign: 'center'
-          }}
-        >
-          {isOccupied
-            ? seatDisplayName(isMySeat ? (displayName || profile?.display_name || 'You') : (occupiedSeat.display_name || 'User'), true)
-            : seat}
-        </Text>
-        )}
-      </TouchableOpacity>
-    );
-      })}
-      {cpMicPairEffects.filter(pair => {
+      />
+            {cpMicPairEffects.filter(pair => {
         const leftIndex = rowSeats.indexOf(pair.leftSeat);
         return leftIndex >= 0 && rowSeats.indexOf(pair.rightSeat) === leftIndex + 1;
       }).map(pair => {
@@ -6245,81 +5779,45 @@ function renderRoomInterior() {
   const chatMinHeight = Math.max(38, Math.round(170 - ((boundedMicCount - 7) * 13.2)));
   return (
   <View style={{ flex: 1, minHeight: chatMinHeight, minWidth: 0, paddingLeft: 12, paddingRight: 104, paddingTop: 7, paddingBottom: 4 }}>
-    <ScrollView ref={roomChatScrollRef} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-start', alignItems: 'flex-start' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-      {roomChatMessages.slice(-30).map(message => {
-        const isPlainEntryNotice = message.system && (message.entryType === 'guidelines' || message.entryType === 'welcome');
-        const hasSenderHeading = Boolean(message.sender?.display_name || message.sender) && !message.entryType;
-        return (
-          <View key={message.id} style={{ alignSelf: 'flex-start', width: '100%', maxWidth: '100%', backgroundColor: 'transparent', borderWidth: 0, borderColor: 'transparent', borderRadius: 0, paddingHorizontal: 0, paddingVertical: 1, marginBottom: 6 }}>
-            {hasSenderHeading ? <Text style={{ color: message.system ? '#9CEBFF' : '#79D7EF', fontSize: 11, fontWeight: '900', marginBottom: 3 }}>{message.sender?.display_name || message.sender || 'TALKZY User'}</Text> : null}
-            {message.image_url ? <Image source={{ uri: message.image_url }} style={{ width: 150, height: 90, borderRadius: 8 }} resizeMode="cover" /> : <Text style={{ color: C.text, fontSize: 11, lineHeight: 15, fontWeight: message.entryType === 'guidelines' ? '900' : '400' }}>{message.text || message.message_text}</Text>}
-          </View>
-        );
-      })}
-      {roomGiftActivities.map(activity => {
-        const giftIcons = { Rose: '🌹', Heart: '❤️', Diamond: '💎', Cake: '🎂', Guitar: '🎸', Crown: '👑', Car: '🚗', 'Gift Box': '🎁' };
-        return (
-          <View key={activity.id} style={{ width: '100%', flexDirection: 'row', alignItems: 'flex-start', marginBottom: 8, paddingVertical: 2 }}>
-            {activity.sender_avatar_url
-              ? <Image source={{ uri: activity.sender_avatar_url }} style={{ width: 34, height: 34, borderRadius: 17, marginRight: 8 }} />
-              : <View style={{ width: 34, height: 34, borderRadius: 17, marginRight: 8, backgroundColor: '#27384A', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>👤</Text></View>}
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text numberOfLines={1} style={{ color: C.text, fontSize: 11, fontWeight: '900' }}>{activity.sender_name || 'TALKZY User'}</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: 3 }}>
-                <Text style={{ color: C.text, fontSize: 11 }}>to {activity.recipient_name} </Text>
-                {activity.recipient_avatar_url ? <Image source={{ uri: activity.recipient_avatar_url }} style={{ width: 18, height: 18, borderRadius: 9, marginHorizontal: 3 }} /> : null}
-                <Text style={{ fontSize: 22, marginHorizontal: 3 }}>{giftIcons[activity.gift_name] || '🎁'}</Text>
-                <Text style={{ color: C.text, fontSize: 11, fontWeight: '800' }}>×{Number(activity.quantity || 1).toLocaleString()}</Text>
-              </View>
-            </View>
-          </View>
-        );
-      })}
-    </ScrollView>
+    <HtmlRoomChatFeed
+      messages={roomChatMessages}
+      giftActivities={roomGiftActivities}
+      textColor={C.text}
+    />
   </View>
   );
 })()}
 
 <Modal visible={showMicControlPopup} transparent animationType="fade" onRequestClose={() => setShowMicControlPopup(false)}>
-  <View style={{ flex: 1, backgroundColor: 'rgba(3,5,14,0.78)', justifyContent: 'center', padding: 22 }}>
-    <View style={{ backgroundColor: '#14110D', borderRadius: 24, borderWidth: 1, borderColor: '#A9874A', padding: 18, shadowColor: '#D8B66D', shadowOpacity: 0.4, shadowRadius: 18, elevation: 14 }}>
-      <View style={{ alignItems: 'center', marginBottom: 14 }}>
-        <Text style={{ color: '#F5F6FF', fontSize: 18, fontWeight: '900' }}>MIC CONTROL · {micControlSeat}</Text>
-        <Text style={{ color: '#9CA9C9', fontSize: 11, marginTop: 4 }}>Room owner / admin controls</Text>
-      </View>
-      <TouchableOpacity onPress={() => {
-        setShowMicControlPopup(false);
-        const actionRoomId = selectedRoom?.id;
-        const actionUserId = session?.user?.id;
-        if (!actionRoomId || !actionUserId) return;
-        const actionVersion = ++micSeatActionVersionRef.current;
-        const isCurrentAction = () =>
-          actionVersion === micSeatActionVersionRef.current &&
-          activeAuthUserIdRef.current === actionUserId &&
-          roomChatActiveRoomIdRef.current === actionRoomId;
-        const occupied = micSeats.find(item => item.seat_number === micControlSeat);
-        if (micControls.find(x => x.seat_number === micControlSeat)?.seat_closed) { Alert.alert('Seat closed', 'Open the seat first before taking it.'); return; }
-        if (occupied && occupied.user_id !== actionUserId) { Alert.alert('Seat occupied', 'This mic is already occupied. Takeover is not enabled.'); return; }
+  <HtmlRoomMicControlPopup
+    seat={micControlSeat}
+    occupied={micSeats.some(item => item.seat_number === micControlSeat)}
+    seatClosed={!!micControls.find(x => x.seat_number === micControlSeat)?.seat_closed}
+    micClosed={!!micControls.find(x => x.seat_number === micControlSeat)?.mic_closed}
+    onAction={action => {
+      if (action === 'cancel') { setShowMicControlPopup(false); return; }
+      const actionRoomId = selectedRoom?.id;
+      const actionUserId = session?.user?.id;
+      if (!actionRoomId || !actionUserId) return;
+      const actionVersion = ++micSeatActionVersionRef.current;
+      const isCurrentAction = () =>
+        actionVersion === micSeatActionVersionRef.current &&
+        activeAuthUserIdRef.current === actionUserId &&
+        roomChatActiveRoomIdRef.current === actionRoomId;
+      const occupiedSeat = micSeats.find(item => item.seat_number === micControlSeat);
+      const control = micControls.find(x => x.seat_number === micControlSeat);
+      if (action === 'take') {
+        if (control?.seat_closed) { Alert.alert('Seat closed', 'Open the seat first before taking it.'); return; }
+        if (occupiedSeat && occupiedSeat.user_id !== actionUserId) { Alert.alert('Seat occupied', 'This mic is already occupied. Takeover is not enabled.'); return; }
         (async () => { try {
           if (!isCurrentAction()) return;
-          if (occupied?.user_id === actionUserId) await api(`/api/rooms/${actionRoomId}/mic-seats`, { method: 'DELETE' });
+          if (occupiedSeat?.user_id === actionUserId) await api(`/api/rooms/${actionRoomId}/mic-seats`, { method: 'DELETE' });
           else await api(`/api/rooms/${actionRoomId}/mic-seats/${micControlSeat}`, { method: 'POST' });
           if (isCurrentAction()) await loadRoomMicSeats(actionRoomId);
         } catch (e) { if (isCurrentAction()) Alert.alert('Mic error', e.message); } })();
-      }} style={{ flexDirection: 'row', alignItems: 'center', padding: 13, borderRadius: 15, backgroundColor: '#211A10', borderWidth: 1, borderColor: '#B99755', marginBottom: 9 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#342818', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 23, color: '#E8C982' }}>♬</Text></View>
-        <View style={{ flex: 1 }}><Text style={{ color: '#F5F6FF', fontWeight: '900', fontSize: 14 }}>Take the mic</Text><Text style={{ color: '#D9C18F', fontSize: 11, marginTop: 2 }}>Join this seat or leave it if it's yours</Text></View>
-      </TouchableOpacity>
-      {micSeats.some(item => item.seat_number === micControlSeat) ? (
-      <TouchableOpacity onPress={() => {
-        const actionRoomId = selectedRoom?.id;
-        const actionUserId = session?.user?.id;
-        if (!actionRoomId || !actionUserId) return;
-        const actionVersion = ++micSeatActionVersionRef.current;
-        const isCurrentAction = () =>
-          actionVersion === micSeatActionVersionRef.current &&
-          activeAuthUserIdRef.current === actionUserId &&
-          roomChatActiveRoomIdRef.current === actionRoomId;
+        return;
+      }
+      if (action === 'remove') {
         Alert.alert('Remove from microphone?', 'This person will leave the mic seat but will remain in the room.', [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Remove', style: 'destructive', onPress: async () => {
@@ -6333,67 +5831,31 @@ function renderRoomInterior() {
             } catch (e) { if (isCurrentAction()) Alert.alert('Remove failed', e.message); }
           }}
         ]);
-      }} style={{ flexDirection: 'row', alignItems: 'center', padding: 13, borderRadius: 15, backgroundColor: '#351A22', borderWidth: 1, borderColor: '#E46B79', marginBottom: 9 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#51232D', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-          <Text style={{ color: '#FF9AA5', fontSize: 24, fontWeight: '900' }}>↘</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: '#F5F6FF', fontWeight: '900', fontSize: 14 }}>Remove user from mic</Text>
-          <Text style={{ color: '#F0A7B0', fontSize: 11, marginTop: 2 }}>Unseat them without removing them from the room</Text>
-        </View>
-      </TouchableOpacity>
-      ) : null}
-      <TouchableOpacity onPress={async () => {
-        const actionRoomId = selectedRoom?.id;
-        const actionUserId = session?.user?.id;
-        if (!actionRoomId || !actionUserId) return;
-        const actionVersion = ++micSeatActionVersionRef.current;
-        const isCurrentAction = () =>
-          actionVersion === micSeatActionVersionRef.current &&
-          activeAuthUserIdRef.current === actionUserId &&
-          roomChatActiveRoomIdRef.current === actionRoomId;
-        const closed = !!micControls.find(x => x.seat_number === micControlSeat)?.seat_closed; const action = closed ? 'open_seat' : 'close_seat';
-        try {
-          await api(`/api/rooms/${actionRoomId}/mic-seats/${micControlSeat}/control`, { method: 'PATCH', body: JSON.stringify({ action }) });
-          if (!isCurrentAction()) return;
-          await loadRoomMicSeats(actionRoomId);
-          if (isCurrentAction()) setShowMicControlPopup(false);
-        } catch (e) { if (isCurrentAction()) Alert.alert('Control failed', e.message); }
-      }} style={{ flexDirection: 'row', alignItems: 'center', padding: 13, borderRadius: 15, backgroundColor: '#211A10', borderWidth: 1, borderColor: '#A9874A', marginBottom: 9 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#342818', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-          <View style={{ width: 24, height: 18, borderWidth: 2, borderColor: '#E8C982', borderRadius: 4 }}><View style={{ position: 'absolute', width: 30, height: 3, backgroundColor: '#B85B52', top: 7, left: -4, transform: [{ rotate: '42deg' }] }} /></View>
-        </View>
-        <View style={{ flex: 1 }}><Text style={{ color: '#F5F6FF', fontWeight: '900', fontSize: 14 }}>{micControls.find(x => x.seat_number === micControlSeat)?.seat_closed ? 'Open seat' : 'Close seat'}</Text><Text style={{ color: '#D3A5FF', fontSize: 11, marginTop: 2 }}>{micControls.find(x => x.seat_number === micControlSeat)?.seat_closed ? 'Allow anyone to sit again' : 'Block everyone, including owner/admin'}</Text></View>
-        <Text style={{ color: '#E8C982', fontSize: 18 }}>{micControls.find(x => x.seat_number === micControlSeat)?.seat_closed ? '↗' : '⛔'}</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={async () => {
-        const actionRoomId = selectedRoom?.id;
-        const actionUserId = session?.user?.id;
-        if (!actionRoomId || !actionUserId) return;
-        const actionVersion = ++micSeatActionVersionRef.current;
-        const isCurrentAction = () =>
-          actionVersion === micSeatActionVersionRef.current &&
-          activeAuthUserIdRef.current === actionUserId &&
-          roomChatActiveRoomIdRef.current === actionRoomId;
-        const closed = !!micControls.find(x => x.seat_number === micControlSeat)?.mic_closed; const action = closed ? 'open_mic' : 'close_mic';
-        try {
-          await api(`/api/rooms/${actionRoomId}/mic-seats/${micControlSeat}/control`, { method: 'PATCH', body: JSON.stringify({ action }) });
-          if (!isCurrentAction()) return;
-          await loadRoomMicSeats(actionRoomId);
-          if (isCurrentAction()) setShowMicControlPopup(false);
-        } catch (e) { if (isCurrentAction()) Alert.alert('Control failed', e.message); }
-      }} style={{ flexDirection: 'row', alignItems: 'center', padding: 13, borderRadius: 15, backgroundColor: '#142B3B', borderWidth: 1, borderColor: '#43DCC5', marginBottom: 9 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#1A4051', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><HtmlCssIcon name="mic" size={22} color="#F7D98B" /><View style={{ position: 'absolute', width: 28, height: 2, backgroundColor: '#FF6685', transform: [{ rotate: '45deg' }] }} /></View>
-        <View style={{ flex: 1 }}><Text style={{ color: '#F5F6FF', fontWeight: '900', fontSize: 14 }}>{micControls.find(x => x.seat_number === micControlSeat)?.mic_closed ? 'Open mic' : 'Close mic'}</Text><Text style={{ color: '#A6E8F1', fontSize: 11, marginTop: 2 }}>{micControls.find(x => x.seat_number === micControlSeat)?.mic_closed ? 'Allow the seated user to unmute' : 'Force mute this seat, even for owner'}</Text></View>
-        <Text style={{ color: '#43DCC5', fontSize: 18 }}>{micControls.find(x => x.seat_number === micControlSeat)?.mic_closed ? '↗' : '🔇'}</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={() => setShowMicControlPopup(false)} style={{ alignItems: 'center', paddingVertical: 11 }}><Text style={{ color: '#9CA9C9', fontWeight: '800' }}>Cancel</Text></TouchableOpacity>
-    </View>
-  </View>
+        return;
+      }
+      if (action === 'seat' || action === 'mic') {
+        const closed = action === 'seat' ? !!control?.seat_closed : !!control?.mic_closed;
+        const nextAction = action === 'seat'
+          ? (closed ? 'open_seat' : 'close_seat')
+          : (closed ? 'open_mic' : 'close_mic');
+        (async () => {
+          try {
+            await api(`/api/rooms/${actionRoomId}/mic-seats/${micControlSeat}/control`, {
+              method: 'PATCH', body: JSON.stringify({ action: nextAction })
+            });
+            if (!isCurrentAction()) return;
+            await loadRoomMicSeats(actionRoomId);
+            if (isCurrentAction()) setShowMicControlPopup(false);
+          } catch (e) {
+            if (isCurrentAction()) Alert.alert('Control failed', e.message);
+          }
+        })();
+      }
+    }}
+  />
 </Modal>
 
-                    
-            {/* The chat feed below the microphone seats owns the flexible remaining room height. */}
+    {/* The chat feed below the microphone seats owns the flexible remaining room height. */}
 
       {/* ROOM POPUPS: overlay the room without resizing or scrolling the full screen */}
       {(showRoomGiftPanel || showRoomTools) && (
@@ -6403,6 +5865,7 @@ function renderRoomInterior() {
             left: showRoomGiftPanel ? 10 : 12,
             right: showRoomGiftPanel ? 10 : 12,
             bottom: 86,
+            height: showRoomTools ? '48%' : '58%',
             maxHeight: showRoomTools ? '48%' : '58%',
             backgroundColor: showRoomGiftPanel ? '#101114' : C.card,
             borderRadius: showRoomGiftPanel ? 22 : 14,
@@ -6428,8 +5891,8 @@ function renderRoomInterior() {
             </View>
           )}
           <ScrollView
-            style={{ flexShrink: 1 }}
-            contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap' }}
+            style={{ flex: 1, minHeight: 0 }}
+            contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', paddingBottom: 4 }}
             nestedScrollEnabled
             showsVerticalScrollIndicator
             keyboardShouldPersistTaps="handled"
@@ -7173,12 +6636,15 @@ function renderRoomInterior() {
 
       {/* Minimized music is rendered in the mic section, directly below its final right-side seat. */}
 
-{/* RIGHT-SIDE ROOM NAVIGATION: large standalone icons, no tiles or labels */}
-<View style={{ position: 'absolute', right: 1, bottom: Platform.OS === 'android' ? 76 : 60, zIndex: 20, elevation: 8, alignItems: 'center', gap: 2, flexDirection: 'column' }}>
-  <TouchableOpacity
-    accessibilityRole="button"
-    accessibilityLabel="Open current Hot Event"
-    onPress={() => {
+<HtmlRoomRightRail
+  posterUrl={officialEvents[hotEventIndex]?.poster_url || ''}
+  loading={loadingOfficialEvents}
+  greedyUri={greedyIconAsset?.localUri || greedyIconAsset?.url || Image.resolveAssetSource(require('./assets/greedy icon.png')).uri}
+  gamesUri={gamesIconAsset?.localUri || gamesIconAsset?.url || Image.resolveAssetSource(require('./assets/game.png')).uri}
+  rocketUri={Image.resolveAssetSource(TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]).uri}
+  bottom={Platform.OS === 'android' ? 76 : 60}
+  onAction={action => {
+    if (action === 'HOT_EVENT') {
       setShowRoomGiftPanel(false); setShowRoomTools(false);
       setShowRoomGamePanel(false); setShowRocketPanel(false);
       const currentEvent = officialEvents[hotEventIndex] || officialEvents[0];
@@ -7187,61 +6653,20 @@ function renderRoomInterior() {
         setShowHotEventsPopup(true);
         if (!loadingOfficialEvents) loadOfficialEvents();
       }
-    }}
-    style={{ width: 94, height: 47, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center', marginRight: 0 }}
-  >
-    <Animated.View style={{ width: 90, height: 45, borderRadius: 7, overflow: 'hidden', borderWidth: 1.5, borderColor: '#E6BD62', backgroundColor: '#21183D', alignItems: 'center', justifyContent: 'center', elevation: 5, shadowColor: '#D6A84F', shadowOpacity: 0.45, shadowRadius: 5, transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}>
-      {officialEvents[hotEventIndex]?.poster_url ? (
-        <Image source={{ uri: officialEvents[hotEventIndex].poster_url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-      ) : (
-        <View style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: '#21183D' }}>
-          <Text style={{ color: '#F1D38E', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>HOT EVENT</Text>
-          <Text style={{ color: '#D6A84F', fontSize: 9, marginTop: 2 }}>{loadingOfficialEvents ? 'LOADING…' : 'TAP TO VIEW'}</Text>
-        </View>
-      )}
-    </Animated.View>
-  </TouchableOpacity>
-
-  <TouchableOpacity
-    accessibilityRole="button"
-    accessibilityLabel="Open Greedy games"
-    onPress={() => {
+    } else if (action === 'GREEDY') {
       setShowRoomGiftPanel(false); setShowRoomTools(false); setShowRoomGamePanel(false);
       setShowRocketPanel(false); setShowHotEventsPopup(false);
       setShowGreedyMenu(true);
-    }}
-    style={{ width: 56, height: 56, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
-  >
-    <Animated.View style={{ transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}><DynamicAssetImage assetKey="home.greedy.icon" fallback={require('./assets/greedy icon.png')} resizeMode="contain" style={{ width: 56, height: 56 }} /></Animated.View>
-  </TouchableOpacity>
-
-  <TouchableOpacity
-    accessibilityRole="button"
-    accessibilityLabel="Open room games"
-    onPress={() => {
+    } else if (action === 'GAMES') {
       setShowRoomGiftPanel(false); setShowRoomTools(false);
       setShowRocketPanel(false); setShowHotEventsPopup(false); setShowRoomGamePanel(true);
-    }}
-    style={{ width: 56, height: 56, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
-  >
-    <Animated.View style={{ transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}><DynamicAssetImage assetKey="home.games.icon" fallback={require('./assets/game.png')} resizeMode="contain" style={{ width: 56, height: 56 }} /></Animated.View>
-  </TouchableOpacity>
-
-  <TouchableOpacity
-    accessibilityRole="button"
-    accessibilityLabel="Open Treasure"
-    onPress={() => {
+    } else if (action === 'TREASURE') {
       setShowRoomGiftPanel(false); setShowRoomTools(false);
       setShowRoomGamePanel(false); setShowRocketPanel(false); setShowHotEventsPopup(false);
       setShowRocketPanel(true);
-    }}
-    style={{ width: 70, height: 70, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}
-  >
-    <Animated.View style={{ transform: [{ translateY: treasureRocketFlight.interpolate({ inputRange: [0, 1], outputRange: [6, -6] }) }] }}>
-      <Image source={TREASURE_ROCKET_IMAGES[Number(roomTreasureProgress?.current_level || 1)]} resizeMode="contain" style={{ width: 70, height: 70 }} />
-    </Animated.View>
-  </TouchableOpacity>
-</View>
+    }
+  }}
+/>
 
 <Modal visible={showRoomShortcutsPage && screen === 'roomInterior' && Boolean(selectedRoom)} animationType="slide" transparent onRequestClose={() => setShowRoomShortcutsPage(false)}>
   <View style={{ flex: 1, backgroundColor: 'rgba(1,10,20,0.70)', justifyContent: 'center', paddingHorizontal: 18 }}>
@@ -7409,48 +6834,23 @@ function renderRoomInterior() {
   </KeyboardAvoidingView>
 </Modal>
 
-{/* ROOM BOTTOM CONTROLS — centered left controls with fixed right actions */}
-<View
-  style={{
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    backgroundColor: 'rgba(4,19,32,0.96)',
-    paddingHorizontal: 7,
-    paddingTop: 4,
-    paddingBottom: Platform.OS === 'android' ? 14 : 6
-  }}
- >
-  <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingRight: 8 }}>
-  {/* CHAT ENTRY — centered in flexible left area. */}
-  {!isOnMic ? (
-    <TouchableOpacity
-      onPress={() => { roomChatKeyboardShownRef.current = false; setIsRoomChatMinimized(false); setShowRoomChatActionMenu(false); setShowRoomChatComposer(true); }}
-      activeOpacity={0.85}
-      accessibilityRole="button"
-      accessibilityLabel="Write a room message"
-      style={{ width: '100%', flexGrow: 1, flexShrink: 1, minWidth: 0, height: 36, borderRadius: 18, marginRight: 0, paddingHorizontal: 12, backgroundColor: '#0B2B43', alignItems: 'center', flexDirection: 'row', borderWidth: 1.2, borderColor: '#3D9BB8' }}
-    >
-      <Text style={{ fontSize: 15, marginRight: 8 }}>💬</Text>
-      <Text numberOfLines={1} style={{ color: '#B9DCEB', fontSize: 11, flexShrink: 1 }}>Write a message...</Text>
-    </TouchableOpacity>
-  ) : (
-    <TouchableOpacity
-      onPress={() => { roomChatKeyboardShownRef.current = false; setIsRoomChatMinimized(false); setShowRoomChatActionMenu(false); setShowRoomChatComposer(true); }}
-      activeOpacity={0.85}
-      accessibilityRole="button"
-      accessibilityLabel="Open room chat composer"
-      style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}
-    >
-      <Text style={{ fontSize: 15 }}>💬</Text>
-    </TouchableOpacity>
-  )}
-
-  {/* MIC - MUTE / UNMUTE WHILE REMAINING ON SEAT */}
-{isOnMic && (
-  <TouchableOpacity
-    onPress={async () => {
+<HtmlRoomBottomControls
+  isOnMic={isOnMic}
+  isMicMuted={isMicMuted}
+  isRoomSpeakerOn={isRoomSpeakerOn}
+  isRoomTourist={isRoomTourist}
+  touristsSendText={touristsSendText}
+  height={Platform.OS === 'android' ? 54 : 46}
+  bottomPadding={Platform.OS === 'android' ? 14 : 6}
+  onAction={async action => {
+    if (action === 'CHAT') {
+      roomChatKeyboardShownRef.current = false;
+      setIsRoomChatMinimized(false);
+      setShowRoomChatActionMenu(false);
+      setShowRoomChatComposer(true);
+      return;
+    }
+    if (action === 'MUTE') {
       const nextMuted = !isMicMuted;
       const previousMuted = isMicMuted;
       const roomId = selectedRoom.id;
@@ -7460,200 +6860,46 @@ function renderRoomInterior() {
         actionVersion === micSeatActionVersionRef.current &&
         activeAuthUserIdRef.current === userId &&
         roomChatActiveRoomIdRef.current === roomId;
-
-      // Immediate visual response while the server saves the mute state.
       if (roomChatActiveRoomIdRef.current !== roomId) return;
       beginMicSeatAction();
       ++micSeatLoadVersionRef.current;
       setIsMicMuted(nextMuted);
-      setMicSeats(current => current.map(item =>
-        item.user_id === userId
-          ? { ...item, is_muted: nextMuted }
-          : item
-      ));
-
+      setMicSeats(current => current.map(item => item.user_id === userId ? { ...item, is_muted: nextMuted } : item));
       try {
-        const result = await api(
-          `/api/rooms/${roomId}/mic-seats/mute`,
-          {
-            method: 'PATCH',
-            body: JSON.stringify({ isMuted: nextMuted })
-          }
-        );
-
+        const result = await api(`/api/rooms/${roomId}/mic-seats/mute`, {
+          method: 'PATCH', body: JSON.stringify({ isMuted: nextMuted })
+        });
         if (!isCurrentRoomAction()) return;
         if (result?.seat) {
-          setMicSeats(current => current.map(item =>
-            item.user_id === userId
-              ? { ...item, is_muted: !!result.seat.is_muted }
-              : item
-          ));
+          setMicSeats(current => current.map(item => item.user_id === userId ? { ...item, is_muted: !!result.seat.is_muted } : item));
           setIsMicMuted(!!result.seat.is_muted);
         }
       } catch (error) {
         if (!isCurrentRoomAction()) return;
         setIsMicMuted(previousMuted);
-        setMicSeats(current => current.map(item =>
-          item.user_id === userId
-            ? { ...item, is_muted: previousMuted }
-            : item
-        ));
+        setMicSeats(current => current.map(item => item.user_id === userId ? { ...item, is_muted: previousMuted } : item));
         await loadRoomMicSeats(roomId);
-        if (isCurrentRoomAction()) Alert.alert(
-          'Microphone',
-          error.message || 'Could not change mute status.'
-        );
+        if (isCurrentRoomAction()) Alert.alert('Microphone', error.message || 'Could not change mute status.');
       } finally {
         endMicSeatAction();
       }
-    }}
-    style={{
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: '#0B2B43',
-      borderWidth: 1.2,
-      borderColor: '#3D9BB8',
-      alignItems: 'center',
-      justifyContent: 'center',
-      shadowColor: '#2CB8DF',
-      shadowOpacity: 0.24,
-      shadowRadius: 5,
-      elevation: 4
-    }}
-  >
-    <Image
-  source={isMicMuted ? MIC_OFF_ICON : MIC_ON_ICON}
-  style={{
-    width: 15,
-    height: 15,
-    resizeMode: 'contain'
-  }}
-/>
-  </TouchableOpacity>
-)}
-
-  {/* MIC EMOJI REACTIONS — visible only while seated on mic */}
-{isOnMic && (
-  <TouchableOpacity onPress={() => setShowMicEmojiPicker(true)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#0B2B43', borderWidth: 1.2, borderColor: '#3D9BB8', alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: '#2CB8DF', shadowOpacity: 0.24, shadowRadius: 5, elevation: 4 }}>
-    <Text style={{ fontSize: 15 }}>😊</Text>
-  </TouchableOpacity>
-)}
-
-  </View>
-  <View style={{ width: 148, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-  {/* SPEAKER */}
-  <TouchableOpacity
-    onPress={() => setIsRoomSpeakerOn(!isRoomSpeakerOn)}
-    style={{
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: '#0B2B43',
-      borderWidth: 1.2,
-      borderColor: '#3D9BB8',
-      alignItems: 'center',
-      justifyContent: 'center',
-      shadowColor: '#2CB8DF',
-      shadowOpacity: 0.24,
-      shadowRadius: 5,
-      elevation: 4
-    }}
-  >
-    <Text style={{ fontSize: 15 }}>
-      {isRoomSpeakerOn ? '🔊' : '🔇'}
-    </Text>
-  </TouchableOpacity>
-
-  {/* BELL - OPEN ROOM MESSAGE OPTIONS */}
-  <TouchableOpacity
-    onPress={() => setShowRoomMessageMenu(true)}
-    style={{
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: '#0B2B43',
-      borderWidth: 1.2,
-      borderColor: '#3D9BB8',
-      alignItems: 'center',
-      justifyContent: 'center',
-      shadowColor: '#2CB8DF',
-      shadowOpacity: 0.24,
-      shadowRadius: 5,
-      elevation: 4
-    }}
-  >
-    <Text style={{ fontSize: 15 }}>🔔</Text>
-  </TouchableOpacity>
-
-  {/* FOUR-SQUARE TOOLS */}
-  <TouchableOpacity
-    onPress={() => {
-      setShowRoomTools(!showRoomTools);
-      setShowRoomGiftPanel(false);
-    }}
-    style={{
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: '#0B2B43',
-      borderWidth: 1.2,
-      borderColor: '#3D9BB8',
-      alignItems: 'center',
-      justifyContent: 'center',
-      shadowColor: '#2CB8DF',
-      shadowOpacity: 0.24,
-      shadowRadius: 5,
-      elevation: 4
-    }}
-  >
-    <Text style={{ fontSize: 15 }}>⊞</Text>
-  </TouchableOpacity>
-
-  {/* GIFT — horizontal chat bar shortcut */}
-  <TouchableOpacity
-    accessibilityRole="button"
-    accessibilityLabel="Open gifts"
-    onPress={() => {
+      return;
+    }
+    if (action === 'EMOJI') { setShowMicEmojiPicker(true); return; }
+    if (action === 'SPEAKER') { setIsRoomSpeakerOn(value => !value); return; }
+    if (action === 'BELL') { setShowRoomMessageMenu(true); return; }
+    if (action === 'TOOLS') { setShowRoomTools(value => !value); setShowRoomGiftPanel(false); return; }
+    if (action === 'GIFT') {
       setShowRoomTools(false);
-      
       setShowRoomGamePanel(false);
       setShowRocketPanel(false);
       setShowHotEventsPopup(false);
       setShowRoomGiftPanel(value => !value);
-    }}
-    style={{
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      marginLeft: 0,
-      backgroundColor: '#0B2B43',
-      borderWidth: 1.2,
-      borderColor: '#75DDF2',
-      alignItems: 'center',
-      justifyContent: 'center',
-      shadowColor: '#2CB8DF',
-      shadowOpacity: 0.28,
-      shadowRadius: 5,
-      elevation: 4
-    }}
-  >
-    <Animated.View style={{ transform: [
-      { rotate: giftShortcutShake.interpolate({ inputRange: [-1, 1], outputRange: ['-11deg', '11deg'] }) },
-      { scale: giftShortcutShake.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.04, 1.12, 1.04] }) }
-    ] }}>
-      <Text style={{ fontSize: 18, lineHeight: 21 }}>🎁</Text>
-    </Animated.View>
-  </TouchableOpacity>
-  </View>
+    }
+  }}
+/>
 
-
-</View>
-        
-            
-  
-
-      {/* POWER MENU */}
+{/* POWER MENU */}
       {showRoomMenu && (
         <View
           style={{
@@ -7882,114 +7128,27 @@ function renderRoomInterior() {
                   </View>
                 </KeyboardAvoidingView>
               </>
-            ) : selectedRoomChatUser ? (
-              <>
-                <View style={{ height: 66, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#EEEEEE' }}>
-                  <TouchableOpacity onPress={() => setSelectedRoomChatUser(null)} style={{ paddingRight: 14, paddingVertical: 8 }}>
-                    <HtmlCssIcon name="back" size={22} color="#F7D98B" />
-                  </TouchableOpacity>
-                  {selectedRoomChatUser.avatar_url ? <Image source={{ uri: selectedRoomChatUser.avatar_url }} style={{ width: 42, height: 42, borderRadius: 21, marginRight: 12 }} /> : <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#E9E9E9', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ color: '#777777', fontSize: 19 }}>👤</Text></View>}
-                  <Text numberOfLines={1} style={{ color: '#171717', fontSize: 17, fontWeight: '800', flex: 1 }}>{selectedRoomChatUser.display_name || 'TALKZY User'}</Text>
-                </View>
-                <ScrollView
-                  ref={undefined}
-                  keyboardShouldPersistTaps="handled"
-                  contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 18, paddingBottom: 22, flexGrow: 1, backgroundColor: '#FFFFFF' }}
-                >
-                  {(() => {
-                    const messages = directMessages.filter(item => (item.sender_id === session?.user?.id ? item.recipient_id : item.sender_id) === selectedRoomChatUser.id).slice().reverse();
-                    let previousDay = '';
-                    return messages.map((item, index) => {
-                      const mine = item.sender_id === session?.user?.id;
-                      const day = item.created_at ? new Date(item.created_at).toLocaleDateString() : '';
-                      const showDay = day && day !== previousDay;
-                      previousDay = day || previousDay;
-                      return (
-                        <React.Fragment key={item.id || index}>
-                          {showDay ? <Text style={{ color: '#A7A7A7', fontSize: 13, textAlign: 'center', marginTop: index === 0 ? 18 : 28, marginBottom: 24 }}>{item.created_at ? new Date(item.created_at).toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</Text> : null}
-                          <View style={{ width: '100%', flexDirection: 'row', alignItems: 'flex-start', justifyContent: mine ? 'flex-end' : 'flex-start', marginBottom: 20 }}>
-                            {!mine ? (
-                              selectedRoomChatUser.avatar_url ? <Image source={{ uri: selectedRoomChatUser.avatar_url }} style={{ width: 44, height: 44, borderRadius: 22, marginRight: 10 }} /> : <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#E9E9E9', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text>👤</Text></View>
-                            ) : null}
-                            <View style={{ maxWidth: '72%', minHeight: 44, justifyContent: 'center', borderWidth: mine ? 0 : 1, borderColor: '#E2E2E2', backgroundColor: mine ? '#E6EEFF' : '#FFFFFF', borderRadius: 7, paddingHorizontal: 14, paddingVertical: 10 }}>
-                              <Text style={{ color: '#171717', fontSize: 16, lineHeight: 22 }}>{item.body}</Text>
-                            </View>
-                            {mine ? (
-                              session?.user?.user_metadata?.avatar_url ? <Image source={{ uri: session.user.user_metadata.avatar_url }} style={{ width: 44, height: 44, borderRadius: 22, marginLeft: 10 }} /> : <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#E9E9E9', alignItems: 'center', justifyContent: 'center', marginLeft: 10 }}><Text>👤</Text></View>
-                            ) : null}
-                          </View>
-                        </React.Fragment>
-                      );
-                    });
-                  })()}
-                </ScrollView>
-                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
-                  <View style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#EEEEEE', backgroundColor: '#FFFFFF' }}>
-                    <TouchableOpacity onPress={() => Alert.alert('Voice message', 'Voice messages are not available yet.')} style={{ width: 34, alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
-                      <Text style={{ color: '#20232A', fontSize: 23 }}>🎙</Text>
-                    </TouchableOpacity>
-                    <TextInput
-                      value={roomChatDraft}
-                      onChangeText={setRoomChatDraft}
-                      placeholder=""
-                      placeholderTextColor="#999999"
-                      multiline
-                      blurOnSubmit={false}
-                      onSubmitEditing={async () => {
-                        const body = roomChatDraft.trim();
-                        if (!body || !session?.user?.id || !selectedRoomChatUser?.id || roomChatSending) return;
-                        setRoomChatSending(true);
-                        const { data, error } = await talkzyData.from('talkzy_direct_messages').insert({ sender_id: session.user.id, recipient_id: selectedRoomChatUser.id, body }).select('id,sender_id,recipient_id,body,created_at,read_at').single();
-                        setRoomChatSending(false);
-                        if (error) { Alert.alert('Message', error.message); return; }
-                        setDirectMessages(current => [{ ...data, otherUser: selectedRoomChatUser, direction: 'sent' }, ...current]);
-                        setRoomChatDraft('');
-                      }}
-                      style={{ flex: 1, maxHeight: 90, minHeight: 42, borderRadius: 24, backgroundColor: '#F4F5FA', paddingHorizontal: 15, paddingVertical: 9, color: '#222222', fontSize: 15 }}
-                    />
-                    <TouchableOpacity onPress={() => setRoomChatDraft(value => value + '😊')} style={{ width: 42, alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ color: '#20232A', fontSize: 25 }}>☻</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={async () => {
-                      const body = roomChatDraft.trim();
-                      if (!body || !session?.user?.id || !selectedRoomChatUser?.id || roomChatSending) return;
-                      setRoomChatSending(true);
-                      const { data, error } = await talkzyData.from('talkzy_direct_messages').insert({ sender_id: session.user.id, recipient_id: selectedRoomChatUser.id, body }).select('id,sender_id,recipient_id,body,created_at,read_at').single();
-                      setRoomChatSending(false);
-                      if (error) { Alert.alert('Message', error.message); return; }
-                      setDirectMessages(current => [{ ...data, otherUser: selectedRoomChatUser, direction: 'sent' }, ...current]);
-                      setRoomChatDraft('');
-                    }} style={{ width: 42, alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ color: '#20232A', fontSize: 29, fontWeight: '300' }}>＋</Text>
-                    </TouchableOpacity>
-                  </View>
-                </KeyboardAvoidingView>
-              </>
-            ) : showRoomSystemNotifications ? (
-              <>
-                <View style={{ height: 62, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, borderBottomWidth: 1, borderBottomColor: '#EEEEEE', backgroundColor: '#FFFFFF' }}>
-                  <TouchableOpacity onPress={() => setShowRoomSystemNotifications(false)}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
-                  <Text style={{ color: '#222222', fontSize: 17, fontWeight: '900' }}>System Notification</Text>
-                </View>
-                <ScrollView style={{ backgroundColor: '#FFFFFF' }} contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
-                  {systemNotifications.map(item => (
-                    <View key={item.id} style={{ marginBottom: 12 }}>
-                      <Text style={{ color: '#A0A0A0', fontSize: 11, textAlign: 'center', marginBottom: 8 }}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>
-                      <View style={{ backgroundColor: '#F2F2F2', borderRadius: 18, padding: 15 }}>
-                        <Text style={{ color: '#292929', fontSize: 14, fontWeight: '900' }}>{item.title || 'TALKZY System'}</Text>
-                        <Text style={{ color: '#686868', fontSize: 13, lineHeight: 19, marginTop: 8 }}>{item.body}</Text>
-                        <TouchableOpacity onPress={async () => {
-                          const { error } = await talkzyData.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', session?.user?.id);
-                          if (error) Alert.alert('Notification', error.message);
-                        }} style={{ borderTopWidth: 1, borderTopColor: '#E2E2E2', marginTop: 12, paddingTop: 11, flexDirection: 'row', justifyContent: 'space-between' }}>
-                          <Text style={{ color: '#686868', fontSize: 13 }}>View Now</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-                  ))}
-                  {!systemNotifications.length ? <Text style={{ color: '#777777', textAlign: 'center', padding: 28 }}>No notifications yet.</Text> : null}
-                </ScrollView>
-              </>
+             ) : selectedRoomChatUser ? (
+              <HtmlDirectChat
+                person={selectedRoomChatUser}
+                currentUserId={session?.user?.id || ''}
+                myAvatar={profile?.avatar_url || session?.user?.user_metadata?.avatar_url || avatarUri || ''}
+                messages={directMessages.filter(item => (item.sender_id === session?.user?.id ? item.recipient_id : item.sender_id) === selectedRoomChatUser.id)}
+                sending={roomChatSending}
+                onBack={() => setSelectedRoomChatUser(null)}
+                onProfile={() => openPublicProfile(selectedRoomChatUser)}
+                onSend={async body => {
+                  if (!body?.trim() || !session?.user?.id || !selectedRoomChatUser?.id || roomChatSending) return;
+                  setRoomChatSending(true);
+                  const { data, error } = await talkzyData.from('talkzy_direct_messages')
+                    .insert({ sender_id: session.user.id, recipient_id: selectedRoomChatUser.id, body: body.trim() })
+                    .select('id,sender_id,recipient_id,body,created_at,read_at').single();
+                  setRoomChatSending(false);
+                  if (error) { Alert.alert('Message', error.message); return; }
+                  setDirectMessages(current => [{ ...data, otherUser: selectedRoomChatUser, direction: 'sent' }, ...current]);
+                  setRoomChatDraft('');
+                }}
+              />
             ) : (
               <>
                 <View style={{ height: 62, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, borderBottomWidth: 1, borderBottomColor: '#EEEEEE', backgroundColor: '#FFFFFF' }}>
@@ -8075,156 +7234,40 @@ function renderRoomInterior() {
 
   function renderRoomSettings() {
     if (!selectedRoom) {
-      return (
-        <View style={{ flex: 1, backgroundColor: C.bg, padding: 18 }}>
-          <Button title="Back to Rooms" onPress={() => setScreen('main')} />
-        </View>
-      );
+      return <View style={{ flex: 1, backgroundColor: C.bg, padding: 18 }}><Button title="Back to Rooms" onPress={() => setScreen('main')} /></View>;
     }
-
-
-
     return (
-      <View style={{ flex: 1, backgroundColor: C.bg }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: '#10182A' }}>
-          <TouchableOpacity onPress={returnFromRoomSettings} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#202A40', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-            <HtmlCssIcon name="back" size={22} color="#F7D98B" />
-          </TouchableOpacity>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>Room Setting</Text>
-            <Text style={{ color: C.muted, fontSize: 11, marginTop: 2 }}>{roomSettingsAdminMode ? 'Moderate room chat without changing room membership' : 'Manage your room your way'}</Text>
-          </View>
-          <View style={{ backgroundColor: '#29234B', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 20 }}>
-            <Text style={{ color: '#C8BFFF', fontSize: 10, fontWeight: '900' }}>{roomSettingsAdminMode ? 'ADMIN' : 'OWNER'}</Text>
-          </View>
-        </View>
-
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 35 }} keyboardShouldPersistTaps="handled">
-          <View style={{ borderRadius: 20, padding: 17, marginBottom: 17, backgroundColor: '#211D42', borderWidth: 1, borderColor: '#5546A1' }}>
-            <Text style={{ color: '#C8BFFF', fontSize: 10, fontWeight: '900', letterSpacing: 1.5 }}>ROOM CONTROL CENTRE</Text>
-            <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900', marginTop: 7 }}>{roomSettingName || selectedRoom.room_name || selectedRoom.name || 'Your Room'}</Text>
-            <Text style={{ color: '#B9B4D8', fontSize: 12, marginTop: 5 }}>{roomSettingsAdminMode ? 'Manage chat access for members and visitors in this room.' : 'Personalise details, manage members and control room access.'}</Text>
-          </View>
-
-          {!roomSettingsAdminMode && <>
-          <RoomSettingCard icon="🏠" title="1. Room Information" subtitle="Update the identity and details of your room">
-            <TouchableOpacity onPress={chooseRoomDp} activeOpacity={0.8} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: 1, borderTopColor: '#26334A' }}>
-              {roomSettingDp || selectedRoom.room_dp_url ? <Image source={{ uri: roomSettingDp || selectedRoom.room_dp_url }} style={{ width: 48, height: 48, borderRadius: 14, marginRight: 12 }} /> : <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: '#29344A', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 22 }}>📷</Text></View>}
-              <View style={{ flex: 1 }}><Text style={{ color: C.text, fontWeight: '800', fontSize: 13 }}>Room DP</Text><Text style={{ color: C.muted, fontSize: 11, marginTop: 3 }}>Change your room picture</Text></View>
-              <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-            </TouchableOpacity>
-            <View style={{ marginTop: 12 }}>
-              <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800', marginBottom: 6 }}>ROOM NAME</Text>
-              <TextInput value={roomSettingName} onChangeText={setRoomSettingName} placeholder={selectedRoom.room_name || 'Enter room name'} placeholderTextColor="#71809A" style={{ color: C.text, backgroundColor: '#0B1221', borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13 }} />
-            </View>
-            <View style={{ marginTop: 12 }}>
-              <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800', marginBottom: 6 }}>ROOM ANNOUNCEMENT</Text>
-              <TextInput value={roomSettingAnnouncement} onChangeText={setRoomSettingAnnouncement} multiline placeholder="Write an announcement for your room..." placeholderTextColor="#71809A" style={{ color: C.text, minHeight: 78, textAlignVertical: 'top', backgroundColor: '#0B1221', borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 13 }} />
-            </View>
-            <TouchableOpacity onPress={() => { setRoomSettingsPassword(''); setShowRoomSettingsPasswordPopup(true); }} activeOpacity={0.8} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12, paddingVertical: 13, borderTopWidth: 1, borderTopColor: '#26334A' }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: C.text, fontSize: 13, fontWeight: '900' }}>Password</Text>
-                <Text style={{ color: C.muted, fontSize: 11, marginTop: 4 }}>{roomSettingsType === 'locked' ? '🔒 Room is locked' : '🔓 Room is public'}</Text>
-              </View>
-              <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-            </TouchableOpacity>
-          </RoomSettingCard>
-          </>}
-
-          <RoomSettingCard icon="🛡️" title={roomSettingsAdminMode ? "Room Chat Moderation" : "3. Room Management"} subtitle={roomSettingsAdminMode ? "Chat-ban or restore members and current visitors" : "Manage trusted people and room access"}>
-            {!roomSettingsAdminMode && <RoomSettingRow icon="👑" title="Room Administrator List" hint="View and manage room administrators" onPress={() => loadRoomSettingsSubpage('admins')} />}
-            {!roomSettingsAdminMode && <RoomSettingRow icon="🚫" title="Kick List" hint="View members removed from this room" onPress={() => loadRoomSettingsSubpage('kicklist')} />}
-            <RoomSettingRow icon="👥" title={roomSettingsAdminMode ? "Manage Room Chat" : "Manage Room Members"} hint={roomSettingsAdminMode ? "Chat-ban or unban a member or visitor" : "Promote members or add administrators"} onPress={() => loadRoomSettingsSubpage('members')} />
-          </RoomSettingCard>
-
-          {!roomSettingsAdminMode && <RoomSettingCard icon="🎁" title="4. Room Rewards" subtitle="View your room coin earnings and manage room support" animateIcon>
-            <RoomSettingRow icon="🪙" title="Room Coins" hint="View room coin earnings and weekly limits" onPress={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('coins'); setScreen('roomCoins'); }} />
-            <RoomSettingRow icon="🌟" title="Room Support" hint="Manage room support rewards" onPress={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('support'); setScreen('roomSupport'); }} />
-          </RoomSettingCard>}
-
-          <RoomSettingCard icon="🎮" title="5. Tools Game Settings" subtitle="Choose who can start each normal room game">
-            <TouchableOpacity key="Ludo" onPress={() => setRoomGamePermissionPopup("Ludo")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Ludo</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Ludo"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="Carrom" onPress={() => setRoomGamePermissionPopup("Carrom")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Carrom</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Carrom"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="Playcards – Breez" onPress={() => setRoomGamePermissionPopup("Playcards – Breez")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Playcards-Breez</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Playcards – Breez"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="UNO" onPress={() => setRoomGamePermissionPopup("UNO")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>UNO</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["UNO"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="Monster Crush" onPress={() => setRoomGamePermissionPopup("Monster Crush")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Monster Crush</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Monster Crush"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="Truth and Dare" onPress={() => setRoomGamePermissionPopup("Truth and Dare")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Truth and Dare</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Truth and Dare"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="Snakes and Ladders" onPress={() => setRoomGamePermissionPopup("Snakes and Ladders")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Snakes and Ladders</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Snakes and Ladders"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="Jackaroo" onPress={() => setRoomGamePermissionPopup("Jackaroo")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Jackaroo</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Jackaroo"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="Brainstorm" onPress={() => setRoomGamePermissionPopup("Brainstorm")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>Brainstorm</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["Brainstorm"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity key="29" onPress={() => setRoomGamePermissionPopup("29")} activeOpacity={0.82} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', flex: 1 }}>29</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ color: C.muted, fontSize: 10, marginRight: 8 }}>{roomGameStartPermissions["29"] === 'all_members' ? 'All Members' : 'Owner & Admins'}</Text>
-                <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
-              </View>
-            </TouchableOpacity>
-          </RoomSettingCard>
-
-          {!roomSettingsAdminMode && <>
-          <RoomSettingCard icon="🔐" title="5. Room Approval" subtitle="Choose what visitors are allowed to do">
-            <RoomApprovalRow title="Tourists on mic" subtitle="Allow visitors to take a microphone seat" value={touristsOnMic} onChange={setTouristsOnMic} />
-            <RoomApprovalRow title="Tourists send text" subtitle="Allow visitors to send chat messages" value={touristsSendText} onChange={setTouristsSendText} />
-            <RoomApprovalRow title="Tourists send pic" subtitle="Allow visitors to share pictures in chat" value={touristsSendPic} onChange={setTouristsSendPic} />
-          </RoomSettingCard>
-          </>}
-          {!roomSettingsAdminMode && <TouchableOpacity onPress={saveRoomSettings} disabled={roomSettingSaving} style={{ backgroundColor: '#7657F6', padding: 15, borderRadius: 14, alignItems: 'center', marginBottom: 14 }}>
-            <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{roomSettingSaving ? 'Saving...' : 'Save Room Settings'}</Text>
-          </TouchableOpacity>}
+      <>
+        <HtmlRoomSettingsScreen
+          name={roomSettingName}
+          announcement={roomSettingAnnouncement}
+          dp={roomSettingDp || selectedRoom.room_dp_url}
+          roomName={selectedRoom.room_name || selectedRoom.name || 'Your Room'}
+          locked={roomSettingsType}
+          admin={roomSettingsAdminMode}
+          permissions={roomGameStartPermissions}
+          touristsOnMic={touristsOnMic}
+          touristsSendText={touristsSendText}
+          touristsSendPic={touristsSendPic}
+          saving={roomSettingSaving}
+          onBack={returnFromRoomSettings}
+          onChooseDp={chooseRoomDp}
+          onPassword={() => { setRoomSettingsPassword(''); setShowRoomSettingsPasswordPopup(true); }}
+          onSubpage={loadRoomSettingsSubpage}
+          onCoins={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('coins'); setScreen('roomCoins'); }}
+          onSupport={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('support'); setScreen('roomSupport'); }}
+          onGame={setRoomGamePermissionPopup}
+          onToggle={(key) => {
+            if (key === 'touristsOnMic') setTouristsOnMic(v => !v);
+            if (key === 'touristsSendText') setTouristsSendText(v => !v);
+            if (key === 'touristsSendPic') setTouristsSendPic(v => !v);
+          }}
+          onSave={(name, announcement) => {
+            setRoomSettingName(name);
+            setRoomSettingAnnouncement(announcement);
+            saveRoomSettings({ roomName: name, announcement });
+          }}
+        />
         <Modal visible={!!roomGamePermissionPopup} transparent animationType="fade" onRequestClose={() => setRoomGamePermissionPopup(null)}>
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.78)', justifyContent: 'center', padding: 22 }}>
             <View style={{ backgroundColor: C.panel, borderRadius: 20, padding: 18, borderWidth: 1, borderColor: C.line }}>
@@ -8259,16 +7302,14 @@ function renderRoomInterior() {
         </Modal>
         <Modal visible={showRoomActivityComposer} transparent animationType="slide" onRequestClose={() => setShowRoomActivityComposer(false)}>
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', justifyContent: 'center', padding: 18 }}>
-            <View style={{ backgroundColor: C.panel, borderRadius: 20, padding: 18, borderWidth: 1, borderColor: C.line }}>
-              <Text style={{ color: C.text, fontSize: 18, fontWeight: '900', marginBottom: 12 }}>{roomActivityEditingId ? 'Edit Room Activity' : 'Create Room Activity'}</Text>
-              <TextInput value={roomActivityTitle} onChangeText={setRoomActivityTitle} placeholder="Activity title" placeholderTextColor={C.muted} style={{ color: C.text, backgroundColor: C.bg, borderRadius: 11, padding: 12, marginBottom: 10 }} />
-              <TextInput value={roomActivityStartsAt} onChangeText={setRoomActivityStartsAt} placeholder="Start date/time (YYYY-MM-DD HH:mm)" placeholderTextColor={C.muted} style={{ color: C.text, backgroundColor: C.bg, borderRadius: 11, padding: 12, marginBottom: 10 }} />
-              <TextInput value={roomActivityEndsAt} onChangeText={setRoomActivityEndsAt} placeholder="End date/time (optional)" placeholderTextColor={C.muted} style={{ color: C.text, backgroundColor: C.bg, borderRadius: 11, padding: 12, marginBottom: 10 }} />
-              <TextInput value={roomActivityDescription} onChangeText={setRoomActivityDescription} multiline placeholder="Description (optional)" placeholderTextColor={C.muted} style={{ color: C.text, backgroundColor: C.bg, borderRadius: 11, padding: 12, minHeight: 75, textAlignVertical: 'top', marginBottom: 10 }} />
-              <TouchableOpacity onPress={chooseRoomActivityPoster} style={{ padding: 12, borderRadius: 11, backgroundColor: C.panel2, marginBottom: 12, alignItems: 'center' }}><Text style={{ color: C.text, fontWeight: '800' }}>{roomActivityPoster ? '✓ Poster selected · Change poster' : '＋ Choose activity poster'}</Text></TouchableOpacity>
-              {roomActivityPoster && <Image source={{ uri: roomActivityPoster }} style={{ width: '100%', height: 120, borderRadius: 10, marginBottom: 12 }} resizeMode="cover" />}
-              <TouchableOpacity onPress={createAndPublishRoomActivity} disabled={roomActivitySaving} style={{ backgroundColor: C.accent, padding: 13, borderRadius: 11, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{roomActivitySaving ? 'Saving...' : roomActivityEditingId ? 'Save Changes' : 'Publish Activity'}</Text></TouchableOpacity>
-              <TouchableOpacity onPress={() => setShowRoomActivityComposer(false)} style={{ padding: 12, alignItems: 'center' }}><Text style={{ color: C.muted, fontWeight: '800' }}>Cancel</Text></TouchableOpacity>
+            <View style={{ height: '82%', backgroundColor: C.panel, borderRadius: 20, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
+              <HtmlRoomActivityComposer
+                title={roomActivityTitle} description={roomActivityDescription} poster={roomActivityPoster}
+                starts={roomActivityStartsAt} ends={roomActivityEndsAt} editing={!!roomActivityEditingId} saving={roomActivitySaving}
+                onPoster={chooseRoomActivityPoster}
+                onCancel={() => setShowRoomActivityComposer(false)}
+                onSave={form => createAndPublishRoomActivity({ ...form, poster: roomActivityPoster })}
+              />
             </View>
           </View>
         </Modal>
@@ -8319,9 +7360,7 @@ function renderRoomInterior() {
             </View>
           </View>
         </Modal>
-          <Text style={{ color: '#71809A', fontSize: 10, textAlign: 'center', marginTop: 2 }}>{roomSettingsAdminMode ? 'Admin actions are limited to room moderation. Room settings remain owner-only.' : 'Room settings are reserved for the room creator.'}</Text>
-        </ScrollView>
-      </View>
+      </>
     );
   }
 
@@ -8337,17 +7376,27 @@ function renderRoomInterior() {
     return (
       <>
         {myRooms.length > 0 ? <View style={{ marginBottom: 8 }}>{renderRoomCard(myRooms[0], false, true)}</View>
+          : roomLoadError ? <View style={{ paddingVertical: 12, alignItems: 'center' }}>
+              <Text style={{ color: '#D8A66B', fontSize: 11, textAlign: 'center' }}>Your room could not be loaded.</Text>
+              <TouchableOpacity onPress={() => loadMyRooms()} style={{ paddingHorizontal: 14, paddingVertical: 7, marginTop: 5, borderRadius: 7, backgroundColor: '#25352F' }}>
+                <Text style={{ color: '#20B99A', fontSize: 11, fontWeight: '800' }}>Retry</Text>
+              </TouchableOpacity>
+            </View>
           : !roomCreationEligibilityLoaded ? <View style={{ paddingVertical: 12, alignItems: 'center' }}><ActivityIndicator color="#20B99A" /></View>
           : !hasEverCreatedRoom ? <TouchableOpacity onPress={() => setScreen('createRoom')} style={{ backgroundColor: '#20B99A', borderRadius: 7, paddingVertical: 10, marginBottom: 9, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>＋ Create Your Room</Text></TouchableOpacity>
           : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#E7E9EC', marginBottom: 8 }}>
-          {[{ label: 'Recent', value: 'Recent' }, { label: 'Join', value: 'Joined' }, { label: 'Follow', value: 'Follow' }].map(item => {
-            const active = mineTab === item.value;
-            return <TouchableOpacity key={item.value} onPress={() => { setMineTab(item.value); if (item.value === 'Joined') loadJoinedRooms(); if (item.value === 'Follow') loadFollowedRooms(); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 34 }}>
-              <Text style={{ color: active ? '#252A30' : '#929AA2', fontSize: active ? 12 : 11, fontWeight: active ? '900' : '600' }}>{item.label}</Text>
-              {active && <View style={{ width: 22, height: 2, borderRadius: 2, backgroundColor: '#20B99A', marginTop: 4 }} />}
-            </TouchableOpacity>;
-          })}
+        {myRooms.length > 0 && roomLoadError ? <View style={{ marginBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: '#D8A66B', fontSize: 10 }}>Room refresh failed.</Text>
+          <TouchableOpacity onPress={() => loadMyRooms()} style={{ paddingHorizontal: 10, paddingVertical: 5 }}>
+            <Text style={{ color: '#20B99A', fontSize: 10, fontWeight: '800' }}>Retry</Text>
+          </TouchableOpacity>
+        </View> : null}
+        <View style={{ marginBottom: 8 }}>
+          <HtmlRoomListTabs mode="mine" activeTab={mineTab} onChange={value => {
+            setMineTab(value);
+            if (value === 'Joined') loadJoinedRooms();
+            if (value === 'Follow') loadFollowedRooms();
+          }} />
         </View>
         {currentRooms.length === 0 ? <View style={{ paddingVertical: 22, alignItems: 'center' }}>
           <Text style={{ color: '#A2A9B0', fontSize: 12 }}>{emptyTitle}</Text>
@@ -8408,8 +7457,8 @@ function renderPopular() {
           <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center'}}>{(index===0?['🥈','👑','🥉']:index===1?['👩','💗','👨']:['🏅','👑','🏅']).map((face,i)=><View key={i} style={{width:26,height:26,borderRadius:13,backgroundColor:'#FFFFFF',borderWidth:1.5,borderColor:i===1?'#E8B94F':'#C8D4DC',alignItems:'center',justifyContent:'center',marginHorizontal:1}}><Text style={{fontSize:13}}>{face}</Text></View>)}</View>
         </Pressable>)}
       </View>
-      <View style={{flexDirection:'row',alignItems:'center',marginBottom:9}}>
-        {['Hot','New'].map(tab=>{const active=popularRoomFilter===tab;return <TouchableOpacity key={tab} onPress={()=>setPopularRoomFilter(tab)} style={{marginRight:24,paddingBottom:7,borderBottomWidth:active?3:0,borderBottomColor:'#20C99A'}}><Text style={{color:active?'#22282D':'#A0A7AE',fontSize:16,fontWeight:active?'900':'500'}}>{tab}</Text></TouchableOpacity>;})}
+      <View style={{height:34,marginBottom:9}}>
+        <HtmlRoomListTabs mode="popular" activeTab={popularRoomFilter} onChange={setPopularRoomFilter} />
       </View>
       {loadingRooms?<ActivityIndicator color="#20B99A" style={{padding:20}}/>:visibleRooms.length===0?<Text style={{color:'#929AA2',textAlign:'center',padding:20,fontSize:12}}>No {popularRoomFilter.toLowerCase()} rooms available.</Text>:
         visibleRooms.map((room,index)=><React.Fragment key={(popularRoomFilter==='Hot'?'hot-':'new-')+room.id}>
@@ -8420,411 +7469,110 @@ function renderPopular() {
 }
 
 function renderCountryRegion() {
-  
-  const filteredCountries = countries.filter(item =>
-    item[1].toLowerCase().includes(countrySearch.toLowerCase())
-  );
-
-  const hotCountries = [
-  ['🇮🇳', 'India'],
-  ['🇧🇩', 'Bangladesh'],
-  ['🇳🇵', 'Nepal'],
-  ['🇵🇰', 'Pakistan'],
-  ['🇺🇸', 'United States']
-];
-
   const openCountry = (item) => {
-    setSelectedCountry({
-      flag: item[0],
-      name: item[1]
-    });
+    setSelectedCountry({ flag: item[0], name: item[1] });
     setCountrySearch('');
     loadPublicRooms();
-   setCountryRoomsFromRegion(true);
+    setCountryRoomsFromRegion(true);
     setShowCountryRegion(false);
     setShowCountryRooms(true);
   };
+  return <HtmlCountryRegionScreen
+    countries={countries}
+    onBack={() => { setShowCountryRegion(false); setCountrySearch(''); }}
+    onSelectCountry={openCountry}
+  />;
+}
 
-  return (
-    <>
-      {/* HEADER */}
-      <TouchableOpacity
-        onPress={() => {
-          setShowCountryRegion(false);
-          setCountrySearch('');
-        }}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          marginBottom: 18
-        }}
-      >
-        <HtmlCssIcon name="back" size={22} color="#F7D98B" />
-        <Text style={{
-          color: C.text,
-          fontSize: 19,
-          fontWeight: '900',
-          marginLeft: 10
-        }}>
-          Country and Region
-        </Text>
-      </TouchableOpacity>
+function normalizeCountryKey(value) {
+  return String(value || '')
+    .normalize('NFKD')
+    .replace(/[\\u0300-\\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
 
-      {/* SEARCH */}
-      <TextInput
-        value={countrySearch}
-        onChangeText={setCountrySearch}
-        placeholder="Search country..."
-        placeholderTextColor={C.muted}
-        style={{
-          backgroundColor: C.panel,
-          color: C.text,
-          borderWidth: 1,
-          borderColor: C.line,
-          borderRadius: 12,
-          padding: 13,
-          marginBottom: 8
-        }}
-      />
-
-      <Text style={{
-        color: C.muted,
-        fontSize: 11,
-        textAlign: 'right',
-        marginBottom: 18
-      }}>
-        {filteredCountries.length} / {countries.length}
-      </Text>
-
-      {/* HOT COUNTRIES */}
-      {!countrySearch.trim() && (
-        <>
-          <SectionTitle>🔥 Hot Countries</SectionTitle>
-
-          <View style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            marginBottom: 18
-          }}>
-            {hotCountries.map(item => (
-              <TouchableOpacity
-                key={item[1]}
-                onPress={() => openCountry(item)}
-                style={{
-                  width: '20%',
-                  alignItems: 'center',
-                  marginBottom: 12
-                }}
-              >
-                <Text style={{ fontSize: 25 }}>{item[0]}</Text>
-                <Text style={{
-                  color: C.text,
-                  fontSize: 10,
-                  textAlign: 'center'
-                }}>
-                  {item[1]}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </>
-      )}
-
-      {/* ALL COUNTRIES */}
-      <SectionTitle>🌍 All Countries</SectionTitle>
-
-      {filteredCountries.map(item => (
-        <TouchableOpacity
-          key={item[1]}
-          onPress={() => openCountry(item)}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            paddingVertical: 12,
-            borderBottomWidth: 1,
-            borderBottomColor: C.line
-          }}
-        >
-          <Text style={{ fontSize: 23, marginRight: 13 }}>
-            {item[0]}
-          </Text>
-          <Text style={{
-            color: C.text,
-            fontSize: 14,
-            fontWeight: '700'
-          }}>
-            {item[1]}
-          </Text>
-        </TouchableOpacity>
-      ))}
-    </>
-  );
-                   }
-         
 function renderCountryRooms() {
+  const selectedCountryKey = normalizeCountryKey(selectedCountry?.name);
   const countryRooms = rooms
-    .filter(room =>
-      (room.country_name || '').trim().toLowerCase() ===
-      (selectedCountry?.name || '').trim().toLowerCase()
-    )
+    .filter(room => {
+      const roomCountry = room.country_name || room.country || room.owner_country || '';
+      return normalizeCountryKey(roomCountry) === selectedCountryKey;
+    })
     .slice()
     .sort((a, b) => {
-      const aLocked = a.room_type === 'private';
-      const bLocked = b.room_type === 'private';
-
-      if (aLocked !== bLocked) {
-        return aLocked ? 1 : -1;
-      }
-
-      return (Number(b.active_users) || 0) -
-             (Number(a.active_users) || 0);
+      const aLocked = a.room_type === 'private' || a.room_type === 'locked';
+      const bLocked = b.room_type === 'private' || b.room_type === 'locked';
+      if (aLocked !== bLocked) return aLocked ? 1 : -1;
+      return (Number(b.active_users) || 0) - (Number(a.active_users) || 0);
     });
-
   return (
-    <>
-      {/* COUNTRY ROOMS HEADER */}
-      <TouchableOpacity
-        onPress={() => {
-  setShowCountryRooms(false);
-
-  if (countryRoomsFromRegion) {
-    setShowCountryRegion(true);
-    setCountryRoomsFromRegion(false);
-  }
-}}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          marginBottom: 18
-        }}
-      >
-        <HtmlCssIcon name="back" size={22} color="#F7D98B" />
-
-        <Text style={{
-          color: C.text,
-          fontSize: 18,
-          fontWeight: '900',
-          marginLeft: 10
-        }}>
-          {selectedCountry?.flag} {selectedCountry?.name} Rooms
-        </Text>
-      </TouchableOpacity>
-
-      {loadingRooms ? (
-        <ActivityIndicator color={C.accent} />
-      ) : countryRooms.length === 0 ? (
-        <ComingSoon
-          title="No rooms yet"
-          description={`No rooms are available in ${selectedCountry?.name || 'this country'} yet.`}
-        />
-      ) : (
-        countryRooms.map(room => (
-          <Card
-            key={room.id}
-            style={{
-              padding: 9,
-              marginBottom: 8,
-              borderRadius: 11
-            }}
-          >
-            <View style={{
-              flexDirection: 'row',
-              alignItems: 'center'
-            }}>
-
-              {/* ROOM PICTURE */}
-              {room.room_dp_url ? (
-                <Image
-                  source={{ uri: room.room_dp_url }}
-                  style={{
-                    width: 58,
-                    height: 58,
-                    borderRadius: 9,
-                    marginRight: 9
-                  }}
-                />
-              ) : (
-                <View style={{
-                  width: 58,
-                  height: 58,
-                  borderRadius: 9,
-                  backgroundColor: C.line,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginRight: 9
-                }}>
-                  <Text style={{ fontSize: 24 }}>🎙️</Text>
-                </View>
-              )}
-
-              {/* ROOM DETAILS */}
-              <View style={{ flex: 1 }}>
-                <View style={{
-                  flexDirection: 'row',
-                  alignItems: 'center'
-                }}>
-                  <Text
-                    numberOfLines={1}
-                    style={{
-                      color: C.text,
-                      fontSize: 13,
-                      fontWeight: '900',
-                      flexShrink: 1
-                    }}
-                  >
-                    {room.room_name}
-                  </Text>
-
-                  <View style={{
-                    backgroundColor: C.accent,
-                    paddingHorizontal: 5,
-                    paddingVertical: 2,
-                    borderRadius: 4,
-                    marginLeft: 5
-                  }}>
-                    <Text style={{
-                      color: 'white',
-                      fontSize: 8,
-                      fontWeight: '900'
-                    }}>
-                      FAMILY
-                    </Text>
-                  </View>
-                </View>
-
-                <Text style={{
-                  color: C.muted,
-                  fontSize: 10,
-                  marginTop: 4
-                }}>
-                  {room.country_flag || selectedCountry?.flag}
-                  {'  '}
-                  {room.medals || '🏅'}
-                </Text>
-
-                <Text
-                  numberOfLines={1}
-                  style={{
-                    color: C.muted,
-                    fontSize: 10,
-                    marginTop: 4
-                  }}
-                >
-                  {room.description || 'Welcome to TALKZY'}
-                </Text>
-              </View>
-
-              {/* ACTIVE USERS */}
-              <View style={{
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginLeft: 7
-              }}>
-                <Text style={{
-                  color: C.text,
-                  fontSize: 12,
-                  fontWeight: '800'
-                }}>
-                  👥 {Number(room.active_users) || 0}
-                </Text>
-
-                {room.room_type === 'private' && (
-                  <Text style={{ fontSize: 10, marginTop: 3 }}>
-                    🔒
-                  </Text>
-                )}
-              </View>
-
-            </View>
-          </Card>
-        ))
-      )}
-    </>
+    <HtmlRoomBrowsePage
+      title={`${selectedCountry?.flag || ''} ${selectedCountry?.name || 'Country'} Rooms`}
+      loading={loadingRooms}
+      hasRooms={countryRooms.length > 0}
+      emptyTitle="No rooms yet"
+      emptyDescription={`No public rooms are available in ${selectedCountry?.name || 'this country'} yet.`}
+      onBack={() => {
+        setShowCountryRooms(false);
+        if (countryRoomsFromRegion) {
+          setShowCountryRegion(true);
+          setCountryRoomsFromRegion(false);
+        }
+      }}
+      onRefresh={loadPublicRooms}
+    >
+      {!loadingRooms && countryRooms.map(room => renderRoomCard(room))}
+    </HtmlRoomBrowsePage>
   );
-                 }
-                 
+}
+
+function renderCountryScreen() {
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      <View style={{ flex: 1, minHeight: 0 }}>
+        {showCountryRegion ? renderCountryRegion() : renderCountryRooms()}
+      </View>
+      {renderBottomNavigation()}
+    </SafeAreaView>
+  );
+}
 
 function renderHotRooms() {
+  const hotRooms = rooms.slice().sort((a, b) => (Number(b.active_users) || 0) - (Number(a.active_users) || 0));
   return (
-    <>
-      <TouchableOpacity
-        onPress={() => setScreen('main')}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          marginBottom: 18
-        }}
-      >
-        <HtmlCssIcon name="back" size={22} color="#F7D98B" />
-        <Text style={{ color: C.text, fontSize: 17, fontWeight: '900', marginLeft: 10 }}>
-          Hot Rooms
-        </Text>
-      </TouchableOpacity>
-
-      {loadingRooms ? (
-        <ActivityIndicator color={C.accent} />
-      ) : rooms.length === 0 ? (
-        <ComingSoon
-          title="No hot rooms yet"
-          description="Public rooms will appear here when owners create them."
-        />
-      ) : (
-        rooms.slice().sort((a, b) => (Number(b.active_users) || 0) - (Number(a.active_users) || 0)).map(room => renderRoomCard(room))
-      )}
-
-      <Button
-        title="Refresh Hot Rooms"
-        secondary
-        onPress={loadPublicRooms}
-      />
-    </>
+    <HtmlRoomBrowsePage
+      title="Hot Rooms"
+      loading={loadingRooms}
+      hasRooms={hotRooms.length > 0}
+      emptyTitle="No hot rooms yet"
+      emptyDescription="Public rooms will appear here when owners create them."
+      onBack={() => setScreen('main')}
+      onRefresh={loadPublicRooms}
+    >
+      {!loadingRooms && hotRooms.map(room => renderRoomCard(room))}
+    </HtmlRoomBrowsePage>
   );
 }
 
 function renderNewRooms() {
-  const newRooms = rooms
-    .slice()
-    .sort((a, b) =>
-      new Date(b.created_at || 0) -
-      new Date(a.created_at || 0)
-    );
-
+  const newRooms = rooms.slice().sort((a, b) =>
+    new Date(b.created_at || 0) - new Date(a.created_at || 0)
+  );
   return (
-    <>
-      <TouchableOpacity
-        onPress={() => setScreen('main')}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          marginBottom: 18
-        }}
-      >
-        <HtmlCssIcon name="back" size={22} color="#F7D98B" />
-        <Text style={{ color: C.text, fontSize: 17, fontWeight: '900', marginLeft: 10 }}>
-          New Rooms
-        </Text>
-      </TouchableOpacity>
-
-      {loadingRooms ? (
-        <ActivityIndicator color={C.accent} />
-      ) : newRooms.length === 0 ? (
-        <ComingSoon
-          title="No new rooms yet"
-          description="Recently created public rooms will appear here."
-        />
-      ) : (
-        newRooms.map(room => renderRoomCard(room))
-      )}
-
-      <Button
-        title="Refresh New Rooms"
-        secondary
-        onPress={loadPublicRooms}
-      />
-    </>
+    <HtmlRoomBrowsePage
+      title="New Rooms"
+      loading={loadingRooms}
+      hasRooms={newRooms.length > 0}
+      emptyTitle="No new rooms yet"
+      emptyDescription="Recently created public rooms will appear here."
+      onBack={() => setScreen('main')}
+      onRefresh={loadPublicRooms}
+    >
+      {!loadingRooms && newRooms.map(room => renderRoomCard(room))}
+    </HtmlRoomBrowsePage>
   );
 }
-
 
 // TEMPORARY COUNTRY TEST
   const countries = [
@@ -8985,69 +7733,21 @@ function renderNewRooms() {
   // =========================================
 
 function renderDiscover() {
-  const formatWin = value => {const amount=Number(value||0);if(amount>=1e9)return(amount/1e9).toFixed(2)+'B';if(amount>=1e6)return(amount/1e6).toFixed(2)+'M';if(amount>=1e3)return(amount/1e3).toFixed(2)+'K';return amount.toLocaleString();};
   const recommended = [['🇮🇳','India'],['🇵🇰','Pakistan'],['🇧🇩','Bangladesh'],['🇱🇰','Sri Lanka'],['🇳🇵','Nepal'],['🇦🇫','Afghanistan'],['🇦🇱','Albania'],['🇦🇺','Australia'],['🇧🇬','Bulgaria']];
-  const visibleActivities = communityActivities;
-  // Protected artwork: keep every Greedy game's original DP unchanged.
-  const gameArt = key => GREEDY_GAMES.find(game=>game.key===key)?.dp || GREEDY_GAMES[0].dp;
-  return (
-    <>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:13}} contentContainerStyle={{paddingRight:6}}>
-        {discoverBigWins.slice(0,8).map((win,index)=><Pressable key={win.id||index} onPress={()=>openGreedyGame(GREEDY_GAMES.find(game=>game.key===win.game_key)||GREEDY_GAMES[0])} style={{width:128,height:86,marginRight:8,borderRadius:9,overflow:'hidden',backgroundColor:['#07885F','#8A1A9D','#167C58','#175DAD'][index%4]}}>
-          <Image source={gameArt(win.game_key)} style={{width:'100%',height:59}} resizeMode="cover"/>
-          <View style={{height:27,backgroundColor:['#087C54','#701184','#126B4E','#154B8E'][index%4],flexDirection:'row',alignItems:'center',justifyContent:'center'}}>
-            <Text style={{color:'#FFFFFF',fontSize:11,fontWeight:'900'}}>🪙 {formatWin(win.win_amount)}</Text>
-          </View>
-        </Pressable>)}
-      </ScrollView>
-      <Text style={{color:'#242A30',fontSize:15,fontWeight:'900',marginBottom:9}}>Hot Game</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:14}} contentContainerStyle={{paddingRight:8,alignItems:'flex-start'}}>
-        {GREEDY_GAMES.filter(game=>game.available).map(game=>(
-          <Pressable key={game.key} onPress={()=>openGreedyGame(game)} accessibilityRole="button" accessibilityLabel={'Open '+game.name} style={{width:100,marginRight:8,alignItems:'center',justifyContent:'flex-start',backgroundColor:'transparent'}}>
-            <View style={{width:94,height:94,alignItems:'center',justifyContent:'center',marginBottom:5,backgroundColor:'transparent'}}>
-              <DynamicAssetImage assetKey={"game." + game.key + ".icon"} fallback={game.dp} resizeMode="contain" style={{width:'100%',height:'100%',backgroundColor:'transparent'}}/>
-            </View>
-            <Text numberOfLines={2} style={{width:100,minHeight:26,color:'#000000',fontSize:10,fontWeight:'900',textAlign:'center',lineHeight:12}}>{game.name}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-      <Text style={{color:'#242A30',fontSize:15,fontWeight:'900',marginBottom:8}}>Rank</Text>
-      <Pressable onPress={()=>setRoomTab('Popular')} style={{height:64,borderRadius:9,overflow:'hidden',backgroundColor:'#57371F',marginBottom:15,flexDirection:'row',alignItems:'center',paddingHorizontal:10}}>
-        <Text style={{fontSize:38,marginRight:7}}>👑</Text>
-        <View style={{flex:1}}><Text style={{color:'#FFF0D2',fontSize:15,fontWeight:'900'}}>Falla Celebrity</Text><Text style={{color:'#E9D0A6',fontSize:9}}>›  ›  ›</Text></View>
-        <Text style={{fontSize:27}}>🥈  🥇  🥉</Text>
-      </Pressable>
-      <Text style={{color:'#242A30',fontSize:15,fontWeight:'900',marginBottom:10}}>Recommend Country</Text>
-      <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',marginBottom:12}}>
-        {recommended.map(item=><Pressable key={item[1]} onPress={()=>{setSelectedCountry({flag:item[0],name:item[1]});setCountryRoomsFromRegion(false);loadPublicRooms();setShowCountryRooms(true);}} style={{width:'19%',alignItems:'center',marginBottom:13}}>
-          <Text style={{fontSize:22}}>{item[0]}</Text><Text numberOfLines={1} style={{color:'#737D85',fontSize:11,marginTop:7}}>{item[1]}</Text>
-        </Pressable>)}
-        <Pressable onPress={()=>{setCountrySearch('');setShowCountryRegion(true);}} style={{width:'19%',alignItems:'center',marginBottom:13}}><Text style={{fontSize:22,color:'#A0A8AE'}}>•••</Text><Text style={{color:'#737D85',fontSize:11,marginTop:7}}>All</Text></Pressable>
-      </View>
-      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:11}}>
-        <Text style={{color:'#242A30',fontSize:16,fontWeight:'900'}}>Activity</Text>
-        <TouchableOpacity onPress={openActivityHub}><Text style={{color:'#737D85',fontSize:12}}>My subscription ›</Text></TouchableOpacity>
-      </View>
-      {loadingCommunityActivities?<ActivityIndicator color="#20B99A" style={{marginTop:12}}/>:
-        visibleActivities.length?(
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:12}} contentContainerStyle={{paddingRight:6}}>
-            <View style={{flexDirection:'column'}}>
-              {[0,1].map(row=><View key={row} style={{flexDirection:'row',marginBottom:row===0?8:0}}>
-                {visibleActivities.filter((activity,index)=>index%2===row).map((activity,index)=><Pressable key={activity.id||index} onPress={()=>openCommunityActivityDetails(activity)} style={{width:158,height:112,marginRight:8,borderRadius:9,overflow:'hidden',backgroundColor:'#FFFFFF'}}>
-                  {activity.poster_url?<Image source={{uri:activity.poster_url}} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="cover"/>:<View style={{width:'100%',height:'100%',backgroundColor:'#F4EAF0',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:30}}>🎉</Text></View>}
-                  <View style={{position:'absolute',left:5,bottom:5,right:5,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-                    <View style={{backgroundColor:'rgba(20,24,31,0.68)',borderRadius:10,paddingHorizontal:6,paddingVertical:4,flex:1,marginRight:4}}>
-                      <Text numberOfLines={1} style={{color:'#FFFFFF',fontSize:8,fontWeight:'700'}}>💬 {activity.activity_type||activity.category||'Chat'} · Room ID: {activity.room_id||activity.hosting_room_id||'—'}</Text>
-                    </View>
-                    <View style={{backgroundColor:'#D9B9FF',borderRadius:12,paddingHorizontal:7,paddingVertical:4}}><Text style={{color:'#FFFFFF',fontSize:9,fontWeight:'900'}}>🎙</Text></View>
-                  </View>
-                </Pressable>)}
-              </View>)}
-            </View>
-          </ScrollView>
-        ):<Text style={{color:'#929AA2',fontSize:11,textAlign:'center',paddingVertical:22}}>No live room activities available.</Text>}
-    </>
-  );
+  const formatWin = value => {const amount=Number(value||0);if(amount>=1e9)return(amount/1e9).toFixed(2)+'B';if(amount>=1e6)return(amount/1e6).toFixed(2)+'M';if(amount>=1e3)return(amount/1e3).toFixed(2)+'K';return amount.toLocaleString();};
+  const games = GREEDY_GAMES.filter(game=>game.available).map(game=>({key:game.key,name:game.name,dp:Image.resolveAssetSource(game.dp)?.uri||''}));
+  const wins = discoverBigWins.slice(0,8).map(win=>({id:win.id,game_key:win.game_key,amount:formatWin(win.win_amount),image:Image.resolveAssetSource(GREEDY_GAMES.find(game=>game.key===win.game_key)?.dp||GREEDY_GAMES[0].dp)?.uri||''}));
+  const activities = communityActivities.map(activity=>({id:activity.id,type:activity.activity_type||activity.category||'Chat',room_id:activity.room_id||activity.hosting_room_id||'',poster_url:activity.poster_url||''}));
+  return <HtmlRoomDiscovery
+    games={games} wins={wins} activities={activities} countries={recommended}
+    loadingActivities={loadingCommunityActivities}
+    onOpenGame={key=>openGreedyGame(GREEDY_GAMES.find(game=>game.key===key)||GREEDY_GAMES[0])}
+    onOpenRank={()=>setRoomTab('Popular')}
+    onSelectCountry={item=>{setSelectedCountry({flag:item[0],name:item[1]});setCountryRoomsFromRegion(false);loadPublicRooms();setShowCountryRooms(true);}}
+    onAllCountries={()=>{setCountrySearch('');setShowCountryRegion(true);}}
+    onOpenActivity={id=>{const activity=communityActivities.find(item=>String(item.id)===String(id));if(activity)openCommunityActivityDetails(activity);}}
+    onOpenSubscription={openActivityHub}
+  />;
 }
 
 
@@ -9221,27 +7921,8 @@ function renderEvents() {
   }
 
   function renderGames() {
-    const games = ROOM_GAME_CATALOG;
-    const tileWidth = (Dimensions.get('window').width - 58) / 4;
-    const featured = [
-      { title: 'Ludo', game: 'Ludo', art: 'ludo', color: '#168B69' },
-      { title: 'Carrom', game: 'Carrom', art: 'carrom', color: '#A84B35' },
-      { title: 'Playcards – Breez', game: 'Playcards – Breez', art: 'breez', color: '#365D9C' },
-      { title: 'UNO', game: 'UNO', art: 'uno', color: '#B72D3B' },
-      { title: 'Monster Crush', game: 'Monster Crush', art: 'monster', color: '#7437A8' },
-      { title: 'Truth and Dare', game: 'Truth and Dare', art: 'truth', color: '#A64E87' },
-      { title: 'Snakes and Ladders', game: 'Snakes and Ladders', art: 'snake', color: '#287B9B' },
-      { title: 'Jackaroo', game: 'Jackaroo', art: 'jackaroo', color: '#477E37' },
-      { title: 'Brainstorm', game: 'Brainstorm', art: 'brain', color: '#7956A5' },
-      { title: '29', game: '29', art: 'twentynine', color: '#A36A2D' }
-    ];
-    const filters = ['All', ...featured.map(item => item.title)];
-    const selectedFilter = selectedGameRoomFilter;
-    const visibleGames = selectedFilter === 'All'
-      ? featured
-      : featured.filter(item => item.title === selectedFilter);
     const startGame = gameName => {
-      const game = games.find(item => item.name === gameName);
+      const game = ROOM_GAME_CATALOG.find(item => item.name === gameName);
       if (!game) return;
       if (['Truth and Dare', 'Brainstorm'].includes(game.name)) {
         Alert.alert(game.name, 'This game is listed in the catalogue, but its playable rules are not available yet.');
@@ -9250,81 +7931,14 @@ function renderEvents() {
       handleMainGamePress(game.name);
     };
     return (
-      <View style={{ flex: 1, backgroundColor: '#F3F4F9', marginHorizontal: -14, marginTop: -8, paddingHorizontal: 17, paddingTop: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 15 }}>
-          <Text style={{ color: '#303238', fontSize: 19, fontWeight: '900' }}>Games</Text>
-          <Text style={{ color: '#858A95', fontSize: 12, fontWeight: '700' }}>{featured.length} games</Text>
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-          {visibleGames.map(item => {
-            const unavailable = ['Truth and Dare', 'Brainstorm'].includes(item.game);
-            return (
-              <TouchableOpacity key={item.game} activeOpacity={0.88}
-                accessibilityRole="button"
-                accessibilityLabel={'Open ' + item.title}
-                onPress={() => startGame(item.game)}
-                style={{
-                  width: tileWidth,
-                  height: 104,
-                  marginBottom: 9,
-                  borderRadius: 12,
-                  overflow: 'hidden',
-                  backgroundColor: item.color,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: 4,
-                  borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.35)',
-                  opacity: unavailable ? 0.78 : 1
-                }}>
-                <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(20,15,35,0.28)', alignItems: 'center', justifyContent: 'center', marginBottom: 5 }}>
-                  <View style={{ transform: [{ scale: 1.18 }] }}>
-                    <RoyalGameArtwork art={item.art} />
-                  </View>
-                </View>
-                <Text numberOfLines={2} style={{ color: '#FFFFFF', fontSize: 10, lineHeight: 12, fontWeight: '900', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 3 }}>{item.title}</Text>
-                {unavailable ? <Text style={{ color: '#F6E9FF', fontSize: 8, fontWeight: '700', marginTop: 2 }}>Coming soon</Text> : null}
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 13, marginBottom: 13 }}>
-          <Text style={{ color: '#303238', fontSize: 19, fontWeight: '900' }}>Game Rooms</Text>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 12 }} contentContainerStyle={{ paddingRight: 12 }}>
-          {filters.map(filter => {
-            const active = selectedFilter === filter;
-            return (
-              <TouchableOpacity key={filter} onPress={() => setSelectedGameRoomFilter(filter)}
-                style={{ height: 38, paddingHorizontal: 13, marginRight: 8, borderRadius: 9, backgroundColor: active ? '#12B98D' : '#E2E5EB', alignItems: 'center', justifyContent: 'center' }}>
-                <Text numberOfLines={1} style={{ color: active ? '#FFFFFF' : '#737986', fontSize: 12, fontWeight: active ? '800' : '600' }}>{filter}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-        <View style={{ flex: 1, minHeight: 145, paddingBottom: 16 }}>
-          {gameRoomLobbiesLoading && gameRoomLobbies.length === 0 ? (
-            <View style={{ alignItems: 'center', paddingVertical: 28 }}><ActivityIndicator color="#12B98D" /><Text style={{ color: '#8A909B', fontSize: 11, marginTop: 8 }}>Finding active game rooms…</Text></View>
-          ) : gameRoomLobbies.filter(item => selectedFilter === 'All' || item.game_name === selectedFilter).length === 0 ? (
-            <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 24 }}>
-              <HtmlCssIcon name="members" size={22} color="#F7D98B" />
-              <Text style={{ color: '#777E8B', fontSize: 13, marginTop: 9, fontWeight: '700' }}>No active game rooms</Text>
-              <Text style={{ color: '#A0A5AE', fontSize: 11, marginTop: 4, textAlign: 'center' }}>When someone opens a public game lobby, it will appear here.</Text>
-            </View>
-          ) : gameRoomLobbies.filter(item => selectedFilter === 'All' || item.game_name === selectedFilter).map(item => (
-            <TouchableOpacity key={item.lobby_id} activeOpacity={0.86} onPress={() => openDiscoveredGameRoom(item)}
-              style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 13, padding: 11, marginBottom: 9, borderWidth: 1, borderColor: '#E2E6EC' }}>
-              {item.room_dp_url ? <Image source={{ uri: item.room_dp_url }} style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: '#E9EDF2' }} /> : <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: '#E9EDF2', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 23 }}>🎮</Text></View>}
-              <View style={{ flex: 1, minWidth: 0, marginLeft: 10 }}>
-                <Text numberOfLines={1} style={{ color: '#252B36', fontSize: 13, fontWeight: '900' }}>{item.game_name}</Text>
-                <Text numberOfLines={1} style={{ color: '#6D7480', fontSize: 11, marginTop: 3 }}>{item.room_name || 'TALKZY Room'} · Host: {item.host_name || 'Player'}</Text>
-                <Text style={{ color: '#8A909B', fontSize: 10, marginTop: 3 }}>{Number(item.player_count || 1)}/{Number(item.max_players || 4)} players · {Number(item.bet || 0) > 0 ? Number(item.bet).toLocaleString('en-IN') + ' Gold Coins' : 'Free play'}</Text>
-              </View>
-              <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, backgroundColor: '#12B98D' }}><Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>JOIN</Text></View>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
+      <HtmlGamesScreen
+        lobbies={gameRoomLobbies}
+        loading={gameRoomLobbiesLoading}
+        selectedFilter={selectedGameRoomFilter}
+        onFilterChange={setSelectedGameRoomFilter}
+        onOpenGame={startGame}
+        onJoinLobby={openDiscoveredGameRoom}
+      />
     );
   }
 
@@ -9346,11 +7960,12 @@ function renderEvents() {
       }
     };
     setGameRoomLobbiesLoading(true);
-    refreshGameRoomLobbies();
+    const refreshGameRoomLobbiesOnce = createSingleFlightTask(refreshGameRoomLobbies);
+    refreshGameRoomLobbiesOnce();
     const channel = talkzyData.channel('talkzy-public-game-lobbies')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'talkzy_room_game_lobbies' }, refreshGameRoomLobbies)
       .subscribe();
-    const timer = setInterval(refreshGameRoomLobbies, 15000);
+    const timer = setInterval(refreshGameRoomLobbiesOnce, 15000);
     return () => { active = false; clearInterval(timer); talkzyData.removeChannel(channel); };
   }, [session?.user?.id, activeTab, screen, talkzyData]);
 
@@ -9457,10 +8072,12 @@ function renderEvents() {
     setMomentMedia(current => [...current, ...assets.map(asset => asset.uri)].slice(0, 4));
   }
 
-  async function publishMoment() {
+  async function publishMoment(payload = {}) {
+    const draft = typeof payload.draft === 'string' ? payload.draft : momentDraft;
+    const draftTopic = typeof payload.topic === 'string' ? payload.topic : momentDraftTopic;
     const userId = session?.user?.id;
     if (!userId) return Alert.alert('Sign in required', 'Please sign in to publish a moment.');
-    if (!momentDraft.trim() && !momentMedia.length) return Alert.alert('Moment is empty', 'Write something or add a photo.');
+    if (!draft.trim() && !momentMedia.length) return Alert.alert('Moment is empty', 'Write something or add a photo.');
     try {
       setMomentPosting(true);
       const urls = [];
@@ -9472,9 +8089,9 @@ function renderEvents() {
         author_id: userId,
         author_name: momentProfile.display_name || session?.user?.user_metadata?.display_name || 'TALKZY User',
         author_avatar: momentProfile.avatar_url || null,
-        body: momentDraft.trim(),
+        body: draft.trim(),
         media_urls: urls,
-        topic: momentDraftTopic || null
+        topic: draftTopic || null
       });
       if (error) throw error;
       setMomentDraft(''); setMomentDraftTopic(''); setMomentMedia([]); setMomentComposerVisible(false);
@@ -9636,41 +8253,67 @@ function renderEvents() {
   }
 
   function renderMomentContent() {
-    if (momentTab === 'Topic' && momentSelectedTopic) {
-      const topicFeed = momentRows.filter(row => row.topic === momentSelectedTopic.name);
-      return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#EEF1EF' }}>
-          <TouchableOpacity onPress={() => setMomentSelectedTopic(null)}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
-          <Text style={{ color: '#26312D', fontSize: 15, fontWeight: '900', flex: 1 }}>{momentSelectedTopic.name}</Text>
-          <TouchableOpacity onPress={() => toggleMomentTopic(momentSelectedTopic.name)} style={{ backgroundColor: '#20D9B5', borderRadius: 14, paddingHorizontal: 13, paddingVertical: 6 }}><Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>{momentJoinedTopics.includes(momentSelectedTopic.name) ? 'Joined' : '+ Join'}</Text></TouchableOpacity>
-        </View>
-        <View style={{ flexDirection: 'row', height: 38, alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#F0F2F1' }}>
-          {['Hot', 'New'].map(tab => <TouchableOpacity key={tab} onPress={() => setMomentTopicSubtab(tab)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: momentTopicSubtab === tab ? '#202A25' : '#8A9690', fontSize: 12, fontWeight: '800' }}>{tab}</Text>{momentTopicSubtab === tab && <View style={{ position: 'absolute', bottom: 0, width: 28, height: 2, backgroundColor: '#20D9B5' }} />}</TouchableOpacity>)}
-        </View>
-        {topicFeed.length ? topicFeed.slice().sort((a,b) => momentTopicSubtab === 'Hot' ? Number(b.like_count || 0) - Number(a.like_count || 0) : new Date(b.created_at) - new Date(a.created_at)).map(renderMomentPost) : <View style={{ alignItems: 'center', paddingTop: 65 }}><Text style={{ fontSize: 30 }}>{momentSelectedTopic.icon}</Text><Text style={{ color: '#4B5751', fontWeight: '800', marginTop: 8 }}>No posts in this topic yet</Text></View>}
-      </View>;
-    }
     if (momentTab === 'Topic') {
       const categories = ['Popular', 'New', 'Talkzy', 'Sports', 'Daily'];
       const topics = momentTopics.filter(item => momentTopicFilter === 'Joined' ? momentJoinedTopics.includes(item.name) : momentTopicFilter === 'Popular' ? true : momentTopicFilter === 'New' ? ['Happy new year', 'Spring', 'Music'].includes(item.name) : momentTopicFilter === 'Sports' ? item.category === 'Sports' : momentTopicFilter === 'Talkzy' ? item.category === 'Talkzy' : item.category === 'Daily');
-      return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 42 }} contentContainerStyle={{ paddingHorizontal: 10, alignItems: 'center' }}>
-          {['Joined', ...categories].map(name => <TouchableOpacity key={name} onPress={() => setMomentTopicFilter(name)} style={{ paddingHorizontal: 11, paddingVertical: 8, borderRadius: 15, backgroundColor: momentTopicFilter === name ? '#20D9B5' : '#F0F5F2', marginRight: 7 }}><Text style={{ color: momentTopicFilter === name ? '#FFFFFF' : '#65736D', fontSize: 11, fontWeight: '800' }}>{name}</Text></TouchableOpacity>)}
-        </ScrollView>
-        <View style={{ paddingHorizontal: 13, paddingTop: 7, paddingBottom: 3, flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: '#252E2B', fontSize: 13, fontWeight: '900' }}>Topics to explore</Text><Text style={{ color: '#9AA49F', fontSize: 10 }}>{topics.length} topics</Text></View>
-        {topics.map(item => <View key={item.name} style={{ minHeight: 66, paddingHorizontal: 13, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F1F3F2', flexDirection: 'row', alignItems: 'center' }}>
-          <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ width: 46, height: 46, borderRadius: 8, backgroundColor: '#EEF8F4', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ fontSize: 25 }}>{item.icon}</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }} style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#29312E', fontSize: 12, fontWeight: '800' }}>{item.name}</Text><Text numberOfLines={2} style={{ color: '#9AA49F', fontSize: 9, marginTop: 3 }}>{item.description}</Text></TouchableOpacity>
-          <TouchableOpacity onPress={() => toggleMomentTopic(item.name)} style={{ minWidth: 53, alignItems: 'center', borderWidth: 1, borderColor: '#20D9B5', borderRadius: 14, paddingHorizontal: 9, paddingVertical: 5, marginLeft: 5 }}><Text style={{ color: '#18B99B', fontSize: 10, fontWeight: '800' }}>{momentJoinedTopics.includes(item.name) ? 'Joined' : '+ Join'}</Text></TouchableOpacity>
-        </View>)}
-      </View>;
+      const topicFeed = momentSelectedTopic ? momentRows.filter(row => row.topic === momentSelectedTopic.name).slice().sort((a,b) => momentTopicSubtab === 'Hot' ? Number(b.like_count || 0) - Number(a.like_count || 0) : new Date(b.created_at) - new Date(a.created_at)) : [];
+      return (
+        <HtmlMomentTopics
+          topics={topics}
+          selectedTopic={momentSelectedTopic}
+          rows={topicFeed}
+          joinedTopics={momentJoinedTopics}
+          filter={momentTopicFilter}
+          subtab={momentTopicSubtab}
+          onBack={() => setMomentSelectedTopic(null)}
+          onFilter={setMomentTopicFilter}
+          onOpenTopic={item => { setMomentSelectedTopic(item); setMomentTopicSubtab('Hot'); }}
+          onToggleJoin={toggleMomentTopic}
+          onSubtab={setMomentTopicSubtab}
+          onOpenProfile={item => item && openPublicProfile({ id:item.author_id, display_name:item.author_name, avatar_url:item.author_avatar })}
+          onMedia={(item,index) => { if(item){setMomentOpenPost({...item,_mediaIndex:index});setMomentImageVisible(true);} }}
+          onLike={item => item && toggleMomentLike(item)}
+          onComments={item => item && openMomentComments(item)}
+        />
+      );
     }
     const feed = momentTab === 'Follow' ? momentRows.filter(item => item.author_id === session?.user?.id || momentFollowingIds.includes(item.author_id)) : momentRows.slice().sort((a, b) => (Number(b.like_count || 0) + Number(b.comment_count || 0) * 2) - (Number(a.like_count || 0) + Number(a.comment_count || 0) * 2));
-    return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-      {momentLoading && <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} />}
-      {!momentLoading && !feed.length && <View style={{ alignItems: 'center', paddingHorizontal: 30, paddingTop: 48 }}><Text style={{ fontSize: 32 }}>🌿</Text><Text style={{ color: '#3C4843', fontSize: 14, fontWeight: '800', marginTop: 8 }}>{momentTab === 'Follow' ? 'Your moments feed is quiet' : 'No moments yet'}</Text><Text style={{ color: '#97A19C', fontSize: 11, textAlign: 'center', marginTop: 5 }}>Be the first to share a photo or a thought with the TALKZY community.</Text></View>}
-      {feed.map(renderMomentPost)}
-    </View>;
+    return (
+      <HtmlMomentFeed
+        rows={feed}
+        tab={momentTab}
+        loading={momentLoading}
+        currentUserId={session?.user?.id || ''}
+        followingIds={momentFollowingIds}
+        onTabChange={setMomentTab}
+        onFollow={authorId => toggleMomentFollow(authorId)}
+        onProfile={postId => {
+          const item = momentRows.find(row => String(row.id) === String(postId));
+          if (item) openPublicProfile({ id: item.author_id, display_name: item.author_name, avatar_url: item.author_avatar });
+        }}
+        onMedia={(postId, index) => {
+          const item = momentRows.find(row => String(row.id) === String(postId));
+          if (item) { setMomentOpenPost({ ...item, _mediaIndex: index }); setMomentImageVisible(true); }
+        }}
+        onShare={postId => {
+          const item = momentRows.find(row => String(row.id) === String(postId));
+          if (item) Share.share({ message: item.body || 'See this moment on TALKZY' });
+        }}
+        onComments={postId => {
+          const item = momentRows.find(row => String(row.id) === String(postId));
+          if (item) openMomentComments(item);
+        }}
+        onLike={postId => {
+          const item = momentRows.find(row => String(row.id) === String(postId));
+          if (item) toggleMomentLike(item);
+        }}
+        onGift={postId => {
+          const item = momentRows.find(row => String(row.id) === String(postId));
+          if (item) { setMomentOpenPost(item); setMomentGiftName('Rose'); setMomentGiftQuantity('1'); setMomentGiftVisible(true); }
+        }}
+        onMore={() => Alert.alert('Moment', 'More post actions')}
+      />
+    );
   }
 
   function renderMoment() {
@@ -9883,151 +8526,86 @@ function renderEvents() {
     if (showFriendRequestsPage) {
       const requests = friendRequests.slice().sort((a,b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
       return (
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-          <View>
-            {requests.map(item => (
-              <View key={item.id} style={{ minHeight: 74, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 8, backgroundColor: '#FFFFFF' }}>
-                <TouchableOpacity onPress={()=>openPublicProfile(item.otherUser)}>{renderMessageAvatar(item.otherUser, 43)}</TouchableOpacity>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700', flexShrink: 1 }}>{item.otherUser?.display_name || 'TALKZY User'}</Text>
-                  </View>
-                  <Text style={{ color: '#B0B7B3', fontSize: 10, marginTop: 4 }}>Let's make friends</Text>
-                </View>
-                {item.status === 'pending' && item.direction === 'received' ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <TouchableOpacity onPress={() => updateMessageFriendRequest(item, 'accepted')} style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 13, backgroundColor: '#E7F8F1', marginRight: 4 }}><Text style={{ color: '#18B996', fontSize: 10, fontWeight: '800' }}>Accept</Text></TouchableOpacity>
-                    <TouchableOpacity onPress={() => updateMessageFriendRequest(item, 'declined')} style={{ paddingHorizontal: 6, paddingVertical: 7 }}><Text style={{ color: '#A1AAA5', fontSize: 10 }}>×</Text></TouchableOpacity>
-                  </View>
-                ) : (
-                  <Text style={{ color: '#A4ADA8', fontSize: 10, marginLeft: 7 }}>{item.status === 'accepted' ? 'Accepted' : item.status === 'declined' ? 'Expired' : 'Added'}</Text>
-                )}
-              </View>
-            ))}
-            {!requests.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 28, fontSize: 12 }}>No friend requests yet.</Text> : null}
-          </View>
-        </View>
+        <HtmlFriendCenter
+          mode="requests"
+          requests={requests}
+          onBack={() => setShowFriendRequestsPage(false)}
+          onOpenProfile={id => {
+            const item = requests.find(row => String(row.otherUser?.id) === String(id));
+            if (item?.otherUser) openPublicProfile(item.otherUser);
+          }}
+          onAccept={id => { const item = requests.find(row => String(row.id) === String(id)); if (item) updateMessageFriendRequest(item, 'accepted'); }}
+          onDecline={id => { const item = requests.find(row => String(row.id) === String(id)); if (item) updateMessageFriendRequest(item, 'declined'); }}
+        />
       );
     }
     if (showFriendSearchPage) {
       return (
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-          <View style={{ height: 42, marginHorizontal: 15, marginTop: 8, marginBottom: 12, borderRadius: 22, backgroundColor: '#F0F3F2', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13 }}>
-            <HtmlCssIcon name="search" size={22} color="#F7D98B" />
-            <TextInput value={friendSearchText} onChangeText={value => { setFriendSearchText(value); }} onSubmitEditing={() => searchMessageFriends(friendSearchText)} placeholder="Search username/ID" placeholderTextColor="#B8C0BC" returnKeyType="search" style={{ flex: 1, color: '#303A35', fontSize: 12, paddingVertical: 0 }} />
-            <TouchableOpacity onPress={() => { setFriendSearchText(''); setFriendSearchResults([]); }}><Text style={{ color: '#7E8983', fontSize: 12 }}>Cancel</Text></TouchableOpacity>
-          </View>
-          <View style={{ paddingHorizontal: 17, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={{ color: '#A2AAA6', fontSize: 11, fontWeight: '600' }}>History</Text>
-            <TouchableOpacity onPress={() => setFriendSearchResults([])}><HtmlCssIcon name="history" size={22} color="#F7D98B" /></TouchableOpacity>
-          </View>
-          <View style={{ flex: 1 }}>
-            {friendSearchLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
-            {friendSearchResults.map(person => (
-              <View key={person.id} style={{ minHeight: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 }}>
-                <TouchableOpacity onPress={()=>openPublicProfile(person)}>{renderMessageAvatar(person, 43)}</TouchableOpacity>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <TouchableOpacity onPress={()=>openPublicProfile(person)}><Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{person.display_name || 'TALKZY User'}</Text></TouchableOpacity>
-                  <Text style={{ color: '#A2AAA6', fontSize: 10, marginTop: 3 }}>ID:{person.talkzy_id || '—'}</Text>
-                </View>
-                <TouchableOpacity onPress={() => sendMessageFriendRequest(person)} style={{ width: 33, height: 33, borderRadius: 17, backgroundColor: '#E9F9F3', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#20C99C', fontSize: 18 }}>＋</Text></TouchableOpacity>
-              </View>
-            ))}
-            {!friendSearchLoading && friendSearchText.trim().length >= 2 && !friendSearchResults.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 24, fontSize: 12 }}>No users found.</Text> : null}
-          </View>
-        </View>
+        <HtmlFriendCenter
+          mode="search"
+          query={friendSearchText}
+          results={friendSearchResults}
+          loading={friendSearchLoading}
+          onBack={() => setShowFriendSearchPage(false)}
+          onQueryChange={setFriendSearchText}
+          onSearch={searchMessageFriends}
+          onClear={() => { setFriendSearchText(''); setFriendSearchResults([]); }}
+          onOpenProfile={id => { const person = friendSearchResults.find(row => String(row.id) === String(id)); if (person) openPublicProfile(person); }}
+          onSendRequest={id => { const person = friendSearchResults.find(row => String(row.id) === String(id)); if (person) sendMessageFriendRequest(person); }}
+        />
       );
     }
     if (selectedFamilyGroup) {
       return (
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 14, flexGrow: 1 }}>
-            {!familyGroupMessages.length ? <Text style={{ color: '#9AA39F', textAlign: 'center', marginTop: 38, fontSize: 12 }}>Your family group chat starts here. Say hello!</Text> : null}
-            {familyGroupMessages.map((item,index) => {
-              const mine = item.sender_id === session?.user?.id;
-              return <View key={item.id || index} style={{ flexDirection: 'row', justifyContent: mine ? 'flex-end' : 'flex-start', alignItems: 'flex-end', marginBottom: 12 }}>
-                {!mine ? <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: '#E9F8F2', alignItems: 'center', justifyContent: 'center', marginRight: 7, overflow: 'hidden' }}>{item.avatar_url ? <Image source={{ uri: item.avatar_url }} style={{ width: 30, height: 30 }} /> : <Text>●</Text>}</View> : null}
-                <View style={{ maxWidth: '78%', backgroundColor: mine ? '#DDF8EF' : '#F3F5F4', borderRadius: 13, paddingHorizontal: 12, paddingVertical: 9 }}>
-                  {!mine ? <Text style={{ color: '#159B7C', fontSize: 10, fontWeight: '900', marginBottom: 4 }}>{item.display_name || 'Family member'} · ID {item.talkzy_id || '—'}</Text> : null}
-                  <Text style={{ color: '#26312C', fontSize: 14, lineHeight: 20 }}>{item.message_text}</Text>
-                  <Text style={{ color: '#9AA39F', fontSize: 9, textAlign: 'right', marginTop: 4 }}>{item.created_at ? new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</Text>
-                </View>
-              </View>;
-            })}
-          </ScrollView>
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-            <View style={{ minHeight: 66, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: 1, borderTopColor: '#E8EEEB' }}>
-              <TextInput value={familyGroupDraft} onChangeText={setFamilyGroupDraft} placeholder="Message your family…" placeholderTextColor="#9AA39F" multiline maxLength={2000} style={{ flex: 1, maxHeight: 95, minHeight: 42, borderRadius: 22, backgroundColor: '#F1F5F3', paddingHorizontal: 15, paddingVertical: 10, color: '#202923', fontSize: 14 }} />
-              <TouchableOpacity disabled={!familyGroupDraft.trim() || familyGroupSending} onPress={sendFamilyGroupMessage} style={{ width: 44, height: 44, borderRadius: 22, marginLeft: 8, backgroundColor: familyGroupDraft.trim() ? '#20CFAE' : '#D8E2DD', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '900' }}>{familyGroupSending ? '…' : '➤'}</Text></TouchableOpacity>
-            </View>
-          </KeyboardAvoidingView>
-        </View>
+        <HtmlFamilyChat
+          family={selectedFamilyGroup}
+          messages={familyGroupMessages}
+          currentUserId={session?.user?.id || ''}
+          sending={familyGroupSending}
+          onBack={() => { setSelectedFamilyGroup(null); setFamilyGroupDraft(''); }}
+          onRefresh={async () => { try { const result = await api('/api/families/' + selectedFamilyGroup.family_id + '/group/messages'); setFamilyGroupMessages(result.messages || []); } catch (error) { Alert.alert('Family group', error.message || 'Could not refresh group messages.'); } }}
+          onSend={sendFamilyGroupMessage}
+        />
       );
     }
     if (messageDetailType) {
       const rows = messageDetailType === 'system' ? systemNotifications
         : messageDetailType === 'official' ? officialAnnouncements : momentNotifications;
       return (
-        <View style={{ flex: 1, backgroundColor: '#F7F8FA' }}>
-          <View>
-            {rows.map(item => (
-              <View key={item.id} style={{ backgroundColor: '#FFFFFF', borderRadius: 3, marginBottom: 18, paddingHorizontal: 12, paddingTop: 11, paddingBottom: 12 }}>
-                {messageDetailType === 'moment' ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 9 }}>
-                    <TouchableOpacity onPress={()=>openPublicProfile(item.actor)}>{renderMessageAvatar(item.actor, 37)}</TouchableOpacity>
-                    <TouchableOpacity onPress={()=>openPublicProfile(item.actor)} style={{flex:1}}><Text style={{ color: '#303633', fontSize: 12, fontWeight: '700' }}>{item.actor?.display_name || 'TALKZY User'}</Text></TouchableOpacity>
-                  </View>
-                ) : null}
-                <Text style={{ color: '#333B37', fontSize: 13, fontWeight: '700' }}>{item.title || (messageDetailType === 'system' ? 'TALKZY System' : messageDetailType === 'official' ? 'Official Announcement' : 'Moment activity')}</Text>
-                <Text style={{ color: '#929B96', fontSize: 11, lineHeight: 17, marginTop: 8 }}>{item.body || (messageDetailType === 'moment' ? item.event_type : '')}</Text>
-                <Text style={{ color: '#A5ADA9', fontSize: 9, marginTop: 9 }}>{relativeTime(item.created_at || item.published_at)}</Text>
-                {messageDetailType === 'system' ? <TouchableOpacity onPress={async () => {
-                  const { error } = await talkzyData.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', currentUserId);
-                  if (error) Alert.alert('Notification', error.message);
-                  else setSystemNotifications(current => current.map(row => row.id === item.id ? { ...row, is_read: true } : row));
-                }} style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 0.7, borderTopColor: '#EEF0EF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: '#6F7974', fontSize: 11 }}>View Now</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity> : null}
-              </View>
-            ))}
-            {!rows.length ? <Text style={{ color: '#AAB2AE', textAlign: 'center', padding: 28, fontSize: 12 }}>No notifications yet.</Text> : null}
-          </View>
-        </View>
+        <HtmlNotificationDetails
+          type={messageDetailType}
+          rows={rows}
+          onBack={() => setMessageDetailType(null)}
+          onOpenProfile={person => { if (person) openPublicProfile(person); }}
+          onMarkRead={async item => {
+            if (!item?.id || !currentUserId) return;
+            const { error } = await talkzyData.from('talkzy_user_notifications').update({ is_read: true }).eq('id', item.id).eq('user_id', currentUserId);
+            if (error) Alert.alert('Notification', error.message);
+            else setSystemNotifications(current => current.map(row => row.id === item.id ? { ...row, is_read: true } : row));
+          }}
+        />
       );
     }
     if (messageTab === 'Message') {
-      const unreadSystem = systemNotifications.filter(item => !item.is_read).length;
-      const unreadMoments = momentNotifications.length;
       return (
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-          <Svg pointerEvents="none" width="100%" height="190" viewBox="0 0 360 190" preserveAspectRatio="none" style={{ position: 'absolute', top: 0, left: 0 }}>
-            <Defs><SvgLinearGradient id="messageBodyFadeV2" x1="0%" y1="0%" x2="0%" y2="100%"><Stop offset="0%" stopColor="#E6FFF5" stopOpacity="0.82" /><Stop offset="72%" stopColor="#F5FFFB" stopOpacity="0.5" /><Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" /></SvgLinearGradient></Defs>
-            <Rect x="0" y="0" width="360" height="190" fill="url(#messageBodyFadeV2)" />
-          </Svg>
-          {notificationRow('system', 'System Notification', systemNotifications[0]?.body || 'Play Lucky777 for free!', relativeTime(systemNotifications[0]?.created_at), unreadSystem, () => setMessageDetailType('system'))}
-          {notificationRow('official', 'Official Announcement', officialAnnouncements[0]?.body || 'Happy Victory Day, Bangladesh!', relativeTime(officialAnnouncements[0]?.published_at || officialAnnouncements[0]?.created_at), 0, () => setMessageDetailType('official'))}
-          {notificationRow('moment', 'Moment Notification', momentNotifications[0]?.body || 'BLACK mentioned you', relativeTime(momentNotifications[0]?.created_at), unreadMoments, () => setMessageDetailType('moment'))}
-          {familyGroup ? (
-            <TouchableOpacity onPress={() => { setSelectedFamilyGroup(familyGroup); setFamilyGroupMessages([]); }} activeOpacity={0.78} style={{ minHeight: 78, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 19, paddingVertical: 9, backgroundColor: 'transparent', borderBottomWidth: 0.5, borderBottomColor: '#EDF1EF' }}>
-              {familyGroup.dp_url ? <Image source={{ uri: familyGroup.dp_url }} style={{ width: 47, height: 47, borderRadius: 24, marginRight: 12 }} /> : <View style={{ width: 47, height: 47, borderRadius: 24, backgroundColor: '#E5F8F1', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 23 }}>👨‍👩‍👧‍👦</Text></View>}
-              <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: '#26332D', fontSize: 12, fontWeight: '900' }}>{familyGroup.name}</Text><Text numberOfLines={1} style={{ color: '#87948D', fontSize: 10, marginTop: 4 }}>{familyGroup.latest_sender ? familyGroup.latest_sender + ': ' : ''}{familyGroup.latest_message || 'Family group created. Start chatting!'}</Text></View>
-              <View style={{ alignItems: 'flex-end', marginLeft: 8 }}><Text style={{ color: '#A1AAA5', fontSize: 9 }}>{familyGroup.latest_message_at ? relativeTime(familyGroup.latest_message_at) : 'Group'}</Text><Text style={{ color: '#20B995', fontSize: 9, fontWeight: '800', marginTop: 5 }}>GROUP</Text></View>
-            </TouchableOpacity>
-          ) : null}
-          {conversations.map(conversation => (
-            <TouchableOpacity key={conversation.personId} onPress={() => openConversation({ ...(conversation.user || {}), id: conversation.personId })} activeOpacity={0.76} style={{ minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 19, paddingVertical: 8, backgroundColor: 'transparent' }}>
-              <TouchableOpacity onPress={e=>{e.stopPropagation();openPublicProfile(conversation.user);}}>{renderMessageAvatar(conversation.user, 47)}</TouchableOpacity>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <TouchableOpacity onPress={e=>{e.stopPropagation();openPublicProfile(conversation.user);}}><Text numberOfLines={1} style={{ color: '#303633', fontSize: 12, fontWeight: '800' }}>{conversation.user?.display_name || 'TALKZY User'}</Text></TouchableOpacity>
-                <Text numberOfLines={1} style={{ color: '#A1AAA5', fontSize: 10, marginTop: 4 }}>{conversation.latest.body || ''}</Text>
-              </View>
-              <View style={{ alignItems: 'flex-end', marginLeft: 8 }}>
-                <Text style={{ color: '#B1B9B5', fontSize: 10 }}>{relativeTime(conversation.latest.created_at)}</Text>
-                {conversation.unread > 0 ? <View style={{ minWidth: 15, height: 15, borderRadius: 8, backgroundColor: '#F23F4D', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, marginTop: 6 }}><Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>{conversation.unread > 99 ? '99+' : conversation.unread}</Text></View> : null}
-              </View>
-            </TouchableOpacity>
-          ))}
-          {!conversations.length && !messageCenterLoading ? <Text style={{ color: '#AAB2AE', textAlign: 'center', paddingVertical: 24, fontSize: 11 }}>No recent conversations.</Text> : null}
-          {messageCenterLoading ? <ActivityIndicator color="#20CFAE" style={{ marginTop: 18 }} /> : null}
-        </View>
+        <HtmlMessageInbox
+          systemNotifications={systemNotifications}
+          officialAnnouncements={officialAnnouncements}
+          momentNotifications={momentNotifications}
+          familyGroup={familyGroup}
+          conversations={conversations}
+          loading={messageCenterLoading}
+          onOpenDetail={type => setMessageDetailType(type)}
+          onOpenFamily={() => { setSelectedFamilyGroup(familyGroup); setFamilyGroupMessages([]); }}
+          onOpenConversation={personId => {
+            const conversation = conversations.find(item => item.personId === personId);
+            if (conversation) openConversation({ ...(conversation.user || {}), id: personId });
+          }}
+          onOpenProfile={personId => {
+            const conversation = conversations.find(item => item.personId === personId);
+            if (conversation?.user) openPublicProfile(conversation.user);
+          }}
+        />
       );
     }
     return (
@@ -10147,68 +8725,16 @@ function renderEvents() {
           <Text numberOfLines={1} style={{flex:1,textAlign:'center',fontSize:15,fontWeight:'900',color:'#FFFFFF',marginRight:30}}>{displayNameValue}</Text>
           <TouchableOpacity onPress={()=>Alert.alert('Profile','Profile options')}><HtmlCssIcon name="profile" size={22} color="#F7D98B" /></TouchableOpacity>
         </View>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:24}}>
-          <View style={{height:290,backgroundColor:'#172638',overflow:'hidden'}}>
-            {u.background_url ? <Image source={{uri:u.background_url}} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="cover"/> : null}
-            <View style={{position:'absolute',left:18,top:68,alignItems:'flex-start',maxWidth:'65%'}}>
-              <View style={{width:112,height:112,borderRadius:56,borderWidth:4,borderColor:'#F4D27A',backgroundColor:'#E7ECEF',overflow:'hidden',alignItems:'center',justifyContent:'center',shadowColor:'#000000',shadowOpacity:0.35,shadowRadius:8,elevation:8}}>
-                {avatar ? <Image source={{uri:avatar}} style={{width:'100%',height:'100%'}} resizeMode="cover"/> : <Text style={{fontSize:46}}>👤</Text>}
-              </View>
-              <Text numberOfLines={1} style={{color:'#FFFFFF',fontSize:18,fontWeight:'900',marginTop:12,textShadowColor:'#000000',textShadowRadius:5}}>{displayNameValue}</Text>
-              <Text style={{color:'#FFE18A',fontSize:12,fontWeight:'900',marginTop:3,textShadowColor:'#000000',textShadowRadius:4}}>Level {Number(u.account_level || 1)}</Text>
-              <Text style={{color:'#D8E6FF',fontSize:10,fontWeight:'800',marginTop:5,textShadowColor:'#000000',textShadowRadius:4}}>Wealth Lv {Number(u.experience?.wealth_level || 0)} · {Number(u.experience?.wealth_exp || 0).toLocaleString()} EXP</Text>
-              <Text style={{color:'#D8E6FF',fontSize:10,fontWeight:'800',marginTop:2,textShadowColor:'#000000',textShadowRadius:4}}>Charm Lv {Number(u.experience?.charm_level || 0)} · {Number(u.experience?.charm_exp || 0).toLocaleString()} EXP</Text>
-              <Text style={{color:'#FFFFFF',fontSize:11,marginTop:8,textShadowColor:'#000000',textShadowRadius:4}}>{u.gender || '—'}{u.country ? '  |  '+u.country : ''}</Text>
-              <Text style={{color:'#FFFFFF',fontSize:11,marginTop:3,textShadowColor:'#000000',textShadowRadius:4}}>ID: {u.talkzy_id || '—'}</Text>
-              <Text style={{color:'#FFFFFF',fontSize:10,marginTop:5,textShadowColor:'#000000',textShadowRadius:4}}>🏅 {count(u.medal_count)} medals</Text>
-            </View>
-          </View>
-
-          <View style={{backgroundColor:'#FFFFFF',paddingVertical:13,flexDirection:'row',justifyContent:'space-around'}}>
-            {[[count(u.follow_count),'Follow'],[count(u.fans_count),'Fans'],[count(u.visitor_count),'Visitor']].map(([n,label])=><View key={label} style={{alignItems:'center',flex:1}}><Text style={{fontSize:18,fontWeight:'900',color:'#25292E'}}>{n}</Text><Text style={{fontSize:11,color:'#9299A1',marginTop:4}}>{label}</Text></View>)}
-          </View>
-          <View style={{paddingHorizontal:14,paddingVertical:12,backgroundColor:'#FFFFFF',marginTop:8}}>
-            <Text style={{fontSize:11,color:'#8A929A'}}>{u.bio || 'Add a personal signature'}</Text>
-            <Text style={{fontSize:10,color:'#A0A6AC',marginTop:8}}>◷ Joined TALKZY: {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}</Text>
-          </View>
-          <View style={{flexDirection:'row',marginTop:8,backgroundColor:'#FFFFFF',padding:12,gap:8}}>
-            <View style={{flex:1,backgroundColor:'#286BEA',borderRadius:8,padding:10}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>🏆 {u.game_level || 'Bronze'}</Text><Text style={{color:'#FFFFFF',fontSize:10}}>Game Level</Text></View>
-            <View style={{flex:1,backgroundColor:'#C75BE7',borderRadius:8,padding:10}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>◉ {u.ring_level || 1}</Text><Text style={{color:'#FFFFFF',fontSize:10}}>Ring collection</Text></View>
-          </View>
-          <View style={{flexDirection:'row',backgroundColor:'#FFFFFF',marginTop:8,paddingHorizontal:14}}>
-            {['Profile','Moment'].map(tab=><TouchableOpacity key={tab} onPress={()=>setPublicProfileTab(tab)} style={{paddingVertical:13,marginRight:28,borderBottomWidth:2,borderBottomColor:publicProfileTab===tab?'#20C9A0':'transparent'}}><Text style={{fontSize:14,fontWeight:'900',color:publicProfileTab===tab?'#25292E':'#9AA1A8'}}>{tab}</Text></TouchableOpacity>)}
-          </View>
-          {publicProfileTab==='Moment' ? <View style={{padding:28,alignItems:'center',backgroundColor:'#FFFFFF'}}><Text style={{color:'#A1A7AD',fontSize:12}}>No moments to display.</Text></View> : <View style={{marginTop:8,backgroundColor:'#FFFFFF'}}>
-            <View style={{padding:15,borderBottomWidth:1,borderBottomColor:'#F0F1F3'}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Family <Text style={{fontSize:11,fontWeight:'500',color:'#8E969E'}}>Family Center</Text></Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:13}}>No family information yet.</Text></View>
-            <View style={{paddingHorizontal:15,paddingTop:15,paddingBottom:8}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Relationship</Text></View>
-          {!!publicCpProfileRelationship?.partner && <TouchableOpacity activeOpacity={0.9} onPress={openPublicCpCertificate} style={{marginTop:8,marginHorizontal:2,width:'auto',height:154,overflow:'hidden',backgroundColor:'#28162D'}}>
-            <DynamicAssetImage assetKey={"cp.banner.level" + Math.max(1,Math.min(6,Number(publicCpProfileRelationship.level || 1)))} fallback={cpSpaceProfileBannerImages[Math.max(0,Math.min(5,Number(publicCpProfileRelationship.level || 1)-1))]} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="stretch" />
-            <View pointerEvents="none" style={{position:'absolute',left:'8%',top:18,width:'27%',alignItems:'center'}}>
-              <View style={{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFE9A8',backgroundColor:'rgba(255,220,242,0.35)',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
-                {avatar ? <Image source={{uri:avatar}} style={{position:'absolute',left:'-5%',top:'-5%',width:'110%',height:'110%',borderRadius:999}} resizeMode="cover" /> : <Text style={{fontSize:28}}>👤</Text>}
-              </View>
-              <Text numberOfLines={1} style={{width:'100%',textAlign:'center',marginTop:3,color:'#FFFFFF',fontSize:10,fontWeight:'900',textShadowColor:'#5B174B',textShadowRadius:4}}>{displayNameValue}</Text>
-            </View>
-            <View pointerEvents="none" style={{position:'absolute',right:'8%',top:18,width:'27%',alignItems:'center'}}>
-              <View style={{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#FFE9A8',backgroundColor:'rgba(255,220,242,0.35)',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
-                {cpPartnerAvatar ? <Image source={{uri:cpPartnerAvatar}} style={{width:'100%',height:'100%'}} resizeMode="cover" /> : <Text style={{fontSize:28}}>👤</Text>}
-              </View>
-              <Text numberOfLines={1} style={{width:'100%',textAlign:'center',marginTop:3,color:'#FFFFFF',fontSize:10,fontWeight:'900',textShadowColor:'#5B174B',textShadowRadius:4}}>{cpPartnerName}</Text>
-            </View>
-            <View pointerEvents="none" style={{position:'absolute',left:'39%',right:'39%',top:23,alignItems:'center'}}>
-              <Text style={{fontSize:42,lineHeight:49,color:'#FF5DBA',textShadowColor:'#FFFFFF',textShadowRadius:8}}>♥</Text>
-              <Text numberOfLines={1} style={{marginTop:2,paddingHorizontal:5,paddingVertical:3,borderRadius:10,overflow:'hidden',backgroundColor:'rgba(75,20,64,0.72)',color:'#FFFFFF',fontSize:9,fontWeight:'900',textAlign:'center',textShadowColor:'#8D2869',textShadowRadius:3}}>{cpContinuingDays === null ? 'CP' : (cpContinuingDays + (cpContinuingDays === 1 ? ' day' : ' days'))}</Text>
-            </View>
-          </TouchableOpacity>}
-
-            {profileRow('Supporter','('+count(u.supporter_count)+')')}
-            {profileRow('Room','('+count(u.room_count)+')')}
-            <View style={{padding:15}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Medal ({count(u.medal_count)})</Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:12}}>Earned medals and badges will appear here.</Text></View>
-            {profileRow('Mount','('+count(u.mount_count)+')')}
-            <View style={{padding:15}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Gift ({count(u.gift_count)})</Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:12}}>Gift collection</Text></View>
-          </View>}
-          {!isSelf && <View style={{padding:14,backgroundColor:'#FFFFFF',marginTop:8}}><TouchableOpacity onPress={()=>Alert.alert('Follow','Follow feature is not connected yet.')} style={{backgroundColor:'#20C9A0',borderRadius:22,padding:12,alignItems:'center'}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>Follow</Text></TouchableOpacity></View>}
-        </ScrollView>
+        <HtmlPublicProfileScreen
+          profile={u}
+          relationship={publicCpProfileRelationship}
+          tab={publicProfileTab}
+          showFollow={!isSelf}
+          onTabChange={setPublicProfileTab}
+          onBack={() => setPublicProfileUser(null)}
+          onOpenCp={openPublicCpCertificate}
+          onFollow={() => Alert.alert('Follow','Follow feature is not connected yet.')}
+        />
         <Modal visible={cpCertificateVisible} transparent animationType="fade" onRequestClose={()=>setCpCertificateVisible(false)}>
           <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.82)',justifyContent:'center',alignItems:'center',padding:18}}>
             <TouchableOpacity onPress={()=>setCpCertificateVisible(false)} style={{position:'absolute',top:28,right:22,zIndex:5,width:38,height:38,borderRadius:19,backgroundColor:'rgba(255,255,255,0.18)',alignItems:'center',justifyContent:'center'}}>
@@ -10261,27 +8787,20 @@ function renderEvents() {
         {extra || <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />}
       </TouchableOpacity>
     );
-    const savePersonalData = async () => {
+    const savePersonalData = async (values = {}) => {
       if (!session?.user?.id) return Alert.alert('Login required','Please sign in again.');
+      const form = { displayName: values.displayName ?? displayName, gender: values.gender ?? gender, country: values.country ?? country, language: values.language ?? language, personalSignature: values.personalSignature ?? personalSignature, dateOfBirth: values.dateOfBirth ?? dateOfBirth };
+      setDisplayName(form.displayName); setGender(form.gender); setCountry(form.country); setLanguage(form.language); setPersonalSignature(form.personalSignature); setDateOfBirth(form.dateOfBirth);
       try {
         setProfileSaving(true);
         const uploadedAvatar = avatarUri && avatarUri !== profile?.avatar_url ? await uploadAvatar(session.user.id) : null;
         const uploadedBackground = backgroundUri && backgroundUri !== profile?.background_url ? await uploadProfileImage(backgroundUri, session.user.id, 'background') : null;
-        const payload = {
-          display_name: displayName.trim() || profile?.display_name || 'TALKZY User',
-          gender, country: country.trim() || profile?.country || 'India',
-          language: language.trim() || profile?.language || 'English',
-          bio: personalSignature.trim() || profile?.bio || '',
-          date_of_birth: dateOfBirth || profile?.date_of_birth || ''
-        };
+        const payload = { display_name: form.displayName.trim() || profile?.display_name || 'TALKZY User', gender: form.gender, country: form.country.trim() || profile?.country || 'India', language: form.language.trim() || profile?.language || 'English', bio: form.personalSignature.trim() || profile?.bio || '', date_of_birth: form.dateOfBirth || profile?.date_of_birth || '' };
         if (uploadedAvatar) payload.avatar_url = uploadedAvatar;
         if (uploadedBackground) payload.background_url = uploadedBackground;
         const result = await api('/api/profile',{method:'PUT',body:JSON.stringify(payload)});
         const updated = result?.profile || result;
-        setProfile(updated);
-        setAvatarUri(updated?.avatar_url || avatarUri);
-        setBackgroundUri(updated?.background_url || backgroundUri);
-        setPersonalSignature(payload.bio);
+        setProfile(updated); setAvatarUri(updated?.avatar_url || avatarUri); setBackgroundUri(updated?.background_url || backgroundUri); setPersonalSignature(payload.bio);
         Alert.alert('Saved','Your personal data has been updated.');
       } catch(e) { Alert.alert('Save failed',e?.message || 'Please try again.'); }
       finally { setProfileSaving(false); }
@@ -10313,9 +8832,9 @@ function renderEvents() {
     if (mePage === 'propStore') return <PropStoreScreen onClose={() => setMePage('home')} userId={session?.user?.id} api={api} profile={profile} />;
     if (mePage === 'cp' || mePage === 'cpSpace') return <CPSpaceScreen onClose={() => setMePage('home')} userId={session?.user?.id} api={api} profile={profile} />;
     if (mePage === 'uniqueId') return <UniqueIdScreen onClose={() => setMePage('home')} api={api} />;
-    if (mePage === 'coinSeller') return <CoinSellerPanel onClose={() => setMePage('home')} api={api} />;
+    if (mePage === 'coinSeller') return <HtmlCoinSellerPanel onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'vip') return <VipScreen onClose={() => setMePage('home')} profile={profile} api={api} />;
-    if (mePage === 'svip') return <SVIPScreen onClose={() => setMePage('home')} profile={profile} />;
+    if (mePage === 'svip') return <HtmlSVIPScreen onClose={() => setMePage('home')} profile={profile} />;
   if (mePage === 'family') return <FamilyScreen onClose={() => setMePage('home')} api={api} profile={profile} countries={countries} onOpenRoom={room => { const isOwner = room?.owner_id === session?.user?.id; if (room?.room_type === 'locked' && !isOwner) { setJoinTargetRoom(room); setJoinMode('tourist'); setJoinPassword(''); setShowJoinPassword(true); return; } submitRoomVisit(room, ''); }} />;
   if (mePage === 'assetStudio' && isFounderAccount) return <FounderControlCenter api={api} onBack={() => setMePage('home')} />;
     if (mePage === 'level') {
@@ -10332,125 +8851,23 @@ function renderEvents() {
       const levelProgress = isActive
         ? (currentLevel >= 270 ? 1 : Math.max(0, Math.min(1, (currentExp - activityCurrentFloor) / Math.max(1, activityNextFloor - activityCurrentFloor))))
         : 0;
-      const format = value => Math.max(0, Number(value) || 0).toLocaleString();
-      const accent = isWealth ? '#E34BCE' : isCharm ? '#FF8C67' : '#16C6C4';
-      const accent2 = isWealth ? '#4779F5' : isCharm ? '#F44C9D' : '#35D5C2';
-      const ranges = Array.from({length:27},(_,i)=>({from:i*10+1,to:i*10+10,level:(i+1)*10}));
-
-      const rewardGroups = [
-        {title:'Activity level sign',levels:[1,10,20,30,40,50,60,70,80,90,100,110,120,130,140],kind:'sign',bg:'#D9F8F7',colors:['#E9B65B','#50C6E9','#BA75ED','#F06EAB','#47CFA8']},
-        {title:'Activity level medal',levels:[30,50,80,100],kind:'medal',bg:'#EAF1FF',colors:['#36B77C','#347FE8','#B14CE0','#D84C3D']},
-        {title:'Activity level headwear',levels:[10,20,35],kind:'headwear',bg:'#FFF1E1',colors:['#49BDE8','#DB64C7','#E6A23B']},
-        {title:'Activity level mount',levels:[15,25,40],kind:'mount',bg:'#DDF9F0',colors:['#3D9ED8','#E64F4F','#B3B83D']}
-      ];
-      const renderRewardMark = (group,index,level) => {
-        const color = group.colors[index % group.colors.length];
-        if (group.kind === 'sign') return <View style={{minWidth:38,height:22,paddingHorizontal:7,borderRadius:13,backgroundColor:color,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'rgba(255,255,255,0.9)'}}><Text style={{fontSize:10,fontWeight:'900',color:'#FFFFFF'}}>★ {level}</Text></View>;
-        if (group.kind === 'medal') return <View style={{width:42,height:42,alignItems:'center',justifyContent:'center'}}><Svg width="42" height="42" viewBox="0 0 42 42"><Path d="M11 3 L21 12 L31 3 L29 24 L13 24 Z" fill={color}/><Circle cx="21" cy="21" r="14" fill={color} stroke="#F9D77C" strokeWidth="3"/><Circle cx="21" cy="21" r="9" fill="none" stroke="#FFF3B0" strokeWidth="1.5"/></Svg><Text style={{position:'absolute',fontSize:10,fontWeight:'900',color:'#FFFFFF'}}>{level}</Text></View>;
-        if (group.kind === 'headwear') return <View style={{width:43,height:38,alignItems:'center',justifyContent:'center'}}><Svg width="43" height="38" viewBox="0 0 43 38"><Path d="M6 26 C6 8 37 8 37 26" stroke={color} strokeWidth="4" fill="none"/><Path d="M4 27 Q21 33 39 27" stroke="#E7C77A" strokeWidth="3" fill="none"/><Circle cx="21" cy="10" r="4" fill={color}/></Svg></View>;
-        return <View style={{width:48,height:36,alignItems:'center',justifyContent:'center'}}><Svg width="48" height="36" viewBox="0 0 48 36"><Path d="M5 22 L13 11 L27 11 L37 18 L44 20 L42 27 L8 27 Z" fill={color} stroke="#FFFFFF" strokeWidth="1.5"/><Circle cx="15" cy="28" r="4" fill="#48515D"/><Circle cx="35" cy="28" r="4" fill="#48515D"/><Path d="M26 11 L30 4 L35 12" stroke="#48515D" strokeWidth="2" fill="none"/></Svg></View>;
-      };
+      const activityProgression = Array.from({length:27},(_,i)=>({
+        level:(i+1)*10,
+        exp:activityExpForLevel((i+1)*10)
+      }));
       return (
-        <View style={lightPage}>
-          <View style={{height:52,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#F1F1F3'}}>
-            <TouchableOpacity onPress={()=>setMePage('home')} style={{position:'absolute',left:12,padding:8}}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
-            <Text style={{fontSize:16,fontWeight:'800',color:'#17191D'}}>Level</Text>
-            <TouchableOpacity onPress={()=>setLevelTab(levelTab)} style={{position:'absolute',right:13,padding:8}}><HtmlCssIcon name="refresh" size={22} color="#F7D98B" /></TouchableOpacity>
-          </View>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:28,backgroundColor:'#FFFFFF'}}>
-            <View style={{height:49,marginHorizontal:15,marginTop:8,borderRadius:25,backgroundColor:'#F4EEFF',flexDirection:'row',alignItems:'center',padding:4}}>
-              {['Wealth','Charm','Activity'].map(tab=><TouchableOpacity key={tab} onPress={()=>setLevelTab(tab)} style={{flex:1,height:39,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:levelTab===tab?'#FFFFFF':'transparent',elevation:levelTab===tab?1:0}}>
-                <Text style={{fontSize:14,fontWeight:levelTab===tab?'800':'600',color:levelTab===tab?'#292B31':'#9996A5'}}>{tab}</Text>
-              </TouchableOpacity>)}
-            </View>
-            <View style={{height:112,marginHorizontal:15,marginTop:11,borderRadius:8,overflow:'hidden',backgroundColor:accent2}}>
-              <Svg width="100%" height="100%" style={{position:'absolute'}}>
-                <Defs><SvgLinearGradient id="levelCardGradient" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={accent2}/><Stop offset="1" stopColor={accent}/></SvgLinearGradient></Defs>
-                <Rect x="0" y="0" width="100%" height="100%" fill="url(#levelCardGradient)"/>
-              </Svg>
-              <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:27,paddingTop:16}}>
-                <View style={{width:61,height:61,borderRadius:31,borderWidth:3,borderColor:'rgba(255,255,255,0.85)',backgroundColor:'rgba(255,255,255,0.25)',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
-                  {profile?.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:55,height:55,borderRadius:28}}/>:<Text style={{fontSize:27}}>👤</Text>}
-                </View>
-                <View style={{flex:1,marginLeft:13}}>
-                  <Text style={{fontSize:26,fontWeight:'900',color:'#FFFFFF'}}>LV.{currentLevel}</Text>
-                  <View style={{height:4,backgroundColor:'rgba(255,255,255,0.5)',marginTop:5,borderRadius:4}}/>
-                  <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:5}}>
-                    <Text style={{fontSize:10,color:'#FFFFFF'}}>LV.{currentLevel}</Text>
-                    <Text style={{fontSize:10,color:'#FFFFFF'}}>LV.{currentLevel+1}</Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-            <View style={{height:69,marginHorizontal:15,backgroundColor:'#FFFFFF',borderBottomLeftRadius:8,borderBottomRightRadius:8,flexDirection:'row',alignItems:'center'}}>
-              <View style={{flex:1,alignItems:'center',borderRightWidth:1,borderRightColor:'#F0F0F0'}}>
-                <Text style={{fontSize:23,fontWeight:'800',color:'#34363A'}}>{format(currentExp)}</Text>
-                <Text style={{fontSize:13,color:'#A2A2A2'}}>Current experience</Text>
-              </View>
-              <View style={{flex:1,alignItems:'center'}}>
-                <Text style={{fontSize:23,fontWeight:'800',color:'#34363A'}}>{format(nextLevelExp)}</Text>
-                <Text style={{fontSize:13,color:'#A2A2A2'}}>Next level experience</Text>
-              </View>
-            </View>
-            {isActive ? (
-              <View style={{marginHorizontal:15,marginTop:18}}>
-                <View style={{backgroundColor:'#E9FBFA',borderRadius:9,padding:13,marginBottom:13,borderWidth:1,borderColor:'#C7F0ED'}}>
-                  <Text style={{fontSize:14,fontWeight:'900',color:'#176E6A',marginBottom:5}}>How to earn Activity EXP</Text>
-                  <Text style={{fontSize:12,color:'#426C6A',lineHeight:19}}>Participate in a Room Rocket Launch and finish in the Top 3 to earn Activity EXP. The EXP reward for each rank is configured separately and is not displayed as an invented amount.</Text>
-                </View>
-                <View style={{backgroundColor:'#FFFFFF',borderRadius:8,padding:13,marginBottom:13}}>
-                  <Text style={{fontSize:14,fontWeight:'900',color:'#333333',marginBottom:9}}>Activity level progression</Text>
-                  <Text style={{fontSize:12,color:'#777777',lineHeight:19}}>Level 1 starts at 500,000 EXP. Progression increases non-linearly through Level 270.</Text>
-                  <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:10}}>
-                    <Text style={{fontSize:11,color:'#777777'}}>LV.1 · 500,000 EXP</Text>
-                    <Text style={{fontSize:11,color:'#777777'}}>LV.270 · 72,765,000,000 EXP</Text>
-                  </View>
-                  <View style={{height:5,backgroundColor:'#EAEAEA',borderRadius:5,marginTop:8,overflow:'hidden'}}>
-                    <View style={{height:5,width:`${Math.round(levelProgress*100)}%`,backgroundColor:'#16BDB5',borderRadius:5}}/>
-                  </View>
-                  <Text style={{fontSize:11,color:'#777777',marginTop:7}}>Current level progress: {Math.round(levelProgress*100)}%</Text>
-                  <View style={{marginTop:12}}>
-                    {Array.from({length:27},(_,i)=>(i+1)*10).map(level=><View key={level} style={{height:30,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:'#F2F2F2'}}>
-                      <Text style={{fontSize:11,color:'#777777'}}>Level {level}</Text>
-                      <Text style={{fontSize:11,color:'#555555',fontWeight:'700'}}>{activityExpForLevel(level).toLocaleString()} EXP</Text>
-                    </View>)}
-                  </View>
-                </View>
-                {rewardGroups.map((group,groupIndex)=><View key={group.title} style={{marginTop:13,borderRadius:7,overflow:'hidden',backgroundColor:group.bg,paddingHorizontal:10,paddingTop:10,paddingBottom:8}}>
-                  <Text style={{fontSize:16,fontWeight:'900',textAlign:'center',color:'#34363A',marginBottom:10}}>{group.title}</Text>
-                  <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-around'}}>
-                    {group.levels.map((level,index)=><View key={level} style={{width:group.kind==='sign'?'19%':'23%',alignItems:'center',justifyContent:'center',marginBottom:group.kind==='sign'?8:12}}>
-                      {renderRewardMark(group,index,level)}
-                      {group.kind!=='sign'&&<Text style={{fontSize:10,color:'#50545A',marginTop:3}}>Lv.{level}</Text>}
-                    </View>)}
-                  </View>
-                </View>)}
-              </View>
-            ) : (
-              <View style={{marginHorizontal:15,marginTop:14}}>
-                <View style={{height:32,flexDirection:'row',alignItems:'center'}}>
-                  <Text style={{flex:1,textAlign:'center',fontSize:12,fontWeight:'800',color:'#111111'}}>Level range(Lv.)</Text>
-                  <Text style={{flex:1,textAlign:'center',fontSize:12,fontWeight:'800',color:'#111111'}}>Level icon</Text>
-                  {isWealth&&<Text style={{flex:1,textAlign:'center',fontSize:12,fontWeight:'800',color:'#111111'}}>Entry effect</Text>}
-                </View>
-                {ranges.map((item,index)=><View key={item.from} style={{height:42,flexDirection:'row',alignItems:'center'}}>
-                  <Text style={{flex:1,textAlign:'center',fontSize:12,color:'#999999'}}>{item.from}-{item.to}</Text>
-                  <View style={{flex:1,alignItems:'center'}}>
-                    <View style={{minWidth:36,height:17,borderRadius:10,backgroundColor:isCharm?['#F5B2C9','#F37EAF','#EC579D','#F28C65'][index%4]:['#F6D75B','#6ACD9D','#50B8E8','#A77AE8','#F08E55'][index%5],paddingHorizontal:7,alignItems:'center',justifyContent:'center'}}>
-                      <Text style={{fontSize:9,fontWeight:'900',color:'#FFFFFF'}}>{item.level}</Text>
-                    </View>
-                  </View>
-                  {isWealth&&<View style={{flex:1,alignItems:'center'}}>
-                    <View style={{minWidth:77,height:18,borderRadius:12,backgroundColor:['#58C9A5','#54B6E8','#9C7BE8','#E875A8'][index%4],alignItems:'center',justifyContent:'center',paddingHorizontal:5}}>
-                      <Text style={{fontSize:8,fontWeight:'800',color:'#FFFFFF'}}>✦ Entry effect</Text>
-                    </View>
-                  </View>}
-                </View>)}
-                {isWealth&&<Text style={{fontSize:11,color:'#A5A5A5',lineHeight:17,marginTop:12,marginBottom:8}}>Note: 10 coins' worth of Gold Gifts sent = 1 Wealth EXP.</Text>}
-              </View>
-            )}
-          </ScrollView>
-        </View>
+        <HtmlLevelScreen
+          tab={levelTab}
+          currentLevel={currentLevel}
+          currentExp={currentExp}
+          nextLevelExp={nextLevelExp}
+          progress={levelProgress}
+          avatarUrl={profile?.avatar_url}
+          activityProgression={activityProgression}
+          onBack={() => setMePage('home')}
+          onTabChange={setLevelTab}
+          onRefresh={() => setLevelTab(levelTab)}
+        />
       );
     }
     if (mePage === 'detail') {
@@ -10472,163 +8889,94 @@ function renderEvents() {
         'SVIP': 'SVIP membership details and available benefits will appear here.',
         'BlackList': 'Blocked accounts are managed from your account safety controls. If no blocked accounts are available, this list remains empty.'
       };
+      const detailIcons = {
+        Achievement:'🏅', Influence:'👑', 'Game Level':'🎮', Level:'💚',
+        Mystery:'🎭', 'Props store':'🛍️', 'Special ID':'🛡️', Title:'🎖️',
+        'CP space':'♡', Family:'👨‍👩‍👧', 'Gift received':'🎁',
+        'Ticket Center':'🎫'
+      };
       return (
-        <View style={lightPage}>
-          {pageHeader(meDetail,()=>setMePage('home'))}
-          <ScrollView contentContainerStyle={{padding:16,paddingBottom:30}}>
-            <View style={{backgroundColor:'#F7F8FA',borderRadius:14,padding:18,marginBottom:14}}>
-              <Text style={{fontSize:34,textAlign:'center',marginBottom:10}}>
-                {meDetail==='Achievement'?'🏅':meDetail==='Influence'?'👑':meDetail==='Game Level'?'🎮':meDetail==='Level'?'💚':meDetail==='Mystery'?'🎭':meDetail==='Props store'?'🛍️':meDetail==='Special ID'?'🛡️':meDetail==='Title'?'🎖️':meDetail==='Family'?'👨‍👩‍👧':meDetail==='Gift received'?'🎁':meDetail==='Ticket Center'?'🎫':'♡'}
-              </Text>
-              <Text style={{fontSize:15,fontWeight:'800',color:'#25272B',textAlign:'center'}}>{meDetail}</Text>
-              <Text style={{fontSize:13,color:'#777D84',textAlign:'center',lineHeight:20,marginTop:8}}>{detailDescriptions[meDetail] || 'This section is not available yet.'}</Text>
-            </View>
-            {meDetail==='Achievement' ? (
-              <View style={{backgroundColor:'#FFFFFF',borderRadius:12,padding:16}}>
-                <Text style={{fontSize:13,color:'#333',fontWeight:'700'}}>Medals earned</Text>
-                <Text style={{fontSize:25,color:'#202226',fontWeight:'900',marginTop:6}}>{Number(profile?.medal_count||0).toLocaleString()}</Text>
-              </View>
-            ) : meDetail==='Invite friends' ? null : null}
-            {['Achievement','Influence','Game Level','Level','Mystery','Props store','Special ID','Title','CP space','Family','Gift received','Help and feedback','Ticket Center','VIP','SVIP','BlackList'].includes(meDetail) && (
-              <Text style={{fontSize:11,color:'#A0A4A8',textAlign:'center',marginTop:16}}>No account records are currently available to display.</Text>
-            )}
-          </ScrollView>
-        </View>
+        <HtmlMeDetailScreen
+          title={meDetail}
+          description={detailDescriptions[meDetail] || 'This section is not available yet.'}
+          icon={detailIcons[meDetail] || '♡'}
+          medalCount={profile?.medal_count}
+          onBack={() => setMePage('home')}
+        />
       );
     }
     if (mePage === 'personal') return (
-      <View style={lightPage}>
-        {pageHeader('Personal Data',()=>setMePage('home'))}
-        <ScrollView contentContainerStyle={{paddingBottom:24}} keyboardShouldPersistTaps="handled">
-          <View style={{paddingHorizontal:16,paddingTop:18,paddingBottom:18,borderBottomWidth:1,borderBottomColor:'#F0F0F2'}}>
-            <Text style={{fontSize:14,color:'#34363A',fontWeight:'800',marginBottom:12}}>Home Page Background</Text>
-            <TouchableOpacity onPress={chooseBackground} style={{height:112,borderRadius:10,backgroundColor:'#F3F4F5',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
-              {backgroundUri || profile?.background_url ? <Image source={{uri:backgroundUri || profile.background_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/> : <Text style={{fontSize:28,color:'#9DA2A8'}}>＋ Select background photo</Text>}
-              <View style={{position:'absolute',right:8,bottom:8,backgroundColor:'#27C7A3',paddingHorizontal:10,paddingVertical:6,borderRadius:14}}><Text style={{color:'#FFFFFF',fontSize:11,fontWeight:'800'}}>Change background</Text></View>
-            </TouchableOpacity>
-          </View>
-          <TouchableOpacity onPress={chooseAvatar} style={{height:82,paddingHorizontal:16,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:'#F2F2F4'}}>
-            <View><Text style={{fontSize:14,color:'#34363A',fontWeight:'800'}}>Profile DP</Text><Text style={{fontSize:11,color:'#9A9DA2',marginTop:4}}>Shown in your profile header</Text></View>
-            {avatarUri || profile?.avatar_url ? <Image source={{uri:avatarUri || profile.avatar_url}} style={{width:58,height:58,borderRadius:29}}/> : <Text style={{fontSize:22}}>＋</Text>}
-          </TouchableOpacity>
-          {row('','Nickname',displayName || profile?.display_name || 'Add nickname',()=>{setProfileEditField('Nickname');setProfileEditValue(displayName || profile?.display_name || '');})}
-          {row('','Sex',gender === 'Male' ? 'Boy' : gender === 'Female' ? 'Girl' : gender,()=>Alert.alert('Sex','Choose your gender.',[{text:'Boy',onPress:()=>setGender('Male')},{text:'Girl',onPress:()=>setGender('Female')},{text:'Other',onPress:()=>setGender('Other')},{text:'Cancel',style:'cancel'}]))}
-          {row('','Birthday',dateOfBirth || 'Select date',()=>{const d=dateOfBirth?new Date(dateOfBirth+'T00:00:00'):new Date();setDobCalendarMonth(new Date(d.getFullYear(),d.getMonth(),1));setShowDobCalendar(true);})}
-          {row('','Country',country || 'Select country',()=>{setProfileEditField('Country');setProfileEditValue(country || profile?.country || 'India');})}
-          {row('','Personal Signature',personalSignature || 'Add personal signature',()=>{setProfileEditField('Personal Signature');setProfileEditValue(personalSignature || profile?.bio || '');})}
-          <View style={{paddingHorizontal:16,paddingTop:18}}>
-            <TextInput value={personalSignature} onChangeText={setPersonalSignature} placeholder="Enter your personal signature" placeholderTextColor="#A8ADB2" maxLength={100} style={{color:'#33383D',fontSize:13,paddingVertical:10,borderBottomWidth:1,borderBottomColor:'#E9EAEC'}}/>
-            <Text style={{color:'#A3A7AC',fontSize:10,textAlign:'right'}}>{personalSignature.length}/100</Text>
-            <TouchableOpacity disabled={profileSaving} onPress={savePersonalData} style={{backgroundColor:'#28C7A4',padding:13,borderRadius:8,alignItems:'center',marginTop:14}}><Text style={{color:'#FFFFFF',fontWeight:'800'}}>{profileSaving?'Saving…':'Save'}</Text></TouchableOpacity>
-          </View>
-        </ScrollView>
-        <Modal visible={!!profileEditField} transparent animationType="fade" onRequestClose={()=>setProfileEditField(null)}>
-          <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'center',padding:24}}>
-            <View style={{backgroundColor:'#FFFFFF',borderRadius:14,padding:18}}>
-              <Text style={{fontSize:17,fontWeight:'800',color:'#222',marginBottom:12}}>{profileEditField}</Text>
-              <TextInput value={profileEditValue} onChangeText={setProfileEditValue} autoFocus placeholder={'Enter '+String(profileEditField||'').toLowerCase()} placeholderTextColor="#A8ADB2" style={{borderBottomWidth:1,borderBottomColor:'#DDE0E3',paddingVertical:10,color:'#222',fontSize:15}}/>
-              <View style={{flexDirection:'row',justifyContent:'flex-end',marginTop:18}}>
-                <TouchableOpacity onPress={()=>setProfileEditField(null)} style={{padding:10}}><Text style={{color:'#777'}}>Cancel</Text></TouchableOpacity>
-                <TouchableOpacity onPress={()=>{if(profileEditField==='Nickname')setDisplayName(profileEditValue);else if(profileEditField==='Country')setCountry(profileEditValue);else if(profileEditField==='Personal Signature')setPersonalSignature(profileEditValue);setProfileEditField(null);}} style={{padding:10}}><Text style={{color:'#25C7A3',fontWeight:'800'}}>Confirm</Text></TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
-        <Modal visible={showDobCalendar} transparent animationType="slide" onRequestClose={()=>setShowDobCalendar(false)}>
-          <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.45)',justifyContent:'flex-end'}}>
-            <View style={{backgroundColor:'#FFFFFF',padding:18,borderTopLeftRadius:18,borderTopRightRadius:18}}>
-              <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
-                <TouchableOpacity onPress={()=>setDobCalendarMonth(m=>new Date(m.getFullYear(),m.getMonth()-1,1))}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></TouchableOpacity>
-                <Text style={{fontWeight:'800',fontSize:16,color:'#222'}}>{dobCalendarMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
-                <TouchableOpacity onPress={()=>setDobCalendarMonth(m=>new Date(m.getFullYear(),m.getMonth()+1,1))}><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>
-              </View>
-              <View style={{flexDirection:'row',flexWrap:'wrap'}}>
-                {Array.from({length:new Date(dobCalendarMonth.getFullYear(),dobCalendarMonth.getMonth(),1).getDay()},(_,i)=><View key={'blank'+i} style={{width:'14.28%',height:42}}/>)}
-                {Array.from({length:new Date(dobCalendarMonth.getFullYear(),dobCalendarMonth.getMonth()+1,0).getDate()},(_,i)=>{const day=i+1;const val=dobCalendarMonth.getFullYear()+'-'+String(dobCalendarMonth.getMonth()+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');return <TouchableOpacity key={val} onPress={()=>{setDateOfBirth(val);setShowDobCalendar(false);}} style={{width:'14.28%',height:42,alignItems:'center',justifyContent:'center'}}><Text style={{color:val===dateOfBirth?'#28C7A4':'#333',fontWeight:val===dateOfBirth?'900':'500'}}>{day}</Text></TouchableOpacity>;})}
-              </View>
-              <TouchableOpacity onPress={()=>setShowDobCalendar(false)} style={{padding:12,alignItems:'center'}}><Text style={{color:'#28C7A4',fontWeight:'800'}}>Cancel</Text></TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
-      </View>
+      <HtmlPersonalDataScreen
+        profile={profile} displayName={displayName} gender={gender} country={country}
+        language={language} personalSignature={personalSignature} dateOfBirth={dateOfBirth}
+        avatarUri={avatarUri} backgroundUri={backgroundUri} busy={profileSaving}
+        onChange={values => {
+          setDisplayName(values.displayName); setGender(values.gender); setCountry(values.country);
+          setLanguage(values.language); setPersonalSignature(values.personalSignature); setDateOfBirth(values.dateOfBirth);
+        }}
+        onChooseAvatar={chooseAvatar} onChooseBackground={chooseBackground}
+        onSave={savePersonalData} onBack={() => setMePage('home')}
+      />
     );
     if (mePage === 'settings') return (
-      <View style={lightPage}>
-        {pageHeader('Setting',()=>setMePage('home'))}
-        <ScrollView contentContainerStyle={{paddingTop:6,paddingBottom:25}}>
-          {row('♧','Account','🔴 Unprotected',()=>Alert.alert('Account','Your account is signed in and protected by TALKZY account authentication.'))}
-          <View style={{height:10,backgroundColor:'#F5F5F7'}}/>
-          {row('♧','Broadcast display',broadcastDisplay?'On':'Off',()=>setBroadcastDisplay(v=>!v))}
-          {row('♙','Mic medal display',micMedalDisplay,()=>Alert.alert('Mic medal display','Choose medal display.',[{text:'VIP',onPress:()=>setMicMedalDisplay('VIP')},{text:'SVIP',onPress:()=>setMicMedalDisplay('SVIP')},{text:'Hide',onPress:()=>setMicMedalDisplay('Off')},{text:'Cancel',style:'cancel'}]))}
-          {row('♧','Privacy',privacyMode?'Enabled':'',()=>setPrivacyMode(v=>!v))}
-          {row('♙','BlackList','',()=>Alert.alert('BlackList','Your blocked users will appear here.'))}
-          {row('◎','Language',language,()=>Alert.alert('Language','Choose a language.',[{text:'English',onPress:()=>setLanguage('English')},{text:'Hindi',onPress:()=>setLanguage('Hindi')},{text:'Cancel',style:'cancel'}]))}
-          <View style={{height:10,backgroundColor:'#F5F5F7'}}/>
-          {row('▧','Appeal Center','',()=>Alert.alert('Appeal Center','No appeals to display.'))}
-          {row('▱','Version','V1.0.1',()=>Alert.alert('TALKZY','Version V1.0.1'))}
-          {row('▤','Other agreements','',()=>Alert.alert('Agreements','Terms and privacy agreements.'))}
-          <View style={{height:10,backgroundColor:'#F5F5F7'}}/>
-          {row('♜','clear cache','',()=>Alert.alert('Clear cache','Clear temporary app cache?', [{text:'Cancel',style:'cancel'},{text:'Clear',onPress:()=>Alert.alert('Cache','Temporary cache cleared.')}]))}
-          <TouchableOpacity onPress={signOut} style={{height:58,alignItems:'center',justifyContent:'center',backgroundColor:'#FFFFFF',marginTop:10}}><Text style={{fontSize:16,color:'#25C7A3'}}>Logout</Text></TouchableOpacity>
-        </ScrollView>
-      </View>
+      <HtmlSettingsScreen
+        broadcastDisplay={broadcastDisplay}
+        micMedalDisplay={micMedalDisplay}
+        privacyMode={privacyMode}
+        language={language}
+        onBack={() => setMePage('home')}
+        onToggleBroadcast={() => setBroadcastDisplay(v => !v)}
+        onTogglePrivacy={() => setPrivacyMode(v => !v)}
+        onSetMicMedal={() => Alert.alert('Mic medal display','Choose medal display.',[
+          {text:'VIP',onPress:()=>setMicMedalDisplay('VIP')},
+          {text:'SVIP',onPress:()=>setMicMedalDisplay('SVIP')},
+          {text:'Hide',onPress:()=>setMicMedalDisplay('Off')},
+          {text:'Cancel',style:'cancel'}
+        ])}
+        onSetLanguage={() => Alert.alert('Language','Choose a language.',[
+          {text:'English',onPress:()=>setLanguage('English')},
+          {text:'Hindi',onPress:()=>setLanguage('Hindi')},
+          {text:'Cancel',style:'cancel'}
+        ])}
+        onOpenAccount={() => Alert.alert('Account','Your account is signed in and protected by TALKZY account authentication.')}
+        onOpenBlacklist={() => Alert.alert('Blacklist','Your blocked users will appear here.')}
+        onOpenAppeals={() => Alert.alert('Appeal Center','No appeals to display.')}
+        onOpenAgreements={kind => Alert.alert('TALKZY',kind==='version'?'Version V1.0.1':'Terms and privacy agreements.')}
+        onClearCache={() => Alert.alert('Clear cache','Clear temporary app cache?',[
+          {text:'Cancel',style:'cancel'},
+          {text:'Clear',onPress:()=>Alert.alert('Cache','Temporary cache cleared.')}
+        ])}
+        onLogout={signOut}
+      />
     );
+
     return (
-      <View style={{flex:1,backgroundColor:'#F4F5FA',marginHorizontal:-15}}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:18}}>
-          <View style={{paddingHorizontal:17,paddingTop:18,paddingBottom:18,backgroundColor:'#F0FFF9'}}>
-            <View style={{flexDirection:'row',alignItems:'center'}}>
-              <TouchableOpacity onPress={()=>openPublicProfile(profile)}>
-                {profile?.avatar_url || avatarUri ? <Image source={{uri:avatarUri || profile.avatar_url}} style={{width:54,height:54,borderRadius:27,borderWidth:2,borderColor:'#31D0B0'}}/> : <View style={{width:54,height:54,borderRadius:27,backgroundColor:'#DDEBE7',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:28}}>👤</Text></View>}
-              </TouchableOpacity>
-              <TouchableOpacity onPress={()=>openPublicProfile(profile)} style={{flex:1,marginLeft:10}}>
-                <Text style={{fontSize:16,fontWeight:'900',color:'#17191D'}}>{profile?.display_name || displayName || 'TALKZY User'} ♂</Text>
-                <Text style={{fontSize:11,color:'#737A80',marginTop:4}}>ID:{profile?.talkzy_id || '—'}</Text>
-                <Text style={{fontSize:12,marginTop:5}}>🏅  {profile?.medal_count || 0} medals</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={()=>setMePage('settings')}><HtmlCssIcon name="profile" size={22} color="#F7D98B" /></TouchableOpacity>
-            </View>
-            <TouchableOpacity onPress={()=>setMePage('personal')} style={{marginTop:12,marginLeft:65}}><Text numberOfLines={1} style={{fontSize:11,color:'#A0A4A8'}}>✎ {profile?.bio || personalSignature || 'Add your personal signature'}</Text></TouchableOpacity>
-          </View>
-          <View style={{backgroundColor:'#FFFFFF',paddingVertical:16,flexDirection:'row',justifyContent:'space-around',marginBottom:12}}>
-            {[[String(profile?.visitor_count || 0),'Visitor'],[String(profile?.fans_count || 0),'Fans'],[String(profile?.follow_count || 0),'Follow']].map(([n,l])=><TouchableOpacity key={l} onPress={()=>Alert.alert(l,'Your '+l.toLowerCase()+' list')} style={{alignItems:'center',flex:1}}><Text style={{fontSize:22,fontWeight:'800',color:'#202226'}}>{n}</Text><Text style={{fontSize:12,color:'#A0A3A8',marginTop:5}}>{l}</Text></TouchableOpacity>)}
-          </View>
-          <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,padding:16,marginBottom:12}}>
-            <TouchableOpacity onPress={openWallet} style={{flexDirection:'row',alignItems:'center',marginBottom:14}}><Text style={{fontSize:15,color:'#202226',flex:1}}>Wallet</Text><Text style={{fontSize:11,color:'#FFFFFF',backgroundColor:'#FF9B34',overflow:'hidden',borderRadius:12,paddingHorizontal:9,paddingVertical:4}}>🎁 First Buy Offer</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>
-            <View style={{flexDirection:'row',gap:10}}>
-              {['VIP','SVIP'].map((v,i)=><TouchableOpacity key={v} onPress={()=>openMeDestination(v)} style={{flex:1,height:67,borderRadius:10,backgroundColor:i===0?'#FFF0BD':'#F9D7C5',flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:14}}><Text style={{fontSize:16,fontWeight:'900',color:'#79501D'}}>{v}</Text><Text style={{fontSize:30}}>{i===0?'👑':'🏆'}</Text></TouchableOpacity>)}
-            </View>
-          </View>
-          {isCoinSeller && <TouchableOpacity onPress={()=>setMePage('coinSeller')} style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:12,padding:15,marginBottom:12,flexDirection:'row',alignItems:'center'}}><Text style={{fontSize:14,color:'#202226',fontWeight:'700',flex:1}}>Coin Seller Panel</Text><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></TouchableOpacity>}
-          {isFounderAccount && (
-          <>
-          <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,paddingHorizontal:8,paddingVertical:14,marginBottom:12}}>
-            <View style={{flexDirection:'row',flexWrap:'wrap'}}>
-              {[
-                ['⭐','Achievement','#FFF1D9'],['👑','Influence','#F1EEFF'],['🏆','Game Level','#FFE9E2'],['💚','Level','#E4FFF0'],
-                ['🎭','Mystery','#F4E9FF'],['🛍️','Props store','#E1FFF7'],['🛡️','Special ID','#E4F7FF'],['🎖️','Title','#FFE9FB']
-              ].map(([ic,label,bg])=><TouchableOpacity key={label} onPress={()=>openMeDestination(label)} style={{width:'25%',alignItems:'center',paddingVertical:9}}>
-                <View style={{width:50,height:50,borderRadius:17,backgroundColor:bg,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:26}}>{ic}</Text></View>
-                <Text style={{fontSize:12,fontWeight:'700',color:'#25272B',marginTop:7}}>{label}</Text>
-              </TouchableOpacity>)}
-            </View>
-          </View>
-          <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,overflow:'hidden'}}>
-            {row('♡','CP','',()=>openMeDestination('CP'))}
-            {row('♙','Gift received','',()=>openMeDestination('Gift received'))}
-            {row('♧','Invite friends','',()=>openMeDestination('Invite friends'))}
-            {row('?','Help and feedback','',()=>openMeDestination('Help and feedback'))}
-            {row('▤','Ticket Center','View all tickets',()=>openMeDestination('Ticket Center'))}
-            {row('⚙','Setting','',()=>setMePage('settings'))}
-            {isFounderAccount && row('🎨','Founder Control Center','Manage prices, Prop Store, events, artwork and live content',()=>setMePage('assetStudio'))}
-          </View>
-          </>
-          )}
-          <View style={{marginHorizontal:16,backgroundColor:'#FFFFFF',borderRadius:14,overflow:'hidden',marginBottom:12}}>
-            {row('♧','Family','Explore and join families',()=>openMeDestination('Family'))}
-          </View>
-        </ScrollView>
-      </View>
+      <HtmlMeHomeScreen
+        profile={profile}
+        avatarUri={avatarUri}
+        displayName={displayName}
+        personalSignature={personalSignature}
+        isFounder={isFounderAccount}
+        isCoinSeller={isCoinSeller}
+        onOpenProfile={() => openPublicProfile(profile)}
+        onOpenSettings={() => setMePage('settings')}
+        onOpenWallet={openWallet}
+        onOpenVip={() => openMeDestination('VIP')}
+        onOpenSvip={() => openMeDestination('SVIP')}
+        onOpenSeller={() => setMePage('coinSeller')}
+        onOpenFamily={() => openMeDestination('Family')}
+        onOpenItem={label => {
+          if (label === 'Personal Data') { setMePage('personal'); return; }
+          if (label === 'Setting') { setMePage('settings'); return; }
+          if (label === 'Invite friends') { openMeDestination('Invite friends'); return; }
+          if (label === 'CP') { openMeDestination('CP'); return; }
+          if (label === 'Props store') { openMeDestination('Props store'); return; }
+          if (label === 'Special ID') { openMeDestination('Special ID'); return; }
+          if (label === 'Level') { openMeDestination('Level'); return; }
+          if (label === 'Gift received' || label === 'Achievement' || label === 'Influence' || label === 'Game Level' || label === 'Mystery' || label === 'Title' || label === 'Help and feedback' || label === 'Ticket Center') { openMeDestination(label); return; }
+          Alert.alert(label, 'Your ' + label.toLowerCase() + ' list');
+        }}
+      />
     );
   }
 
@@ -10638,162 +8986,17 @@ function renderEvents() {
 
   function renderProfileSetup() {
     return (
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: 35 }}
-      >
-
-        <Heading>Complete Your Profile</Heading>
-
-        <Text style={{ color: C.muted, marginBottom: 15 }}>
-          Complete your details before entering TALKZY.
-        </Text>
-
-        <TouchableOpacity
-          onPress={chooseAvatar}
-          style={{ alignItems: 'center', marginVertical: 15 }}
-        >
-          {avatarUri ? (
-            <Image
-              source={{ uri: avatarUri }}
-              style={{
-                width: 105,
-                height: 105,
-                borderRadius: 55
-              }}
-            />
-          ) : (
-            <View
-              style={{
-                width: 105,
-                height: 105,
-                borderRadius: 55,
-                backgroundColor: C.panel2,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderWidth: 2,
-                borderColor: C.accent
-              }}
-            >
-              <Text style={{ fontSize: 36 }}>📷</Text>
-            </View>
-          )}
-
-          <Text
-            style={{
-              color: C.accent,
-              marginTop: 10,
-              fontWeight: '800'
-            }}
-          >
-            Add Profile Picture
-          </Text>
-        </TouchableOpacity>
-
-        <Field
-          label="Display Name"
-          value={displayName}
-          onChangeText={setDisplayName}
-          placeholder="Enter your name"
-        />
-
-        <SectionTitle>Gender</SectionTitle>
-
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          {['Male', 'Female', 'Other', 'Prefer not to say'].map(item => (
-            <Chip
-              key={item}
-              title={item}
-              active={gender === item}
-              onPress={() => setGender(item)}
-            />
-          ))}
-        </View>
-
-        <Text style={{ color: C.text, fontSize: 13, fontWeight: '800', marginTop: 15, marginBottom: 7 }}>Date of Birth</Text>
-        <Pressable
-          onPress={() => {
-            const existing = dateOfBirth ? new Date(dateOfBirth + 'T00:00:00') : new Date();
-            setDobCalendarMonth(Number.isNaN(existing.getTime()) ? new Date(new Date().getFullYear(), new Date().getMonth(), 1) : new Date(existing.getFullYear(), existing.getMonth(), 1));
-            setShowDobCalendar(true);
-          }}
-          style={{ backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, borderRadius: 11, paddingHorizontal: 14, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-        >
-          <Text style={{ color: dateOfBirth ? C.text : C.muted, fontSize: 14 }}>
-            {dateOfBirth ? new Date(dateOfBirth + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : 'Select your date of birth'}
-          </Text>
-          <HtmlCssIcon name="grid" size={22} color="#F7D98B" />
-        </Pressable>
-        <Modal visible={showDobCalendar} transparent animationType="slide" onRequestClose={() => setShowDobCalendar(false)}>
-          <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.68)', justifyContent: 'flex-end' }}>
-            <View style={{ backgroundColor: C.panel, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, paddingBottom: 28 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-                <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>Date of Birth</Text>
-                <Pressable onPress={() => setShowDobCalendar(false)}><Text style={{ color: C.accent, fontWeight: '900' }}>CLOSE</Text></Pressable>
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                <Pressable onPress={() => setDobCalendarMonth(m => new Date(m.getFullYear(), m.getMonth() - 1, 1))} style={{ padding: 10 }}><HtmlCssIcon name="back" size={22} color="#F7D98B" /></Pressable>
-                <Text style={{ color: C.text, fontSize: 16, fontWeight: '900' }}>{dobCalendarMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</Text>
-                <Pressable
-                  disabled={dobCalendarMonth.getFullYear() === new Date().getFullYear() && dobCalendarMonth.getMonth() === new Date().getMonth()}
-                  onPress={() => setDobCalendarMonth(m => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
-                  style={{ padding: 10, opacity: dobCalendarMonth.getFullYear() === new Date().getFullYear() && dobCalendarMonth.getMonth() === new Date().getMonth() ? 0.25 : 1 }}
-                ><HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" /></Pressable>
-              </View>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginBottom: 8 }}>
-                {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(day => <Text key={day} style={{ width: '13%', textAlign: 'center', color: C.muted, fontSize: 11, fontWeight: '800' }}>{day}</Text>)}
-              </View>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-                {Array.from({ length: new Date(dobCalendarMonth.getFullYear(), dobCalendarMonth.getMonth(), 1).getDay() }, (_, i) => <View key={'blank-' + i} style={{ width: '14.2857%', height: 43 }} />)}
-                {Array.from({ length: new Date(dobCalendarMonth.getFullYear(), dobCalendarMonth.getMonth() + 1, 0).getDate() }, (_, i) => {
-                  const day = i + 1;
-                  const date = new Date(dobCalendarMonth.getFullYear(), dobCalendarMonth.getMonth(), day);
-                  const value = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
-                  const today = new Date(); today.setHours(0,0,0,0);
-                  const disabled = date > today;
-                  const selected = value === dateOfBirth;
-                  return <Pressable key={value} disabled={disabled} onPress={() => { setDateOfBirth(value); setShowDobCalendar(false); }} style={{ width: '14.2857%', height: 43, alignItems: 'center', justifyContent: 'center' }}>
-                    <View style={{ width: 35, height: 35, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? C.accent : 'transparent', borderWidth: !selected && value === (today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0')) ? 1 : 0, borderColor: C.accent }}>
-                      <Text style={{ color: disabled ? C.muted : selected ? '#FFFFFF' : C.text, fontWeight: selected ? '900' : '600', opacity: disabled ? 0.35 : 1 }}>{day}</Text>
-                    </View>
-                  </Pressable>;
-                })}
-              </View>
-              <Text style={{ color: C.muted, fontSize: 11, textAlign: 'center', marginTop: 12 }}>Future dates are unavailable.</Text>
-            </View>
-          </View>
-        </Modal>
-
-        <Field
-          label="Country"
-          value={country}
-          onChangeText={setCountry}
-          placeholder="Enter your country"
-        />
-            <Field
-  label="Language"
-  value={language}
-  onChangeText={setLanguage}
-  placeholder="Select your language"
-/>
-
-<Field
-  label="Bio"
-  value={bio}
-  onChangeText={setBio}
-  placeholder="Tell us about yourself"
-/>
-
-        <Button
-          title={saving ? 'Saving Profile...' : 'Complete Profile'}
-          onPress={completeProfile}
-          disabled={saving}
-        />
-      </ScrollView>
+      <HtmlProfileSetupScreen
+        profile={profile}
+        avatarUri={avatarUri}
+        onPickAvatar={chooseAvatar}
+        onComplete={completeProfile}
+        saving={saving}
+      />
     );
   }
 
-  // =========================================
+    // =========================================
   // LOGIN / SIGNUP SCREEN
   // =========================================
 
@@ -12485,7 +10688,7 @@ function renderMainContent() {
         }}
       >
         <StatusBar barStyle="light-content" />
-        {renderAuth()}
+        <HtmlAuthScreen onLogin={signIn} onSignup={signUp} onGoogle={signInWithGoogle} saving={saving} />
       </SafeAreaView>
     );
   }
