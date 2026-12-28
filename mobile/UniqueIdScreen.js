@@ -76,6 +76,7 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
       (!query.trim() || String(item.id || '').toLowerCase().includes(query.trim().toLowerCase()))
     );
   }, [catalog, tier, tab, group, query, refreshKey]);
+  const validItems = items.filter(item => item && item.id != null);
   const changeTab = value => {
     if (value === 'Letter' && unlockedLevel < 4) {
       Alert.alert('Letter IDs locked', 'Letter IDs unlock when you reach L4 ($10,000 historical recharge).');
@@ -139,7 +140,7 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
       group={group}
       groups={groups}
       query={query}
-      items={items.filter(item=>item&&item.id!=null)}
+      items={validItems}
       selected={selected}
       showRules={showRules}
       onClose={onClose}
@@ -150,7 +151,7 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
       onTab={changeTab}
       onTier={changeTier}
       onGroup={value=>{setGroup(value);setSelected(null);}}
-      onSelect={index=>setSelected(items[index]||null)}
+      onSelect={index=>setSelected(validItems[index]||null)}
       onApply={apply}
       onOrdinary={()=>Alert.alert('Ordinary Letters','Search for a preferred 5–8 character letter ID. Availability and eligibility will be supplied by the Founder Panel.')}
     />
