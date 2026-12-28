@@ -1537,6 +1537,8 @@ const [memberSearch, setMemberSearch] = useState('');
 const [roomDpUploading, setRoomDpUploading] = useState(false);
   const [loadingRooms, setLoadingRooms] = useState(false);
   const [roomsLoadError, setRoomsLoadError] = useState('');
+  const [popularRoomsHasMore, setPopularRoomsHasMore] = useState(false);
+  const [popularRoomsLoadingMore, setPopularRoomsLoadingMore] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState(null);
   const selectedRoomIdRef = useRef(null);
   const [roomTrophyDisplay, setRoomTrophyDisplay] = useState(0);
@@ -4061,6 +4063,28 @@ setActivityPosterTemplate(null);
       setRoomsLoadError(error.message || 'Could not load public rooms.');
     } finally {
       setLoadingRooms(false);
+    }
+  }
+
+  async function loadPopularRooms(sort = popularRoomFilter, append = false) {
+    try {
+      if (append) setPopularRoomsLoadingMore(true);
+      else { setLoadingRooms(true); setRoomsLoadError(''); }
+      const offset = append ? rooms.length : 0;
+      const result = await api('/api/rooms?sort=' + encodeURIComponent(String(sort).toLowerCase()) + '&offset=' + offset + '&limit=50');
+      const incoming = Array.isArray(result.rooms) ? result.rooms : [];
+      setRooms(current => {
+        if (!append) return incoming;
+        const combined = [...current, ...incoming];
+        return Array.from(new Map(combined.map(room => [room.id, room])).values());
+      });
+      setPopularRoomsHasMore(Boolean(result.hasMore));
+    } catch (error) {
+      console.log('Popular rooms error:', error.message);
+      setRoomsLoadError(error.message || 'Could not load rooms.');
+    } finally {
+      setLoadingRooms(false);
+      setPopularRoomsLoadingMore(false);
     }
   }
 
@@ -7482,12 +7506,13 @@ function renderPopular() {
         </Pressable>)}
       </View>
       <View style={{height:34,marginBottom:9}}>
-        <HtmlRoomListTabs mode="popular" activeTab={popularRoomFilter} onChange={setPopularRoomFilter} />
+        <HtmlRoomListTabs mode="popular" activeTab={popularRoomFilter} onChange={value=>{setPopularRoomFilter(value);loadPopularRooms(value,false);}} />
       </View>
       {loadingRooms?<ActivityIndicator color="#20B99A" style={{padding:20}}/>:roomsLoadError?<View style={{alignItems:'center',padding:20}}><Text style={{color:'#C65B5B',textAlign:'center',fontSize:12,marginBottom:10}}>{roomsLoadError}</Text><TouchableOpacity onPress={loadPublicRooms} style={{paddingHorizontal:18,paddingVertical:9,borderRadius:18,backgroundColor:'#DDF7F2'}}><Text style={{color:'#167F6D',fontWeight:'800'}}>Retry</Text></TouchableOpacity></View>:visibleRooms.length===0?<Text style={{color:'#929AA2',textAlign:'center',padding:20,fontSize:12}}>No {popularRoomFilter.toLowerCase()} rooms available.</Text>:
         visibleRooms.map((room,index)=><React.Fragment key={(popularRoomFilter==='Hot'?'hot-':'new-')+room.id}>
           {renderPopularRoomCard(room)}
         </React.Fragment>)}
+      {!loadingRooms && !roomsLoadError && visibleRooms.length>0 && popularRoomsHasMore?<View style={{alignItems:'center',paddingVertical:14}}><TouchableOpacity disabled={popularRoomsLoadingMore} onPress={()=>loadPopularRooms(popularRoomFilter,true)} style={{paddingHorizontal:24,paddingVertical:10,borderRadius:20,backgroundColor:'#DDF7F2',opacity:popularRoomsLoadingMore?0.6:1}}>{popularRoomsLoadingMore?<ActivityIndicator color="#167F6D"/>:<Text style={{color:'#167F6D',fontWeight:'800',fontSize:12}}>Load more rooms</Text>}</TouchableOpacity></View>:null}
     </>
   );
 }
@@ -7797,7 +7822,7 @@ function renderEvents() {
     return <View style={{flexDirection:'row',alignItems:'center',paddingTop:1,paddingBottom:5,borderBottomWidth:1,borderBottomColor:'#E7E9EC',backgroundColor:'#E4F8F2'}}>
       {['Mine','Popular','Discover','Events'].map(item=>{const active=roomTab===item;return <TouchableOpacity key={item} activeOpacity={0.8} onPress={()=>{
         setRoomTab(item);
-        if(item==='Popular'||item==='Mine'){loadPublicRooms();loadMyRooms();if(item==='Mine')loadFollowedRooms();if(item==='Popular'){loadOfficialEvents();}}
+        if(item==='Popular'||item==='Mine'){if(item==='Popular')loadPopularRooms('Hot',false);else loadPublicRooms();loadMyRooms();if(item==='Mine')loadFollowedRooms();if(item==='Popular'){loadOfficialEvents();}}
         if(item==='Events')loadOfficialEvents();
         if(item==='Discover'){loadPublicRooms();loadCommunityActivities('discover');loadDiscoverBigWins();}
       }} style={{flex:1,minWidth:0,minHeight:37,alignItems:'center',justifyContent:'center',paddingHorizontal:1}}>
