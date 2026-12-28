@@ -1,9 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import HtmlCssIcon from './HtmlCssIcon';
-import HtmlWalletOverview from './HtmlWalletOverview';
-import HtmlWalletSellerRecharge from './HtmlWalletSellerRecharge';
-import HtmlWalletDiamondBalance from './HtmlWalletDiamondBalance';
-import HtmlWalletHeader from './HtmlWalletHeader';
 import { ActivityIndicator, Alert, FlatList, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 const GOLD = '#F4B927';
@@ -128,18 +124,22 @@ export default function WalletScreens({
   }
 
   const header = (title, back = onBack) => (
-    <HtmlWalletHeader title={title} onBack={back} />
+    <View style={{height:48,flexDirection:'row',alignItems:'center',paddingHorizontal:14,backgroundColor:'#FFFFFF'}}>
+      <TouchableOpacity onPress={back} hitSlop={12} style={{width:34}}><HtmlCssIcon name="back" size={25} color="#222222" /></TouchableOpacity>
+      <Text style={{flex:1,textAlign:'center',fontSize:16,fontWeight:'800',color:DARK}}>{title}</Text>
+      <View style={{width:34}} />
+    </View>
   );
 
   const tabHeader = (
-    <HtmlWalletHeader
-      tabs
-      active={isDiamond?'diamond':'coin'}
-      onBack={onBack}
-      onCoins={()=>{setExchangeOpen(false);setScreen('wallet');}}
-      onDiamonds={()=>{setExchangeOpen(false);setScreen('walletDiamond');}}
-      onHistory={()=>{setDetailsCategory('');setScreen('walletHistory');}}
-    />
+    <View style={{height:48,flexDirection:'row',alignItems:'center',paddingHorizontal:12,backgroundColor:isDiamond?'#DFF2FF':'#FFF0C4',borderBottomWidth:1,borderBottomColor:'#F0F0F0'}}>
+      <TouchableOpacity onPress={onBack} style={{width:30}}><HtmlCssIcon name="back" size={24} color="#252525" /></TouchableOpacity>
+      <View style={{flex:1,flexDirection:'row',justifyContent:'center',gap:32}}>
+        <TouchableOpacity onPress={()=>{setExchangeOpen(false);setScreen('wallet');}}><Text style={{fontSize:15,fontWeight:!isDiamond?'900':'500',color:!isDiamond?'#222':'#888'}}>Coins</Text></TouchableOpacity>
+        <TouchableOpacity onPress={()=>{setExchangeOpen(false);setScreen('walletDiamond');}}><Text style={{fontSize:15,fontWeight:isDiamond?'900':'500',color:isDiamond?'#222':'#888'}}>Diamonds</Text></TouchableOpacity>
+      </View>
+      <TouchableOpacity onPress={()=>{setDetailsCategory('');setScreen('walletHistory');}} style={{width:30,alignItems:'flex-end'}}><HtmlCssIcon name="history" size={22} color="#333333" /></TouchableOpacity>
+    </View>
   );
 
   const balanceLine = (
@@ -220,30 +220,6 @@ export default function WalletScreens({
     </View>
   );
 
-  if ((screen === 'wallet' || screen === 'walletGold' || isDiamond) && !(isDiamond && exchangeOpen)) {
-    return (
-      <HtmlWalletOverview
-        isDiamond={isDiamond}
-        coinBalance={walletBalance}
-        diamondBalance={diamondBalance}
-        onBack={onBack}
-        onNavigate={next => { setExchangeOpen(false); setScreen(next); }}
-        onHistory={() => { setDetailsCategory(''); setScreen('walletHistory'); }}
-        onRefresh={async () => {
-          try {
-            const balances = await api('/api/wallet/balances', { method: 'GET' });
-            setWalletBalance?.(Number(balances.coin_balance || 0));
-            setDiamondBalance?.(Number(balances.diamond_balance || 0));
-          } catch (error) {
-            Alert.alert('Wallet refresh failed', error.message || 'Try again.');
-          }
-        }}
-        onExchange={() => { setAmount(''); setRequestId(''); setExchangeOpen(true); }}
-        onRecharge={() => setScreen('walletRecharge')}
-      />
-    );
-  }
-
   if (screen === 'wallet' || screen === 'walletGold' || isDiamond) {
     if (isDiamond && exchangeOpen) {
       return (
@@ -278,19 +254,23 @@ export default function WalletScreens({
       <View style={{flex:1,backgroundColor:BG}}>
         {tabHeader}
         {isDiamond ? (
-          <HtmlWalletDiamondBalance
-            balance={diamondBalance}
-            artUri={Image.resolveAssetSource(require('./assets/diamond.png')).uri}
-            onExchange={()=>{setAmount('');setRequestId('');setExchangeOpen(true);}}
-            height={220}
-          />
+          <ScrollView contentContainerStyle={{paddingBottom:20}}>
+            <View style={{height:112,margin:10,borderRadius:10,backgroundColor:'#199BE8',padding:16,overflow:'hidden'}}>
+              <Text style={{fontSize:11,color:'#E7F8FF'}}>My diamonds</Text>
+              <Text style={{fontSize:21,fontWeight:'900',color:'#FFFFFF',marginTop:3}}>{Number(diamondBalance||0).toFixed(2)}</Text>
+              <Image source={require('./assets/diamond.png')} resizeMode="contain" style={{position:'absolute',right:-6,top:5,width:150,height:100,opacity:0.45}}/>
+            </View>
+            <Text style={{fontSize:11,color:'#888',marginHorizontal:16,marginTop:3}}>Receive gift to get diamond</Text>
+            <TouchableOpacity onPress={()=>{setAmount('');setRequestId('');setExchangeOpen(true);}} style={{height:42,marginHorizontal:10,marginTop:12,borderRadius:24,borderWidth:1,borderColor:'#25C7A5',alignItems:'center',justifyContent:'center',backgroundColor:'#FFFFFF'}}>
+              <Text style={{fontSize:12,color:'#21C6A5',fontWeight:'900'}}>Exchange</Text>
+            </TouchableOpacity>
+          </ScrollView>
         ) : (
           <View style={{flex:1,backgroundColor:'#090D18'}}>
-            <HtmlWalletSellerRecharge
-              balance={walletBalance}
-              onRefresh={async()=>{try{const b=await api('/api/wallet/balances',{method:'GET'});setWalletBalance?.(Number(b.coin_balance||0));setDiamondBalance?.(Number(b.diamond_balance||0));}catch(e){Alert.alert('Wallet refresh failed',e.message||'Try again.');}}}
-              onHistory={()=>setScreen('walletHistory')}
-            />
+            <ScrollView contentContainerStyle={{paddingBottom:24}}>
+              {balanceLine}
+              {sellerRechargePanel}
+            </ScrollView>
           </View>
         )}
       </View>
