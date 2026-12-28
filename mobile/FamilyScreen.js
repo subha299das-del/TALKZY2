@@ -251,6 +251,9 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, countr
           memberLimit={activeMemberLimit}
           permission={data.permission}
           search={search}
+          management={!!data.management}
+          permissionRequests={data.permission_requests||[]}
+          onReviewPermission={(id,approved)=>approve(id,approved)}
           richRank={richRank}
           giftRanks={giftRanks}
           height={1080}
