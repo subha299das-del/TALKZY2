@@ -4488,6 +4488,29 @@ async function loadFollowedRooms(currentSession = session) {
   }
 }
 
+
+// Load the selected Room tab whenever the user enters Room or switches
+// between Mine, Popular, Discover, and Events. Previously these requests
+// only ran from the navigation press handler, so the default Mine tab could
+// render before its room data was ever requested.
+useEffect(() => {
+  if (screen !== 'main' || activeTab !== 'Room' || !session?.user?.id) return;
+  if (roomTab === 'Mine') {
+    if (mineTab === 'Joined') loadJoinedRooms();
+    else if (mineTab === 'Follow') loadFollowedRooms();
+    else loadMyRooms();
+  } else if (roomTab === 'Popular') {
+    loadPublicRooms();
+    loadOfficialEvents();
+  } else if (roomTab === 'Discover') {
+    loadPublicRooms();
+    loadCommunityActivities('discover');
+    loadDiscoverBigWins();
+  } else if (roomTab === 'Events') {
+    loadOfficialEvents();
+  }
+}, [screen, activeTab, roomTab, mineTab, session?.user?.id]);
+
 async function toggleFollowRoom(room) {
   if (!room || !session?.access_token) {
     Alert.alert('Login required', 'Please sign in again.');
@@ -7727,18 +7750,6 @@ function renderEvents() {
       activeTab={roomTab}
       onChange={item => {
         setRoomTab(item);
-        if (item === 'Popular' || item === 'Mine') {
-          loadPublicRooms();
-          loadMyRooms();
-          if (item === 'Mine') loadFollowedRooms();
-          if (item === 'Popular') loadOfficialEvents();
-        }
-        if (item === 'Events') loadOfficialEvents();
-        if (item === 'Discover') {
-          loadPublicRooms();
-          loadCommunityActivities('discover');
-          loadDiscoverBigWins();
-        }
       }}
       onSearch={() => {
         setRoomSearchQuery('');
