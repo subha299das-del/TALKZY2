@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'mobile/**'
+      - 'eas.json'
       - '.github/workflows/build-talkzy-apk.yml'
 
 permissions:
