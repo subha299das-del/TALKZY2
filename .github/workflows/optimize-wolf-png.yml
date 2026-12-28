@@ -1,0 +1,43 @@
+name: Optimize Jungle Kingdom Wolf PNG
+
+on:
+  push:
+    paths:
+      - '.github/workflows/optimize-wolf-png.yml'
+      - 'mobile/assets/wolf.png'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Optimize PNG losslessly
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y oxipng
+          before=$(stat -c%s mobile/assets/wolf.png)
+          oxipng -o 4 --strip safe mobile/assets/wolf.png
+          after=$(stat -c%s mobile/assets/wolf.png)
+          echo "Original bytes: $before"
+          echo "Optimized bytes: $after"
+          echo "Saved bytes: $((before-after))"
+          test "$after" -le "$before"
+      - name: Commit optimized asset
+        run: |
+          if git diff --quiet -- mobile/assets/wolf.png; then
+            echo "PNG already optimally encoded; no commit needed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile/assets/wolf.png
+          git commit -m "Optimize Jungle Kingdom wolf PNG losslessly"
+          git push origin HEAD:main
