@@ -1278,7 +1278,8 @@ const MOBILE_DATA_POLICIES = {
 async function canWriteRoomGameLobby(userId, action, rows, filters) {
   if (action === 'insert' || action === 'upsert') {
     for (const row of rows) {
-      if (row?.host_user_id !== userId || !row?.room_id) return false;
+      if (row?.host_user_id !== userId || !row?.room_id ||
+          typeof row?.lobby_id !== 'string' || !row.lobby_id.endsWith('-' + userId)) return false;
       const room = await getRoom(String(row.room_id));
       if (!room || room.status !== 'active' || !(await canEnterRoom(room, userId)) ||
           !(await isRoomMicSeat(room.id, userId)) ||
