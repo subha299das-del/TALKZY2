@@ -13,7 +13,7 @@ const pool = new Pool({
   connectionTimeoutMillis: 10000
 });
 const migrationDirectory = path.join(__dirname, 'migrations');
-const migrationPattern = /^\\d{14}_[a-z0-9_]+\\.sql$/;
+const migrationPattern = /^\d{14}_[a-z0-9_]+\.sql$/;
 
 function loadMigrations() {
   return fs.readdirSync(migrationDirectory)
@@ -63,7 +63,7 @@ async function main() {
           [migration.name, migration.checksum]
         );
       }
-      process.stdout.write('Baseline recorded for ' + migrations.length + ' existing server migrations. No SQL migration was executed.\\n');
+      process.stdout.write('Baseline recorded for ' + migrations.length + ' existing server migrations. No SQL migration was executed.\n');
       return;
     }
 
@@ -74,15 +74,15 @@ async function main() {
         if (previousChecksum !== migration.checksum) {
           throw new Error('Applied migration was modified: ' + migration.name + '. Add a new migration instead of editing an applied file.');
         }
-        process.stdout.write('APPLIED ' + migration.name + '\\n');
+        process.stdout.write('APPLIED ' + migration.name + '\n');
         continue;
       }
       pending += 1;
       if (mode === 'status') {
-        process.stdout.write('PENDING ' + migration.name + '\\n');
+        process.stdout.write('PENDING ' + migration.name + '\n');
         continue;
       }
-      process.stdout.write('APPLYING ' + migration.name + '\\n');
+      process.stdout.write('APPLYING ' + migration.name + '\n');
       try {
         await client.query(migration.sql);
         await client.query(
@@ -95,8 +95,8 @@ async function main() {
       }
     }
     process.stdout.write(mode === 'status'
-      ? 'Pending migrations: ' + pending + '\\n'
-      : 'Applied pending migrations: ' + pending + '\\n');
+      ? 'Pending migrations: ' + pending + '\n'
+      : 'Applied pending migrations: ' + pending + '\n');
   } finally {
     if (locked) await client.query('SELECT pg_advisory_unlock(hashtext($1))', ['talkzy-schema-migrations']).catch(() => {});
     client.release();
@@ -105,7 +105,7 @@ async function main() {
 }
 
 main().catch(error => {
-  process.stderr.write((error.stack || error.message || String(error)) + '\\n');
+  process.stderr.write((error.stack || error.message || String(error)) + '\n');
   process.exitCode = 1;
   pool.end().catch(() => {});
 });
