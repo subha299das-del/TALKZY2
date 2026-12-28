@@ -1427,7 +1427,10 @@ const [showActivityDiscover, setShowActivityDiscover] = useState(false);
 // Keep the Activity hub open while its content is active. Dismiss it only
 // when the user navigates away from the main Room area to another app screen.
 useEffect(() => {
-  if (screen !== 'main' || activeTab !== 'Room') {
+  // Keep the shared Activity hub available from both Room Discover and
+  // the in-room 4-square Activity tool. Close it only after leaving Room.
+  const isRoomContext = screen === 'roomInterior' || (screen === 'main' && activeTab === 'Room');
+  if (!isRoomContext) {
     setShowMySubscription(false);
     setShowActivityDiscover(false);
   }
