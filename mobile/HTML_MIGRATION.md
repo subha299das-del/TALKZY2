@@ -156,3 +156,28 @@ The remaining React Native code is the application host, not an unfinished visua
 - CP Space's visible summary, relationship panel, level/privilege reward gallery, ring gallery, management and public views are already HTML-backed. The native `CPSpaceScreen.js` host remains for composition, API state, timers, relationship actions and asset selection. Unused legacy animation helper strings are not production UI routes and were not substituted for the active level/privilege view.
 - These changes do not convert the native application shell, voice/audio lifecycle, microphone controls, native permissions, media pickers or platform routing. Those remain native by design.
 - Release acceptance is still pending: build the updated branch, inspect the screens on Android, and test the live bet/history/wallet flows. Do not treat HTML rendering alone as proof of gameplay or release readiness.
+
+## User-directed hybrid restoration (2026-12-28)
+
+The production app intentionally remains a hybrid. Do not convert the user's designed HTML screens back to React Native, and do not convert the restored native host screens to HTML.
+
+HTML-backed interfaces to preserve:
+- Me home and its HTML detail screens, including Coin Seller and SVIP.
+- Family home/discovery, create/settings, public detail, members, activity/history, weekly rankings, level/privileges, and Family Space presentation.
+- CP Space and its HTML summary, relationship, level, ring and public views.
+- All 10 Greedy game interfaces: Billionaire 9, Divine Jackpot, Fruit Crown, Jungle Kingdom, Lucky 777, Lucky Elephant, Royal 77, Ruby Jackpot, Three Patti, and Rocket Rush.
+- Room discovery/interior presentation and the HTML room creation, settings, level, music, Room Coins and Room Rewards panels.
+- Special ID Apply Center and Founder Control Center.
+
+Native React Native interfaces and host responsibilities to preserve:
+- Login/signup, profile setup, and public profile.
+- Wallet screens and transaction/history handling.
+- Main Message inbox/navigation and Moments feed/navigation. The Moment composer and room direct-chat panel may remain their existing HTML components.
+- Root route switching, bottom navigation, room navigation, Android back/keyboard behavior, microphone/voice/audio lifecycle, native pickers, permissions, notifications and uploads.
+- All authorization, balances, gifts, EXP, family progression, game rounds/bets/settlement and other server-owned rules remain in the native controller/API layer and Cloudflare Workers/Neon backend. Appwrite remains the identity/media service. Do not reintroduce Supabase or R2.
+
+The Family page now mounts its HTML home/discovery, rank, level, members, activity, public-detail, create and settings components while retaining the existing family API and native image-picker/upload handlers.
+
+The HTML-backed game panels and room panels are restored from their last approved HTML/controller implementations; the native controllers continue to own server-authoritative actions and device capabilities.
+
+Build and Android-device acceptance are still required. Do not mark the restoration release-ready until the latest APK build and migration validation pass and the affected screens are exercised on Android.
