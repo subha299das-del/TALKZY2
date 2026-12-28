@@ -38,6 +38,8 @@ const DIGIT_GROUPS = {
 
 export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, historicalRecharge, level = 0, onApply }) {
   const [verifiedPurchasedCoins, setVerifiedPurchasedCoins] = useState(0);
+  const [remoteCatalog, setRemoteCatalog] = useState(Array.isArray(catalog) ? catalog : EMPTY_CATALOG);
+  const [catalogLoading, setCatalogLoading] = useState(true);
   const [rechargeLoading, setRechargeLoading] = useState(true);
   const [applicationChance, setApplicationChance] = useState(false);
   const [applicationSubmitting, setApplicationSubmitting] = useState(false);
@@ -54,6 +56,20 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
     }).finally(() => { if (active) setRechargeLoading(false); });
     return () => { active = false; };
   }, [api]);
+  useEffect(() => {
+    let active = true;
+    if (!api) { setCatalogLoading(false); return () => { active = false; }; }
+    setCatalogLoading(true);
+    api('/api/unique-id/catalog').then(result => {
+      if (active) setRemoteCatalog(Array.isArray(result?.items) ? result.items : []);
+    }).catch(error => {
+      if (active) {
+        setRemoteCatalog([]);
+        Alert.alert('Special ID catalogue unavailable', error?.message || 'The Founder-published ID catalogue could not be loaded.');
+      }
+    }).finally(() => { if (active) setCatalogLoading(false); });
+    return () => { active = false; };
+  }, [api, refreshKey]);
   const calculatedHistoricalRecharge = historicalRecharge == null
     ? verifiedPurchasedCoins / 4000000
     : Math.max(0, Number(historicalRecharge) || 0);
@@ -68,14 +84,14 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
   const letterGroups = ['Ordinary Letters'];
   const groups = tab === 'Digit' ? (DIGIT_GROUPS[tier] || DIGIT_GROUPS.L1) : letterGroups;
   const items = useMemo(() => {
-    const source = Array.isArray(catalog) ? catalog : [];
+    const source = Array.isArray(remoteCatalog) ? remoteCatalog : [];
     return source.filter(item =>
       String(item.level || 'L1') === tier &&
       String(item.type || 'Digit') === tab &&
       String(item.category || groups[0]) === group &&
       (!query.trim() || String(item.id || '').toLowerCase().includes(query.trim().toLowerCase()))
     );
-  }, [catalog, tier, tab, group, query, refreshKey]);
+  }, [remoteCatalog, tier, tab, group, query, refreshKey]);
   const validItems = items.filter(item => item && item.id != null);
   const changeTab = value => {
     if (value === 'Letter' && unlockedLevel < 4) {
@@ -153,7 +169,7 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
       onGroup={value=>{setGroup(value);setSelected(null);}}
       onSelect={index=>setSelected(validItems[index]||null)}
       onApply={apply}
-      onOrdinary={()=>Alert.alert('Ordinary Letters','Search for a preferred 5–8 character letter ID. Availability and eligibility will be supplied by the Founder Panel.')}
+      onOrdinary={()=>{setTab('Letter');setGroup('Ordinary Letters');setSelected(null);}}
     />
   );
 }
