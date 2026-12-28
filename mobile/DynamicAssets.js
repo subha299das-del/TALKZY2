@@ -180,10 +180,13 @@ export function DynamicAssetImageBackground({ assetKey, fallback, children, imag
 
 export function DynamicAssetLottie({ assetKey, fallbackSource, style, autoPlay = true, loop = true }) {
   const asset = useDynamicAsset(assetKey);
-  const source = asset?.type === 'lottie' || asset?.type === 'json'
-    ? { uri: asset.localUri || asset.url }
-    : fallbackSource;
-  return <LottieView source={source} style={style} autoPlay={autoPlay} loop={loop} />;
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFailed(false); }, [assetKey, asset?.url, asset?.localUri]);
+  const hasDynamicSource = (asset?.type === 'lottie' || asset?.type === 'json') && !failed;
+  const source = hasDynamicSource ? { uri: asset.localUri || asset.url } : fallbackSource;
+  if (!source) return null;
+  return <LottieView source={source} style={style} autoPlay={autoPlay} loop={loop}
+    onAnimationFailure={() => setFailed(true)} />;
 }
 
 export function getDynamicAssetManifest() {
