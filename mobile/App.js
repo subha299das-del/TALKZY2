@@ -4278,7 +4278,7 @@ function openOfficialEvent(event, returnScreen = null) {
   setEventDetailReturnScreen(backTo);
   setSelectedOfficialEvent(event);
   setActiveEventSection('rank');
-  if (backTo === 'main') {
+  if (backTo === 'main' && !returnScreen) {
     setRoomTab('Events');
     setActiveTab('Room');
   }
