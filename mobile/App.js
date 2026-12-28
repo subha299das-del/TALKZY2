@@ -1465,7 +1465,7 @@ const [discoverBigWins, setDiscoverBigWins] = useState([]);
     const timer = setInterval(() => {
       setHotEventIndex(current => {
         const next = (current + 1) % Math.min(officialEvents.length, 8);
-        popularBannerScrollRef.current?.scrollTo({ x: next * Dimensions.get('window').width, animated: true });
+        popularBannerScrollRef.current?.scrollTo({ x: next * (Dimensions.get('window').width-6), animated: true });
         return next;
       });
     }, 4500);
@@ -1536,6 +1536,7 @@ const [memberSearch, setMemberSearch] = useState('');
   const [roomDpUri, setRoomDpUri] = useState(null);
 const [roomDpUploading, setRoomDpUploading] = useState(false);
   const [loadingRooms, setLoadingRooms] = useState(false);
+  const [roomsLoadError, setRoomsLoadError] = useState('');
   const [selectedRoom, setSelectedRoom] = useState(null);
   const selectedRoomIdRef = useRef(null);
   const [roomTrophyDisplay, setRoomTrophyDisplay] = useState(0);
@@ -4046,6 +4047,7 @@ setActivityPosterTemplate(null);
   async function loadPublicRooms() {
     try {
       setLoadingRooms(true);
+      setRoomsLoadError('');
 
       const result = await api('/api/rooms');
 
@@ -4056,7 +4058,7 @@ setActivityPosterTemplate(null);
       );
     } catch (error) {
       console.log('Public rooms error:', error.message);
-      Alert.alert('Rooms', 'Could not load public rooms.');
+      setRoomsLoadError(error.message || 'Could not load public rooms.');
     } finally {
       setLoadingRooms(false);
     }
@@ -7464,7 +7466,7 @@ function renderPopular() {
     <>
       <View style={{height:128,flexGrow:0,flexShrink:0,marginHorizontal:-12,marginBottom:8,overflow:'hidden'}}>
         <ScrollView ref={popularBannerScrollRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
-          onMomentumScrollEnd={event=>setHotEventIndex(Math.round(event.nativeEvent.contentOffset.x/Dimensions.get('window').width))}
+          onMomentumScrollEnd={event=>setHotEventIndex(Math.round(event.nativeEvent.contentOffset.x/(Dimensions.get('window').width-6)))}
           style={{height:128,flex:0,flexGrow:0,flexShrink:0}} contentContainerStyle={{height:128,alignItems:'stretch'}}>
         {officialEvents.length ? officialEvents.slice(0,8).map((event,index)=><Pressable key={event.id||index} onPress={()=>openHotEventFront(event)}
           style={{width:Dimensions.get('window').width-24,height:128,marginHorizontal:9,borderRadius:5,overflow:'hidden',borderWidth:1.5,borderColor:'#E6BD62',backgroundColor:'#21183D',elevation:5}}>
@@ -7473,7 +7475,7 @@ function renderPopular() {
         </ScrollView>
       </View>
       <View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:12}}>
-        {shortcuts.map((item,index)=><Pressable key={item.label} onPress={()=>{if(item.label==='Rank')setRoomTab('Popular');}} style={{width:'32%',height:65,borderRadius:10,backgroundColor:index===0?'#DDF7F2':index===1?'#FCE8F3':'#E6F0FF',alignItems:'center',justifyContent:'center',paddingTop:5}}>
+        {shortcuts.map((item,index)=><Pressable key={item.label} onPress={()=>{if(item.label==='Rank'){setScreen('hotRooms');}else if(item.label==='CP'){setActiveTab('Me');setMePage('cp');}else if(item.label==='Family'){setActiveTab('Me');setMePage('family');}}} style={{width:'32%',height:65,borderRadius:10,backgroundColor:index===0?'#DDF7F2':index===1?'#FCE8F3':'#E6F0FF',alignItems:'center',justifyContent:'center',paddingTop:5}}>
           <Text style={{color:'#323A40',fontSize:13,fontWeight:'900',marginBottom:3}}>{item.label}</Text>
           <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center'}}>{(index===0?['🥈','👑','🥉']:index===1?['👩','💗','👨']:['🏅','👑','🏅']).map((face,i)=><View key={i} style={{width:26,height:26,borderRadius:13,backgroundColor:'#FFFFFF',borderWidth:1.5,borderColor:i===1?'#E8B94F':'#C8D4DC',alignItems:'center',justifyContent:'center',marginHorizontal:1}}><Text style={{fontSize:13}}>{face}</Text></View>)}</View>
         </Pressable>)}
@@ -7481,7 +7483,7 @@ function renderPopular() {
       <View style={{height:34,marginBottom:9}}>
         <HtmlRoomListTabs mode="popular" activeTab={popularRoomFilter} onChange={setPopularRoomFilter} />
       </View>
-      {loadingRooms?<ActivityIndicator color="#20B99A" style={{padding:20}}/>:visibleRooms.length===0?<Text style={{color:'#929AA2',textAlign:'center',padding:20,fontSize:12}}>No {popularRoomFilter.toLowerCase()} rooms available.</Text>:
+      {loadingRooms?<ActivityIndicator color="#20B99A" style={{padding:20}}/>:roomsLoadError?<View style={{alignItems:'center',padding:20}}><Text style={{color:'#C65B5B',textAlign:'center',fontSize:12,marginBottom:10}}>{roomsLoadError}</Text><TouchableOpacity onPress={loadPublicRooms} style={{paddingHorizontal:18,paddingVertical:9,borderRadius:18,backgroundColor:'#DDF7F2'}}><Text style={{color:'#167F6D',fontWeight:'800'}}>Retry</Text></TouchableOpacity></View>:visibleRooms.length===0?<Text style={{color:'#929AA2',textAlign:'center',padding:20,fontSize:12}}>No {popularRoomFilter.toLowerCase()} rooms available.</Text>:
         visibleRooms.map((room,index)=><React.Fragment key={(popularRoomFilter==='Hot'?'hot-':'new-')+room.id}>
           {renderPopularRoomCard(room)}
         </React.Fragment>)}
