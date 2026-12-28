@@ -1361,6 +1361,7 @@ app.post('/api/data/query', userAuth, async (req, res) => {
         );
         const publicRoomIds = publicRooms.rows.map(row => row.id);
         query.in('room_id', publicRoomIds.length ? publicRoomIds : ['00000000-0000-0000-0000-000000000000']);
+        query.gt('expires_at', new Date().toISOString());
       }
       else if (policy.read === 'room') {
         const roomFilter = filters.find(x => x.column === 'room_id' && x.operator === '=');
