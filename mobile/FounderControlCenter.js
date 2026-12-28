@@ -691,6 +691,38 @@ export default function FounderControlCenter({ api, onBack }) {
     setEventMilestonesText(JSON.stringify(event.milestones || [], null, 2));
   };
 
+  const chooseEventImage = async (field, giftIndex = null) => {
+    if (!eventDraft) return;
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Permission required', 'Allow photo access to upload official event artwork.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'], allowsEditing: false, quality: 1
+      });
+      if (result.canceled || !result.assets?.[0]?.uri) return;
+      const asset = result.assets[0];
+      const mime = asset.mimeType || 'image/jpeg';
+      const extension = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+      const fileName = 'talkzy-event-' + field.replace(/[^a-z0-9]+/gi, '-') + '-' + Date.now() + '.' + extension;
+      const url = await appwriteUploadMedia(asset.uri, fileName, mime, 20 * 1024 * 1024);
+      setEventDraft(current => {
+        if (!current) return current;
+        if (giftIndex !== null) {
+          const gifts = [...(current.gifts || [])];
+          gifts[giftIndex] = { ...gifts[giftIndex], image_url: url };
+          return { ...current, gifts };
+        }
+        return { ...current, [field]: url };
+      });
+      Alert.alert('Artwork uploaded', 'The image is stored in Appwrite and attached to this event draft.');
+    } catch (error) {
+      Alert.alert('Event artwork upload failed', error?.message || 'Could not upload the selected image.');
+    }
+  };
+
   const saveEvent = async () => {
     if (!eventDraft || eventSaving) return;
     const eventName = String(eventDraft.event_name || '').trim();
@@ -822,6 +854,7 @@ export default function FounderControlCenter({ api, onBack }) {
       case 'EVENT_NEW': emptyEventDraft(); break;
       case 'EVENT_DURATION': setEventDraft(current=>current?({...current,duration:v}):current); break;
       case 'EVENT_STATUS': setEventDraft(current=>current?({...current,status:v}):current); break;
+      case 'EVENT_IMAGE': chooseEventImage(v.field, v.index ?? null); break;
       case 'EVENT_SAVE': saveEvent(); break;
       case 'EVENT_CANCEL': setEventDraft(null); break;
       case 'EVENT_EDIT': {const event=events[Number(v)];if(event)editEvent(event);break;}
