@@ -21,6 +21,7 @@ Animated,
 Easing,
 Dimensions,
   BackHandler,
+  AppState,
   Keyboard,
   PanResponder
 
@@ -110,7 +111,7 @@ import { DynamicAssetImage, DynamicAssetLottie, useDynamicAsset } from './Dynami
 function createSingleFlightTask(task) {
   let inFlight = false;
   return async (...args) => {
-    if (inFlight) return undefined;
+    if (inFlight || AppState.currentState === 'background' || AppState.currentState === 'inactive') return undefined;
     inFlight = true;
     try {
       return await task(...args);
@@ -353,7 +354,7 @@ function createTalkzyDataClient(apiRequest) {
           if (active) return channel;
           active = true; channels.add(channel);
           const poll = async () => {
-            if (!active || polling) return;
+            if (!active || polling || AppState.currentState === 'background' || AppState.currentState === 'inactive') return;
             polling = true;
             try {
               for (const handler of handlers) {
