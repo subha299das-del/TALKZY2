@@ -692,16 +692,52 @@ export default function FounderControlCenter({ api, onBack }) {
   };
 
   const saveEvent = async () => {
-    if (!eventDraft) return;
+    if (!eventDraft || eventSaving) return;
+    const eventName = String(eventDraft.event_name || '').trim();
+    const posterUrl = String(eventDraft.poster_url || '').trim();
+    const backgroundUrl = String(eventDraft.background_url || '').trim();
+    const borderUrl = String(eventDraft.border_url || '').trim();
+    const startAt = new Date(eventDraft.start_at);
+    const endAt = new Date(eventDraft.end_at);
+    const isHttps = value => { try { return new URL(String(value)).protocol === 'https:'; } catch { return false; } };
+    if (!eventName || eventName.length > 120) {
+      Alert.alert('Event name required', 'Enter an event name between 1 and 120 characters.'); return;
+    }
+    if (!isHttps(posterUrl) || (backgroundUrl && !isHttps(backgroundUrl)) || (borderUrl && !isHttps(borderUrl))) {
+      Alert.alert('Event artwork required', 'Use secure HTTPS links for the poster and any background or border artwork.'); return;
+    }
+    if (!Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || endAt <= startAt || endAt <= new Date()) {
+      Alert.alert('Invalid event schedule', 'Choose a valid start date and an end date after the start and in the future.'); return;
+    }
+    if (!['7_days','1_month'].includes(eventDraft.duration) || !['draft','published'].includes(eventDraft.status)) {
+      Alert.alert('Invalid event settings', 'Choose a valid duration and event status.'); return;
+    }
+    if (!Array.isArray(eventDraft.gifts) || eventDraft.gifts.length !== 3 ||
+        eventDraft.gifts.some(g => !String(g?.name || '').trim() || !isHttps(g?.image_url) ||
+          !Number.isSafeInteger(Number(g?.coin_value)) || Number(g.coin_value) < 1)) {
+      Alert.alert('Complete all 3 event gifts', 'Each gift needs a name, HTTPS image and a positive whole-number coin value.'); return;
+    }
+    if (!Array.isArray(eventDraft.top_rewards) || eventDraft.top_rewards.length !== 3 ||
+        eventDraft.top_rewards.some(reward => !String(reward?.description || '').trim())) {
+      Alert.alert('Complete winner rewards', 'Add a reward description for 1st, 2nd and 3rd place.'); return;
+    }
     let milestones;
     try { milestones = JSON.parse(eventMilestonesText || '[]'); }
     catch { Alert.alert('Invalid milestones', 'Milestones must be a valid JSON array.'); return; }
+    if (!Array.isArray(milestones) || milestones.some(m => !m ||
+        !Number.isSafeInteger(Number(m.target)) || Number(m.target) < 1 ||
+        !['gift','coins','vip'].includes(m.reward_type) || !String(m.reward_description || '').trim())) {
+      Alert.alert('Invalid milestones', 'Each milestone needs a positive whole-number target, a valid reward type (gift, coins or vip), and a reward description.'); return;
+    }
     const payload = {
-      event_name: eventDraft.event_name, poster_url: eventDraft.poster_url,
-      background_url: eventDraft.background_url || null, border_url: eventDraft.border_url || null,
-      start_at: eventDraft.start_at, end_at: eventDraft.end_at,
-      duration: eventDraft.duration, status: eventDraft.status, rules: eventDraft.rules,
-      gifts: eventDraft.gifts, top_rewards: eventDraft.top_rewards, milestones
+      event_name: eventName, poster_url: posterUrl,
+      background_url: backgroundUrl || null, border_url: borderUrl || null,
+      start_at: startAt.toISOString(), end_at: endAt.toISOString(),
+      duration: eventDraft.duration, status: eventDraft.status,
+      rules: String(eventDraft.rules || '').slice(0, 12000),
+      gifts: eventDraft.gifts.map(g => ({ name: String(g.name).trim(), coin_value: Number(g.coin_value), image_url: String(g.image_url).trim() })),
+      top_rewards: eventDraft.top_rewards.map(reward => ({ description: String(reward.description).trim() })),
+      milestones
     };
     setEventSaving(true);
     try {
