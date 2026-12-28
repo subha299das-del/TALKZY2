@@ -1207,6 +1207,7 @@ export default function App() {
  const [selectedOfficialEvent, setSelectedOfficialEvent] = useState(null);
  const [showHotEventsPopup, setShowHotEventsPopup] = useState(false);
  const [eventFrontReturnScreen, setEventFrontReturnScreen] = useState('roomInterior');
+ const [eventDetailReturnScreen, setEventDetailReturnScreen] = useState('main');
  const [activeEventSection, setActiveEventSection] = useState('rank');
  const [eventInfoPopup, setEventInfoPopup] = useState(null);
  const [eventCountdown, setEventCountdown] = useState({
@@ -1372,6 +1373,8 @@ const [bio, setBio] = useState('');
   const [roomTab, setRoomTab] = useState('Mine');
  const [officialEvents, setOfficialEvents] = useState([]);
 const [loadingOfficialEvents, setLoadingOfficialEvents] = useState(false);
+const [officialEventsError, setOfficialEventsError] = useState('');
+const officialEventsRequestRef = useRef(null);
  const [eventDraft, setEventDraft] = useState({
   event_name: '',
   poster_uri: null,
@@ -4242,40 +4245,49 @@ async function toggleRoomDetailsFollow(room) {
 // =========================================
 
 async function loadOfficialEvents() {
-  try {
+  if (officialEventsRequestRef.current) return officialEventsRequestRef.current;
+  const request = (async () => {
     setLoadingOfficialEvents(true);
-
-    const result = await api('/api/events/live');
-
-    setOfficialEvents(
-      Array.isArray(result.events)
-        ? result.events
-        : []
-    );
-  } catch (error) {
-    console.log('Official events error:', error.message);
-    Alert.alert('Events', 'Could not load official events.');
-  } finally {
-    setLoadingOfficialEvents(false);
-  }
+    setOfficialEventsError('');
+    try {
+      const result = await api('/api/events/live');
+      const events = Array.isArray(result.events) ? result.events : [];
+      setOfficialEvents(events);
+      setHotEventIndex(current => events.length ? Math.min(current, Math.min(events.length, 8) - 1) : 0);
+      return events;
+    } catch (error) {
+      console.log('Official events error:', error.message);
+      setOfficialEventsError(error?.message || 'Could not load official events.');
+      return null;
+    } finally {
+      if (officialEventsRequestRef.current === request) officialEventsRequestRef.current = null;
+      setLoadingOfficialEvents(false);
+    }
+  })();
+  officialEventsRequestRef.current = request;
+  return request;
 }
 
  // =========================================
 // EVENTS: OPEN EVENT DETAIL
 // =========================================
 
-function openOfficialEvent(event) {
+function openOfficialEvent(event, returnScreen = null) {
+  const backTo = returnScreen || (screen === 'roomInterior' ? 'roomInterior' : screen === 'eventFront' ? eventFrontReturnScreen : 'main');
+  setEventDetailReturnScreen(backTo);
   setSelectedOfficialEvent(event);
   setActiveEventSection('rank');
-  setRoomTab('Events');
-  setActiveTab('Room');
+  if (backTo === 'main') {
+    setRoomTab('Events');
+    setActiveTab('Room');
+  }
   setScreen('eventDetail');
 }
 
 function openHotEventFront(event) {
   setSelectedOfficialEvent(event);
   setActiveEventSection('rank');
-  setEventFrontReturnScreen('roomInterior');
+  setEventFrontReturnScreen(screen === 'roomInterior' ? 'roomInterior' : 'main');
   setShowHotEventsPopup(false);
   setScreen('eventFront');
 }
@@ -4286,10 +4298,13 @@ function openHotEventFront(event) {
 // =========================================
 
 function closeOfficialEvent() {
+  const returnScreen = eventDetailReturnScreen || 'main';
   setSelectedOfficialEvent(null);
-  setActiveTab('Room');
-  setRoomTab('Events');
-  setScreen('main');
+  if (returnScreen === 'main') {
+    setActiveTab('Room');
+    setRoomTab('Events');
+  }
+  setScreen(returnScreen);
 }
 
 useEffect(() => {
@@ -7810,7 +7825,8 @@ function renderDiscover() {
 
 function renderEvents() {
   if (loadingOfficialEvents) return <View style={{padding:28,alignItems:'center'}}><ActivityIndicator color="#20B99A"/><Text style={{color:'#929AA2',fontSize:10,marginTop:8}}>Loading events...</Text></View>;
-  if (!officialEvents.length) return <Text style={{color:'#929AA2',fontSize:11,textAlign:'center',paddingVertical:28}}>Official TALKZY events will appear here.</Text>;
+  if (officialEventsError && !officialEvents.length) return <View style={{padding:24,alignItems:'center'}}><Text style={{color:'#C65B5B',fontSize:12,textAlign:'center',marginBottom:12}}>{officialEventsError}</Text><TouchableOpacity onPress={loadOfficialEvents} style={{backgroundColor:'#DDF7F2',borderRadius:18,paddingHorizontal:20,paddingVertical:10}}><Text style={{color:'#167F6D',fontWeight:'900'}}>RETRY EVENTS</Text></TouchableOpacity></View>;
+  if (!officialEvents.length) return <View style={{alignItems:'center',paddingVertical:28}}><Text style={{color:'#929AA2',fontSize:11,textAlign:'center'}}>Official TALKZY events will appear here.</Text><TouchableOpacity onPress={loadOfficialEvents} style={{marginTop:10,padding:8}}><Text style={{color:'#20B99A',fontSize:11,fontWeight:'800'}}>Refresh</Text></TouchableOpacity></View>;
   return <View>{officialEvents.map((event,index)=><Pressable key={event.id||event.event_name||index} onPress={()=>openOfficialEvent(event)} style={{width:'100%',height:78,marginBottom:12,borderRadius:10,overflow:'hidden',backgroundColor:'#E9E2D4'}}>
     {event.poster_url?<Image source={{uri:event.poster_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{width:'100%',height:'100%',alignItems:'center',justifyContent:'center',backgroundColor:'#D7C5A2'}}><Text style={{color:'#59432D',fontSize:15,fontWeight:'900'}}>{event.event_name||event.name||'TALKZY EVENT'}</Text></View>}
   </Pressable>)}</View>;
@@ -10895,7 +10911,7 @@ function renderEventFront() {
     <HtmlOfficialEventFront
       event={selectedOfficialEvent}
       onBack={() => setScreen(eventFrontReturnScreen)}
-      onOpen={() => openOfficialEvent(selectedOfficialEvent)}
+      onOpen={() => openOfficialEvent(selectedOfficialEvent, eventFrontReturnScreen)}
     />
   );
 }
