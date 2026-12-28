@@ -3496,8 +3496,9 @@ app.get('/api/rooms', async (req, res) => {
 
 app.get('/api/rooms/mine', userAuth, async (req, res) => {
   try {
-    // Fetch the owner's room history once. Active rooms are displayed in Mine,
-    // while any historical room keeps the one-time creation restriction in place.
+    // Return the owner's room record even if it is temporarily inactive. The
+    // owner must still be able to see the room they created; public discovery
+    // and room-entry endpoints continue enforcing active status.
     const { data: ownedRooms, error } = await db
       .from('talkzy_rooms')
       .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name, room_level')
@@ -3507,11 +3508,12 @@ app.get('/api/rooms/mine', userAuth, async (req, res) => {
     if (error) throw error;
 
     const allOwnedRooms = ownedRooms || [];
-    const activeRooms = allOwnedRooms.filter(room => room.status === 'active');
+    const visibleRooms = allOwnedRooms;
+    const activeCount = visibleRooms.filter(room => room.status === 'active').length;
 
     res.set('Cache-Control', 'no-store').json({
-      rooms: activeRooms,
-      count: activeRooms.length,
+      rooms: visibleRooms,
+      count: activeCount,
       hasEverCreatedRoom: allOwnedRooms.length > 0
     });
   } catch (error) {
