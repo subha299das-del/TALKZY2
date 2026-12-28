@@ -7483,16 +7483,25 @@ function renderCountryRegion() {
   />;
 }
 
+function normalizeCountryKey(value) {
+  return String(value || '')
+    .normalize('NFKD')
+    .replace(/[\\u0300-\\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
 function renderCountryRooms() {
+  const selectedCountryKey = normalizeCountryKey(selectedCountry?.name);
   const countryRooms = rooms
-    .filter(room =>
-      (room.country_name || '').trim().toLowerCase() ===
-      (selectedCountry?.name || '').trim().toLowerCase()
-    )
+    .filter(room => {
+      const roomCountry = room.country_name || room.country || room.owner_country || '';
+      return normalizeCountryKey(roomCountry) === selectedCountryKey;
+    })
     .slice()
     .sort((a, b) => {
-      const aLocked = a.room_type === 'private';
-      const bLocked = b.room_type === 'private';
+      const aLocked = a.room_type === 'private' || a.room_type === 'locked';
+      const bLocked = b.room_type === 'private' || b.room_type === 'locked';
       if (aLocked !== bLocked) return aLocked ? 1 : -1;
       return (Number(b.active_users) || 0) - (Number(a.active_users) || 0);
     });
@@ -7502,8 +7511,7 @@ function renderCountryRooms() {
       loading={loadingRooms}
       hasRooms={countryRooms.length > 0}
       emptyTitle="No rooms yet"
-      emptyDescription={`No rooms are available in ${selectedCountry?.name || 'this country'} yet.`}
-      showRefresh={false}
+      emptyDescription={`No public rooms are available in ${selectedCountry?.name || 'this country'} yet.`}
       onBack={() => {
         setShowCountryRooms(false);
         if (countryRoomsFromRegion) {
@@ -7511,9 +7519,21 @@ function renderCountryRooms() {
           setCountryRoomsFromRegion(false);
         }
       }}
+      onRefresh={loadPublicRooms}
     >
       {!loadingRooms && countryRooms.map(room => renderRoomCard(room))}
     </HtmlRoomBrowsePage>
+  );
+}
+
+function renderCountryScreen() {
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      <View style={{ flex: 1, minHeight: 0 }}>
+        {showCountryRegion ? renderCountryRegion() : renderCountryRooms()}
+      </View>
+      {renderBottomNavigation()}
+    </SafeAreaView>
   );
 }
 
@@ -10582,11 +10602,8 @@ function renderMainContent() {
     return renderMySubscription();
   }
 
-  if (showCountryRegion) {
-  return renderCountryRegion();
- }
-   if (showCountryRooms) {
-    return renderCountryRooms();
+  if (showCountryRegion || showCountryRooms) {
+    return renderCountryScreen();
    }
    if (screen === 'roomInterior') {
     return (
