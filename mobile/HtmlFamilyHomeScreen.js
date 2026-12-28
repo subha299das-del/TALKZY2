@@ -138,7 +138,7 @@ export default function HtmlFamilyHomeScreen({
       else if (message.type === 'DETAIL') onFamilyDetail?.(Number(message.index));
       else if (message.type === 'JOIN') onJoin?.(Number(message.index));
       else if (message.type === 'REQUEST_PERMISSION') onRequestPermission?.();
-      else if (message.type === 'REVIEW_PERMISSION') onReviewPermission?.(Number(message.index?.id), !!message.index?.approved);
+      else if (message.type === 'REVIEW_PERMISSION') onReviewPermission?.(message.index?.id, !!message.index?.approved);
       else if (message.type === 'SEARCH') onSearch?.(String(message.index || ''));
     } catch (_) {}
   };
