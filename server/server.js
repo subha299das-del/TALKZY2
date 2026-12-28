@@ -1551,7 +1551,7 @@ async function canAccessRealtimeChannel(channel, userId, payload = null, event =
     }
     if (['lobby_state','game_state','game_sound','lobby_closed'].includes(type)) {
       if (typeof payload?.lobbyId !== 'string' || !payload.lobbyId.endsWith('-' + userId)) return false;
-      const gameName = payload?.selected || payload?.state?.name || payload?.snapshot?.name;
+      const gameName = payload?.gameName || payload?.selected || payload?.state?.name || payload?.snapshot?.name;
       return await canStartRoomGame(room, userId, gameName);
     }
     if (type === 'leave_game' && payload?.playerId !== userId) return false;
