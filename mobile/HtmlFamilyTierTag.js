@@ -13,11 +13,11 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;',
 
 
 export function familyTierTagSvg(level='Bronze I', label='FAMILY NAME') {
-  const match = String(level || 'Bronze I').trim().match(/^(Bronze|Silver|Amethyst|Gold|Obsidian)\\s+(I{1,3}|IV|V)$/i);
+  const match = String(level || 'Bronze I').trim().match(/^(Bronze|Silver|Amethyst|Gold|Obsidian)\s+(I{1,3}|IV|V)$/i);
   const tier = match ? Object.keys(PALETTES).find(k => k.toLowerCase() === match[1].toLowerCase()) : 'Bronze';
   const roman = match ? match[2].toUpperCase() : 'I';
   const p = PALETTES[tier];
-  const title = esc(label).replace(/\\s+/g, ' ').trim();
+  const title = esc(label).replace(/\s+/g, ' ').trim();
   return `<svg viewBox="0 0 1000 194" preserveAspectRatio="none" role="img" aria-label="${esc(level)} ${title}">
     <defs>
       <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff4bd"/><stop offset=".2" stop-color="#d6b34c"/><stop offset=".5" stop-color="#72501b"/><stop offset=".75" stop-color="#f2d477"/><stop offset="1" stop-color="#594017"/></linearGradient>
