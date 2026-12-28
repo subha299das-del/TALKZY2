@@ -6,20 +6,23 @@
   "build": {
     "preview": {
       "environment": "preview",
+      "autoIncrement": true,
       "distribution": "internal",
       "android": {
         "buildType": "apk"
       },
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://talkzy-api.talkzy.workers.dev"
-      }
+      },
+      "node": "22.14.0"
     },
     "production": {
       "environment": "production",
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://talkzy-api.talkzy.workers.dev"
-      }
+      },
+      "node": "22.14.0"
     }
   }
 }
