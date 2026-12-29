@@ -1947,13 +1947,16 @@ app.get('/api/games/lucky-elephant/wallet-summary', userAuth, async (req, res) =
     const userId = req.talkzyUser.id;
     const [walletResult, winsResult] = await Promise.all([
       db.from('talkzy_wallets').select('balance').eq('user_id', userId).maybeSingle(),
-      db.from('talkzy_coin_ledger').select('amount')
-        .eq('user_id', userId).eq('event_type', 'lucky_elephant_win')
-        .gte('created_at', istDayStart).gt('amount', 0)
+      pool.query(
+        `SELECT COALESCE(SUM(amount),0)::bigint AS today_wins
+         FROM public.talkzy_coin_ledger
+         WHERE user_id=$1 AND event_type='lucky_elephant_win' AND amount>0
+           AND COALESCE(game_event_at,created_at)>=$2`,
+        [userId, istDayStart]
+      )
     ]);
     if (walletResult.error) throw walletResult.error;
-    if (winsResult.error) throw winsResult.error;
-    const todayWins = (winsResult.data || []).reduce((sum, row) => sum + Number(row.amount || 0), 0);
+    const todayWins = Number(winsResult.rows?.[0]?.today_wins || 0);
     res.set('Cache-Control', 'no-store').json({
       balance: Number(walletResult.data?.balance || 0),
       today_wins: todayWins
