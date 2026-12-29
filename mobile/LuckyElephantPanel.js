@@ -313,8 +313,6 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
   useEffect(() => {
     if (!visible || activeSection !== 'history' || typeof api !== 'function') return undefined;
     let cancelled = false;
-    if (historyRequestRef.current) return undefined;
-    historyRequestRef.current = true;
     const loadHistory = async () => {
       setHistoryLoading(true);
       setHistoryError('');
@@ -328,7 +326,6 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
       } catch (error) {
         if (!cancelled) setHistoryError(error?.message || 'Could not load game history.');
       } finally {
-        historyRequestRef.current = false;
         if (!cancelled) setHistoryLoading(false);
       }
     };
