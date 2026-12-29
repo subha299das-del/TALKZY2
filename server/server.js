@@ -547,6 +547,8 @@ app.post('/api/coin-seller/transfers', userAuth, async (req, res) => {
   }
 });
 
+const { isValidSpecialId } = require('./special-id-policy');
+
 // Founder-managed Special ID catalogue. Only published entries are visible/applicable.
 app.get('/api/unique-id/catalog', userAuth, async (req, res) => {
   const type = String(req.query.type || '').trim();
@@ -603,6 +605,21 @@ app.put('/api/owner/unique-id/catalog', userAuth, founderAuth, async (req,res) =
     res.status(503).json({error:'Could not save the Special ID catalogue.'});
   }finally{client.release();}
 });
+app.get('/api/unique-id/applications', userAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id,special_id,id_type AS type,level,status,review_note,created_at,reviewed_at
+         FROM public.talkzy_unique_id_applications
+        WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100`,
+      [req.talkzyUser.id]
+    );
+    res.set('Cache-Control','no-store').json({applications:result.rows});
+  } catch (error) {
+    console.error('Special ID application history failed:', error.message);
+    res.status(503).json({error:'Your Special ID application history is temporarily unavailable.'});
+  }
+});
+
 app.get('/api/owner/unique-id/applications', userAuth, founderAuth, async (req,res)=>{
   try{
     const result=await pool.query(`SELECT a.id,a.special_id,a.id_type,a.level,a.status,a.review_note,a.created_at,
