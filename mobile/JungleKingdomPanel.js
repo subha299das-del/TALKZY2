@@ -67,11 +67,11 @@ function AnimalWheelArtwork({ animalName, position, cabinSize, dimmed }) {
   return (
     <Animated.View pointerEvents="none" style={{
       position: 'absolute',
-      // Enlarge and raise the animal artwork so heads/ears break above each cabin's upper rim.
-      left: position.left - cabinSize * 0.06,
-      top: position.top - cabinSize * 0.25,
-      width: cabinSize * 1.12,
-      height: cabinSize * 1.12,
+      // Slightly smaller artwork, centered in each cabin with a subtle upper-rim overlap.
+      left: position.left - cabinSize * 0.01,
+      top: position.top - cabinSize * 0.20,
+      width: cabinSize * 1.02,
+      height: cabinSize * 1.02,
       zIndex: 20, opacity,
       alignItems: 'center', justifyContent: 'center'
     }}>
