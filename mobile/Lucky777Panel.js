@@ -245,7 +245,8 @@ export default function Lucky777Panel({ visible, onClose, onOpenWallet, api, wal
       setReelResult(finalGrid);
       setGrid(finalGrid);
       // Let the Billionaire 9-style staggered reel stop finish before settlement.
-      await new Promise(resolve=>setTimeout(resolve,10000));
+      const remainingSpinTime = Math.max(0, 10000 - (Date.now() - spinStartedAt));
+      await new Promise(resolve=>setTimeout(resolve,remainingSpinTime));
       spinAnim.stopAnimation();
       // Freeze the exact server grid, then draw only this user's server-confirmed winning paylines.
       const payout=Number(result.payout||0);
