@@ -173,13 +173,13 @@ const GREEDY_GAMES = [
   { name: 'Royal Fruit Crown', key: 'fruitcrown', dp: require('./assets/royal fruit.png'), available: true },
   { name: 'Divine Jackpot', key: 'divinejackpot', dp: require('./assets/divine jackpot.png'), available: true },
   { name: 'Lucky Elephant', key: 'elephant', dp: require('./assets/lucky elephant.png'), available: true },
-  { name: 'Wild Kingdom', key: 'jungle', dp: require('./assets/wild kingdom.png'), available: true },
+  { name: 'Jungle Kingdom', key: 'jungle', dp: require('./assets/wild kingdom.png'), available: true },
   { name: 'Royal 77', key: 'royal77', dp: require('./assets/royal.77.png'), available: true },
   { name: 'Ruby Jackpot', key: 'ruby', dp: require('./assets/ruby jackpot.png'), available: true },
   { name: 'Lucky 777', key: 'lucky777', dp: require('./assets/lucky 777.png'), available: true },
   { name: 'Crash Rocket', key: 'rocketrush', dp: require('./assets/crush rocket.png'), available: true },
-  { name: 'Billionaire 9 Treasury', key: 'billionaire9', dp: require('./assets/billionaire 9.png'), available: true },
-  { name: '3 Patti', key: 'threepatti', dp: require('./assets/3 patti.png'), available: true }
+  { name: 'Billionaire 9', key: 'billionaire9', dp: require('./assets/billionaire 9.png'), available: true },
+  { name: 'Three Patti', key: 'threepatti', dp: require('./assets/3 patti.png'), available: true }
 ];
 
 const MIC_OFF_ICON = require('./assets/mic_off.png');
@@ -6397,11 +6397,11 @@ function renderRoomInterior() {
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingBottom: 4 }}>
               {GREEDY_GAMES.map(game => (
-                <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => openGreedyGame(game, true)} style={{ width: '31.5%', minHeight: 116, marginBottom: 8, paddingVertical: 5, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'flex-start', backgroundColor: 'transparent', borderWidth: 0, opacity: game.available ? 1 : 0.58 }}>
-                  <View style={{ width: 84, height: 84, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 5, backgroundColor: 'transparent' }}>
+                <TouchableOpacity key={game.key} disabled={!game.available} accessibilityRole="button" accessibilityLabel={game.available ? 'Open ' + game.name : 'Greedy game coming soon'} onPress={() => openGreedyGame(game, true)} style={{ width: '23.5%', minHeight: 92, marginBottom: 6, paddingVertical: 3, paddingHorizontal: 1, alignItems: 'center', justifyContent: 'flex-start', backgroundColor: 'transparent', borderWidth: 0, opacity: game.available ? 1 : 0.58 }}>
+                  <View style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 4, backgroundColor: 'transparent' }}>
                     <DynamicAssetImage assetKey={"game." + game.key + ".icon"} fallback={game.dp} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
                   </View>
-                  <Text numberOfLines={2} style={{ width: '100%', minHeight: 26, color: game.available ? '#F7EBD1' : '#A89B89', fontSize: 10, lineHeight: 12, fontWeight: '900', textAlign: 'center' }}>{game.name}</Text>
+                  <Text numberOfLines={2} style={{ width: '100%', minHeight: 22, color: game.available ? '#F7EBD1' : '#A89B89', fontSize: 9, lineHeight: 11, fontWeight: '900', textAlign: 'center' }}>{game.name}</Text>
                   {!game.available && <Text style={{ color: '#A89B89', fontSize: 7, marginTop: 2 }}>COMING SOON</Text>}
                 </TouchableOpacity>
               ))}
