@@ -505,9 +505,7 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
       else delete pendingBetsRef.current[name];
       pendingBetRequestsRef.current = Math.max(0, pendingBetRequestsRef.current - 1);
       setBets(current => ({ ...current, [name]: Math.max(0, Number(current[name] || 0) - selectedStake) }));
-      if (pendingBetRequestsRef.current === 0) {
-        setAccountBalance(current => Number(current || 0) + selectedStake);
-      }
+      setAccountBalance(current => Number(current || 0) + selectedStake);
       Alert.alert('Bet not accepted', error?.message || 'Please try again.');
     }
   };
