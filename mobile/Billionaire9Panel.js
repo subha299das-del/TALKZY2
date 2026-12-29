@@ -143,6 +143,7 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
   const [page, setPage] = useState('game');
   const [history, setHistory] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
+  const [infoError, setInfoError] = useState('');
   const [message, setMessage] = useState('Select bet · 27 paylines');
   const [winningCells, setWinningCells] = useState([]);
   const winningPulse = useRef(new Animated.Value(0)).current;
@@ -356,11 +357,14 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
   const closePage = () => setPage('game');
   const openInfoPage = async name => {
     setPage(name);
+    setInfoError('');
     if (name === 'history') {
-      try { const data = await api('/api/games/billionaire9/history?limit=30&offset=0'); setHistory(Array.isArray(data?.history) ? data.history : []); } catch (_) { setHistory([]); }
+      try { const data = await api('/api/games/billionaire9/history?limit=30&offset=0'); setHistory(Array.isArray(data?.history) ? data.history : []); }
+      catch (error) { setHistory([]); setInfoError(error?.message || 'Could not load Billionaire 9 history.'); }
     }
     if (name === 'leaderboard') {
-      try { const data = await api('/api/games/billionaire9/top-winners'); setLeaderboard(Array.isArray(data?.winners) ? data.winners : []); } catch (_) { setLeaderboard([]); }
+      try { const data = await api('/api/games/billionaire9/top-winners'); setLeaderboard(Array.isArray(data?.winners) ? data.winners : []); }
+      catch (error) { setLeaderboard([]); setInfoError(error?.message || 'Could not load today’s winners.'); }
     }
   };
   const panelPadding = compact ? 7 : 9;
@@ -429,7 +433,7 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
               {page==='menu'?<View style={{gap:10}}>
                 {[[ 'rules','📜  Rules' ],[ 'history','🕘  History' ],[ 'leaderboard','🏆  Highest Winners Today · Top 30' ]].map(([key,label])=><TouchableOpacity key={key} onPress={()=>openInfoPage(key)} style={{padding:15,borderRadius:13,borderWidth:1.5,borderColor:'#F0B7CA',backgroundColor:'#842548'}}><Text style={{color:'#DCE6EF',fontSize:16,fontWeight:'900'}}>{label}</Text></TouchableOpacity>)}
               </View>:<ScrollView showsVerticalScrollIndicator>
-                {page==='rules'?<>
+                {infoError ? <View style={{alignItems:'center',paddingVertical:20,gap:10}}><Text style={{color:'#FFD0D0',fontSize:13,textAlign:'center'}}>{infoError}</Text><TouchableOpacity onPress={()=>openInfoPage(page)} style={{paddingHorizontal:22,paddingVertical:10,borderRadius:10,borderWidth:1.5,borderColor:'#FFE17A',backgroundColor:'#842548'}}><Text style={{color:'#FFF16C',fontSize:12,fontWeight:'900'}}>RETRY</Text></TouchableOpacity></View> : page==='rules'?<>
                   <Text style={{color:'#FFE17A',fontSize:16,fontWeight:'900',marginBottom:5}}>1. HOW TO PLAY</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21}}>The game uses a 3-column × 3-row symbol grid. A winning line contains 3 matching paying symbols, one selected symbol from each column.</Text>
                   <Text style={{color:'#FFF',fontSize:14,lineHeight:21,marginTop:7}}>There are 27 paylines. Each line is checked independently, and more than one line can win on the same spin.</Text>
