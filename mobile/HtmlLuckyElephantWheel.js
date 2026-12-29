@@ -1,12 +1,15 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {View,Image,useWindowDimensions} from 'react-native';
+import {View,useWindowDimensions} from 'react-native';
 import {WebView} from 'react-native-webview';
-const A={bg:Image.resolveAssetSource(require('./assets/greedy elephant background.jpg')).uri,elephant:Image.resolveAssetSource(require('./assets/baby elephant face.png')).uri,basket:Image.resolveAssetSource(require('./assets/fruit_basket-removebg-preview.png')).uri,biryani:Image.resolveAssetSource(require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')).uri};
+import {Asset} from 'expo-asset';
+import * as FileSystem from 'expo-file-system/legacy';
+const loadBundledImage=async moduleId=>{const asset=Asset.fromModule(moduleId);await asset.downloadAsync();const uri=asset.localUri||asset.uri;if(!uri)throw new Error('Bundled image could not be resolved');const base64=await FileSystem.readAsStringAsync(uri,{encoding:FileSystem.EncodingType.Base64});const ext=(asset.type||'png').toLowerCase();const mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/png';return 'data:'+mime+';base64,'+base64;};
 const foods=[['Chicken','🍗',45],['Apple','🍎',5],['Lemon','🍋',5],['Strawberry','🍓',5],['Mango','🥭',5],['Fish','🐟',10],['Burger','🍔',15],['Pizza','🍕',25]];
 const enc=x=>JSON.stringify(x??null).replace(/</g,'\\u003c');
 export default function HtmlLuckyElephantWheel({countdown,roundNumber,phase,bets,stake,drawingIndex,accountBalance,todayWins,recentWinningSymbols,onBet,onStake,onWallet,onMenu,onSound,onClose}) {
- const ref=useRef(null),[loaded,setLoaded]=useState(false);const {width,height}=useWindowDimensions();const panelHeight=Math.max(250,height-150);const wheel=Math.max(150,Math.min(width-16,panelHeight-270));
- const data=enc({countdown,roundNumber,phase,bets,stake,drawingIndex,accountBalance,todayWins,recentWinningSymbols,assets:A,foods});
+ const ref=useRef(null),[loaded,setLoaded]=useState(false),[assets,setAssets]=useState(null),[assetError,setAssetError]=useState(false);const {width,height}=useWindowDimensions();const panelHeight=Math.max(250,height-150);const wheel=Math.max(150,Math.min(width-16,panelHeight-270));
+ useEffect(()=>{let active=true;(async()=>{try{const [bg,elephant,basket,biryani]=await Promise.all([loadBundledImage(require('./assets/greedy elephant background.jpg')),loadBundledImage(require('./assets/baby elephant face.png')),loadBundledImage(require('./assets/fruit_basket-removebg-preview.png')),loadBundledImage(require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png'))]);if(active)setAssets({bg,elephant,basket,biryani});}catch(error){console.warn('Lucky Elephant bundled artwork load failed:',error?.message||error);if(active)setAssetError(true);}})();return()=>{active=false;};},[]);
+ const data=enc({countdown,roundNumber,phase,bets,stake,drawingIndex,accountBalance,todayWins,recentWinningSymbols,assets:assets||{},foods});
  const html=useMemo(()=>`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
  *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;min-height:0;overflow:hidden;background-color:transparent;background-image:var(--bg);background-size:cover;background-position:center center;background-repeat:no-repeat;background-attachment:fixed;color:#fff;font-family:Arial,sans-serif}#root{height:100%;min-height:0;overflow:hidden;background:transparent;padding:0 0 8px;overscroll-behavior:contain;display:flex;flex-direction:column;justify-content:flex-start;gap:4px}
  button{font:900 13px Arial;border:0;color:#fff;cursor:pointer}.head{height:125px;background:rgba(39,23,65,.38);text-align:center;position:relative;padding-top:13px}.brand{font:italic 42px Georgia;color:#dcc5ff;text-shadow:0 2px 9px #6e4a9b}.name{font:bold 19px Georgia;color:#f5d38b}.round{font-size:10px;letter-spacing:2px;color:#e2d1ff;margin-top:5px}.tools{position:absolute;right:12px;top:12px;display:flex;gap:6px}.tools button{width:40px;height:40px;border-radius:12px;background:#4a285b;border:1px solid #dcc5ff;font-size:18px}
@@ -31,7 +34,7 @@ export default function HtmlLuckyElephantWheel({countdown,roundNumber,phase,bets
   ready=true;
  }
  function render(){
-  if(!d||!d.assets||!d.foods)return;
+  if(!d||!d.assets||!d.assets.bg||!d.assets.elephant||!d.assets.basket||!d.assets.biryani||!d.foods)return;
   if(!ready)build();
   const bg='url("'+d.assets.bg+'")';root.style.setProperty('--bg',bg);document.body.style.setProperty('--bg',bg);const assetUrl=x=>String(x||'').replace(/ /g,'%20');document.getElementById('elephantImage').src=assetUrl(d.assets.elephant);document.getElementById('basketImage').src=assetUrl(d.assets.basket);document.getElementById('biryaniImage').src=assetUrl(d.assets.biryani);
   document.getElementById('timer').textContent=fmt(d.countdown);
@@ -55,6 +58,7 @@ export default function HtmlLuckyElephantWheel({countdown,roundNumber,phase,bets
  window.updateData=x=>{d=x||{};render()};
 </script></body></html>`,[]);
  useEffect(()=>{if(loaded)ref.current?.injectJavaScript('window.updateData&&window.updateData('+data+');true;')},[loaded,data]);
+ if(!assets)return <View style={{flex:1,minHeight:0,width:'100%',backgroundColor:'transparent'}} />;
  return <View style={{flex:1,minHeight:0,width:'100%',position:'relative'}}>
   <WebView ref={ref} source={{html,baseUrl:'file:///android_asset/'}} onLoadEnd={()=>setLoaded(true)} onError={()=>setLoaded(false)} originWhitelist={['*']} javaScriptEnabled domStorageEnabled allowFileAccess={true} allowFileAccessFromFileURLs={true} allowUniversalAccessFromFileURLs={true} mixedContentMode="always" scrollEnabled={false} bounces={false} androidLayerType="hardware" onMessage={e=>{const m=String(e.nativeEvent.data||'');if(m.startsWith('BET:'))onBet?.(m.slice(4));else if(m.startsWith('STAKE:'))onStake?.(Number(m.slice(6)));else if(m==='WALLET')onWallet?.();else if(m==='MENU')onMenu?.();else if(m==='SOUND')onSound?.();else if(m==='CLOSE')onClose?.();}} style={{flex:1,backgroundColor:'transparent'}}/>
  </View>;
