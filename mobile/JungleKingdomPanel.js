@@ -495,20 +495,57 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
 
 
           <View style={{ alignItems: 'center', marginTop: -3 }}>
-            <HtmlJungleKingdomWheel
-              size={wheelSize}
-              cabinSize={cabinSize}
-              centerSize={centerSize}
-              positions={positions}
-              animals={ANIMALS}
-              bets={bets}
-              phase={phase}
-              drawingIndex={drawingIndex}
-              countdown={countdown}
-              animalAssets={JUNGLE_ANIMAL_ASSET_URIS}
-              centerImage={JUNGLE_CENTER_IMAGE_URI}
-              onAnimalBet={addBet}
-            />
+            <View style={{ width: wheelSize, height: wheelSize, position: 'relative' }}>
+              <HtmlJungleKingdomWheel
+                size={wheelSize}
+                cabinSize={cabinSize}
+                centerSize={centerSize}
+                positions={positions}
+                animals={ANIMALS}
+                bets={bets}
+                phase={phase}
+                drawingIndex={drawingIndex}
+                countdown={countdown}
+                animalAssets={{}}
+                centerImage=""
+                onAnimalBet={addBet}
+              />
+              {/* Render bundled artwork with native Android Image views. Android WebView cannot
+                  reliably load Metro/packaged file:// asset URIs from inline HTML. */}
+              {ANIMALS.map((animal, index) => {
+                const position = positions[index];
+                return (
+                  <View key={'native-art-' + animal.name} pointerEvents="none" style={{
+                    position: 'absolute',
+                    left: position.left + cabinSize * 0.09,
+                    top: position.top + cabinSize * 0.015,
+                    width: cabinSize * 0.82,
+                    height: cabinSize * 0.82,
+                    zIndex: 20,
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}>
+                    <Image source={JUNGLE_ANIMAL_IMAGES[animal.name]} resizeMode="contain"
+                      style={{ width: '100%', height: '100%' }} />
+                  </View>
+                );
+              })}
+              <View pointerEvents="none" style={{
+                position: 'absolute',
+                left: (wheelSize - centerSize * 0.72) / 2,
+                top: (wheelSize - centerSize * 0.72) / 2,
+                width: centerSize * 0.72,
+                height: centerSize * 0.72,
+                borderRadius: centerSize,
+                overflow: 'hidden',
+                zIndex: 21,
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                <Image source={require('./assets/jungle kingdom.png')} resizeMode="contain"
+                  style={{ width: '100%', height: '100%' }} />
+              </View>
+            </View>
           </View>
 
           <HtmlJungleKingdomControls
