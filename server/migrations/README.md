@@ -60,3 +60,8 @@ The migration `20261229210000_three_patti_suit_tiebreak.sql` updates the server-
 ## Lucky 777 orphan-slot cleanup
 
 The migration `20261229160000_lucky777_slot_cleanup.sql` removes only Lucky 777 result slots older than ten minutes that are not referenced by any spin. Its scheduled cleanup uses the valid Neon pg_cron expression `*/10 * * * *`. It does not delete spin records or the per-user game-history ledger; Lucky 777 history display remains capped at 10,000 while the per-user/per-game history retention cap remains 20,000.
+
+
+## Shared Greedy result-slot retention
+
+The migration `20261229220000_greedy_slot_retention.sql` schedules ten-minute cleanup for Royal 77, Divine Jackpot, and Billionaire 9 per-second result slots. Royal 77 and Billionaire 9 retain every slot referenced by a recorded spin; Divine Jackpot persists its result in the spin/history record and prunes only old shared slot-cache rows. The migration does not alter spin rows or the per-user/per-game history retention cap.
