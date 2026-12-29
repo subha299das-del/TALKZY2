@@ -75,3 +75,8 @@ The migration `20261229230000_three_patti_clock_cron.sql` schedules the existing
 ## Three Patti phase-transition guard
 
 The migration `20261229240000_three_patti_phase_guard.sql` advances each round by at most one phase per clock tick. This prevents the 0.9-second highlight stage from being skipped when a one-second clock tick crosses both the reveal and highlight thresholds. Existing phase thresholds, winning-hand rules, and 2.9x payouts are preserved.
+
+
+## Lucky Elephant pending Founder-funded payouts
+
+The migration `20261230100000_lucky_elephant_pending_payouts.sql` prevents a low Founder wallet balance from rolling back the Lucky Elephant round transition. Any winning payouts that cannot be funded immediately are recorded in `talkzy_lucky_elephant_pending_payouts` and retried by the server-authoritative round function on subsequent ticks. Each queued payout is credited exactly once in the same transaction as its Founder debit and paired ledger entries. Apply only after checking the target Neon schema and migration status; this repository change does not apply the migration to production.
