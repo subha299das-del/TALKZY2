@@ -21,16 +21,37 @@ export default function HtmlLuckyElephantWheel({countdown,roundNumber,phase,bets
  .recent{margin:2px 12px;padding:5px;flex:0 0 auto;border:1px solid #8e6ab8;background:rgba(43,26,73,.48);border-radius:14px}.label{font-size:10px;color:#e2d1ff;font-weight:900;letter-spacing:1px;margin-bottom:5px}.symbols{display:flex;justify-content:space-between;align-items:center}.symbols span{font-size:clamp(19px,6vw,28px);width:12%;text-align:center}
  .phase{margin:2px auto;text-align:center;flex:0 0 auto;color:#ffe29a;font-size:11px;font-weight:900;letter-spacing:1px}
  </style></head><body><main id="root"></main><script>
- let d={};const root=document.getElementById('root'),send=x=>window.ReactNativeWebView?.postMessage(x),fmt=n=>Number(n||0).toLocaleString('en-IN');
- function render(){const bg='url("'+d.assets.bg+'")';root.style.setProperty('--bg',bg);document.body.style.setProperty('--bg',bg);const wheel='<div class="wheelwrap"><div class="wheel">'+d.foods.map((f,i)=>{const a=2*Math.PI*i/8-Math.PI/2,r=.375,left=50+Math.cos(a)*r*100-11.75,top=50+Math.sin(a)*r*100-11.75,amount=Number(d.bets?.[f[0]]||0),cl=(amount?'sel ':'')+(d.phase==='drawing'?(d.drawingIndex===i?'sel':'dim'):'');return '<button class="cabin '+cl+'" style="left:'+left+'%;top:'+top+'%" data-food="'+f[0]+'" '+(d.phase==='betting'?'':'disabled')+' aria-label="Bet on '+f[0]+' at '+f[2]+' times"><span class="emoji">'+f[1]+'</span><small>×'+f[2]+'</small>'+(amount?'<span class="amt">🪙 '+fmt(amount)+'</span>':'')+'</button>'}).join('')+'<div class="center"><img src="'+d.assets.elephant+'" alt="Lucky Elephant mascot"><div class="timer">'+fmt(d.countdown)+'</div></div></div></div>';
- const specials='<div class="specials"><div class="special"><img src="'+d.assets.basket+'" alt="Fruit basket artwork"><span>FRUIT BASKET</span></div><div class="special"><img src="'+d.assets.biryani+'" alt="Chicken biryani artwork"><span>CHICKEN BIRYANI</span></div></div>';
- const stake=[100,500,1000,5000].map(v=>'<button class="'+(d.stake===v?'on':'')+'" data-stake="'+v+'">'+(v>=1000?v/1000+'K':v)+'</button>').join('');
- const recent=(d.recentWinningSymbols||[]).slice(0,8).map(x=>'<span>'+(x.special==='fruit_basket'?'🧺':x.special==='chicken_biryani'?'🍛':x.emoji||'•')+'</span>').join('');
- root.innerHTML=wheel+'<div class="phase">'+(d.phase==='betting'?'PLACE YOUR BETS':d.phase==='drawing'?'DRAWING RESULT':'ROUND RESULT')+'</div>'+specials+'<div class="stats"><button class="stat" data-a="wallet">TOTAL COINS<b>'+fmt(d.accountBalance)+'</b></button><div class="stat">TODAY’S WINNING<b>'+fmt(d.todayWins)+'</b></div></div><div class="stakes">'+stake+'</div><section class="recent"><div class="label">RECENT WINNING SYMBOLS</div><div class="symbols">'+(recent||'<span>—</span>')+'</div></section>';
+ let d={},ready=false;const root=document.getElementById('root'),send=x=>window.ReactNativeWebView?.postMessage(x),fmt=n=>Number(n||0).toLocaleString('en-IN');
+ function build(){
+  const wheel='<div class="wheelwrap"><div class="wheel">'+d.foods.map((f,i)=>{const a=2*Math.PI*i/8-Math.PI/2,r=.375,left=50+Math.cos(a)*r*100-11.75,top=50+Math.sin(a)*r*100-11.75;return '<button class="cabin" style="left:'+left+'%;top:'+top+'%" data-food="'+f[0]+'" aria-label="Bet on '+f[0]+' at '+f[2]+' times"><span class="emoji">'+f[1]+'</span><small>×'+f[2]+'</small><span class="amt" hidden></span></button>'}).join('')+'<div class="center"><img src="'+d.assets.elephant+'" alt="Lucky Elephant mascot"><div class="timer" id="timer"></div></div></div></div>';
+  const specials='<div class="specials"><div class="special"><img src="'+d.assets.basket+'" alt="Fruit basket artwork"><span>FRUIT BASKET</span></div><div class="special"><img src="'+d.assets.biryani+'" alt="Chicken biryani artwork"><span>CHICKEN BIRYANI</span></div></div>';
+  const stake=[100,500,1000,5000].map(v=>'<button data-stake="'+v+'">'+(v>=1000?v/1000+'K':v)+'</button>').join('');
+  root.innerHTML=wheel+'<div class="phase" id="phase"></div>'+specials+'<div class="stats"><button class="stat" data-a="wallet">TOTAL COINS<b id="balance"></b></button><div class="stat">TODAY’S WINNING<b id="wins"></b></div></div><div class="stakes">'+stake+'</div><section class="recent"><div class="label">RECENT WINNING SYMBOLS</div><div class="symbols" id="recent"></div></section>';
+  ready=true;
  }
- root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.food)send('BET:'+b.dataset.food);else if(b.dataset.stake)send('STAKE:'+b.dataset.stake);else if(b.dataset.a)send(b.dataset.a.toUpperCase())});
+ function render(){
+  if(!d||!d.assets||!d.foods)return;
+  if(!ready)build();
+  const bg='url("'+d.assets.bg+'")';root.style.setProperty('--bg',bg);document.body.style.setProperty('--bg',bg);
+  document.getElementById('timer').textContent=fmt(d.countdown);
+  document.getElementById('phase').textContent=d.phase==='betting'?'PLACE YOUR BETS':d.phase==='drawing'?'DRAWING RESULT':'ROUND RESULT';
+  document.getElementById('balance').textContent=fmt(d.accountBalance);
+  document.getElementById('wins').textContent=fmt(d.todayWins);
+  root.querySelectorAll('[data-food]').forEach((button,i)=>{
+   const f=d.foods[i],amount=Number(d.bets?.[f[0]]||0);
+   button.classList.toggle('sel',amount>0||(d.phase==='drawing'&&d.drawingIndex===i));
+   button.classList.toggle('dim',d.phase==='drawing'&&d.drawingIndex!==i);
+   button.disabled=d.phase!=='betting';
+   const badge=button.querySelector('.amt');badge.hidden=amount<=0;badge.textContent=amount>0?'🪙 '+fmt(amount):'';
+  });
+  root.querySelectorAll('[data-stake]').forEach(button=>button.classList.toggle('on',Number(button.dataset.stake)===Number(d.stake)));
+  const recent=(d.recentWinningSymbols||[]).slice(0,8).map(x=>x.special==='fruit_basket'?'🧺':x.special==='chicken_biryani'?'🍛':x.emoji||'•');
+  const recentNode=document.getElementById('recent'),recentKey=recent.join('|');
+  if(recentNode.dataset.key!==recentKey){recentNode.dataset.key=recentKey;recentNode.textContent='';(recent.length?recent:['—']).forEach(symbol=>{const span=document.createElement('span');span.textContent=symbol;recentNode.appendChild(span);});}
+ }
+ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.food)send('BET:'+b.dataset.food);else if(b.dataset.stake)send('STAKE:'+b.dataset.stake);else if(b.dataset.a)send(b.dataset.a.toUpperCase())});
  window.updateData=x=>{d=x||{};render()};
- </script></body></html>`,[]);
+</script></body></html>`,[]);
  useEffect(()=>{if(loaded)ref.current?.injectJavaScript('window.updateData&&window.updateData('+data+');true;')},[loaded,data]);
  return <View style={{flex:1,minHeight:0,width:'100%',position:'relative'}}>
   <WebView ref={ref} source={{html,baseUrl:'file:///android_asset/'}} onLoadEnd={()=>setLoaded(true)} onError={()=>setLoaded(false)} originWhitelist={['*']} javaScriptEnabled domStorageEnabled allowFileAccess={true} allowFileAccessFromFileURLs={true} allowUniversalAccessFromFileURLs={true} mixedContentMode="always" scrollEnabled={false} bounces={false} androidLayerType="hardware" onMessage={e=>{const m=String(e.nativeEvent.data||'');if(m.startsWith('BET:'))onBet?.(m.slice(4));else if(m.startsWith('STAKE:'))onStake?.(Number(m.slice(6)));else if(m==='WALLET')onWallet?.();else if(m==='MENU')onMenu?.();else if(m==='SOUND')onSound?.();else if(m==='CLOSE')onClose?.();}} style={{flex:1,backgroundColor:'transparent'}}/>
