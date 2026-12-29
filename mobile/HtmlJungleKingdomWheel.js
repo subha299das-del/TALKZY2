@@ -19,9 +19,9 @@ export default function HtmlJungleKingdomWheel({size=320,cabinSize=72,centerSize
  root.querySelectorAll('[data-animal]').forEach((button,i)=>{const a=d.animals?.[i]||{},amount=Number(d.bets?.[a.name]||0),highlight=d.phase==='drawing'&&Number(d.drawingIndex)===i,dim=d.phase==='drawing'&&!highlight;button.classList.toggle('selected',amount>0);button.classList.toggle('highlight',highlight);button.classList.toggle('dim',dim);button.classList.toggle('drawing',highlight);button.disabled=d.phase!=='betting';const badge=button.querySelector('.amount');badge.hidden=amount<=0;badge.textContent=amount>0?'🪙 '+fmt(amount):'';});
  const timer=root.querySelector('.timer');if(timer)timer.textContent=fmt(d.countdown);
  }
- root.addEventListener('click',e=>{const b=e.target.closest('[data-animal]');if(b)window.ReactNativeWebView?.postMessage('BET:'+b.dataset.animal)});window.updateData=x=>{d=x||{};render()};window.updateData(__DATA__);
+ root.addEventListener('click',e=>{const b=e.target.closest('[data-animal]');if(b)window.ReactNativeWebView?.postMessage('BET:'+b.dataset.animal)});window.updateData=x=>{d=x||{};render()};
  </script></body></html>`;
- const html=useMemo(()=>doc.replace('__DATA__',data),[doc,data]);
+ const html=useMemo(()=>doc.replace('window.updateData(null);',''),[doc]);
  useEffect(()=>{if(loaded)ref.current?.injectJavaScript('window.updateData&&window.updateData('+data+');true;')},[loaded,data]);
  return <View style={{width:size,height:size}}><WebView ref={ref} source={{html}} onLoadEnd={()=>setLoaded(true)} originWhitelist={['*']} javaScriptEnabled allowFileAccess={true} allowFileAccessFromFileURLs={true} allowUniversalAccessFromFileURLs={true} androidLayerType="hardware" scrollEnabled={false} bounces={false} onMessage={e=>{const m=String(e.nativeEvent.data||'');if(m.startsWith('BET:'))onAnimalBet?.(m.slice(4))}} style={{flex:1,backgroundColor:'transparent'}} containerStyle={{backgroundColor:'transparent'}}/></View>;
 }
