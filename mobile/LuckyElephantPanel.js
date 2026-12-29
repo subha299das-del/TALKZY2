@@ -427,7 +427,7 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent', paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '58%', backgroundColor: 'rgba(165,130,210,0.12)', borderBottomLeftRadius: 90, borderBottomRightRadius: 90 }} />
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 12, right: 12, height: 3, borderRadius: 3, backgroundColor: 'rgba(220,200,255,0.24)' }} />
-        <ScrollView scrollEnabled showsVerticalScrollIndicator={false} bounces contentContainerStyle={{ paddingBottom: Platform.OS === 'android' ? 30 : 12, backgroundColor: 'transparent', flexGrow: 1 }}>
+        <ScrollView scrollEnabled={activeSection !== 'game'} showsVerticalScrollIndicator={false} bounces={activeSection !== 'game'} contentContainerStyle={{ paddingBottom: activeSection === 'game' ? 0 : Platform.OS === 'android' ? 30 : 12, backgroundColor: 'transparent', flexGrow: 1 }}>
           <View style={{ minHeight: 132, paddingHorizontal: 18, paddingTop: 7, alignItems: 'center', backgroundColor: 'rgba(39, 23, 65, 0.76)' }}>
             <View style={{ position: 'absolute', top: 18, right: 14, zIndex: 20, alignItems: 'flex-end' }}>
               <View style={{ flexDirection: 'row', gap: 7 }}>
