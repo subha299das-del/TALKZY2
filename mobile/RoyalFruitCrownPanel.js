@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import HtmlFruitCrownGame from './HtmlFruitCrownGame';
 import {
   Modal, SafeAreaView, ScrollView, View, Text, TouchableOpacity, Image,
   StatusBar, useWindowDimensions, Alert, Animated, Easing, Platform
@@ -334,41 +333,232 @@ export default function RoyalFruitCrownPanel({ visible, onClose, onOpenWallet, a
           <View style={{ position: 'absolute', top: '37%', left: 0, right: 0, height: 1, backgroundColor: 'rgba(225,163,81,0.07)' }} />
           <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 2, backgroundColor: 'rgba(255,218,145,0.10)' }} />
         </View>
-        <HtmlFruitCrownGame
-          activeSection={activeSection}
-          setActiveSection={setActiveSection}
-          balance={balance}
-          todayWins={todayWins}
-          roundNumber={roundNumber}
-          timer={timer}
-          phase={phase}
-          selectedFruit={selectedFruit}
-          highlightedFruitIndex={highlightedFruitIndex}
-          fruitBetTotals={fruitBetTotals}
-          stake={stake}
-          setStake={setStake}
-          recent={recent}
-          onBet={name => {
-            const fruit = FRUITS.find(item => item.name === name);
-            if (fruit) placeBet(fruit);
-          }}
-          onOpenWallet={onOpenWallet}
-          onClose={onClose}
-          winningFruit={winningFruit}
-          winningAmount={winningAmount}
-          roundWinners={roundWinners}
-          history={myHistory.map(item => ({ ...item, played_at: formatHistoryDate(item.played_at) }))}
-          historyLoading={historyLoading}
-          historyError={historyError}
-          historyHasMore={historyHasMore}
-          onLoadMore={() => loadHistory(false)}
-          onReloadHistory={() => loadHistory(true)}
-          topWinners={topWinners}
-          topWinnersLoading={topWinnersLoading}
-          topWinnersError={topWinnersError}
-          onRefreshTop={loadTopWinners}
-          compactScreen={compactScreen}
-        />
+        <ScrollView style={{ flex: 1, backgroundColor: 'transparent' }} scrollEnabled showsVerticalScrollIndicator={false} bounces contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 14, paddingTop: compactScreen ? 2 : 8, paddingBottom: Platform.OS === 'android' ? 30 : 12, backgroundColor: 'transparent' }}>
+          <View style={{ alignItems: 'center', marginTop: compactScreen ? 1 : 8, marginBottom: compactScreen ? 6 : 18, paddingTop: compactScreen ? 2 : 5, paddingBottom: compactScreen ? 5 : 12, borderRadius: 24, borderWidth: 1, borderColor: 'rgba(226,177,91,0.42)', backgroundColor: '#26140F', shadowColor: '#D99636', shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 7 }, elevation: 10 }}>
+            <Text style={{ color: '#FFF0B5', fontSize: compactScreen ? 25 : 32, lineHeight: compactScreen ? 29 : 38, fontWeight: '900', fontFamily: 'serif', textAlign: 'center', letterSpacing: 1.7, textShadowColor: '#8C4D16', textShadowRadius: 8, textShadowOffset: { width: 0, height: 4 }, includeFontPadding: false }}>ROYAL FRUIT</Text>
+            <Text style={{ color: '#FFE1A0', fontSize: compactScreen ? 27 : 35, lineHeight: compactScreen ? 31 : 40, fontWeight: '900', fontFamily: 'serif', textAlign: 'center', letterSpacing: 1.5, textShadowColor: '#8C4D16', textShadowRadius: 8, textShadowOffset: { width: 0, height: 4 }, includeFontPadding: false }}>CROWN</Text>
+            <Text style={{ color: '#D8B77C', fontSize: compactScreen ? 10 : 13, fontWeight: '900', letterSpacing: 1.4, marginTop: compactScreen ? 5 : 13 }}>ROUND {roundNumber}</Text>
+          </View>
+
+          <View style={{ flexDirection: 'row', gap: 6, marginBottom: compactScreen ? 7 : 15 }}>
+            {[
+              { key: 'game', label: 'GAME' },
+              { key: 'rules', label: 'RULES' },
+              { key: 'history', label: 'HISTORY' },
+              { key: 'top', label: 'TOP WINNER' }
+            ].map(tab => (
+              <TouchableOpacity key={tab.key} onPress={() => setActiveSection(tab.key)}
+                style={{ flex: 1, minHeight: compactScreen ? 33 : 39, paddingHorizontal: 3, borderRadius: 11, borderWidth: 1.2, borderColor: activeSection === tab.key ? '#FFE29A' : '#956A3B', backgroundColor: activeSection === tab.key ? '#EAC477' : '#321B13', alignItems: 'center', justifyContent: 'center' }}>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: activeSection === tab.key ? '#35190D' : '#E8C78D', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 }}>{tab.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {activeSection === 'game' && (
+          <>
+          <View style={{ flexDirection: 'row', gap: 8, marginBottom: compactScreen ? 7 : 12 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Wallet" activeOpacity={0.8} onPress={onOpenWallet} style={{ flex: 1, minWidth: 0, borderWidth: 1.4, borderColor: '#DDB05F', borderRadius: 14, backgroundColor: '#321B13', paddingVertical: compactScreen ? 7 : 10, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center', shadowColor: '#D99636', shadowOpacity: 0.28, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: 5 }}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#FFE3A3', fontSize: compactScreen ? 15 : 19, fontWeight: '900', marginTop: 3 }}>🪙 {money(balance)}</Text>
+            </TouchableOpacity>
+            <View style={{ flex: 1, minWidth: 0, borderWidth: 1.4, borderColor: '#DDB05F', borderRadius: 14, backgroundColor: '#321B13', paddingVertical: compactScreen ? 7 : 10, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center', shadowColor: '#D99636', shadowOpacity: 0.28, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: 5 }}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#62D89A', fontSize: compactScreen ? 15 : 19, fontWeight: '900', marginTop: 3 }}>🪙 {money(todayWins)}</Text>
+            </View>
+          </View>
+          <View style={{ borderWidth: 2, borderColor: '#F0C66F', borderRadius: 24, padding: 10, backgroundColor: '#3B2014', shadowColor: '#F4B84F', shadowOpacity: 0.62, shadowRadius: 20, shadowOffset: { width: 0, height: 7 }, elevation: 14 }}>
+            <View pointerEvents="none" style={{ position: 'absolute', top: 3, left: 12, right: 12, height: 18, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: 'rgba(255,236,183,0.10)' }} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+              {FRUITS.slice(0,4).map((fruit, index) => (
+                <FruitTile key={fruit.name} fruit={fruit} selected={selectedFruit === fruit.name} active={phase === 'betting'} highlighted={phase === 'result' && highlightedFruitIndex === FRUITS.findIndex(item => item.name === fruit.name)} betAmount={fruitBetTotals[fruit.name.toLowerCase()] || 0} tileHeight={tileHeight} emojiSize={emojiSize} onPress={() => placeBet(fruit)} />
+              ))}
+              <View style={{ width: '31.8%', height: tileHeight, marginBottom: 4, borderRadius: 17, borderWidth: 1.8, borderColor: '#FFE08A', backgroundColor: '#512B19', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFF0A6', shadowOpacity: 0.95, shadowRadius: 20, shadowOffset: { width: 0, height: 4 }, elevation: 14, overflow: 'hidden' }}>
+                <Animated.View pointerEvents="none" style={{ position: 'absolute', top: -5, left: -5, right: -5, bottom: -5, borderRadius: 22, backgroundColor: '#FFD45E', opacity: countdownGlowOpacity, transform: [{ scale: countdownScale }] }} />
+                <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 4, right: 4, height: 30, borderTopLeftRadius: 15, borderTopRightRadius: 15, backgroundColor: 'rgba(255,248,218,0.25)' }} />
+                <Animated.Text style={{ color: '#FFF2B8', fontSize: compactScreen ? 25 : 32, fontWeight: '900', lineHeight: compactScreen ? 29 : 36, opacity: countdownTextOpacity, textShadowColor: '#FFFFFF', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 13, transform: [{ scale: countdownScale }] }}>{timer}s</Animated.Text>
+              </View>
+              {FRUITS.slice(4).map(fruit => (
+                <FruitTile key={fruit.name} fruit={fruit} selected={selectedFruit === fruit.name} active={phase === 'betting'} highlighted={phase === 'result' && highlightedFruitIndex === FRUITS.findIndex(item => item.name === fruit.name)} betAmount={fruitBetTotals[fruit.name.toLowerCase()] || 0} tileHeight={tileHeight} emojiSize={emojiSize} onPress={() => placeBet(fruit)} />
+              ))}
+            </View>
+          </View>
+
+          <View style={{ marginTop: compactScreen ? 5 : 11, borderWidth: 1.5, borderColor: '#E5B963', borderRadius: 20, backgroundColor: '#4A2819', padding: compactScreen ? 5 : 8, shadowColor: '#D9973A', shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 9, overflow: 'hidden' }}>
+            <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 6, right: 6, height: 22, borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: 'rgba(255,238,190,0.11)' }} />
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              {STAKES.map(amount => (
+                <TouchableOpacity key={amount} onPress={() => setStake(amount)} style={{ flex: 1, height: compactScreen ? 30 : 36, borderRadius: 11, borderWidth: 1.1, borderColor: GOLD_LINE, backgroundColor: stake === amount ? '#FFE29A' : '#60331E', alignItems: 'center', justifyContent: 'center', shadowColor: stake === amount ? '#FFE08A' : '#1B0904', shadowOpacity: stake === amount ? 0.8 : 0.45, shadowRadius: stake === amount ? 10 : 5, shadowOffset: { width: 0, height: 3 }, elevation: stake === amount ? 8 : 4 }}>
+                <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 3, right: 3, height: 10, borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: 'rgba(255,255,255,0.16)' }} />
+                  <Text style={{ color: stake === amount ? '#35190D' : '#FFE3A3', fontSize: compactScreen ? 13 : 16, fontWeight: '900' }}>{money(amount)}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          <View style={{ marginTop: 'auto', borderWidth: 1.5, borderColor: '#DDB05F', borderRadius: 20, backgroundColor: '#321B13', paddingHorizontal: compactScreen ? 9 : 13, paddingTop: compactScreen ? 7 : 10, paddingBottom: compactScreen ? 9 : 12, minHeight: compactScreen ? 66 : 82, shadowColor: '#D99636', shadowOpacity: 0.38, shadowRadius: 13, shadowOffset: { width: 0, height: 5 }, elevation: 8, overflow: 'hidden' }}>
+            <View pointerEvents="none" style={{ position: 'absolute', top: 1, left: 6, right: 6, height: 21, borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: 'rgba(255,238,190,0.10)' }} />
+            <Text style={{ color: '#DDBB80', fontSize: compactScreen ? 10 : 13, fontWeight: '900', letterSpacing: 0.7 }}>RECENT WINNING FRUITS</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginTop: compactScreen ? 5 : 8, rowGap: compactScreen ? 3 : 5 }}>
+              {Array.from({ length: 8 }, (_, index) => (
+                <View key={index} style={{ width: '11.11%', minHeight: compactScreen ? 27 : 34, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ fontSize: compactScreen ? 21 : 27, textAlign: 'center' }}>{recent[index] || '·'}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+          <TouchableOpacity onPress={onClose} style={{ alignSelf: 'center', marginTop: 0, paddingHorizontal: 24, paddingVertical: compactScreen ? 2 : 5 }}>
+            <Text style={{ color: '#C9A36C', fontSize: compactScreen ? 10 : 13, fontWeight: '800' }}>CLOSE GAME</Text>
+          </TouchableOpacity>
+          </>
+          )}
+
+          {activeSection === 'rules' && (
+            <View style={{ borderWidth: 1.5, borderColor: '#DDB05F', borderRadius: 19, backgroundColor: '#321B13', padding: 14, marginBottom: 18 }}>
+              <Text style={{ color: '#FFE3A3', fontSize: 17, fontWeight: '900', marginBottom: 12 }}>ROYAL FRUIT CROWN RULES</Text>
+              {[
+                'Each round has 37 seconds for betting.',
+                'You can bet on any or all eight fruits.',
+                'You can place multiple bets, including repeated bets on the same fruit.',
+                'Each accepted bet is deducted immediately from your main TALKZY wallet.',
+                'After betting closes, a 10-second result animation runs.',
+                'The winning fruit and round winners are shown for 5 seconds.',
+                'The next round starts automatically.',
+                'Winning payout includes the original stake.'
+              ].map((rule, index) => (
+                <View key={index} style={{ flexDirection: 'row', marginBottom: 10 }}>
+                  <Text style={{ color: '#E8C47D', width: 20, fontWeight: '900' }}>{index + 1}.</Text>
+                  <Text style={{ color: '#F3EBDD', flex: 1, fontSize: 13, lineHeight: 19 }}>{rule}</Text>
+                </View>
+              ))}
+              <View style={{ height: 1, backgroundColor: '#75502F', marginVertical: 8 }} />
+              <Text style={{ color: '#E8C47D', fontSize: 14, fontWeight: '900', marginBottom: 10 }}>FRUIT PAYOUTS</Text>
+              {FRUITS.map(fruit => (
+                <View key={fruit.name} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+                    <Text style={{ fontSize: 23 }}>{fruit.emoji}</Text>
+                    <Text style={{ color: '#F3EBDD', fontSize: 13, fontWeight: '700' }}>{fruit.name}</Text>
+                  </View>
+                  <Text style={{ color: '#FFE3A3', fontSize: 14, fontWeight: '900' }}>{fruit.multiplier}×</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {activeSection === 'history' && (
+            <View style={{ gap: 11, marginBottom: 18 }}>
+              {myHistory.map((item, index) => (
+                <View key={`${item.round_number}-${index}`} style={{ borderWidth: 1.4, borderColor: '#B98743', borderRadius: 17, backgroundColor: '#321B13', padding: 13 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                    <Text style={{ color: '#FFE3A3', fontSize: 14, fontWeight: '900' }}>ROUND NO. {item.round_number}</Text>
+                    <Text style={{ color: '#C9A982', fontSize: 10 }}>{formatHistoryDate(item.played_at)}</Text>
+                  </View>
+                  <View style={{ height: 1, backgroundColor: '#75502F', marginBottom: 10 }} />
+                  <Text style={{ color: '#DDBB80', fontSize: 11, fontWeight: '900', marginBottom: 8 }}>YOUR BETS</Text>
+                  {(Array.isArray(item.bets) ? item.bets : []).map(bet => {
+                    const fruit = getFruitByName(bet.fruit);
+                    return (
+                      <View key={bet.fruit} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 3 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                          <Text style={{ fontSize: 24 }}>{fruit?.emoji || '🍀'}</Text>
+                          <Text style={{ color: '#F3EBDD', fontSize: 13, fontWeight: '700' }}>{fruit?.name || bet.fruit}</Text>
+                        </View>
+                        <Text style={{ color: '#FFE3A3', fontSize: 13, fontWeight: '900' }}>{money(bet.amount)} coins</Text>
+                      </View>
+                    );
+                  })}
+                  <View style={{ height: 1, backgroundColor: '#75502F', marginVertical: 9 }} />
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={{ color: '#DDBB80', fontSize: 11, fontWeight: '900' }}>WINNING FRUIT</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                      <Text style={{ fontSize: 23 }}>{getFruitByName(item.winning_fruit)?.emoji || '—'}</Text>
+                      <Text style={{ color: '#F3EBDD', fontSize: 13, fontWeight: '800' }}>{getFruitByName(item.winning_fruit)?.name || item.winning_fruit || '—'}</Text>
+                    </View>
+                  </View>
+                  {Number(item.winning_amount) > 0 && (
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
+                      <Text style={{ color: '#DDBB80', fontSize: 11, fontWeight: '900' }}>WINNING AMOUNT</Text>
+                      <Text style={{ color: '#62D89A', fontSize: 15, fontWeight: '900' }}>{money(item.winning_amount)} coins</Text>
+                    </View>
+                  )}
+                </View>
+              ))}
+              {myHistory.length === 0 && !historyLoading && (
+                <Text style={{ color: '#C9A982', textAlign: 'center', paddingVertical: 28 }}>No history yet</Text>
+              )}
+              {historyLoading && <Text style={{ color: '#DDBB80', textAlign: 'center', padding: 12 }}>Loading...</Text>}
+              {!!historyError && <Text style={{ color: '#FFD0D0', textAlign: 'center', padding: 10 }}>{historyError}</Text>}
+              {!!historyError && <TouchableOpacity onPress={() => loadHistory(true)} style={{ alignSelf: 'center', borderWidth: 1, borderColor: '#B98743', borderRadius: 12, paddingHorizontal: 22, paddingVertical: 10 }}><Text style={{ color: '#FFE3A3', fontWeight: '900', fontSize: 12 }}>RETRY</Text></TouchableOpacity>}
+              {historyHasMore && !historyLoading && (
+                <TouchableOpacity onPress={() => loadHistory(false)} style={{ alignSelf: 'center', borderWidth: 1, borderColor: '#B98743', borderRadius: 12, paddingHorizontal: 22, paddingVertical: 10 }}>
+                  <Text style={{ color: '#FFE3A3', fontWeight: '900', fontSize: 12 }}>LOAD MORE</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+
+          {activeSection === 'top' && (
+            <View style={{ gap: 10, marginBottom: 18 }}>
+              <Text style={{ color: '#FFE3A3', fontSize: 17, fontWeight: '900', textAlign: 'center', marginBottom: 5 }}>TODAY'S TOP WINNERS</Text>
+              <Text style={{ color: '#C9A982', fontSize: 10, textAlign: 'center', marginBottom: 5 }}>DAILY RANKING · RESETS AT 00:00 IST</Text>
+              {topWinners.map((winner, index) => (
+                <View key={winner.user_id || index} style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1.2, borderColor: index === 0 ? '#E9C36D' : '#75502F', borderRadius: 15, backgroundColor: '#321B13', padding: 10 }}>
+                  <Text style={{ color: '#E9C36D', width: 27, fontSize: 16, fontWeight: '900' }}>{winner.rank || index + 1}</Text>
+                  {winner.avatar_url ? (
+                    <Image source={{ uri: winner.avatar_url }} style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: '#65452D' }} />
+                  ) : (
+                    <View style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: '#DDBB80', alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ color: '#321B13', fontWeight: '900' }}>{String(winner.display_name || 'P').slice(0, 2).toUpperCase()}</Text>
+                    </View>
+                  )}
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <Text numberOfLines={1} style={{ color: '#F3EBDD', fontSize: 13, fontWeight: '900' }}>{winner.display_name || 'Player'}</Text>
+                    <Text style={{ color: '#C9A982', fontSize: 10 }}>ID: {winner.talkzy_id || '—'}</Text>
+                  </View>
+                  <Text style={{ color: '#FFE3A3', fontSize: 12, fontWeight: '900' }}>{money(winner.coins)} coins</Text>
+                </View>
+              ))}
+              {topWinners.length === 0 && !topWinnersLoading && (
+                <Text style={{ color: '#C9A982', textAlign: 'center', paddingVertical: 28 }}>No winners yet today</Text>
+              )}
+              {topWinnersLoading && <Text style={{ color: '#DDBB80', textAlign: 'center', padding: 12 }}>Loading...</Text>}
+              {!!topWinnersError && <Text style={{ color: '#FFD0D0', textAlign: 'center', padding: 10 }}>{topWinnersError}</Text>}
+              <TouchableOpacity onPress={loadTopWinners} style={{ alignSelf: 'center', borderWidth: 1, borderColor: '#B98743', borderRadius: 12, paddingHorizontal: 22, paddingVertical: 10, marginTop: 4 }}>
+                <Text style={{ color: '#FFE3A3', fontWeight: '900', fontSize: 12 }}>REFRESH</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </ScrollView>
+        {activeSection === 'game' && phase === 'winner' && winningFruit && (
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.84)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 18 }}>
+            <View style={{ width: '100%', maxWidth: 560, borderRadius: 27, borderWidth: 3, borderColor: '#FFE09A', backgroundColor: '#35190F', paddingHorizontal: 16, paddingTop: 20, paddingBottom: 22, shadowColor: '#F8C95E', shadowOpacity: 1, shadowRadius: 30, shadowOffset: { width: 0, height: 0 }, elevation: 26, overflow: 'hidden' }}>
+              <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 8, right: 8, height: 42, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: 'rgba(255,236,183,0.10)' }} />
+              <Text style={{ color: '#D9B777', fontSize: 14, letterSpacing: 3, textAlign: 'center', marginBottom: 22 }}>ROUND RESULT</Text>
+              <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: '#FFE8A6', fontFamily: 'serif', fontWeight: '900', fontSize: 29, textAlign: 'center', marginBottom: 18 }}>👑 WINNING FRUIT</Text>
+              <Text style={{ fontSize: 76, textAlign: 'center', marginBottom: 8 }}>{winningFruit.emoji}</Text>
+              <Text style={{ color: '#FFE4A6', fontSize: 17, fontWeight: '800', textAlign: 'center', marginBottom: 8 }}>{winningFruit.name} wins at {winningFruit.multiplier}×</Text>
+              {winningAmount !== null && (
+                <Text style={{ color: '#F1D5A4', fontSize: 17, textAlign: 'center', marginBottom: 20 }}>Winning amount: {money(winningAmount)} coins</Text>
+              )}
+              {roundWinners.length > 0 ? (
+                <>
+                  <Text style={{ color: '#D9B777', fontSize: 14, letterSpacing: 2.2, textAlign: 'center', marginBottom: 14 }}>TOP 3 WINNERS THIS ROUND</Text>
+                  <View style={{ flexDirection: 'row', gap: 7, marginBottom: 20 }}>
+                    {roundWinners.slice(0, 3).map((winner, index) => (
+                      <View key={winner.userId || index} style={{ flex: 1, minWidth: 0, borderWidth: 1, borderColor: '#8E6339', borderRadius: 13, backgroundColor: '#1D0D09', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 3 }}>
+                        <View style={{ width: 43, height: 43, borderRadius: 22, borderWidth: 2, borderColor: '#F3D17D', backgroundColor: '#E8C77D', alignItems: 'center', justifyContent: 'center', marginBottom: 7 }}>
+                          <Text style={{ color: '#3C210F', fontSize: 16, fontWeight: '900' }}>{winner.initials || '—'}</Text>
+                        </View>
+                        <Text numberOfLines={1} style={{ color: '#F6DDB0', fontSize: 12, marginBottom: 5 }}>{winner.name}</Text>
+                        <Text style={{ color: '#EFD18C', fontSize: 12, fontWeight: '900' }}>🪙 {money(winner.payout)}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </>
+              ) : (
+                <Text style={{ color: '#F1D5A4', fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: 10, marginBottom: 20 }}>NO ONE WINS IN THIS ROUND</Text>
+              )}
+              <Text style={{ color: '#D9B777', fontSize: 14, textAlign: 'center' }}>Next round starts automatically in {timer} seconds</Text>
+            </View>
+          </View>
+        )}
       </SafeAreaView>
     </Modal>
   );
