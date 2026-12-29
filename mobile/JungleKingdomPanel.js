@@ -564,9 +564,28 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
                 drawingIndex={drawingIndex}
                 countdown={countdown}
                 animalAssets={JUNGLE_ANIMAL_IMAGES}
-                centerImage={JUNGLE_CENTER_IMAGE_URI}
+                centerImage=""
                 onAnimalBet={addBet}
               />
+              {/* Render the bundled Jungle Kingdom mascot natively. Android WebView cannot
+                  reliably display Metro/packaged file:// image URIs from inline HTML. */}
+              <View pointerEvents="none" style={{
+                position: 'absolute',
+                left: (wheelSize - centerSize) / 2 + 7,
+                top: (wheelSize - centerSize) / 2 + 10,
+                width: centerSize - 14,
+                height: centerSize * 0.58,
+                zIndex: 25,
+                elevation: 25,
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                <Image
+                  source={require('./assets/jungle kingdom.png')}
+                  resizeMode="contain"
+                  style={{ width: '100%', height: '100%' }}
+                />
+              </View>
               {/* Render bundled artwork with native Android Image views. Android WebView cannot
                   reliably load Metro/packaged file:// asset URIs from inline HTML. */}
               {ANIMALS.map((animal, index) => (
