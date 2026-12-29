@@ -65,3 +65,8 @@ The migration `20261229160000_lucky777_slot_cleanup.sql` removes only Lucky 777 
 ## Shared Greedy result-slot retention
 
 The migration `20261229220000_greedy_slot_retention.sql` schedules ten-minute cleanup for Royal 77, Divine Jackpot, and Billionaire 9 per-second result slots. Royal 77 and Billionaire 9 retain every slot referenced by a recorded spin; Divine Jackpot persists its result in the spin/history record and prunes only old shared slot-cache rows. The migration does not alter spin rows or the per-user/per-game history retention cap.
+
+
+## Three Patti independent clock
+
+The migration `20261229230000_three_patti_clock_cron.sql` schedules the existing server-authoritative Three Patti tick in Neon every second. This keeps betting, reveal, highlight, result, and payout phases moving even when the Render web service sleeps or restarts. The tick uses the existing advisory lock and does not change the 30s/2.5s/0.9s/5s phase timings or the 2.9x payout rule.
