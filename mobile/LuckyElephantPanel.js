@@ -270,7 +270,7 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
     if (!visible || !timerDeadline) return undefined;
     const updateCountdown = () => setCountdown(Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000)));
     updateCountdown();
-    const interval = setInterval(updateCountdown, 100);
+    const interval = setInterval(updateCountdown, 500);
     return () => clearInterval(interval);
   }, [visible, timerDeadline]);
 
