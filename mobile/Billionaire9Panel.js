@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StatusBar, Animated, Easing, useWindowDimensions, Image } from 'react-native';
-import HtmlBillionaire9Game from './HtmlBillionaire9Game';
 
 const GOLD = '#FFE17A';
 const SYMBOLS = [
@@ -377,25 +376,56 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
         <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.52)',justifyContent:'flex-end'}}>
         <View style={{width:'100%',height:'80%',borderTopLeftRadius:22,borderTopRightRadius:22,borderBottomLeftRadius:0,borderBottomRightRadius:0,borderWidth:2,borderBottomWidth:0,borderColor:'#E7A9BF',backgroundColor:'#5A102B',overflow:'hidden',elevation:28}}>
         <View style={{flex:1,backgroundColor:'#5A102B',overflow:'hidden'}}>
-          <HtmlBillionaire9Game
-            grid={grid}
-            lineBet={lineBet}
-            balance={balance}
-            todayWins={todayWins}
-            busy={busy}
-            auto={auto}
-            message={message}
-            winningCells={winningCells}
-            reelsSpinning={reelsSpinning}
-            reelResult={reelResult}
-            compact={compact}
-            onSpin={spin}
-            onToggleAuto={toggleAuto}
-            onChangeBet={delta=>{if(freeSpinsRemaining>0){setMessage('Complete your free spins first');return;}setLineBet(value=>Math.max(10,Math.min(100000,value+Number(delta||0))));}}
-            freeSpinsRemaining={freeSpinsRemaining}
-            onOpenWallet={onOpenWallet}
-            onMenu={()=>setPage('menu')}
-          />
+          <View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#5A102B'}}/>
+          <View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,height:'58%',backgroundColor:'rgba(255,226,238,0.10)'}}/>
+          <View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,height:3,backgroundColor:'rgba(255,255,255,0.52)'}}/>
+          <Animated.View pointerEvents="none" style={{position:'absolute',top:-height*.12,bottom:-height*.12,width:width*.34,left:0,backgroundColor:'rgba(255,255,255,0.13)',transform:[{translateX:sheen.interpolate({inputRange:[0,1],outputRange:[-width*.55,width*1.7]})},{rotate:'18deg'}]}}/>
+          <View style={{height:compact?54:66,alignItems:'center',justifyContent:'center',borderBottomWidth:1,borderBottomColor:'#E7A9BF',marginHorizontal:8}}>
+            <View style={{alignItems:'center',justifyContent:'center'}}>
+              <Text style={{color:'#E7C5A0',fontFamily:'serif',fontSize:compact?8:9,fontWeight:'900',letterSpacing:compact?3:4,textShadowColor:'#26000D',textShadowRadius:4}}>JACKPOT SLOTS</Text>
+              <Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#FFE39A',fontFamily:'serif',fontSize:compact?27:36,fontWeight:'900',letterSpacing:compact?1.2:2,textShadowColor:'#4A001B',textShadowRadius:10,textShadowOffset:{width:1,height:4}}}>{'✦ BILLIONAIRE 9 ✦'}</Text>
+            </View>
+            <TouchableOpacity onPress={()=>setPage('menu')} accessibilityLabel="Open game menu" style={{position:'absolute',right:2,top:compact?3:6,width:36,height:38,alignItems:'center',justifyContent:'center',borderRadius:11,borderWidth:1.5,borderColor:'#D7E0E8',backgroundColor:'#7D2443'}}>
+              <Text style={{color:'#FFE99A',fontSize:27,fontWeight:'900',lineHeight:30}}>⋮</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={{flexDirection:'row',gap:7,marginTop:4,marginBottom:6}}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Wallet" activeOpacity={0.8} onPress={onOpenWallet} style={{flex:1,minWidth:0,height:compact?38:44,borderRadius:13,borderWidth:2,borderColor:'#D7E0E8',elevation:5,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:2},shadowOpacity:0.35,shadowRadius:4,backgroundColor:'#7B1C3C',alignItems:'center',justifyContent:'center',paddingHorizontal:7}}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{color:'#F5F8FB',fontSize:compact?16:20,fontWeight:'1000'}}>🪙 {balance===null?'—':money(balance)}</Text>
+            </TouchableOpacity>
+            <View style={{flex:1,minWidth:0,height:compact?38:44,borderRadius:13,borderWidth:2,borderColor:'#AAB8C5',elevation:5,shadowColor:'#C58AE8',shadowOffset:{width:0,height:2},shadowOpacity:0.3,shadowRadius:4,backgroundColor:'#842548',alignItems:'center',justifyContent:'center',paddingHorizontal:7}}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{color:'#F5F8FB',fontSize:compact?16:20,fontWeight:'1000'}}>🏆 {todayWins===null?'—':money(todayWins)}</Text>
+            </View>
+          </View>
+          <View style={{width:'100%',alignSelf:'center',aspectRatio:1,maxHeight:reelPanelSize,flexShrink:1,borderWidth:5,borderColor:'#FFD700',borderRadius:20,padding:6,backgroundColor:'#310617',elevation:18,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:5},shadowOpacity:0.62,shadowRadius:10,justifyContent:'center'}}>
+            <View pointerEvents="none" style={{position:'absolute',top:3,left:10,right:10,height:14,borderRadius:12,backgroundColor:'rgba(255,255,255,0.18)'}}/>
+            <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
+              {[0, 1, 2].map(col => (
+                <View key={'reel-' + col} style={{ flex: 1, borderRadius: 12, backgroundColor: '#310617', overflow: 'hidden' }}>
+                  <BillionaireReelColumn
+                    columnIndex={col}
+                    finalSymbols={reelResult ? reelResult.map(row => row[col]) : grid.map(row => row[col])}
+                    spinning={reelsSpinning}
+                    resultReady={!!reelResult}
+                    winningCells={winningCells}
+                    winningPulse={winningPulse}
+                    compact={compact}
+                  />
+                </View>
+              ))}
+            </View>
+          </View>
+          <View style={{height:compact?47:57,flexDirection:'row',gap:5,marginTop:6}}>
+            {[['PAYLINES','27'],['TOTAL SPIN COST',money(lineBet*27)],['WIN',message.startsWith('WIN ')?message.slice(4):'0']].map(([a,b])=><View key={a} style={s.stat}><Text style={{color:'#D4DEE7',fontSize:compact?8:9,fontWeight:'900'}}>{a}</Text><Text adjustsFontSizeToFit numberOfLines={1} style={{color:'#F4F8FC',fontSize:compact?16:21,fontWeight:'1000'}}>{b}</Text></View>)}
+          </View>
+          <View style={{height:compact?38:44,marginTop:2,transform:[{translateY:-6}],borderWidth:2,borderColor:'#FFD4A0',borderRadius:14,backgroundColor:'#842548',elevation:6,shadowColor:'#DCE8F2',shadowOffset:{width:0,height:2},shadowOpacity:0.3,shadowRadius:4,flexDirection:'row',alignItems:'center',justifyContent:'space-around'}}>
+            <TouchableOpacity disabled={busy || freeSpinsRemaining>0} onPress={()=>setLineBet(v=>Math.max(10,v-10))} style={s.betAdjustSmall}><Text style={s.betAdjustTextSmall}>−</Text></TouchableOpacity>
+            <View style={{alignItems:'center',justifyContent:'center',flex:1}}><Text style={{color:'#FFF0A8',fontSize:compact?22:27,fontWeight:'1000'}}>{money(lineBet)}</Text></View>
+            <TouchableOpacity disabled={busy || freeSpinsRemaining>0} onPress={()=>setLineBet(v=>Math.min(100000,v+10))} style={s.betAdjustSmall}><Text style={s.betAdjustTextSmall}>+</Text></TouchableOpacity>
+          </View>
+          <View style={{flexDirection:'row',gap:8,marginTop:4,marginBottom:24,transform:[{translateY:-6}]}}>
+            <TouchableOpacity disabled={busy && !auto} onPress={toggleAuto} style={s.autoButton}><Text style={s.actionText}>{auto?'STOP AUTO':'AUTO'}</Text></TouchableOpacity>
+            <TouchableOpacity disabled={busy} onPress={spin} style={[s.spinButton,{opacity:busy?.7:1}]}><Text style={s.actionText}>{busy?'SPINNING':'SPIN'}</Text></TouchableOpacity>
           {jackpotPopup&&<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,zIndex:30,backgroundColor:'rgba(8,2,18,.94)',alignItems:'center',justifyContent:'center',padding:18}}>
             <View style={{width:'100%',maxWidth:390,borderRadius:24,borderWidth:3,borderColor:'#FFE66B',backgroundColor:'#271044',padding:22,alignItems:'center',elevation:28}}>
               <Text style={{fontSize:34}}>🏆</Text>
