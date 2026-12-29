@@ -17,7 +17,7 @@ import HtmlJungleKingdomControls from './HtmlJungleKingdomControls';
 import HtmlJungleKingdomWheel from './HtmlJungleKingdomWheel';
 import HtmlJungleKingdomInfo from './HtmlJungleKingdomInfo';
 import {
-  Alert, Animated, Easing, Image, ImageBackground, Modal, SafeAreaView, ScrollView, StatusBar, Text,
+  Alert, Animated, Image, ImageBackground, Modal, SafeAreaView, ScrollView, StatusBar, Text,
   TouchableOpacity, View, useWindowDimensions, Platform
 } from 'react-native';
 
@@ -66,9 +66,13 @@ function AnimalWheelArtwork({ animalName, position, cabinSize, dimmed }) {
   }, [dimmed, opacity]);
   return (
     <Animated.View pointerEvents="none" style={{
-      position: 'absolute', left: position.left + cabinSize * 0.09,
-      top: position.top + cabinSize * 0.015, width: cabinSize * 0.82,
-      height: cabinSize * 0.82, zIndex: 20, opacity,
+      position: 'absolute',
+      // Enlarge and raise the animal artwork so heads/ears break above each cabin's upper rim.
+      left: position.left - cabinSize * 0.06,
+      top: position.top - cabinSize * 0.25,
+      width: cabinSize * 1.12,
+      height: cabinSize * 1.12,
+      zIndex: 20, opacity,
       alignItems: 'center', justifyContent: 'center'
     }}>
       <Image source={JUNGLE_ANIMAL_IMAGES[animalName]} resizeMode="contain"
@@ -78,24 +82,13 @@ function AnimalWheelArtwork({ animalName, position, cabinSize, dimmed }) {
 }
 
 function FloatingJungleEmblem({ size }) {
-  const float = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const animation = Animated.loop(Animated.sequence([
-      Animated.timing(float, { toValue: 1, duration: 1600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      Animated.timing(float, { toValue: 0, duration: 1600, easing: Easing.inOut(Easing.ease), useNativeDriver: true })
-    ]));
-    animation.start();
-    return () => animation.stop();
-  }, [float]);
   return (
-    <Animated.View pointerEvents="none" style={{
-      width: '100%', height: '100%',
-      transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) },
-        { scale: float.interpolate({ inputRange: [0, 1], outputRange: [1, 1.015] }) }]
-    }}>
-      <Image source={require('./assets/jungle kingdom.png')} resizeMode="contain"
-        style={{ width: '100%', height: '100%' }} />
-    </Animated.View>
+    <Image
+      pointerEvents="none"
+      source={require('./assets/jungle kingdom.png')}
+      resizeMode="contain"
+      style={{ width: size, height: size }}
+    />
   );
 }
 
