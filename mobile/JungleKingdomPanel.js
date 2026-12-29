@@ -380,6 +380,23 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
     return () => { cancelled = true; };
   }, [visible, activeSection, api]);
 
+  const retryHistory = async () => {
+    if (historyLoading || typeof api !== 'function') return;
+    setHistoryLoading(true);
+    setHistoryError('');
+    try {
+      const result = await api('/api/games/jungle-kingdom/history?limit=20&offset=0');
+      const rows = Array.isArray(result?.history) ? result.history : [];
+      setHistoryRows(rows);
+      setHistoryHasMore(Boolean(result?.hasMore));
+      setHistoryOffset(rows.length);
+    } catch (error) {
+      setHistoryError(error?.message || 'Could not load game history.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
   const loadMoreHistory = async () => {
     if (historyLoading || !historyHasMore || typeof api !== 'function') return;
     setHistoryLoading(true);
@@ -582,6 +599,7 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
               historyError={historyError}
               historyHasMore={historyHasMore}
               onLoadMore={loadMoreHistory}
+              onRetryHistory={retryHistory}
             />
           )}
 
