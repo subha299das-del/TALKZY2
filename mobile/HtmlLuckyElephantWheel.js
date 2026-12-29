@@ -1,12 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {View,Image,useWindowDimensions} from 'react-native';
 import {WebView} from 'react-native-webview';
-const A={bg:Image.resolveAssetSource(require('./assets/greedy elephant background.jpg')).uri,basket:Image.resolveAssetSource(require('./assets/fruit_basket-removebg-preview.png')).uri,biryani:Image.resolveAssetSource(require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')).uri};
-const NATIVE_ART={
- elephant:require('./assets/baby elephant face.png'),
- basket:require('./assets/fruit_basket-removebg-preview.png'),
- biryani:require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')
-};
+const A={bg:Image.resolveAssetSource(require('./assets/greedy elephant background.jpg')).uri,elephant:Image.resolveAssetSource(require('./assets/baby elephant face.png')).uri,basket:Image.resolveAssetSource(require('./assets/fruit_basket-removebg-preview.png')).uri,biryani:Image.resolveAssetSource(require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')).uri};
 const foods=[['Chicken','🍗',45],['Apple','🍎',5],['Lemon','🍋',5],['Strawberry','🍓',5],['Mango','🥭',5],['Fish','🐟',10],['Burger','🍔',15],['Pizza','🍕',25]];
 const enc=x=>JSON.stringify(x??null).replace(/</g,'\\u003c');
 export default function HtmlLuckyElephantWheel({countdown,roundNumber,phase,bets,stake,drawingIndex,accountBalance,todayWins,recentWinningSymbols,onBet,onStake,onWallet,onMenu,onSound,onClose}) {
@@ -19,7 +14,7 @@ export default function HtmlLuckyElephantWheel({countdown,roundNumber,phase,bets
  .wheel:before{content:"";position:absolute;inset:5%;border:5px dotted #dccbfa;border-radius:50%;opacity:.9}
  .cabin{position:absolute;width:23.5%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 20%,#fff3b8,#f4c542 48%,#d69b18 78%);border:3px solid #f7d56b;box-shadow:0 4px 14px #ffd84d99;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#713a35;font-weight:900}
  .cabin:disabled{cursor:default}.cabin.sel{border:4px solid white;box-shadow:0 0 22px #fff}.cabin.dim{opacity:.24}.cabin .emoji{font-size:clamp(25px,8vw,55px);line-height:1}.cabin small{font-size:clamp(9px,2.5vw,14px)}.amt{position:absolute;top:1px;right:1px;border-radius:8px;background:#54205f;color:#fff;padding:2px 4px;font-size:9px;max-width:85%;overflow:hidden}
- .center{position:absolute;left:33%;top:33%;width:34%;aspect-ratio:1;border-radius:50%;background:rgba(56,36,85,.42);border:7px solid #b99be8;box-shadow:0 0 16px #ffd978;display:flex;flex-direction:column;align-items:center;justify-content:center}.center img{display:none}.timer{background:#101018;border:2px solid #f0c75e;border-radius:12px;padding:3px 15px;color:#fff4c6;font-size:clamp(19px,6vw,32px);font-weight:900}
+ .center{position:absolute;left:33%;top:33%;width:34%;aspect-ratio:1;border-radius:50%;background:rgba(56,36,85,.42);border:7px solid #b99be8;box-shadow:0 0 16px #ffd978;display:flex;flex-direction:column;align-items:center;justify-content:center}.center img{display:block;position:absolute;width:88%;height:88%;object-fit:contain;opacity:.96;z-index:1}.timer{position:relative;z-index:2;background:#101018;border:2px solid #f0c75e;border-radius:12px;padding:3px 15px;color:#fff4c6;font-size:clamp(19px,6vw,32px);font-weight:900}
  .specials{display:flex;justify-content:space-between;margin:2px 12px;gap:8px;flex:0 0 auto}.special{width:96px;height:106px;border:1px solid #d6b36b;border-radius:13px;background:rgba(43,26,73,.48);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:5px 3px 6px;gap:2px;color:#f4d58a;font-size:10px;font-weight:900;text-align:center}.special img{width:75px;height:70px;object-fit:contain;display:block}.special span{display:block;line-height:13px}
  .stats{display:flex;margin:2px 12px;gap:0;flex:0 0 auto}.stat{flex:1;min-width:0;border:1px solid #8e6ab8;background:rgba(43,26,73,.48);padding:7px 4px;text-align:center;border-radius:10px;color:#c4a9e8;font-size:9px;font-weight:900}.stat b{display:block;color:#e2d1ff;font-size:clamp(13px,4vw,19px);margin-top:3px}
  .stakes{margin:2px 10px;padding:4px;flex:0 0 auto;border:1px solid #a987d2;background:rgba(43,26,73,.48);border-radius:12px;display:flex;gap:5px}.stakes button{flex:1;background:#4a285b;border:1px solid #a987d2;border-radius:8px;height:34px;font-size:14px}.stakes button.on{background:#956bcb;border:2px solid #e7d4ff}
@@ -38,7 +33,6 @@ export default function HtmlLuckyElephantWheel({countdown,roundNumber,phase,bets
  </script></body></html>`,[]);
  useEffect(()=>{if(loaded)ref.current?.injectJavaScript('window.updateData&&window.updateData('+data+');true;')},[loaded,data]);
  return <View style={{flex:1,minHeight:0,width:'100%',position:'relative'}}>
-  <Image pointerEvents="none" source={NATIVE_ART.elephant} resizeMode="contain" style={{position:'absolute',left:width/2-wheel*0.14,top:wheel*0.355,width:wheel*0.28,height:wheel*0.22,zIndex:1,elevation:1}}/>
   <WebView ref={ref} source={{html,baseUrl:'file:///android_asset/'}} onLoadEnd={()=>setLoaded(true)} onError={()=>setLoaded(false)} originWhitelist={['*']} javaScriptEnabled domStorageEnabled allowFileAccess={true} allowFileAccessFromFileURLs={true} allowUniversalAccessFromFileURLs={true} mixedContentMode="always" scrollEnabled={false} bounces={false} androidLayerType="hardware" onMessage={e=>{const m=String(e.nativeEvent.data||'');if(m.startsWith('BET:'))onBet?.(m.slice(4));else if(m.startsWith('STAKE:'))onStake?.(Number(m.slice(6)));else if(m==='WALLET')onWallet?.();else if(m==='MENU')onMenu?.();else if(m==='SOUND')onSound?.();else if(m==='CLOSE')onClose?.();}} style={{flex:1,backgroundColor:'transparent'}}/>
  </View>;
 }
