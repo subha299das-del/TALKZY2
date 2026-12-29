@@ -35,7 +35,7 @@ export default function HtmlLuckyElephantWheel({countdown,roundNumber,phase,bets
   if(!ready)build();
   const bg='url("'+d.assets.bg+'")';root.style.setProperty('--bg',bg);document.body.style.setProperty('--bg',bg);
   document.getElementById('timer').textContent=fmt(d.countdown);
-  document.getElementById('phase').textContent=d.phase==='betting'?'PLACE YOUR BETS':d.phase==='drawing'?'DRAWING RESULT':'ROUND RESULT';
+  document.getElementById('phase').textContent=d.phase==='betting'?'':d.phase==='drawing'?'DRAWING RESULT':'ROUND RESULT';
   document.getElementById('balance').textContent=fmt(d.accountBalance);
   document.getElementById('wins').textContent=fmt(d.todayWins);
   root.querySelectorAll('[data-food]').forEach((button,i)=>{
