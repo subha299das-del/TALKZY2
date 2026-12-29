@@ -6,9 +6,9 @@ import {
 } from 'react-native';
 
 /*
- * Native 3 Patti panel.
- * This deliberately removes the WebView/HTML message bridge entirely.
- * Round state, winning seat, hands, wallet balance and payouts remain server-authoritative.
+ * Three Patti native controller with an HTML/WebView presentation layer.
+ * The bridge only forwards user actions; round state, winning seat, hands,
+ * wallet balance and payouts remain server-authoritative.
  */
 const CHIPS = [100, 1000, 10000, 50000, 100000];
 const SEATS = ['A', 'B', 'C'];
