@@ -201,7 +201,40 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, onOpen
   const familyExpGained = Math.max(0, familyTotalExp-familyPreviousTarget);
   const familyExpNeeded = familyNextTarget == null ? null : Math.max(0, familyNextTarget-familyPreviousTarget);
   const familyExpProgress = familyExpNeeded > 0 ? Math.max(0,Math.min(1,familyExpGained/familyExpNeeded)) : 0;
-  const load=useCallback(async()=>{try{const result=await api('/api/families');setData(result);if(result.my_family?.family_id){const [m,rooms,rich,honor,charm,progress,exits]=await Promise.all([api('/api/families/'+result.my_family.family_id+'/members'),api('/api/families/'+result.my_family.family_id+'/rooms').catch(()=>({rooms:[]})),api('/api/families/'+result.my_family.family_id+'/rich-rank').catch(()=>({top_three:[],members:[],total_recharged_coins:0})),api('/api/families/'+result.my_family.family_id+'/star-rank?category=honor').catch(()=>({top_three:[],members:[]})),api('/api/families/'+result.my_family.family_id+'/star-rank?category=charm').catch(()=>({top_three:[],members:[]})),api('/api/families/'+result.my_family.family_id+'/progress').catch(()=>({total_gold_coins:0})),api('/api/families/'+result.my_family.family_id+'/exit-list').catch(()=>({exits:[]}))]);setMembers(m.members||[]);setExitHistory(exits.exits||[]);setFamilyRooms(rooms.rooms||[]);setRichRank(rich);setGiftRanks({honor,charm});setFamilyProgress(progress);}else {setMembers([]);setExitHistory([]);setFamilyRooms([]);setFamilyProgress({total_gold_coins:0});setRichRank({top_three:[],members:[],total_recharged_coins:0});setGiftRanks({honor:{top_three:[],members:[]},charm:{top_three:[],members:[]}});}}catch(e){Alert.alert('Family',e.message||'Could not load families.');}finally{setLoading(false);setRefreshing(false);}},[api]);
+  const load=useCallback(async()=>{
+    try {
+      const result=await api('/api/families');
+      setData(result);
+      // Render the family immediately; secondary panels must never block the page.
+      setLoading(false);
+      setRefreshing(false);
+      const familyId=result.my_family?.family_id;
+      if(!familyId){
+        setMembers([]);setExitHistory([]);setFamilyRooms([]);
+        setFamilyProgress({total_gold_coins:0});
+        setRichRank({top_three:[],members:[],total_recharged_coins:0});
+        setGiftRanks({honor:{top_three:[],members:[]},charm:{top_three:[],members:[]}});
+        return;
+      }
+      const base='/api/families/'+familyId;
+      const [m,rooms,rich,honor,charm,progress,exits]=await Promise.all([
+        api(base+'/members').catch(()=>({members:[]})),
+        api(base+'/rooms').catch(()=>({rooms:[]})),
+        api(base+'/rich-rank').catch(()=>({top_three:[],members:[],total_recharged_coins:0})),
+        api(base+'/star-rank?category=honor').catch(()=>({top_three:[],members:[]})),
+        api(base+'/star-rank?category=charm').catch(()=>({top_three:[],members:[]})),
+        api(base+'/progress').catch(()=>({total_gold_coins:0})),
+        api(base+'/exit-list').catch(()=>({exits:[]}))
+      ]);
+      setMembers(m.members||[]);setExitHistory(exits.exits||[]);
+      setFamilyRooms(rooms.rooms||[]);setRichRank(rich);
+      setGiftRanks({honor,charm});setFamilyProgress(progress);
+    } catch(e) {
+      Alert.alert('Family',e.message||'Could not load families.');
+    } finally {
+      setLoading(false);setRefreshing(false);
+    }
+  },[api]);
   useEffect(()=>{load();},[load]);
   const openFamilyOptions=()=>{if(data.my_family?.role==='owner'){setSettingsName(data.my_family.name||'');setSettingsTag(data.my_family.tag||'');setSettingsAnnouncement(data.my_family.announcement||'');setSettingsDp(data.my_family.dp_url||null);setSettingsOpen(true);return;}Alert.alert('Family','Do you want to quit this family?',[{text:'Cancel',style:'cancel'},{text:'Quit Family',style:'destructive',onPress:leaveFamily}]);};
   const leaveFamily=async()=>{try{setBusy(true);await api('/api/families/'+data.my_family.family_id+'/leave',{method:'POST',body:JSON.stringify({})});Alert.alert('Family','You have left the family.');await load();}catch(e){Alert.alert('Family',e.message||'Could not leave this family.');}finally{setBusy(false);}};
@@ -242,7 +275,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, onOpen
         <HtmlFamilyHomeScreen
           mode={data.my_family ? 'home' : 'discover'}
           family={homeFamily}
-          familyFlag={'https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/' + ({ Bronze: 'bronze%20flag.png', Silver: 'silver%20flag.png', Amethyst: 'amethyst%20flag.png', Gold: 'gold%20flag.png', Obsidian: 'obsidian%20flag.png' }[familyLevelName] || 'bronze%20flag.png')}
+          familyFlag={Image.resolveAssetSource(FAMILY_ART[familyLevelName]?.flag||FAMILY_ART.Bronze.flag)?.uri||''}
           profile={profile}
           families={filtered}
           rooms={familyRooms}
