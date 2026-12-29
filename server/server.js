@@ -1983,7 +1983,7 @@ app.get('/api/games/lucky-elephant/state', userAuth, async (req, res) => {
 
 // Founder-only queue for the next Lucky Elephant special result.
 // The normal random-food result remains active unless the Founder queues a special result.
-app.put('/api/games/lucky-elephant/special-result', ownerAuth, async (req, res) => {
+app.put('/api/games/lucky-elephant/special-result', userAuth, founderAuth, async (req, res) => {
   const requested = req.body?.result;
   const specialResult = requested === 'fruit_basket' ? 'Fruit Basket'
     : requested === 'chicken_biryani' ? 'Chicken Biryani'
