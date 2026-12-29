@@ -478,6 +478,7 @@ export default function FounderControlCenter({ api, onBack }) {
   const [uniqueIdApplications, setUniqueIdApplications] = useState([]);
   const [uniqueIdCatalogText, setUniqueIdCatalogText] = useState('[]');
   const [uniqueIdSaving, setUniqueIdSaving] = useState(false);
+  const [elephantSpecialBusy, setElephantSpecialBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -842,6 +843,16 @@ export default function FounderControlCenter({ api, onBack }) {
       case 'PROP_NEW': newPropDraft(); break;
       case 'ID_CATALOG_SAVE': saveUniqueIdCatalog(); break;
       case 'ID_REVIEW': reviewUniqueIdApplication(v.id,v.status); break;
+      case 'ELEPHANT_SPECIAL': {
+        if (elephantSpecialBusy) break;
+        setElephantSpecialBusy(true);
+        api('/api/games/lucky-elephant/special-result', {
+          method: 'PUT', body: JSON.stringify({ result: v })
+        }).then(() => Alert.alert('Lucky Elephant updated', v === 'normal' ? 'The queued special result was cleared. Normal random results are active.' : (v === 'fruit_basket' ? 'Fruit Basket' : 'Chicken Biryani') + ' is queued for the next eligible round.'))
+          .catch(error => Alert.alert('Could not update Lucky Elephant', error?.message || 'Please try again.'))
+          .finally(() => setElephantSpecialBusy(false));
+        break;
+      }
       case 'PROP_CATEGORY': setPropDraft(current=>current?({...current,category:v}):current); break;
       case 'PROP_ACTIVE': setPropDraft(current=>current?({...current,active:!current.active}):current); break;
       case 'PROP_SAVE': savePropDraft(); break;
@@ -893,6 +904,7 @@ export default function FounderControlCenter({ api, onBack }) {
     uniqueIdApplications={uniqueIdApplications}
     uniqueIdCatalogText={uniqueIdCatalogText}
     uniqueIdSaving={uniqueIdSaving}
+    elephantSpecialBusy={elephantSpecialBusy}
     onAction={handleHtmlAction}
   />;
 }
