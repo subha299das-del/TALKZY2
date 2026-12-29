@@ -594,19 +594,21 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
                   animalName={animal.name} position={positions[index]} cabinSize={cabinSize}
                   dimmed={phase === 'drawing' && drawingIndex !== index} />
               ))}
+              {/* Keep the inner medallion/rim behind the hunter. The artwork deliberately
+                  extends beyond the circle: head above the upper rim, feet meeting the lower rim. */}
               <View pointerEvents="none" style={{
                 position: 'absolute',
-                left: (wheelSize - centerSize * 0.72) / 2,
-                top: (wheelSize - centerSize * 0.72) / 2,
-                width: centerSize * 0.72,
-                height: centerSize * 0.72,
-                borderRadius: centerSize,
-                overflow: 'hidden',
+                left: (wheelSize - centerSize * 1.08) / 2,
+                top: (wheelSize - centerSize * 1.48) / 2,
+                width: centerSize * 1.08,
+                height: centerSize * 1.48,
+                overflow: 'visible',
                 zIndex: 21,
+                elevation: 21,
                 alignItems: 'center',
                 justifyContent: 'center'
               }}>
-                <FloatingJungleEmblem size={centerSize * 0.72} />
+                <FloatingJungleEmblem size={centerSize * 1.08} />
               </View>
               {ANIMALS.map((animal, index) => {
                 const position = positions[index];
