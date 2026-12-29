@@ -43,6 +43,8 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
   const [rechargeLoading, setRechargeLoading] = useState(true);
   const [applicationChance, setApplicationChance] = useState(false);
   const [applicationSubmitting, setApplicationSubmitting] = useState(false);
+  // Declare refreshKey before effects: it is used in their dependency arrays.
+  const [refreshKey, setRefreshKey] = useState(0);
   useEffect(() => {
     let active = true;
     if (!api) { setRechargeLoading(false); return () => { active = false; }; }
@@ -80,7 +82,6 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
   const [group, setGroup] = useState(DIGIT_GROUPS.L1[0]);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(null);
-  const [refreshKey, setRefreshKey] = useState(0);
   const [showRules, setShowRules] = useState(false);
   const letterGroups = ['Ordinary Letters'];
   const groups = tab === 'Digit' ? (DIGIT_GROUPS[tier] || DIGIT_GROUPS.L1) : letterGroups;
