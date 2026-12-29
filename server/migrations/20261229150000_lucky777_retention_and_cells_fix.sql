@@ -37,8 +37,8 @@ begin
 end;
 $$;
 
-revoke all on function public.talkzy_lucky777_cells_from_lines(jsonb) from public,anon,authenticated;
-grant execute on function public.talkzy_lucky777_cells_from_lines(jsonb) to service_role;
+revoke all on function public.talkzy_lucky777_cells_from_lines(jsonb) from public;
+grant execute on function public.talkzy_lucky777_cells_from_lines(jsonb) to talkzy_owner;
 
 create or replace function public.talkzy_lucky777_fix_spin_cells()
 returns trigger
