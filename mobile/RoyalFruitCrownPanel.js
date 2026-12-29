@@ -362,6 +362,7 @@ export default function RoyalFruitCrownPanel({ visible, onClose, onOpenWallet, a
           historyError={historyError}
           historyHasMore={historyHasMore}
           onLoadMore={() => loadHistory(false)}
+          onReloadHistory={() => loadHistory(true)}
           topWinners={topWinners}
           topWinnersLoading={topWinnersLoading}
           topWinnersError={topWinnersError}
