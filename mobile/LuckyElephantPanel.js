@@ -182,6 +182,8 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
   const [topWinners, setTopWinners] = useState([]);
   const [topWinnersLoading, setTopWinnersLoading] = useState(false);
   const [topWinnersError, setTopWinnersError] = useState('');
+  const historyRequestRef = useRef(false);
+  const topWinnersRequestRef = useRef(false);
 
   useEffect(() => {
     if (!visible || typeof api !== 'function') return undefined;
@@ -269,6 +271,14 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
       setRoundNumber(1);
       setBets({});
       setTimerDeadline(null);
+      setActiveSection('game');
+      setShowQuickMenu(false);
+      setHistoryRows([]);
+      setHistoryError('');
+      setHistoryHasMore(false);
+      setHistoryOffset(0);
+      setTopWinners([]);
+      setTopWinnersError('');
     }
   }, [visible]);
 
@@ -303,6 +313,8 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
   useEffect(() => {
     if (!visible || activeSection !== 'history' || typeof api !== 'function') return undefined;
     let cancelled = false;
+    if (historyRequestRef.current) return undefined;
+    historyRequestRef.current = true;
     const loadHistory = async () => {
       setHistoryLoading(true);
       setHistoryError('');
@@ -316,6 +328,7 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
       } catch (error) {
         if (!cancelled) setHistoryError(error?.message || 'Could not load game history.');
       } finally {
+        historyRequestRef.current = false;
         if (!cancelled) setHistoryLoading(false);
       }
     };
@@ -324,7 +337,8 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
   }, [visible, activeSection, api]);
 
   const loadMoreHistory = async () => {
-    if (historyLoading || !historyHasMore || typeof api !== 'function') return;
+    if (historyRequestRef.current || !historyHasMore || typeof api !== 'function') return;
+    historyRequestRef.current = true;
     setHistoryLoading(true);
     setHistoryError('');
     try {
@@ -336,12 +350,14 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
     } catch (error) {
       setHistoryError(error?.message || 'Could not load more history.');
     } finally {
+      historyRequestRef.current = false;
       setHistoryLoading(false);
     }
   };
 
   const loadTopWinners = async () => {
-    if (topWinnersLoading || typeof api !== 'function') return;
+    if (topWinnersRequestRef.current || typeof api !== 'function') return;
+    topWinnersRequestRef.current = true;
     setTopWinnersLoading(true);
     setTopWinnersError('');
     try {
@@ -350,6 +366,7 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
     } catch (error) {
       setTopWinnersError(error?.message || 'Could not load today’s winners.');
     } finally {
+      topWinnersRequestRef.current = false;
       setTopWinnersLoading(false);
     }
   };
