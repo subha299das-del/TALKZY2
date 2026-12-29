@@ -13,6 +13,8 @@ test('enforces matching and straight Digit categories', () => {
   assert.equal(isValidSpecialId('777777', 'Digit', 4, '6-8 Digits matching'), true);
   assert.equal(isValidSpecialId('123456', 'Digit', 4, '6-8 Straights'), true);
   assert.equal(isValidSpecialId('654321', 'Digit', 4, '6-8 Straights'), true);
+  assert.equal(isValidSpecialId('67890', 'Digit', 5, '5 Straights'), true);
+  assert.equal(isValidSpecialId('09876', 'Digit', 5, '5 Straights'), true);
   assert.equal(isValidSpecialId('123456', 'Digit', 4, '6-8 Digits matching'), false);
   assert.equal(isValidSpecialId('777777', 'Digit', 4, '6-8 Straights'), false);
 });
