@@ -277,6 +277,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, onOpen
           family={homeFamily}
           familyFlag={Image.resolveAssetSource(FAMILY_ART[familyLevelName]?.flag||FAMILY_ART.Bronze.flag)?.uri||''}
           familyFlagImage={FAMILY_ART[familyLevelName]?.flag||FAMILY_ART.Bronze.flag}
+          familyDpImage={data.my_family?.dp_url||''}
           profile={profile}
           families={filtered}
           rooms={familyRooms}
