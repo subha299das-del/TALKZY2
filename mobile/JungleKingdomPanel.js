@@ -58,6 +58,47 @@ function AnimalArtwork({ animalName, size }) {
   );
 }
 
+function AnimalWheelArtwork({ animalName, position, cabinSize, dimmed }) {
+  const opacity = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    Animated.timing(opacity, { toValue: dimmed ? 0.22 : 1, duration: 280, useNativeDriver: true }).start();
+    return () => opacity.stopAnimation();
+  }, [dimmed, opacity]);
+  return (
+    <Animated.View pointerEvents="none" style={{
+      position: 'absolute', left: position.left + cabinSize * 0.09,
+      top: position.top + cabinSize * 0.015, width: cabinSize * 0.82,
+      height: cabinSize * 0.82, zIndex: 20, opacity,
+      alignItems: 'center', justifyContent: 'center'
+    }}>
+      <Image source={JUNGLE_ANIMAL_IMAGES[animalName]} resizeMode="contain"
+        style={{ width: '100%', height: '100%' }} />
+    </Animated.View>
+  );
+}
+
+function FloatingJungleEmblem({ size }) {
+  const float = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const animation = Animated.loop(Animated.sequence([
+      Animated.timing(float, { toValue: 1, duration: 1600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      Animated.timing(float, { toValue: 0, duration: 1600, easing: Easing.inOut(Easing.ease), useNativeDriver: true })
+    ]));
+    animation.start();
+    return () => animation.stop();
+  }, [float]);
+  return (
+    <Animated.View pointerEvents="none" style={{
+      width: '100%', height: '100%',
+      transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) },
+        { scale: float.interpolate({ inputRange: [0, 1], outputRange: [1, 1.015] }) }]
+    }}>
+      <Image source={require('./assets/jungle kingdom.png')} resizeMode="contain"
+        style={{ width: '100%', height: '100%' }} />
+    </Animated.View>
+  );
+}
+
 function SpecialFoodArtwork({ type, size = 82 }) {
   const isSalad = type === 'salad';
   return (
@@ -542,24 +583,11 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
               />
               {/* Render bundled artwork with native Android Image views. Android WebView cannot
                   reliably load Metro/packaged file:// asset URIs from inline HTML. */}
-              {ANIMALS.map((animal, index) => {
-                const position = positions[index];
-                return (
-                  <View key={'native-art-' + animal.name} pointerEvents="none" style={{
-                    position: 'absolute',
-                    left: position.left + cabinSize * 0.09,
-                    top: position.top + cabinSize * 0.015,
-                    width: cabinSize * 0.82,
-                    height: cabinSize * 0.82,
-                    zIndex: 20,
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}>
-                    <Image source={JUNGLE_ANIMAL_IMAGES[animal.name]} resizeMode="contain"
-                      style={{ width: '100%', height: '100%' }} />
-                  </View>
-                );
-              })}
+              {ANIMALS.map((animal, index) => (
+                <AnimalWheelArtwork key={'native-art-' + animal.name}
+                  animalName={animal.name} position={positions[index]} cabinSize={cabinSize}
+                  dimmed={phase === 'drawing' && drawingIndex !== index} />
+              ))}
               <View pointerEvents="none" style={{
                 position: 'absolute',
                 left: (wheelSize - centerSize * 0.72) / 2,
@@ -572,8 +600,7 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
                 alignItems: 'center',
                 justifyContent: 'center'
               }}>
-                <Image source={require('./assets/jungle kingdom.png')} resizeMode="contain"
-                  style={{ width: '100%', height: '100%' }} />
+                <FloatingJungleEmblem size={centerSize * 0.72} />
               </View>
             </View>
           </View>
