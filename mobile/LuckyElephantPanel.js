@@ -141,15 +141,16 @@ function PremiumWholePizza({ size = 104 }) {
 }
 
 function resolveLuckyElephantResult(value) {
-  if (value === 'Fruit Basket') return {
+  const normalized = String(value ?? '').trim().toLowerCase().replace(/[ _-]+/g, '');
+  if (['fruitbasket', 'fruitbasketresult'].includes(normalized)) return {
     name: 'Fruit Basket', special: 'fruit_basket', category: 'VEG',
     description: 'Apple, Lemon, Strawberry and Mango bets win.'
   };
-  if (value === 'Chicken Biryani') return {
+  if (['chickenbiryani', 'biryani', 'chickenbiryaniresult'].includes(normalized)) return {
     name: 'Chicken Biryani', special: 'chicken_biryani', category: 'NON-VEG',
     description: 'Chicken, Fish, Burger and Half Pizza bets win.'
   };
-  const food = FOODS.find(item => item.name === value);
+  const food = FOODS.find(item => String(item.name).trim().toLowerCase() === String(value ?? '').trim().toLowerCase());
   return food ? { ...food, label: food.displayName || food.name } : null;
 }
 
