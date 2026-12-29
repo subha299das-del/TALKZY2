@@ -155,6 +155,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
     if (typeof api !== 'function') return;
     try {
       const state = await api('/api/games/royal-77/state');
+      setBalance(Number(state?.balance || 0));
       setTodayWinningCoins(Number(state?.today_wins || 0));
       setDailyLeaderboard((state?.top_winners || []).map(item => ({
         name: item.display_name || 'Player',
