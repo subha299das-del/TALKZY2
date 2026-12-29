@@ -2606,16 +2606,25 @@ app.get('/api/games/lucky-777/state', userAuth, async (req, res) => {
 });
 
 app.get('/api/games/lucky-777/history', userAuth, async (req, res) => {
-  const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 50, 100));
-  const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
+  const historyCap = 10000;
+  const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 50, 99));
+  const requestedOffset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
+  const offset = Math.min(requestedOffset, historyCap);
+  if (offset >= historyCap) {
+    return res.set('Cache-Control', 'no-store').json({ history: [], hasMore: false });
+  }
+  const pageLimit = Math.min(limit, historyCap - offset);
   try {
     const { data, error } = await db.rpc('talkzy_lucky777_get_history', {
-      p_user_id: req.talkzyUser.id, p_limit: Math.min(limit + 1, 100), p_offset: offset
+      p_user_id: req.talkzyUser.id, p_limit: pageLimit + 1, p_offset: offset
     });
     if (error) throw error;
     const rows = Array.isArray(data) ? data : [];
-    const history = rows.slice(0, limit);
-    res.set('Cache-Control', 'no-store').json({ history, hasMore: rows.length > limit });
+    const history = rows.slice(0, pageLimit);
+    res.set('Cache-Control', 'no-store').json({
+      history,
+      hasMore: offset + history.length < historyCap && rows.length > pageLimit
+    });
   } catch (error) {
     console.error('Lucky 777 history error:', error.message);
     res.status(503).json({ error: 'Could not load your Lucky 777 history.' });
