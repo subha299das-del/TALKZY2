@@ -44,6 +44,8 @@ export default function ThreePattiPanel({ visible, onClose, onOpenWallet, balanc
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [history, setHistory] = useState([]);
+  const [historyError, setHistoryError] = useState('');
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -217,12 +219,16 @@ export default function ThreePattiPanel({ visible, onClose, onOpenWallet, balanc
   const loadHistory = useCallback(async () => {
     if (!api) return;
     setShowHistory(true);
+    setHistoryError('');
+    setHistoryLoading(true);
     try {
       const result = await api('/api/games/three-patti/history?limit=50');
       setHistory(Array.isArray(result?.history) ? result.history : []);
     } catch (e) {
-      setError(e?.message || 'Could not load bet history.');
+      setHistoryError(e?.message || 'Could not load bet history.');
       setHistory([]);
+    } finally {
+      setHistoryLoading(false);
     }
   }, [api]);
 
