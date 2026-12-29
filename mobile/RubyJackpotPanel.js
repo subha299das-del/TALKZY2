@@ -10,7 +10,6 @@ import { Modal, SafeAreaView, View, Text, TouchableOpacity, ScrollView, StyleShe
 const GOLD = '#F4D88E';
 const BETS = [1000, 5000, 10000, 50000, 100000, 250000];
 const FRUITS = ['🍉','🥭','🍉','🥭','🍉','🥭','🍉','🥭','77'];
-const RECENT = ['🍉','🥭','🍉','🥭','🍉','🥭','🍉','🥭'];
 const TILE_INFO = [
   { label: 'WATERMELON', icon: '🍉', multiplier: '×2' },
   { label: 'LUCKY 77', icon: '7️⃣7️⃣', multiplier: '×7' },
@@ -99,7 +98,7 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api }
   const [selectedFruit, setSelectedFruit] = useState(-1);
   const [selected77, setSelected77] = useState(false);
   const [tileBets, setTileBets] = useState([0,0,0]);
-  const [recent, setRecent] = useState(RECENT);
+  const [recent, setRecent] = useState([]);
   const [page, setPage] = useState('game');
   const [shortcutOpen, setShortcutOpen] = useState(false);
   const [history, setHistory] = useState([]);
