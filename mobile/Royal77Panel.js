@@ -151,6 +151,22 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
   const spinTimeoutsRef = useRef([]);
   const [dailyLeaderboard, setDailyLeaderboard] = useState([]);
 
+  const loadDailyWinners = async () => {
+    if (typeof api !== 'function') return;
+    try {
+      const state = await api('/api/games/royal-77/state');
+      setTodayWinningCoins(Number(state?.today_wins || 0));
+      setDailyLeaderboard((state?.top_winners || []).map(item => ({
+        name: item.display_name || 'Player',
+        talkzyId: item.talkzy_id || '',
+        dpUri: item.avatar_url || null,
+        totalWin: Number(item.coins || 0)
+      })));
+    } catch (error) {
+      Alert.alert('Royal 77', error?.message || 'Could not refresh today’s highest winners.');
+    }
+  };
+
   const loadSpinHistory = async () => {
     if (typeof api !== 'function') { setHistoryError('Game data service is unavailable.'); return; }
     setHistoryLoading(true);
@@ -318,7 +334,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
                     { key: 'history', label: '📜 HISTORY' },
                     { key: 'rules', label: '📖 RULES' },
                     { key: 'winner', label: '🏆 HIGHEST WINNER' },
-                  ].map(item => <TouchableOpacity key={item.key} onPress={() => setShortcutPage(item.key)} style={{ flex: 1, minHeight: 52, borderRadius: 10, borderWidth: 1, borderColor: '#C49343', backgroundColor: '#352047', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 7, shadowColor: '#D8AD54', shadowOpacity: 0.18, shadowRadius: 5, elevation: 3 }}>
+                  ].map(item => <TouchableOpacity key={item.key} onPress={() => { setShortcutPage(item.key); if (item.key === 'history') loadSpinHistory(); else if (item.key === 'winner') loadDailyWinners(); }} style={{ flex: 1, minHeight: 52, borderRadius: 10, borderWidth: 1, borderColor: '#C49343', backgroundColor: '#352047', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 7, shadowColor: '#D8AD54', shadowOpacity: 0.18, shadowRadius: 5, elevation: 3 }}>
                     <Text style={{ color: '#FFE5A1', fontSize: compact ? 9 : 10, fontWeight: '900', textAlign: 'center' }}>{item.label}</Text>
                   </TouchableOpacity>)}
                 </View>
