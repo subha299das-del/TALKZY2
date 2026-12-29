@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { appwriteUploadMedia } from './appwrite';
@@ -905,6 +905,11 @@ export default function FounderControlCenter({ api, onBack }) {
     uniqueIdCatalogText={uniqueIdCatalogText}
     uniqueIdSaving={uniqueIdSaving}
     elephantSpecialBusy={elephantSpecialBusy}
+    elephantArtwork={{
+      baby: Image.resolveAssetSource(require('./assets/baby elephant face.png')).uri,
+      basket: Image.resolveAssetSource(require('./assets/fruit_basket-removebg-preview.png')).uri,
+      biryani: Image.resolveAssetSource(require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')).uri
+    }}
     onAction={handleHtmlAction}
   />;
 }
