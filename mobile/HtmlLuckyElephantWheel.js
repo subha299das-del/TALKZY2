@@ -8,7 +8,7 @@ const foods=[['Chicken','🍗',45],['Apple','🍎',5],['Lemon','🍋',5],['Straw
 const enc=x=>JSON.stringify(x??null).replace(/</g,'\\u003c');
 export default function HtmlLuckyElephantWheel({countdown,roundNumber,phase,bets,stake,drawingIndex,accountBalance,todayWins,recentWinningSymbols,onBet,onStake,onWallet,onMenu,onSound,onClose}) {
  const ref=useRef(null),[loaded,setLoaded]=useState(false),[assets,setAssets]=useState(null),[assetError,setAssetError]=useState(false);const {width,height}=useWindowDimensions();const panelHeight=Math.max(250,height-150);const wheel=Math.max(150,Math.min(width-16,panelHeight-270));
- useEffect(()=>{let active=true;(async()=>{try{const [bg,elephant,basket,biryani]=await Promise.all([loadBundledImage(require('./assets/greedy elephant background.jpg')),loadBundledImage(require('./assets/baby elephant face.png')),loadBundledImage(require('./assets/fruit_basket-removebg-preview.png')),loadBundledImage(require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png'))]);if(active)setAssets({bg,elephant,basket,biryani});}catch(error){console.warn('Lucky Elephant bundled artwork load failed:',error?.message||error);if(active)setAssetError(true);}})();return()=>{active=false;};},[]);
+ useEffect(()=>{let active=true;(async()=>{const modules={bg:require('./assets/greedy elephant background.jpg'),elephant:require('./assets/baby elephant face.png'),basket:require('./assets/fruit_basket-removebg-preview.png'),biryani:require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')};const entries=await Promise.all(Object.entries(modules).map(async([key,moduleId])=>{try{return [key,await loadBundledImage(moduleId)]}catch(error){console.warn('Lucky Elephant artwork failed ('+key+'):',error?.message||error);return [key,'']}}));if(active){const loaded=Object.fromEntries(entries);setAssets(loaded);if(!loaded.bg)setAssetError(true);}})();return()=>{active=false;};},[]);
  const data=enc({countdown,roundNumber,phase,bets,stake,drawingIndex,accountBalance,todayWins,recentWinningSymbols,assets:assets||{},foods});
  const html=useMemo(()=>`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
  *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;min-height:0;overflow:hidden;background-color:transparent;background-image:var(--bg);background-size:cover;background-position:center center;background-repeat:no-repeat;background-attachment:fixed;color:#fff;font-family:Arial,sans-serif}#root{height:100%;min-height:0;overflow:hidden;background:transparent;padding:0 0 8px;overscroll-behavior:contain;display:flex;flex-direction:column;justify-content:flex-start;gap:4px}
@@ -34,9 +34,9 @@ export default function HtmlLuckyElephantWheel({countdown,roundNumber,phase,bets
   ready=true;
  }
  function render(){
-  if(!d||!d.assets||!d.assets.bg||!d.assets.elephant||!d.assets.basket||!d.assets.biryani||!d.foods)return;
+  if(!d||!d.assets||!d.assets.bg||!d.foods)return;
   if(!ready)build();
-  const bg='url("'+d.assets.bg+'")';root.style.setProperty('--bg',bg);document.body.style.setProperty('--bg',bg);const assetUrl=x=>String(x||'').replace(/ /g,'%20');document.getElementById('elephantImage').src=assetUrl(d.assets.elephant);document.getElementById('basketImage').src=assetUrl(d.assets.basket);document.getElementById('biryaniImage').src=assetUrl(d.assets.biryani);
+  const bg='url("'+d.assets.bg+'")';root.style.setProperty('--bg',bg);document.body.style.setProperty('--bg',bg);const assetUrl=x=>String(x||'').replace(/ /g,'%20');if(d.assets.elephant)document.getElementById('elephantImage').src=assetUrl(d.assets.elephant);if(d.assets.basket)document.getElementById('basketImage').src=assetUrl(d.assets.basket);if(d.assets.biryani)document.getElementById('biryaniImage').src=assetUrl(d.assets.biryani);
   document.getElementById('timer').textContent=fmt(d.countdown);
   document.getElementById('phase').textContent=d.phase==='betting'?'':d.phase==='drawing'?'DRAWING RESULT':'ROUND RESULT';
   document.getElementById('balance').textContent=fmt(d.accountBalance);
@@ -58,7 +58,7 @@ export default function HtmlLuckyElephantWheel({countdown,roundNumber,phase,bets
  window.updateData=x=>{d=x||{};render()};
 </script></body></html>`,[]);
  useEffect(()=>{if(loaded)ref.current?.injectJavaScript('window.updateData&&window.updateData('+data+');true;')},[loaded,data]);
- if(!assets)return <View style={{flex:1,minHeight:0,width:'100%',backgroundColor:'transparent'}} />;
+ if(!assets?.bg)return <View style={{flex:1,minHeight:0,width:'100%',backgroundColor:'transparent'}} />;
  return <View style={{flex:1,minHeight:0,width:'100%',position:'relative'}}>
   <WebView ref={ref} source={{html,baseUrl:'file:///android_asset/'}} onLoadEnd={()=>setLoaded(true)} onError={()=>setLoaded(false)} originWhitelist={['*']} javaScriptEnabled domStorageEnabled allowFileAccess={true} allowFileAccessFromFileURLs={true} allowUniversalAccessFromFileURLs={true} mixedContentMode="always" scrollEnabled={false} bounces={false} androidLayerType="hardware" onMessage={e=>{const m=String(e.nativeEvent.data||'');if(m.startsWith('BET:'))onBet?.(m.slice(4));else if(m.startsWith('STAKE:'))onStake?.(Number(m.slice(6)));else if(m==='WALLET')onWallet?.();else if(m==='MENU')onMenu?.();else if(m==='SOUND')onSound?.();else if(m==='CLOSE')onClose?.();}} style={{flex:1,backgroundColor:'transparent'}}/>
  </View>;
