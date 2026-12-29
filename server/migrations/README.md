@@ -45,3 +45,8 @@ The migration `20261229120000_special_id_catalogue_and_review.sql` creates the N
 ## Royal Fruit Crown payout and global clock
 
 The migration `20261229140000_royal_fruit_crown_payout_and_clock.sql` adds the current player's settled round payout to the live state response as `my_winning_amount`, then installs and schedules the existing unified game-clock dispatcher through Neon `pg_cron` at one-second intervals. Applied to the Neon `TALKZY-Backend` production branch on 2026-12-28. The production compute was configured with `cron.database_name=talkzy` and restarted; the `talkzy-unified-game-clock` job is active at a one-second interval. Live verification confirmed successful cron executions and continuously advancing 52-second Fruit Crown rounds. The migration is additive and does not modify fruit rules, multipliers, bets, wallets, or historical records.
+
+
+## Lucky Elephant Founder wallet settlement
+
+The migration `20261229160000_lucky_elephant_founder_wallet_settlement.sql` routes each accepted Lucky Elephant stake from the player wallet into the Founder wallet (TALKZY ID `1357935`). Winning payouts are debited from the Founder wallet and credited to winners in the same database transaction, with ledger entries for both sides. If the Founder wallet cannot cover a round's aggregate payout, settlement fails safely rather than creating a negative wallet balance. The migration was applied and checksum-recorded on 2026-12-29. The mobile Founder Control Center queues Fruit Basket / Chicken Biryani special results through the authenticated Founder identity.
