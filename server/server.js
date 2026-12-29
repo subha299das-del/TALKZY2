@@ -6394,72 +6394,7 @@ app.get('/api/games/three-patti/history', userAuth, async (req, res) => {
   }
 });
 
-/* 3 Patti autonomous round driver. The DB function safely catches up missed phases. */
-let greedyClockDriverBusy = false;
-async function advanceGreedyGameClocks() {
-  if (greedyClockDriverBusy) return;
-  greedyClockDriverBusy = true;
-  try {
-    const result = await pool.query('select public.talkzy_game_clock_dispatcher() as result');
-    const games = result.rows?.[0]?.result?.games || {};
-    const failed = Object.entries(games).filter(([, status]) => status !== 'ok');
-    if (failed.length) console.error('TALKZY Greedy clock failures:', failed.map(([game]) => game).join(', '));
-  } catch (error) {
-    console.error('TALKZY Greedy clock dispatcher error:', error.message);
-  } finally {
-    greedyClockDriverBusy = false;
-  }
-}
-function startGreedyGameClockDriver() {
-  if (globalThis.__talkzyGreedyClockDriverStarted) return;
-  globalThis.__talkzyGreedyClockDriverStarted = true;
-  advanceGreedyGameClocks();
-  setInterval(advanceGreedyGameClocks, 1000);
-}
-
-let threePattiDriverBusy = false;
-async function advanceThreePattiClock() {
-  if (threePattiDriverBusy) return;
-  threePattiDriverBusy = true;
-  try {
-    await pool.query('select public.talkzy_three_patti_cron_tick()');
-  } catch (error) {
-    console.error('3 Patti clock driver error:', error.message);
-  } finally {
-    threePattiDriverBusy = false;
-  }
-}
-function startThreePattiClockDriver() {
-  if (globalThis.__talkzyThreePattiDriverStarted) return;
-  globalThis.__talkzyThreePattiDriverStarted = true;
-  advanceThreePattiClock();
-  setInterval(advanceThreePattiClock, 5000);
-}
-
-/* Crash Rocket background clock. Keep rounds moving even when no player is polling the API.
-   The database tick owns phase transitions and settlement timing; this process only invokes it. */
-let crashRocketClockBusy = false;
-async function advanceCrashRocketClock() {
-  if (crashRocketClockBusy) return;
-  crashRocketClockBusy = true;
-  try {
-    // Refresh the provisional result during the 20-second betting window before
-    // the autonomous tick closes betting and locks the last available result.
-    await pool.query('select public.talkzy_crash_rocket_provisional_tick()');
-    await pool.query('select public.talkzy_crash_rocket_autonomous_tick()');
-  } catch (error) {
-    console.error('Crash Rocket clock driver error:', error.message);
-  } finally {
-    crashRocketClockBusy = false;
-  }
-}
-function startCrashRocketClockDriver() {
-  if (globalThis.__talkzyCrashRocketClockStarted) return;
-  globalThis.__talkzyCrashRocketClockStarted = true;
-  advanceCrashRocketClock();
-  setInterval(advanceCrashRocketClock, 1000);
-}
-
+/* Shared game clocks are advanced by Neon pg_cron jobs, not process-local timers. */
 /* Crash Rocket autonomous round driver. All crash points are generated server-side with crypto RNG. */
 const CRASH_ROCKET_GROWTH_PER_SECOND = 1.06;
 async function advanceCrashRocketRound() {
@@ -7091,8 +7026,7 @@ if (require.main === module) {
     } catch {
       console.warn('TALKZY database target could not be parsed.');
     }
-    startGreedyGameClockDriver();
-    startThreePattiClockDriver();
+    // Neon pg_cron owns all shared Greedy and Three Patti clock ticks.
     // Crash Rocket is already advanced by talkzy_game_clock_dispatcher();
     // do not start a second per-second driver for the same database clocks.
   });
