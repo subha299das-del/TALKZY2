@@ -242,7 +242,18 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
             : round.phase === 'drawing' ? round.animation_ends_at : round.result_ends_at;
           setTimerDeadline(deadline ? new Date(deadline).getTime() : null);
           const nextBets = state?.my_bets && typeof state.my_bets === 'object' ? state.my_bets : {};
-          setBets({ ...Object.fromEntries(Object.entries(nextBets).map(([name, amount]) => [name, Number(amount || 0)])), ...Object.fromEntries(Object.entries(pendingBetsRef.current).filter(([, amount]) => Number(amount || 0) > 0).map(([name, amount]) => [name, Number(nextBets[name] || 0) + Number(amount || 0)])) });
+          setBets(current => {
+            const serverBets = Object.fromEntries(Object.entries(nextBets).map(([name, amount]) => [name, Number(amount || 0)]));
+            const merged = { ...serverBets };
+            Object.entries(pendingBetsRef.current).forEach(([name]) => {
+              if (Number(serverBets[name] || 0) >= Number(current[name] || 0)) {
+                delete pendingBetsRef.current[name];
+              } else {
+                merged[name] = Number(current[name] || 0);
+              }
+            });
+            return merged;
+          });
         }
       } catch (error) {
         if (!cancelled) console.log('Lucky Elephant live state:', error?.message || error);
@@ -409,9 +420,7 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
       });
       if (!result?.accepted) throw new Error('The server did not confirm this bet.');
       setAccountBalance(Number(result.balance ?? accountBalance ?? 0));
-      pendingBetsRef.current[name] = Math.max(0, Number(pendingBetsRef.current[name] || 0) - selectedStake);
-      if (!pendingBetsRef.current[name]) delete pendingBetsRef.current[name];
-      // The regular live-state poll will reconcile confirmed bets; avoid a second request here.
+      // Keep the optimistic amount protected until the regular poll confirms it; avoid a second request here.
     } catch (error) {
       pendingBetsRef.current[name] = Math.max(0, Number(pendingBetsRef.current[name] || 0) - selectedStake);
       if (!pendingBetsRef.current[name]) delete pendingBetsRef.current[name];
