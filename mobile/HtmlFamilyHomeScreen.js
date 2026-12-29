@@ -56,8 +56,8 @@ export default function HtmlFamilyHomeScreen({
     return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
     *{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;background:#fff;font-family:Arial,sans-serif;color:#252333}
     body{padding:14px 14px 28px}.card{border-radius:16px;margin-bottom:13px;overflow:hidden}
-    .hero{display:flex;align-items:center;gap:13px;padding:15px;background:linear-gradient(135deg,#142b25,#101b2d);color:#fff;min-height:144px}
-    .crest{width:104px;height:118px;flex:none;position:relative;display:flex;align-items:center;justify-content:center;background:transparent;overflow:visible}
+    .hero{display:flex;align-items:center;gap:13px;padding:15px;background:linear-gradient(135deg,#142b25,#101b2d);color:#fff;min-height:166px}
+    .crest{width:124px;height:140px;flex:none;position:relative;display:flex;align-items:center;justify-content:center;background:transparent;overflow:visible}
     .crest .family-flag{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
     .crest .family-dp{position:absolute;left:50%;top:29%;width:45%;height:45%;transform:translateX(-50%);object-fit:cover;clip-path:polygon(50% 0,95% 22%,91% 75%,50% 100%,9% 75%,5% 22%);border:2px solid #f3d88b;background:#173c2b}
     .crest .crown{position:absolute;top:4px;color:#f5d98d;font-size:15px;text-shadow:0 1px 5px #000;z-index:2}
@@ -163,11 +163,11 @@ export default function HtmlFamilyHomeScreen({
       resizeMode="stretch"
       pointerEvents="none"
       fadeDuration={0}
-      style={{ position: 'absolute', left: 29, top: 29, width: 104, height: 118, zIndex: 5 }}
+      style={{ position: 'absolute', left: 29, top: 29, width: 124, height: 140, zIndex: 5 }}
     /> : null}
     {mode === 'home' && familyDpImage ? <Svg
-      width={47} height={54} viewBox="0 0 100 100"
-      style={{ position: 'absolute', left: 57.5, top: 63.2, zIndex: 6 }}
+      width={56} height={63} viewBox="0 0 100 100"
+      style={{ position: 'absolute', left: 63, top: 69.6, zIndex: 6 }}
     >
       <Defs><ClipPath id="familyFlagDpClip"><Polygon points="50,3 91,26 91,73 50,97 9,73 9,26" /></ClipPath></Defs>
       <SvgImage href={{ uri: familyDpImage }} x="9" y="3" width="82" height="94" preserveAspectRatio="xMidYMid slice" clipPath="url(#familyFlagDpClip)" />
