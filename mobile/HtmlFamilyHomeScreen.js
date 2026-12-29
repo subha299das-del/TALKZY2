@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { View, Image } from 'react-native';
+import Svg, { Defs, ClipPath, Polygon, Image as SvgImage } from 'react-native-svg';
 import { WebView } from 'react-native-webview';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -11,7 +12,7 @@ const money = value => Number(value || 0).toLocaleString('en-IN');
 
 export default function HtmlFamilyHomeScreen({
   mode = 'home', family = {}, profile = {}, families = [], rooms = [],
-  familyLevel = 'Bronze', currentLevel = 'Bronze I', familyFlag = '', familyFlagImage = null,
+  familyLevel = 'Bronze', currentLevel = 'Bronze I', familyFlag = '', familyFlagImage = null, familyDpImage = '',
   totalExp = 0, expGained = 0, expNeeded = null, expProgress = 0,
   memberCount = 0, memberLimit = 300, permission = 'none', search = '', management = false, permissionRequests = [],
   richRank = {}, giftRanks = {},
@@ -164,5 +165,13 @@ export default function HtmlFamilyHomeScreen({
       fadeDuration={0}
       style={{ position: 'absolute', left: 29, top: 29, width: 104, height: 118, zIndex: 5 }}
     /> : null}
+    {mode === 'home' && familyDpImage ? <Svg
+      width={47} height={54} viewBox="0 0 100 100"
+      style={{ position: 'absolute', left: 57.5, top: 63.2, zIndex: 6 }}
+    >
+      <Defs><ClipPath id="familyFlagDpClip"><Polygon points="50,3 91,26 91,73 50,97 9,73 9,26" /></ClipPath></Defs>
+      <SvgImage href={{ uri: familyDpImage }} x="9" y="3" width="82" height="94" preserveAspectRatio="xMidYMid slice" clipPath="url(#familyFlagDpClip)" />
+      <Polygon points="50,3 91,26 91,73 50,97 9,73 9,26" fill="none" stroke="#F2D27A" strokeWidth="3" />
+    </Svg> : null}
   </View>;
 }
