@@ -532,7 +532,7 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
                   {[
                     { key: 'rules', label: 'RULES', icon: '📜' },
                     { key: 'history', label: 'HISTORY', icon: '🕘' },
-                    { key: 'top', label: 'TOP WINNER', icon: '🏆' }
+                    { key: 'top', label: "TODAY'S WINNERS", icon: '🏆' }
                   ].map(item => (
                     <TouchableOpacity key={item.key} onPress={() => { setActiveSection(item.key); setShowQuickMenu(false); }} style={{ minHeight: 40, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 9 }}>
                       <Text style={{ fontSize: 16 }}>{item.icon}</Text>
@@ -545,19 +545,6 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
             <View style={{ width: '100%', marginTop: 17, paddingHorizontal: 58 }}>
               <HtmlCasinoTitle title="TALKZY" subtitle="JUNGLE KINGDOM" caption={'ROUND ' + roundNumber} compact={screenWidth < 380} height={88} />
             </View>
-          </View>
-
-          <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: 'rgba(22,77,31,0.94)', borderBottomWidth: 1, borderBottomColor: '#66D943' }}>
-            {[
-              { key: 'game', label: 'GAME' },
-              { key: 'rules', label: 'RULES' },
-              { key: 'history', label: 'HISTORY' },
-              { key: 'top', label: "TODAY'S WINNERS" }
-            ].map(item => (
-              <TouchableOpacity key={item.key} onPress={() => { setActiveSection(item.key); setShowQuickMenu(false); }} style={{ flex: 1, minWidth: 0, minHeight: 38, paddingHorizontal: 3, borderRadius: 9, borderWidth: 1.2, borderColor: activeSection === item.key ? '#B8FF70' : '#4D9B42', backgroundColor: activeSection === item.key ? '#287B30' : '#164D1F', alignItems: 'center', justifyContent: 'center' }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#F2FFE8', fontSize: 9, fontWeight: '900', letterSpacing: 0.25 }}>{item.label}</Text>
-              </TouchableOpacity>
-            ))}
           </View>
 
           {activeSection === 'game' && (
