@@ -468,7 +468,7 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent', paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '58%', backgroundColor: 'rgba(57,211,83,0.14)', borderBottomLeftRadius: 90, borderBottomRightRadius: 90 }} />
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 12, right: 12, height: 3, borderRadius: 3, backgroundColor: 'rgba(184,255,112,0.30)' }} />
-        <ScrollView scrollEnabled showsVerticalScrollIndicator={false} bounces contentContainerStyle={{ paddingBottom: Platform.OS === 'android' ? 30 : 12, backgroundColor: 'transparent', flexGrow: 1 }}>
+        <ScrollView key={'jungle-section-' + activeSection} scrollEnabled showsVerticalScrollIndicator={false} bounces contentContainerStyle={{ paddingBottom: Platform.OS === 'android' ? 30 : 12, backgroundColor: 'transparent', flexGrow: 1 }}>
           <View style={{ minHeight: 132, paddingHorizontal: 18, paddingTop: 7, alignItems: 'center', backgroundColor: 'rgba(22, 77, 31, 0.88)' }}>
             <View style={{ position: 'absolute', top: 18, right: 14, zIndex: 20, alignItems: 'flex-end' }}>
               <View style={{ flexDirection: 'row', gap: 7 }}>
@@ -505,7 +505,18 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
             </View>
           </View>
 
-
+          <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: 'rgba(22,77,31,0.94)', borderBottomWidth: 1, borderBottomColor: '#66D943' }}>
+            {[
+              { key: 'game', label: 'GAME' },
+              { key: 'rules', label: 'RULES' },
+              { key: 'history', label: 'HISTORY' },
+              { key: 'top', label: "TODAY'S WINNERS" }
+            ].map(item => (
+              <TouchableOpacity key={item.key} onPress={() => { setActiveSection(item.key); setShowQuickMenu(false); }} style={{ flex: 1, minWidth: 0, minHeight: 38, paddingHorizontal: 3, borderRadius: 9, borderWidth: 1.2, borderColor: activeSection === item.key ? '#B8FF70' : '#4D9B42', backgroundColor: activeSection === item.key ? '#287B30' : '#164D1F', alignItems: 'center', justifyContent: 'center' }}>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#F2FFE8', fontSize: 9, fontWeight: '900', letterSpacing: 0.25 }}>{item.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
 
           {activeSection === 'game' && (
           <>
