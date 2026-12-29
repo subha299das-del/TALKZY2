@@ -58,8 +58,8 @@ export default function HtmlFamilyHomeScreen({
     body{padding:14px 14px 28px}.card{border-radius:16px;margin-bottom:13px;overflow:hidden}
     .hero{display:flex;align-items:center;gap:13px;padding:15px;background:linear-gradient(135deg,#142b25,#101b2d);color:#fff;min-height:184px}
     .crest{width:140px;height:158px;flex:none;position:relative;display:flex;align-items:center;justify-content:center;background:transparent;overflow:visible}
-    .crest .family-flag{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
-    .crest .family-dp{position:absolute;left:50%;top:29%;width:45%;height:45%;transform:translateX(-50%);object-fit:cover;clip-path:polygon(50% 0,95% 22%,91% 75%,50% 100%,9% 75%,5% 22%);border:2px solid #f3d88b;background:#173c2b}
+    .crest .family-flag{display:none}
+    .crest .family-dp{display:none}
     .crest .crown{position:absolute;top:4px;color:#f5d98d;font-size:15px;text-shadow:0 1px 5px #000;z-index:2}
     .family-name{font-size:19px;font-weight:900;line-height:1.2;overflow-wrap:anywhere}
      .tag{display:block;width:50%;height:13px;margin:3px auto 0;filter:drop-shadow(0 1px 2px rgba(174,255,190,.6))}.tag svg{display:block;width:100%;height:100%}
@@ -163,11 +163,11 @@ export default function HtmlFamilyHomeScreen({
       resizeMode="stretch"
       pointerEvents="none"
       fadeDuration={0}
-      style={{ position: 'absolute', left: 29, top: 25, width: 140, height: 158, zIndex: 5 }}
+      style={{ position: 'absolute', left: 29, top: 29, width: 140, height: 158, zIndex: 5 }}
     /> : null}
     {mode === 'home' && familyDpImage ? <Svg
       width={63} height={71} viewBox="0 0 100 100"
-      style={{ position: 'absolute', left: 67.5, top: 70.8, zIndex: 6 }}
+      style={{ position: 'absolute', left: 67.5, top: 74.8, zIndex: 6 }}
     >
       <Defs><ClipPath id="familyFlagDpClip"><Polygon points="50,3 91,26 91,73 50,97 9,73 9,26" /></ClipPath></Defs>
       <SvgImage href={{ uri: familyDpImage }} x="9" y="3" width="82" height="94" preserveAspectRatio="xMidYMid slice" clipPath="url(#familyFlagDpClip)" />
