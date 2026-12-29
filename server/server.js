@@ -547,6 +547,8 @@ app.post('/api/coin-seller/transfers', userAuth, async (req, res) => {
   }
 });
 
+const { isValidSpecialId } = require('./special-id-policy');
+
 // Founder-managed Special ID catalogue. Only published entries are visible/applicable.
 app.get('/api/unique-id/catalog', userAuth, async (req, res) => {
   const type = String(req.query.type || '').trim();
@@ -562,7 +564,7 @@ app.get('/api/unique-id/catalog', userAuth, async (req, res) => {
         ORDER BY sort_order, special_id LIMIT 5000`,
       [type, Number.isInteger(level) && level >= 1 && level <= 8 ? level : 0, category]
     );
-    res.set('Cache-Control','no-store').json({items:result.rows});
+    res.set('Cache-Control','no-store').json({items:result.rows.filter(item => isValidSpecialId(item.id,item.type,item.level,item.category))});
   } catch (error) {
     console.error('Special ID catalogue read failed:',error.message);
     res.status(503).json({error:'Special ID catalogue is temporarily unavailable.'});
@@ -575,9 +577,7 @@ app.put('/api/owner/unique-id/catalog', userAuth, founderAuth, async (req,res) =
   for(const item of items){
     const id=String(item?.id||'').trim(), type=String(item?.type||''), level=Number(item?.level), category=String(item?.category||'').trim();
     const key=id.toLowerCase();
-    if(!/^[A-Za-z0-9]{1,12}$/.test(id)||!['Digit','Letter'].includes(type)||
-      !Number.isInteger(level)||level<1||level>8||!category||category.length>60||
-      (type==='Digit'&&!/^\d+$/.test(id))||(type==='Letter'&&(level<4||!/^[A-Za-z0-9]+$/.test(id)))||seen.has(key)){
+    if(!category||category.length>60||!isValidSpecialId(id,type,level,category)||seen.has(key)){
       return res.status(400).json({error:'Catalogue contains an invalid or duplicate ID.'});
     }
     seen.add(key);
@@ -603,6 +603,21 @@ app.put('/api/owner/unique-id/catalog', userAuth, founderAuth, async (req,res) =
     res.status(503).json({error:'Could not save the Special ID catalogue.'});
   }finally{client.release();}
 });
+app.get('/api/unique-id/applications', userAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id,special_id,id_type AS type,level,status,review_note,created_at,reviewed_at
+         FROM public.talkzy_unique_id_applications
+        WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100`,
+      [req.talkzyUser.id]
+    );
+    res.set('Cache-Control','no-store').json({applications:result.rows});
+  } catch (error) {
+    console.error('Special ID application history failed:', error.message);
+    res.status(503).json({error:'Your Special ID application history is temporarily unavailable.'});
+  }
+});
+
 app.get('/api/owner/unique-id/applications', userAuth, founderAuth, async (req,res)=>{
   try{
     const result=await pool.query(`SELECT a.id,a.special_id,a.id_type,a.level,a.status,a.review_note,a.created_at,
@@ -696,10 +711,9 @@ app.post('/api/unique-id/applications', userAuth, async (req, res) => {
   const specialId = String(req.body?.special_id || '').trim();
   const type = String(req.body?.type || 'Digit').trim();
   const requestedLevel = Number(req.body?.level);
-  if (!/^[A-Za-z0-9]{1,12}$/.test(specialId) || !['Digit','Letter'].includes(type) ||
-      !Number.isInteger(requestedLevel) || requestedLevel < 1 || requestedLevel > 8 ||
-      (type === 'Digit' && !/^\\d+$/.test(specialId)) ||
-      (type === 'Letter' && requestedLevel < 4)) {
+  if (!['Digit','Letter'].includes(type) || !Number.isInteger(requestedLevel) || requestedLevel < 1 || requestedLevel > 8 ||
+      (type === 'Digit' && !/^\d{1,12}$/.test(specialId)) ||
+      (type === 'Letter' && !isValidSpecialId(specialId,type,requestedLevel,'Ordinary Letters'))) {
     return res.status(400).json({ error: 'Choose a valid Special ID, type and level.' });
   }
   let client;
@@ -732,7 +746,7 @@ app.post('/api/unique-id/applications', userAuth, async (req, res) => {
       return res.status(409).json({ error: 'You do not have an unused Special ID application chance. Refresh your recharge status.' });
     }
     const catalogueEntry = await client.query(
-      `SELECT 1 FROM public.talkzy_unique_id_catalog
+      `SELECT category FROM public.talkzy_unique_id_catalog
         WHERE lower(special_id)=lower($1) AND id_type=$2 AND level=$3 AND active=true
         FOR SHARE`,
       [specialId,type,requestedLevel]
@@ -740,6 +754,10 @@ app.post('/api/unique-id/applications', userAuth, async (req, res) => {
     if (!catalogueEntry.rowCount) {
       await client.query('ROLLBACK');
       return res.status(404).json({error:'This Special ID is not currently published or available. Refresh the catalogue.'});
+    }
+    if (!isValidSpecialId(specialId,type,requestedLevel,catalogueEntry.rows[0].category)) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({error:'This Special ID does not match its published level and category format.'});
     }
     const pending = await client.query(
       `INSERT INTO public.talkzy_unique_id_applications(user_id,special_id,id_type,level,status)
