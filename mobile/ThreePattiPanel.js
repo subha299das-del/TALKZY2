@@ -405,8 +405,6 @@ const styles = StyleSheet.create({
   rulesCompareRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 28 },
   rulesGreater: { color: '#222', fontSize: 26, fontWeight: '500' },
   ruleHandCompact: { width: 106, marginBottom: 0 },
-  ruleHandCompact: { width: 106, marginBottom: 0 },
-  rulesSuitRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28 },
   rulesSuitRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28 },
   overlay: { ...StyleSheet.absoluteFillObject, zIndex: 20, backgroundColor: 'rgba(0,0,0,0.78)', alignItems: 'center', justifyContent: 'center', padding: 15 },
   dialog: { width: '100%', maxHeight: '85%', padding: 14, borderRadius: 14, borderWidth: 2, borderColor: '#d9a84e', backgroundColor: '#241336' },
