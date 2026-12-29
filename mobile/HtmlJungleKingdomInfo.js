@@ -22,6 +22,7 @@ export default function HtmlJungleKingdomInfo({section='rules',historyRows=[],hi
  </script></body></html>`;
  const html=useMemo(()=>doc.replace('__DATA__',data),[doc,data]);
  useEffect(()=>{if(loaded)ref.current?.injectJavaScript('window.updateData&&window.updateData('+data+');true;')},[loaded,data]);
- const historyHeight=(historyRows||[]).reduce((sum,row)=>sum+132+Math.min(8,(Array.isArray(row.bets)?row.bets.length:0))*34,170);\n const contentHeight=section==='rules'?1050:section==='history'?Math.max(300,historyHeight):Math.max(300,180+(topWinners?.length||0)*68);
+ const historyHeight=(historyRows||[]).reduce((sum,row)=>sum+132+Math.min(8,(Array.isArray(row.bets)?row.bets.length:0))*34,170);
+ const contentHeight=section==='rules'?1050:section==='history'?Math.max(300,historyHeight):Math.max(300,180+(topWinners?.length||0)*68);
  return <View style={{width:'100%',height:contentHeight}}><WebView ref={ref} source={{html}} onLoadEnd={()=>setLoaded(true)} originWhitelist={['*']} javaScriptEnabled scrollEnabled bounces={false} onMessage={e=>{const a=String(e.nativeEvent.data||'');if(a==='more')onLoadMore?.();if(a==='refresh')onRefresh?.();if(a==='retry-history')onRetryHistory?.()}} style={{flex:1,backgroundColor:'transparent'}} containerStyle={{backgroundColor:'transparent'}}/></View>;
 }
