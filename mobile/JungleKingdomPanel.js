@@ -232,6 +232,7 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
   const [fontsLoaded] = useFonts({ DelicatePenScript: require('./assets/BadScript-Regular.ttf') });
   const [stake, setStake] = useState(100);
   const [bets, setBets] = useState({});
+  const pendingBetsRef = useRef({});
   const [soundOn, setSoundOn] = useState(true);
   const [countdown, setCountdown] = useState(37);
   const [phase, setPhase] = useState('betting');
@@ -292,6 +293,8 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
           setTimerDeadline(deadline ? new Date(deadline).getTime() : null);
           const nextBets = state?.my_bets && typeof state.my_bets === 'object' ? state.my_bets : {};
           const normalizedBets = Object.fromEntries(Object.entries(nextBets).map(([name, amount]) => [name, Number(amount || 0)]));
+          const pending = pendingBetsRef.current;
+          Object.entries(pending).forEach(([name, amount]) => { normalizedBets[name] = Number(normalizedBets[name] || 0) + Number(amount || 0); });
           setBets(current => JSON.stringify(current) === JSON.stringify(normalizedBets) ? current : normalizedBets);
         }
       } catch (error) {
@@ -309,7 +312,7 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
     if (!visible || !timerDeadline) return undefined;
     const updateCountdown = () => setCountdown(Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000)));
     updateCountdown();
-    const interval = setInterval(updateCountdown, 250);
+    const interval = setInterval(updateCountdown, 500);
     return () => clearInterval(interval);
   }, [visible, timerDeadline]);
 
@@ -435,6 +438,8 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
   const addBet = async name => {
     if (phase !== 'betting' || typeof api !== 'function') return;
     const selectedStake = stake;
+    pendingBetsRef.current[name] = Number(pendingBetsRef.current[name] || 0) + selectedStake;
+    setBets(current => ({ ...current, [name]: Number(current[name] || 0) + selectedStake }));
     try {
       const result = await api('/api/games/jungle-kingdom/bet', {
         method: 'POST',
@@ -446,17 +451,14 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
       });
       if (!result?.accepted) throw new Error('The server did not confirm this bet.');
       setAccountBalance(Number(result.balance || 0));
-      setBets(current => ({ ...current, [name]: Number(current[name] || 0) + selectedStake }));
-      try {
-        const state = await api('/api/games/jungle-kingdom/state');
-        setAccountBalance(Number(state?.balance ?? result.balance ?? 0));
-        setTodayWins(Number(state?.today_wins || 0));
-        if (state?.my_bets && typeof state.my_bets === 'object') {
-          setBets(Object.fromEntries(Object.entries(state.my_bets).map(([animal, amount]) => [animal, Number(amount || 0)])));
-        }
-      } catch (syncError) {
-        console.log('Jungle Kingdom bet accepted; state refresh pending:', syncError?.message || syncError);
-      }    } catch (error) {
+      const remaining = Number(pendingBetsRef.current[name] || 0) - selectedStake;
+      if (remaining > 0) pendingBetsRef.current[name] = remaining;
+      else delete pendingBetsRef.current[name];
+    } catch (error) {
+      const remaining = Number(pendingBetsRef.current[name] || 0) - selectedStake;
+      if (remaining > 0) pendingBetsRef.current[name] = remaining;
+      else delete pendingBetsRef.current[name];
+      setBets(current => ({ ...current, [name]: Math.max(0, Number(current[name] || 0) - selectedStake) }));
       Alert.alert('Bet not accepted', error?.message || 'Please try again.');
     }
   };
