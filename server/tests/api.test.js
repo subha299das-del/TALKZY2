@@ -42,7 +42,7 @@ test('health endpoint responds without database or identity-provider access', as
   assert.equal(response.headers.get('x-powered-by'), null);
 });
 
-test('private room and chat APIs reject requests without a user session', async () => {
+test('private app and all Greedy read APIs reject requests without a user session', async () => {
   const paths = [
     '/api/auth/me',
     '/api/unique-id/catalog',
@@ -80,6 +80,16 @@ test('private room and chat APIs reject requests without a user session', async 
     '/api/games/billionaire9/history',
     '/api/games/billionaire9/top-winners',
     '/api/games/royal-77/history',
+    '/api/games/ruby-jackpot/wallet-summary',
+    '/api/games/ruby-jackpot/state',
+    '/api/games/ruby-jackpot/round-winners?round_id=00000000-0000-4000-8000-000000000001',
+    '/api/games/ruby-jackpot/top-winners',
+    '/api/games/ruby-jackpot/history',
+    '/api/games/three-patti/state',
+    '/api/games/three-patti/history',
+    '/api/games/crash-rocket/state',
+    '/api/games/crash-rocket/history',
+    '/api/games/crash-rocket/top-winners',
     '/api/games/jungle-kingdom/state',
     '/api/games/jungle-kingdom/history',
     '/api/games/jungle-kingdom/top-winners',
@@ -99,7 +109,7 @@ test('private room and chat APIs reject requests without a user session', async 
   }
 });
 
-test('room mutations reject unauthenticated requests before processing data', async () => {
+test('room and Greedy mutations reject unauthenticated requests before processing data', async () => {
   const requests = [
     ['/api/rooms/test-room/messages', 'POST', { message: 'test message' }],
     ['/api/rooms/test-room/music/me', 'PUT', { queue: [] }],
@@ -113,6 +123,12 @@ test('room mutations reject unauthenticated requests before processing data', as
     ['/api/games/jungle-kingdom/special-result', 'PUT', { result: 'salad' }],
     ['/api/games/lucky-elephant/bet', 'POST', { food: 'Chicken', amount: 100, requestKey: 'lucky-elephant-test-12345' }],
     ['/api/games/lucky-elephant/special-result', 'PUT', { result: 'fruit_basket' }],
+    ['/api/games/ruby-jackpot/bet', 'POST', { symbol: '🍉', amount: 1000, requestKey: 'ruby-jackpot-test-request-12345' }],
+    ['/api/games/three-patti/bet', 'POST', { seat: 'A', amount: 100, requestKey: 'three-patti-test-request-12345' }],
+    ['/api/games/crash-rocket/bet', 'POST', { amount: 100, requestKey: 'crash-rocket-test-request-12345' }],
+    ['/api/games/crash-rocket/cashout', 'POST', { roundId: '00000000-0000-4000-8000-000000000001', requestKey: 'crash-rocket-cashout-test-12345' }],
+    ['/api/games/billionaire9/chest/select', 'POST', { multipliers: [2, 3, 5] }],
+    ['/api/owner/crash-rocket/settings', 'PUT', { minBet: 100 }],
   ];
 
   for (const [path, method, body] of requests) {
