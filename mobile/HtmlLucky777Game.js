@@ -15,9 +15,9 @@ const ASSETS={
 const BET_OPTIONS=[1000,5000,10000,50000,100000,500000,1000000,5000000];
 const safe=value=>JSON.stringify(value??null).replace(/</g,'\\u003c');
 
-export default function HtmlLucky777Game({balance,todayWin,topWinners,activePlayers,win,bet,grid,spinning,auto,history,help,historyOpen,muted,reelResult,winningLines,coinBurst,onSpin,onToggleAuto,onChangeBet,onOpenWallet,onHistory,onToggleMute,onHelp,onClose,onCloseHistory,onCloseHelp}) {
+export default function HtmlLucky777Game({balance,todayWin,topWinners,activePlayers,win,bet,grid,spinning,auto,history,historyHasMore,historyLoading,onLoadMoreHistory,help,historyOpen,muted,reelResult,winningLines,coinBurst,onSpin,onToggleAuto,onChangeBet,onOpenWallet,onHistory,onToggleMute,onHelp,onClose,onCloseHistory,onCloseHelp}) {
  const ref=useRef(null);const [loaded,setLoaded]=useState(false);
- const data=safe({balance,todayWin,topWinners,activePlayers,win,bet,grid,spinning,auto,history,help,historyOpen,muted,reelResult,winningLines,coinBurst,assets:ASSETS});
+ const data=safe({balance,todayWin,topWinners,activePlayers,win,bet,grid,spinning,auto,history,historyHasMore,historyLoading,help,historyOpen,muted,reelResult,winningLines,coinBurst,assets:ASSETS});
  const html=useMemo(()=>`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
  *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#001f0d;color:#fff;font-family:Arial,sans-serif}
  #game{height:100%;width:100%;position:relative;overflow:hidden;background-image:var(--bg);background-size:100% 100%;background-position:center}
