@@ -98,6 +98,10 @@ export default function Lucky777Panel({ visible, onClose, onOpenWallet, api, wal
   const [spinning,setSpinning] = useState(false);
   const [auto,setAuto] = useState(false);
   const [history,setHistory] = useState([]);
+  const [historyHasMore,setHistoryHasMore] = useState(false);
+  const [historyLoading,setHistoryLoading] = useState(false);
+  const historyOffsetRef = useRef(0);
+  const historyLoaderRef = useRef(null);
   const [help,setHelp] = useState(false);
   const [historyOpen,setHistoryOpen] = useState(false);
   const [muted,setMuted] = useState(false);
@@ -139,14 +143,24 @@ export default function Lucky777Panel({ visible, onClose, onOpenWallet, api, wal
         setActivePlayers(Number(s?.active_players_count ?? s?.players_playing ?? s?.active_players ?? 0));
       } catch (_) {}
     };
-    const loadHistory = async () => {
+    const loadHistory = async (append=false) => {
+      if (!live || historyLoaderRef.current?.loading) return;
+      historyLoaderRef.current = { loading:true };
+      setHistoryLoading(true);
+      const offset = append ? historyOffsetRef.current : 0;
       try {
-        const h = await api('/api/games/lucky-777/history?limit=50');
-        if (live) setHistory(Array.isArray(h?.history) ? h.history : []);
-      } catch (_) { if (live) setHistory([]); }
+        const h = await api('/api/games/lucky-777/history?limit=50&offset='+offset);
+        if (!live) return;
+        const rows = Array.isArray(h?.history) ? h.history : [];
+        setHistory(old => append ? [...old,...rows] : rows);
+        historyOffsetRef.current = offset + rows.length;
+        setHistoryHasMore(!!h?.hasMore);
+      } catch (_) { if (live && !append) { setHistory([]); setHistoryHasMore(false); historyOffsetRef.current=0; } }
+      finally { if (live) { historyLoaderRef.current={loading:false,load:loadHistory}; setHistoryLoading(false); } }
     };
+    historyLoaderRef.current = { loading:false,load:loadHistory };
     loadState();
-    loadHistory();
+    loadHistory(false);
     const poll = setInterval(loadState, 5000);
     return () => { live=false; clearInterval(poll); };
   },[visible,api]);
@@ -231,7 +245,7 @@ export default function Lucky777Panel({ visible, onClose, onOpenWallet, api, wal
       setReelResult(finalGrid);
       setGrid(finalGrid);
       // Let the Billionaire 9-style staggered reel stop finish before settlement.
-      await new Promise(resolve=>setTimeout(resolve,3800));
+      await new Promise(resolve=>setTimeout(resolve,10000));
       spinAnim.stopAnimation();
       // Freeze the exact server grid, then draw only this user's server-confirmed winning paylines.
       const payout=Number(result.payout||0);
@@ -267,7 +281,12 @@ export default function Lucky777Panel({ visible, onClose, onOpenWallet, api, wal
       setWin(0);
       setWinningLines([]);
       winningLineProgress.setValue(0);
-      if(result.history_entry)setHistory(old=>[result.history_entry,...old].slice(0,50));
+      const historyEntry = result.history_entry || {
+        id:result.spin_id,spin_number:result.spin_number,created_at:new Date().toISOString(),
+        bet:bet,win:payout,grid:finalGrid,winning_lines:confirmedLines,
+        winning_cells:Array.isArray(result.winning_cells)?result.winning_cells:[]
+      };
+      if(historyEntry){setHistory(old=>[historyEntry,...old]);historyOffsetRef.current+=1;}
     } catch(e) {
 
       coinFlights.forEach(anim=>anim.stopAnimation());
@@ -316,6 +335,9 @@ export default function Lucky777Panel({ visible, onClose, onOpenWallet, api, wal
           spinning={spinning}
           auto={auto}
           history={history}
+          historyHasMore={historyHasMore}
+          historyLoading={historyLoading}
+          onLoadMoreHistory={()=>historyLoaderRef.current?.load?.(true)}
           help={help}
           historyOpen={historyOpen}
           muted={muted}
