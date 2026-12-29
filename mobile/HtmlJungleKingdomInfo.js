@@ -1,28 +1,98 @@
-import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {View} from 'react-native';
-import {WebView} from 'react-native-webview';
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=v=>Number(v||0).toLocaleString('en-IN');
-const safeImg=v=>/^(https?:|file:|content:|data:image\/)/i.test(String(v||''))?String(v):'';
-export default function HtmlJungleKingdomInfo({section='rules',historyRows=[],historyLoading=false,historyError='',historyHasMore=false,topWinners=[],topWinnersLoading=false,topWinnersError='',onLoadMore,onRefresh,onRetryHistory}){
- const ref=useRef(null),[loaded,setLoaded]=useState(false);
- const payload=useMemo(()=>({section,historyRows:(historyRows||[]).map(x=>({round:x.round_number,date:x.started_at?new Date(x.started_at).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}):'',bets:(Array.isArray(x.bets)?x.bets:[]).map(b=>({animal:b.animal,amount:b.amount})),result:x.winning_animal,won:x.winning_amount})),historyLoading,historyError,historyHasMore,topWinners:(topWinners||[]).map(x=>({rank:x.rank,name:x.display_name||'Player',id:x.talkzy_id||'—',coins:x.coins,avatar:safeImg(x.avatar_url)})),topWinnersLoading,topWinnersError}),[section,historyRows,historyLoading,historyError,historyHasMore,topWinners,topWinnersLoading,topWinnersError]);
- const data=useMemo(()=>JSON.stringify(payload).replace(/</g,'\\u003c'),[payload]);
- const doc=String.raw`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
- *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Arial,sans-serif;color:#f2ffe8}#root{height:100%;overflow:auto;padding:12px;background:transparent}.title{text-align:center;color:#e6ffd2;font-size:17px;font-weight:900;margin:0 0 10px}.sub{text-align:center;color:#d8f8c7;font-size:10px;margin:-5px 0 12px}.card{margin-bottom:10px;padding:12px;border:1.3px solid #66d943;border-radius:15px;background:#174f22;box-shadow:0 4px 10px #0003}.rule{display:flex;gap:8px;margin-bottom:10px;font-size:12px;line-height:1.5}.num{width:20px;flex:0 0 20px;color:#7cfc00;font-weight:900}.section{margin:15px 0 7px;color:#7cfc00;font-size:14px;font-weight:900}.mult{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px solid #66d94366;font-size:13px}.mult b{color:#d8ffc4}.row{display:flex;align-items:center;gap:9px;margin-bottom:9px;padding:10px;border:1px solid #66d943;border-radius:13px;background:#174f22}.rank{width:25px;color:#b6ff72;font-size:16px;font-weight:900}.avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;border:1px solid #7cfc00;background:#278e35;object-fit:cover;display:grid;place-items:center;font-weight:900}.identity{flex:1;min-width:0}.name{font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.id{font-size:10px;color:#d8f8c7;margin-top:3px}.coins{font-size:12px;font-weight:900;color:#d8ffc4;white-space:nowrap}.muted{text-align:center;color:#d8f8c7;padding:22px 8px;font-size:12px}.error{color:#ffd4c8;text-align:center;padding:9px;font-size:12px}.action{display:block;margin:9px auto 3px;padding:10px 22px;border:1px solid #7cfc00;border-radius:11px;background:#1d6e2a;color:#e6ffd2;font-size:12px;font-weight:900}
- </style></head><body><main id="root"></main><script>
- let d={};const root=document.getElementById('root'),fmt=n=>Number(n||0).toLocaleString('en-IN'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const rules=['Each round has 37 seconds for betting, followed by a 10-second drawing animation and a 5-second result display.','The round number and daily winnings reset at midnight India Standard Time (IST).','The eight animal symbols are the only bettable choices. Salad and Meat are special-result displays, never betting tiles.','Salad is a special VEG result, never a bettable option. If Salad wins, accepted bets on Rabbit, Monkey, Sheep and Horse win; bets on Lion, Tiger, Bear and Wolf lose.','Meat is a special NON-VEG result, never a bettable option. If Meat wins, accepted bets on Lion, Tiger, Bear and Wolf win; bets on Rabbit, Monkey, Sheep and Horse lose.','The winning result appears in the result popup and the recent winning symbols section. Animal and special-result selection is controlled by the Jungle Kingdom round rules.','Choose a coin amount, then tap any animal symbol to place a bet.','You can bet on multiple symbols and add repeated bets to the same symbol.','The amount shown on an animal cabin is the total of your accepted bets on that symbol.','Rounds and winner selection are shared across all users. Your stake is deducted from your main TALKZY wallet immediately after the server accepts the bet.','If your selected animal wins, your accepted bet amount multiplied by that animal’s displayed multiplier is credited automatically to your main TALKZY wallet. Losing bets are not refunded.','All wallet deductions and winning payouts are processed once by the server; duplicate requests cannot charge or pay the same bet twice.'];
- const multipliers=[['Lion',45],['Rabbit',5],['Monkey',5],['Tiger',25],['Sheep',5],['Bear',15],['Wolf',10],['Horse',5]];
- function render(){let out='';if(d.section==='rules'){out='<h2 class="title">JUNGLE KINGDOM RULES</h2><section class="card">'+rules.map((x,i)=>'<div class="rule"><span class="num">'+(i+1)+'.</span><span>'+esc(x)+'</span></div>').join('')+'<div class="section">SYMBOL PAYOUT MULTIPLIERS</div>'+multipliers.map(x=>'<div class="mult"><span>'+x[0]+'</span><b>'+x[1]+'×</b></div>').join('')+'</section>'}
- if(d.section==='history'){out='<h2 class="title">GAME HISTORY</h2>'+(d.historyLoading&&!d.historyRows.length?'<div class="muted">Loading your history…</div>':d.historyError&&!d.historyRows.length?'<div class="error">'+esc(d.historyError)+'</div>':!d.historyRows.length?'<div class="card muted">NO COMPLETED BET ROUNDS YET<br><br>Your completed Jungle Kingdom rounds and bets will appear here.</div>':d.historyRows.map(x=>'<section class="card"><div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:8px"><b>ROUND #'+esc(x.round)+'</b><small>'+esc(x.date)+'</small></div>'+(x.bets||[]).map(b=>'<div class="mult"><span>'+esc(b.animal)+'</span><b>'+fmt(b.amount)+' coins</b></div>').join('')+'<div class="mult"><span>Winning result</span><b>'+esc(x.result||'Pending')+'</b></div>'+(Number(x.won)>0?'<div class="mult"><span>Your winnings</span><b>'+fmt(x.won)+'</b></div>':'')+'</section>').join('')+(d.historyError?'<div class="error">'+esc(d.historyError)+'</div><button class="action" data-action="retry-history">RETRY</button>':'')+(d.historyHasMore?'<button class="action" data-action="more">'+(d.historyLoading?'LOADING…':'LOAD MORE')+'</button>':'')}
- if(d.section==='top'){out='<h2 class="title">TODAY’S TOP WINNERS</h2><div class="sub">DAILY RANKING · RESETS AT 00:00 IST</div>'+(d.topWinnersLoading&&!d.topWinners.length?'<div class="muted">Loading…</div>':d.topWinners.length?d.topWinners.map((x,i)=>'<section class="row"><b class="rank">'+esc(x.rank||i+1)+'</b>'+(x.avatar?'<img class="avatar" src="'+esc(x.avatar)+'">':'<div class="avatar">'+esc((x.name||'P').slice(0,2).toUpperCase())+'</div>')+'<div class="identity"><div class="name">'+esc(x.name)+'</div><div class="id">ID: '+esc(x.id)+'</div></div><b class="coins">'+fmt(x.coins)+' coins</b></section>').join(''):'<div class="muted">No winners yet today</div>')+(d.topWinnersError?'<div class="error">'+esc(d.topWinnersError)+'</div>':'')+'<button class="action" data-action="refresh">'+(d.topWinnersLoading?'LOADING…':'REFRESH')+'</button>'}
- root.innerHTML=out}
- root.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b)window.ReactNativeWebView?.postMessage(b.dataset.action)});window.updateData=x=>{d=x||{};render()};window.updateData(__DATA__);
- </script></body></html>`;
- const html=useMemo(()=>doc.replace('__DATA__',data),[doc,data]);
- useEffect(()=>{if(loaded)ref.current?.injectJavaScript('window.updateData&&window.updateData('+data+');true;')},[loaded,data]);
- const historyHeight=(historyRows||[]).reduce((sum,row)=>sum+132+Math.min(8,(Array.isArray(row.bets)?row.bets.length:0))*34,170);
- const contentHeight=section==='rules'?1050:section==='history'?Math.max(300,historyHeight):Math.max(300,180+(topWinners?.length||0)*68);
- return <View style={{width:'100%',height:contentHeight}}><WebView ref={ref} source={{html}} onLoadEnd={()=>setLoaded(true)} originWhitelist={['*']} javaScriptEnabled scrollEnabled bounces={false} onMessage={e=>{const a=String(e.nativeEvent.data||'');if(a==='more')onLoadMore?.();if(a==='refresh')onRefresh?.();if(a==='retry-history')onRetryHistory?.()}} style={{flex:1,backgroundColor:'transparent'}} containerStyle={{backgroundColor:'transparent'}}/></View>;
+import React from 'react';
+import { Image, Text, TouchableOpacity, View } from 'react-native';
+
+const RULES = [
+  'Each round has 37 seconds for betting, followed by a 10-second drawing animation and a 5-second result display.',
+  'The round number and daily winnings reset at midnight India Standard Time (IST).',
+  'The eight animal symbols are the only bettable choices. Salad and Meat are special-result displays, never betting tiles.',
+  'Salad is a special VEG result, never a bettable option. If Salad wins, accepted bets on Rabbit, Monkey, Sheep and Horse win; bets on Lion, Tiger, Bear and Wolf lose.',
+  'Meat is a special NON-VEG result, never a bettable option. If Meat wins, accepted bets on Lion, Tiger, Bear and Wolf win; bets on Rabbit, Monkey, Sheep and Horse lose.',
+  'The winning result appears in the result popup and the recent winning symbols section. Animal and special-result selection is controlled by the Jungle Kingdom round rules.',
+  'Choose a coin amount, then tap any animal symbol to place a bet.',
+  'You can bet on multiple symbols and add repeated bets to the same symbol.',
+  'The amount shown on an animal cabin is the total of your accepted bets on that symbol.',
+  'Rounds and winner selection are shared across all users. Your stake is deducted from your main TALKZY wallet immediately after the server accepts the bet.',
+  'If your selected animal wins, your accepted bet amount multiplied by that animal’s displayed multiplier is credited automatically to your main TALKZY wallet. Losing bets are not refunded.',
+  'All wallet deductions and winning payouts are processed once by the server; duplicate requests cannot charge or pay the same bet twice.'
+];
+const MULTIPLIERS = [['Lion',45],['Rabbit',5],['Monkey',5],['Tiger',25],['Sheep',5],['Bear',15],['Wolf',10],['Horse',5]];
+const fmt = value => Number(value || 0).toLocaleString('en-IN');
+const dateLabel = value => value ? new Date(value).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}) : '';
+
+function PanelCard({ children }) {
+  return <View style={{marginBottom:10,padding:12,borderWidth:1.3,borderColor:'#66D943',borderRadius:15,backgroundColor:'#174F22',shadowColor:'#000',shadowOpacity:0.18,shadowRadius:7,elevation:3}}>{children}</View>;
+}
+function Empty({ children }) {
+  return <PanelCard><Text style={{color:'#D8F8C7',fontSize:12,textAlign:'center',lineHeight:19,paddingVertical:15}}>{children}</Text></PanelCard>;
+}
+function Action({ label, onPress, disabled }) {
+  return <TouchableOpacity onPress={onPress} disabled={disabled} activeOpacity={0.8} style={{alignSelf:'center',marginTop:9,marginBottom:5,paddingHorizontal:22,paddingVertical:11,borderWidth:1,borderColor:'#7CFC00',borderRadius:11,backgroundColor:'#1D6E2A',opacity:disabled?0.6:1}}><Text style={{color:'#E6FFD2',fontSize:12,fontWeight:'900'}}>{label}</Text></TouchableOpacity>;
+}
+
+export default function HtmlJungleKingdomInfo({
+  section='rules', historyRows=[], historyLoading=false, historyError='',
+  historyHasMore=false, topWinners=[], topWinnersLoading=false,
+  topWinnersError='', onLoadMore, onRefresh, onRetryHistory
+}) {
+  return (
+    <View style={{width:'100%',paddingHorizontal:12,paddingTop:12,paddingBottom:20}}>
+      {section === 'rules' && <>
+        <Text style={{color:'#E6FFD2',fontSize:18,fontWeight:'900',textAlign:'center',marginBottom:12}}>JUNGLE KINGDOM RULES</Text>
+        <PanelCard>
+          {RULES.map((rule,index)=><View key={index} style={{flexDirection:'row',alignItems:'flex-start',marginBottom:11}}>
+            <Text style={{width:23,color:'#7CFC00',fontSize:12,fontWeight:'900'}}>{index+1}.</Text>
+            <Text style={{flex:1,color:'#F2FFE8',fontSize:12,lineHeight:18}}>{rule}</Text>
+          </View>)}
+          <View style={{height:1,backgroundColor:'#66D943',opacity:0.55,marginVertical:7}}/>
+          <Text style={{color:'#7CFC00',fontSize:14,fontWeight:'900',marginBottom:7}}>SYMBOL PAYOUT MULTIPLIERS</Text>
+          {MULTIPLIERS.map(([name,multiplier])=><View key={name} style={{flexDirection:'row',justifyContent:'space-between',paddingVertical:8,borderBottomWidth:1,borderBottomColor:'#66D94355'}}>
+            <Text style={{color:'#F2FFE8',fontSize:13}}>{name}</Text>
+            <Text style={{color:'#D8FFC4',fontSize:13,fontWeight:'900'}}>{multiplier}×</Text>
+          </View>)}
+        </PanelCard>
+      </>}
+
+      {section === 'history' && <>
+        <Text style={{color:'#E6FFD2',fontSize:18,fontWeight:'900',textAlign:'center',marginBottom:12}}>GAME HISTORY</Text>
+        {historyLoading && historyRows.length===0 ? <Empty>Loading your history…</Empty> :
+         historyError && historyRows.length===0 ? <><Empty>{historyError}</Empty><Action label="RETRY" onPress={onRetryHistory} disabled={historyLoading}/></> :
+         historyRows.length===0 ? <Empty>NO COMPLETED BET ROUNDS YET{'\n\n'}Your completed Jungle Kingdom rounds and bets will appear here.</Empty> :
+         historyRows.map((row,index)=><PanelCard key={String(row.round_number||index)+'-'+index}>
+           <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:8}}>
+             <Text style={{color:'#E6FFD2',fontSize:14,fontWeight:'900'}}>ROUND #{row.round_number ?? '—'}</Text>
+             <Text style={{color:'#D8F8C7',fontSize:10}}>{dateLabel(row.started_at)}</Text>
+           </View>
+           {(Array.isArray(row.bets)?row.bets:[]).map((bet,betIndex)=><View key={String(bet.animal||'animal')+'-'+betIndex} style={{flexDirection:'row',justifyContent:'space-between',paddingVertical:5,borderBottomWidth:1,borderBottomColor:'#66D94344'}}>
+             <Text style={{color:'#F2FFE8',fontSize:12}}>{bet.animal}</Text>
+             <Text style={{color:'#D8FFC4',fontSize:12,fontWeight:'800'}}>{fmt(bet.amount)} coins</Text>
+           </View>)}
+           <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:8}}>
+             <Text style={{color:'#D8F8C7',fontSize:12,flex:1}}>Winning result: <Text style={{color:'#E6FFD2',fontWeight:'900'}}>{row.winning_animal||'Pending'}</Text></Text>
+             {Number(row.winning_amount)>0 ? <Text style={{color:'#B8F2C8',fontSize:12,fontWeight:'900'}}>Won {fmt(row.winning_amount)}</Text> : null}
+           </View>
+         </PanelCard>)}
+        {historyError && historyRows.length>0 ? <Text style={{color:'#FFD4C8',textAlign:'center',padding:8}}>{historyError}</Text> : null}
+        {historyHasMore ? <Action label={historyLoading?'LOADING…':'LOAD MORE'} onPress={onLoadMore} disabled={historyLoading}/> : null}
+      </>}
+
+      {section === 'top' && <>
+        <Text style={{color:'#E6FFD2',fontSize:18,fontWeight:'900',textAlign:'center',marginBottom:4}}>TODAY’S TOP WINNERS</Text>
+        <Text style={{color:'#D8F8C7',fontSize:10,textAlign:'center',marginBottom:12}}>DAILY RANKING · RESETS AT 00:00 IST</Text>
+        {topWinnersLoading && topWinners.length===0 ? <Empty>Loading today’s winners…</Empty> :
+         topWinners.length===0 ? <Empty>{topWinnersError || 'No winners yet today'}</Empty> :
+         topWinners.map((winner,index)=><View key={winner.user_id||index} style={{flexDirection:'row',alignItems:'center',gap:9,marginBottom:9,padding:10,borderWidth:1.2,borderColor:index===0?'#B8FF70':'#66D943',borderRadius:14,backgroundColor:'#174F22'}}>
+           <Text style={{width:24,color:'#B8FF70',fontSize:16,fontWeight:'900'}}>{winner.rank||index+1}</Text>
+           {winner.avatar_url ? <Image source={{uri:winner.avatar_url}} style={{width:42,height:42,borderRadius:21,borderWidth:1,borderColor:'#7CFC00',backgroundColor:'#278E35'}}/> :
+             <View style={{width:42,height:42,borderRadius:21,borderWidth:1,borderColor:'#7CFC00',backgroundColor:'#278E35',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#F2FFE8',fontWeight:'900'}}>{String(winner.display_name||'P').slice(0,2).toUpperCase()}</Text></View>}
+           <View style={{flex:1,minWidth:0}}>
+             <Text numberOfLines={1} style={{color:'#F2FFE8',fontSize:13,fontWeight:'900'}}>{winner.display_name||'Player'}</Text>
+             <Text style={{color:'#D8F8C7',fontSize:10,marginTop:3}}>ID: {winner.talkzy_id||'—'}</Text>
+           </View>
+           <Text style={{color:'#D8FFC4',fontSize:11,fontWeight:'900'}}>{fmt(winner.coins)} coins</Text>
+         </View>)}
+        {topWinnersError && topWinners.length>0 ? <Text style={{color:'#FFD4C8',textAlign:'center',padding:8}}>{topWinnersError}</Text> : null}
+        <Action label={topWinnersLoading?'LOADING…':'REFRESH'} onPress={onRefresh} disabled={topWinnersLoading}/>
+      </>}
+    </View>
+  );
 }
