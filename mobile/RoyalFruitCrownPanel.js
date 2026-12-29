@@ -147,8 +147,12 @@ export default function RoyalFruitCrownPanel({ visible, onClose, onOpenWallet, a
   const [historyOffset, setHistoryOffset] = useState(0);
   const [historyHasMore, setHistoryHasMore] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const historyRequestRef = useRef(false);
+  const [historyError, setHistoryError] = useState('');
   const [topWinners, setTopWinners] = useState([]);
   const [topWinnersLoading, setTopWinnersLoading] = useState(false);
+  const topWinnersRequestRef = useRef(false);
+  const [topWinnersError, setTopWinnersError] = useState('');
 
   useEffect(() => {
     if (!visible || typeof api !== 'function') return;
@@ -232,31 +236,41 @@ export default function RoyalFruitCrownPanel({ visible, onClose, onOpenWallet, a
   }, [visible, phase, highlightedFruitIndex]);
 
   const loadHistory = async (reset = false) => {
-    if (historyLoading || typeof api !== 'function') return;
+    if (historyRequestRef.current || typeof api !== 'function') return;
+    historyRequestRef.current = true;
     setHistoryLoading(true);
+    setHistoryError('');
     const offset = reset ? 0 : historyOffset;
     try {
       const result = await api(`/api/games/royal-fruit/history?limit=20&offset=${offset}`);
       const rows = Array.isArray(result?.history) ? result.history : [];
       setMyHistory(previous => reset ? rows : [...previous, ...rows]);
       setHistoryOffset(offset + rows.length);
-      setHistoryHasMore(rows.length === 20);
+      setHistoryHasMore(typeof result?.hasMore === 'boolean' ? result.hasMore : rows.length === 20);
     } catch (error) {
-      Alert.alert('History unavailable', error?.message || 'Please try again.');
+      const message = error?.message || 'Please try again.';
+      setHistoryError(message);
+      Alert.alert('History unavailable', message);
     } finally {
+      historyRequestRef.current = false;
       setHistoryLoading(false);
     }
   };
 
   const loadTopWinners = async () => {
-    if (topWinnersLoading || typeof api !== 'function') return;
+    if (topWinnersRequestRef.current || typeof api !== 'function') return;
+    topWinnersRequestRef.current = true;
     setTopWinnersLoading(true);
+    setTopWinnersError('');
     try {
       const result = await api('/api/games/royal-fruit/top-winners');
       setTopWinners(Array.isArray(result?.winners) ? result.winners : []);
     } catch (error) {
-      Alert.alert('Top winners unavailable', error?.message || 'Please try again.');
+      const message = error?.message || 'Please try again.';
+      setTopWinnersError(message);
+      Alert.alert('Top winners unavailable', message);
     } finally {
+      topWinnersRequestRef.current = false;
       setTopWinnersLoading(false);
     }
   };
@@ -273,7 +287,7 @@ export default function RoyalFruitCrownPanel({ visible, onClose, onOpenWallet, a
       setMyHistory([]);
       setHistoryOffset(0);
       setHistoryHasMore(false);
-      loadHistory(true);
+      if (!historyRequestRef.current) loadHistory(true);
     } else if (activeSection === 'top') {
       loadTopWinners();
     }
@@ -345,10 +359,12 @@ export default function RoyalFruitCrownPanel({ visible, onClose, onOpenWallet, a
           roundWinners={roundWinners}
           history={myHistory.map(item => ({ ...item, played_at: formatHistoryDate(item.played_at) }))}
           historyLoading={historyLoading}
+          historyError={historyError}
           historyHasMore={historyHasMore}
           onLoadMore={() => loadHistory(false)}
           topWinners={topWinners}
           topWinnersLoading={topWinnersLoading}
+          topWinnersError={topWinnersError}
           onRefreshTop={loadTopWinners}
           compactScreen={compactScreen}
         />
