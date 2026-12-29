@@ -249,7 +249,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
       setTodayWinningCoins(Number(result.today_wins || 0));
       setReelResultReady(true);
       const reelStopTimes = turboEnabled ? [400, 800, 1200] : [800, 1600, 2400];
-      const multiplierStopTime = turboEnabled ? 1600 : 3200;
+      const multiplierStopTime = turboEnabled ? 1200 : 3200;
       const spinDuration = turboEnabled ? 2000 : 4000;
       finalReels.forEach((symbol, index) => {
         spinTimeoutsRef.current.push(setTimeout(() => {
@@ -398,7 +398,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
             <View style={{ borderRadius: 15, borderWidth: 4, borderTopColor: '#FFE49A', borderLeftColor: '#B77A35', borderRightColor: '#B77A35', borderBottomColor: '#6E431F', padding: 5, backgroundColor: '#6B493A' }}>
               <View style={{ flexDirection: 'row', gap: 3, alignItems: 'stretch' }}>
                 {reels.map((value, i) => <ReelCylinder key={i} value={value} items={REEL_SYMBOLS} spinning={spinning} resultReady={reelResultReady} stopDelay={(turboEnabled ? [400, 800, 1200] : [800, 1600, 2400])[i]} width={width} />)}
-                <ReelCylinder value={String(multiplier)} items={MULTIPLIER_SYMBOLS} spinning={spinning} resultReady={reelResultReady} stopDelay={turboEnabled ? 1600 : 3200} width={width} multiplier />
+                <ReelCylinder value={String(multiplier)} items={MULTIPLIER_SYMBOLS} spinning={spinning} resultReady={reelResultReady} stopDelay={turboEnabled ? 1200 : 3200} width={width} multiplier />
               </View>
             </View>
             <View style={{ height: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', marginTop: 7 }}>
