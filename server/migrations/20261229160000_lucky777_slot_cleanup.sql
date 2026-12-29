@@ -31,7 +31,7 @@ begin
   end loop;
   perform cron.schedule(
     'talkzy-lucky777-slot-cleanup',
-    '10 minutes',
+    '*/10 * * * *',
     'select public.talkzy_lucky777_prune_orphan_slots();'
   );
 end;
