@@ -324,7 +324,7 @@ export default function Lucky777Panel({ visible, onClose, onOpenWallet, api, wal
   return <Modal visible={!!visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
     <StatusBar hidden={false} translucent backgroundColor="transparent" barStyle="light-content" />
     <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.48)',justifyContent:'flex-end'}}>
-      <View style={{height:'60%',width:'100%',backgroundColor:'#001F0D',borderTopLeftRadius:24,borderTopRightRadius:24,borderWidth:2,borderColor:'#F6D987',overflow:'hidden',elevation:24}}>
+      <View style={{height:'70%',width:'100%',backgroundColor:'#001F0D',borderTopLeftRadius:24,borderTopRightRadius:24,borderWidth:2,borderColor:'#F6D987',overflow:'hidden',elevation:24}}>
         <HtmlLucky777Game
           balance={balance}
           todayWin={todayWin}
