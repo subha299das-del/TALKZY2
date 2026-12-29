@@ -55,3 +55,8 @@ The migration `20261229160000_lucky_elephant_founder_wallet_settlement.sql` rout
 ## Three Patti suit tie-break
 
 The migration `20261229210000_three_patti_suit_tiebreak.sql` updates the server-authoritative hand scorer to apply the published suit order when hand ranks and card values are equal: Spade > Heart > Club > Diamond. It preserves the existing hand-category and rank ordering, and includes migration-time checks for high-card and trail tie-breaks. Apply it with the normal reviewed `npm run migrate` workflow after verifying the target Neon branch.
+
+
+## Lucky 777 orphan-slot cleanup
+
+The migration `20261229160000_lucky777_slot_cleanup.sql` removes only Lucky 777 result slots older than ten minutes that are not referenced by any spin. Its scheduled cleanup uses the valid Neon pg_cron expression `*/10 * * * *`. It does not delete spin records or the per-user game-history ledger; Lucky 777 history display remains capped at 10,000 while the per-user/per-game history retention cap remains 20,000.
