@@ -84,6 +84,10 @@ test('private room and chat APIs reject requests without a user session', async 
     '/api/games/jungle-kingdom/history',
     '/api/games/jungle-kingdom/top-winners',
     '/api/games/jungle-kingdom/wallet-summary',
+    '/api/games/lucky-elephant/state',
+    '/api/games/lucky-elephant/history',
+    '/api/games/lucky-elephant/top-winners',
+    '/api/games/lucky-elephant/wallet-summary',
     '/api/admin/security/events',
     '/api/admin/security/blocks',
   ];
@@ -107,6 +111,8 @@ test('room mutations reject unauthenticated requests before processing data', as
     ['/api/games/lucky-777/spin', 'POST', { amount: 1000, requestKey: 'lucky777-test-request-12345' }],
     ['/api/games/jungle-kingdom/bet', 'POST', { animal: 'Lion', amount: 100, requestKey: 'jungle-kingdom-test-12345' }],
     ['/api/games/jungle-kingdom/special-result', 'PUT', { result: 'salad' }],
+    ['/api/games/lucky-elephant/bet', 'POST', { food: 'Chicken', amount: 100, requestKey: 'lucky-elephant-test-12345' }],
+    ['/api/games/lucky-elephant/special-result', 'PUT', { result: 'fruit_basket' }],
   ];
 
   for (const [path, method, body] of requests) {
