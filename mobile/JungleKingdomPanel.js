@@ -58,7 +58,7 @@ function AnimalArtwork({ animalName, size }) {
   );
 }
 
-function AnimalWheelArtwork({ animalName, position, cabinSize, dimmed }) {
+function AnimalWheelArtwork({ animalName, position, cabinSize, dimmed, amount = 0 }) {
   const opacity = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     Animated.timing(opacity, { toValue: dimmed ? 0.22 : 1, duration: 280, useNativeDriver: true }).start();
@@ -67,16 +67,45 @@ function AnimalWheelArtwork({ animalName, position, cabinSize, dimmed }) {
   return (
     <Animated.View pointerEvents="none" style={{
       position: 'absolute',
-      // Slightly smaller artwork, centered in each cabin with a subtle upper-rim overlap.
+      // Keep the animal artwork and its bet badge in the native layer above the WebView.
       left: position.left - cabinSize * 0.01,
       top: position.top - cabinSize * 0.20,
       width: cabinSize * 1.02,
       height: cabinSize * 1.02,
-      zIndex: 20, opacity,
+      zIndex: 30, elevation: 30,
+      opacity,
       alignItems: 'center', justifyContent: 'center'
     }}>
       <Image source={JUNGLE_ANIMAL_IMAGES[animalName]} resizeMode="contain"
         style={{ width: '100%', height: '100%' }} />
+      {amount > 0 && (
+        <View style={{
+          position: 'absolute',
+          top: -cabinSize * 0.08,
+          alignSelf: 'center',
+          minWidth: cabinSize * 0.58,
+          maxWidth: cabinSize * 1.35,
+          paddingHorizontal: 5,
+          paddingVertical: 2,
+          borderRadius: 9,
+          backgroundColor: '#187A25',
+          borderWidth: 1.2,
+          borderColor: '#FFE9A5',
+          shadowColor: '#000000',
+          shadowOpacity: 0.45,
+          shadowRadius: 3,
+          elevation: 8,
+          zIndex: 35
+        }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{
+            color: '#F2FFE8',
+            fontSize: Math.max(8, cabinSize * 0.115),
+            lineHeight: Math.max(10, cabinSize * 0.14),
+            fontWeight: '900',
+            textAlign: 'center'
+          }}>🪙 {Number(amount).toLocaleString('en-IN')}</Text>
+        </View>
+      )}
     </Animated.View>
   );
 }
@@ -591,7 +620,8 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
               {ANIMALS.map((animal, index) => (
                 <AnimalWheelArtwork key={'native-art-' + animal.name}
                   animalName={animal.name} position={positions[index]} cabinSize={cabinSize}
-                  dimmed={phase === 'drawing' && drawingIndex !== index} />
+                  dimmed={phase === 'drawing' && drawingIndex !== index}
+                  amount={Number(bets[animal.name] || 0)} />
               ))}
               {/* Hunter is rendered inside the center counter so its rim stays in front. */}
               {ANIMALS.map((animal, index) => {
