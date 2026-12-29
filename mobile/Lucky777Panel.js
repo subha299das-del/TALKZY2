@@ -152,9 +152,9 @@ export default function Lucky777Panel({ visible, onClose, onOpenWallet, api, wal
         const h = await api('/api/games/lucky-777/history?limit=50&offset='+offset);
         if (!live) return;
         const rows = Array.isArray(h?.history) ? h.history : [];
-        setHistory(old => append ? [...old,...rows] : rows);
-        historyOffsetRef.current = offset + rows.length;
-        setHistoryHasMore(!!h?.hasMore);
+        setHistory(old => (append ? [...old,...rows] : rows).slice(0,10000));
+        historyOffsetRef.current = Math.min(10000, offset + rows.length);
+        setHistoryHasMore(offset + rows.length < 10000 && !!h?.hasMore);
       } catch (_) { if (live && !append) { setHistory([]); setHistoryHasMore(false); historyOffsetRef.current=0; } }
       finally { if (live) { historyLoaderRef.current={loading:false,load:loadHistory}; setHistoryLoading(false); } }
     };
@@ -287,7 +287,7 @@ export default function Lucky777Panel({ visible, onClose, onOpenWallet, api, wal
         bet:bet,win:payout,grid:finalGrid,winning_lines:confirmedLines,
         winning_cells:Array.isArray(result.winning_cells)?result.winning_cells:[]
       };
-      if(historyEntry){setHistory(old=>[historyEntry,...old]);historyOffsetRef.current+=1;}
+      if(historyEntry){setHistory(old=>[historyEntry,...old].slice(0,10000));historyOffsetRef.current=Math.min(10000,historyOffsetRef.current+1);}
     } catch(e) {
 
       coinFlights.forEach(anim=>anim.stopAnimation());
