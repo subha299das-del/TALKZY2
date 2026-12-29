@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View } from 'react-native';
+import { View, Image } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -11,7 +11,7 @@ const money = value => Number(value || 0).toLocaleString('en-IN');
 
 export default function HtmlFamilyHomeScreen({
   mode = 'home', family = {}, profile = {}, families = [], rooms = [],
-  familyLevel = 'Bronze', currentLevel = 'Bronze I', familyFlag = '',
+  familyLevel = 'Bronze', currentLevel = 'Bronze I', familyFlag = '', familyFlagImage = null,
   totalExp = 0, expGained = 0, expNeeded = null, expProgress = 0,
   memberCount = 0, memberLimit = 300, permission = 'none', search = '', management = false, permissionRequests = [],
   richRank = {}, giftRanks = {},
@@ -157,5 +157,12 @@ export default function HtmlFamilyHomeScreen({
       style={{ flex: 1, backgroundColor: 'transparent' }}
       containerStyle={{ backgroundColor: 'transparent' }}
     />
+    {mode === 'home' && familyFlagImage ? <Image
+      source={familyFlagImage}
+      resizeMode="stretch"
+      pointerEvents="none"
+      fadeDuration={0}
+      style={{ position: 'absolute', left: 29, top: 29, width: 104, height: 118, zIndex: 5 }}
+    /> : null}
   </View>;
 }
