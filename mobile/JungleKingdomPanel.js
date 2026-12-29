@@ -584,7 +584,7 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
               coinAmounts={COIN_AMOUNTS}
               phase={phase}
               recent={recentWinningSymbols}
-              animalAssets={{}}
+              animalAssets={JUNGLE_ANIMAL_IMAGES}
               onWallet={onOpenWallet}
               onStake={setStake}
               height={270}
