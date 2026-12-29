@@ -352,6 +352,25 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
     }
   };
 
+  const retryHistory = async () => {
+    if (historyRequestRef.current || typeof api !== 'function') return;
+    historyRequestRef.current = true;
+    setHistoryLoading(true);
+    setHistoryError('');
+    try {
+      const result = await api('/api/games/lucky-elephant/history?limit=20&offset=0');
+      const rows = Array.isArray(result?.history) ? result.history : [];
+      setHistoryRows(rows);
+      setHistoryHasMore(Boolean(result?.hasMore));
+      setHistoryOffset(rows.length);
+    } catch (error) {
+      setHistoryError(error?.message || 'Could not load game history.');
+    } finally {
+      historyRequestRef.current = false;
+      setHistoryLoading(false);
+    }
+  };
+
   const loadTopWinners = async () => {
     if (topWinnersRequestRef.current || typeof api !== 'function') return;
     topWinnersRequestRef.current = true;
@@ -507,7 +526,12 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
               {historyLoading && historyRows.length === 0 ? (
                 <Text style={{ color: '#C4B0E2', textAlign: 'center', padding: 24 }}>Loading your history…</Text>
               ) : historyError && historyRows.length === 0 ? (
-                <Text style={{ color: '#FFD4C8', textAlign: 'center', padding: 20 }}>{historyError}</Text>
+                <View style={{ alignItems: 'center', padding: 20 }}>
+                  <Text style={{ color: '#FFD4C8', textAlign: 'center' }}>{historyError}</Text>
+                  <TouchableOpacity onPress={retryHistory} disabled={historyLoading} style={{ marginTop: 12, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: '#8E6AB8' }}>
+                    <Text style={{ color: '#E2D1FF', fontWeight: '900' }}>{historyLoading ? 'LOADING…' : 'RETRY'}</Text>
+                  </TouchableOpacity>
+                </View>
               ) : historyRows.length === 0 ? (
                 <View style={{ padding: 20, minHeight: 130, borderRadius: 18, borderWidth: 1.5, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', justifyContent: 'center', alignItems: 'center' }}>
                   <Text style={{ color: '#E2D1FF', fontWeight: '900', fontSize: 15 }}>NO COMPLETED BET ROUNDS YET</Text>
