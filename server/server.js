@@ -2610,11 +2610,12 @@ app.get('/api/games/lucky-777/history', userAuth, async (req, res) => {
   const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
   try {
     const { data, error } = await db.rpc('talkzy_lucky777_get_history', {
-      p_user_id: req.talkzyUser.id, p_limit: limit, p_offset: offset
+      p_user_id: req.talkzyUser.id, p_limit: Math.min(limit + 1, 100), p_offset: offset
     });
     if (error) throw error;
-    const history = Array.isArray(data) ? data : [];
-    res.set('Cache-Control', 'no-store').json({ history, hasMore: history.length === limit });
+    const rows = Array.isArray(data) ? data : [];
+    const history = rows.slice(0, limit);
+    res.set('Cache-Control', 'no-store').json({ history, hasMore: rows.length > limit });
   } catch (error) {
     console.error('Lucky 777 history error:', error.message);
     res.status(503).json({ error: 'Could not load your Lucky 777 history.' });
