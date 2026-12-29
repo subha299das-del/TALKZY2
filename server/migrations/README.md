@@ -70,3 +70,8 @@ The migration `20261229220000_greedy_slot_retention.sql` schedules ten-minute cl
 ## Three Patti independent clock
 
 The migration `20261229230000_three_patti_clock_cron.sql` schedules the existing server-authoritative Three Patti tick in Neon every second. This keeps betting, reveal, highlight, result, and payout phases moving even when the Render web service sleeps or restarts. The tick uses the existing advisory lock and does not change the 30s/2.5s/0.9s/5s phase timings or the 2.9x payout rule.
+
+
+## Three Patti phase-transition guard
+
+The migration `20261229240000_three_patti_phase_guard.sql` advances each round by at most one phase per clock tick. This prevents the 0.9-second highlight stage from being skipped when a one-second clock tick crosses both the reveal and highlight thresholds. Existing phase thresholds, winning-hand rules, and 2.9x payouts are preserved.
