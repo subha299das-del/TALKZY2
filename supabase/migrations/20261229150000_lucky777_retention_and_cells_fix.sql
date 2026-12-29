@@ -1,5 +1,5 @@
 -- Lucky 777: correct winning-cell coordinates, enforce the per-user 20k history cap,
--- and prune unreferenced one-second result slots without breaking spin history.
+-- and keep spin history within the approved per-user retention limit.
 
 create index if not exists talkzy_lucky777_spins_slot_idx
   on public.talkzy_lucky777_spins(slot_id);
