@@ -548,18 +548,27 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
             </View>
           </View>
 
-          <HtmlJungleKingdomControls
-            balance={accountBalance}
-            todayWins={todayWins}
-            stake={stake}
-            coinAmounts={COIN_AMOUNTS}
-            phase={phase}
-            recent={recentWinningSymbols}
-            animalAssets={JUNGLE_ANIMAL_ASSET_URIS}
-            onWallet={onOpenWallet}
-            onStake={setStake}
-            height={270}
-          />
+          <View style={{ width: '100%', height: 270, position: 'relative' }}>
+            <HtmlJungleKingdomControls
+              balance={accountBalance}
+              todayWins={todayWins}
+              stake={stake}
+              coinAmounts={COIN_AMOUNTS}
+              phase={phase}
+              recent={recentWinningSymbols}
+              animalAssets={{}}
+              onWallet={onOpenWallet}
+              onStake={setStake}
+              height={270}
+            />
+            {/* Native artwork overlays keep the two special-result pictures visible above Android WebView. */}
+            <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: 0, width: '50%', height: 65, zIndex: 30, elevation: 30, alignItems: 'center', justifyContent: 'center' }}>
+              <SpecialFoodArtwork type="salad" size={58} />
+            </View>
+            <View pointerEvents="none" style={{ position: 'absolute', top: 2, right: 0, width: '50%', height: 65, zIndex: 30, elevation: 30, alignItems: 'center', justifyContent: 'center' }}>
+              <SpecialFoodArtwork type="meat" size={58} />
+            </View>
+          </View>
           </>
           )}
 
