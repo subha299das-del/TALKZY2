@@ -458,7 +458,7 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
                   {[
                     { key: 'rules', label: 'RULES', icon: '📜' },
                     { key: 'history', label: 'HISTORY', icon: '🕘' },
-                    { key: 'top', label: 'TOP WINNER', icon: '🏆' }
+                    { key: 'top', label: "TODAY'S WINNERS", icon: '🏆' }
                   ].map(item => (
                     <TouchableOpacity key={item.key} onPress={() => { setActiveSection(item.key); setShowQuickMenu(false); }} style={{ minHeight: 40, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 9 }}>
                       <Text style={{ fontSize: 16 }}>{item.icon}</Text>
