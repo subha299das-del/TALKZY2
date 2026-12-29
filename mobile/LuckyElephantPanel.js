@@ -184,6 +184,7 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
   const [topWinnersError, setTopWinnersError] = useState('');
   const historyRequestRef = useRef(false);
   const topWinnersRequestRef = useRef(false);
+  const pendingBetsRef = useRef({});
 
   useEffect(() => {
     if (!visible || typeof api !== 'function') return undefined;
@@ -241,7 +242,7 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
             : round.phase === 'drawing' ? round.animation_ends_at : round.result_ends_at;
           setTimerDeadline(deadline ? new Date(deadline).getTime() : null);
           const nextBets = state?.my_bets && typeof state.my_bets === 'object' ? state.my_bets : {};
-          setBets(Object.fromEntries(Object.entries(nextBets).map(([name, amount]) => [name, Number(amount || 0)])));
+          setBets({ ...Object.fromEntries(Object.entries(nextBets).map(([name, amount]) => [name, Number(amount || 0)])), ...Object.fromEntries(Object.entries(pendingBetsRef.current).filter(([, amount]) => Number(amount || 0) > 0).map(([name, amount]) => [name, Number(nextBets[name] || 0) + Number(amount || 0)])) });
         }
       } catch (error) {
         if (!cancelled) console.log('Lucky Elephant live state:', error?.message || error);
@@ -394,6 +395,9 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
   const addBet = async name => {
     if (phase !== 'betting' || typeof api !== 'function') return;
     const selectedStake = stake;
+    // Reflect the selected stake immediately; the server remains authoritative.
+    pendingBetsRef.current[name] = Number(pendingBetsRef.current[name] || 0) + selectedStake;
+    setBets(current => ({ ...current, [name]: Number(current[name] || 0) + selectedStake }));
     try {
       const result = await api('/api/games/lucky-elephant/bet', {
         method: 'POST',
@@ -404,18 +408,14 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
         })
       });
       if (!result?.accepted) throw new Error('The server did not confirm this bet.');
-      setAccountBalance(Number(result.balance || 0));
-      setBets(current => ({ ...current, [name]: Number(current[name] || 0) + selectedStake }));
-      try {
-        const state = await api('/api/games/lucky-elephant/state');
-        setAccountBalance(Number(state?.balance ?? result.balance ?? 0));
-        setTodayWins(Number(state?.today_wins || 0));
-        if (state?.my_bets && typeof state.my_bets === 'object') {
-          setBets(Object.fromEntries(Object.entries(state.my_bets).map(([food, amount]) => [food, Number(amount || 0)])));
-        }
-      } catch (syncError) {
-        console.log('Lucky Elephant bet accepted; state refresh pending:', syncError?.message || syncError);
-      }    } catch (error) {
+      setAccountBalance(Number(result.balance ?? accountBalance ?? 0));
+      pendingBetsRef.current[name] = Math.max(0, Number(pendingBetsRef.current[name] || 0) - selectedStake);
+      if (!pendingBetsRef.current[name]) delete pendingBetsRef.current[name];
+      // The regular live-state poll will reconcile confirmed bets; avoid a second request here.
+    } catch (error) {
+      pendingBetsRef.current[name] = Math.max(0, Number(pendingBetsRef.current[name] || 0) - selectedStake);
+      if (!pendingBetsRef.current[name]) delete pendingBetsRef.current[name];
+      setBets(current => ({ ...current, [name]: Math.max(0, Number(current[name] || 0) - selectedStake) }));
       Alert.alert('Bet not accepted', error?.message || 'Please try again.');
     }
   };
