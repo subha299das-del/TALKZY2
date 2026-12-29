@@ -274,6 +274,7 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
   const [stake, setStake] = useState(100);
   const [bets, setBets] = useState({});
   const pendingBetsRef = useRef({});
+  const pendingBetRequestsRef = useRef(0);
   const [soundOn, setSoundOn] = useState(true);
   const [countdown, setCountdown] = useState(37);
   const [phase, setPhase] = useState('betting');
@@ -308,7 +309,7 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
       try {
         const state = await api('/api/games/jungle-kingdom/state');
         if (cancelled) return;
-        setAccountBalance(Number(state?.balance || 0));
+        if (pendingBetRequestsRef.current === 0) setAccountBalance(Number(state?.balance || 0));
         setTodayWins(Number(state?.today_wins || 0));
         const recentSymbols = Array.isArray(state?.recent_winning_symbols) ? state.recent_winning_symbols : [];
         const nextRecentSymbols = recentSymbols.slice(0, 8).map(resolveJungleKingdomResult).filter(Boolean);
@@ -379,7 +380,7 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
     const animation = setInterval(() => {
       index = (index + 1) % ANIMALS.length;
       setDrawingIndex(index);
-    }, 250);
+    }, 500);
     return () => clearInterval(animation);
   }, [phase]);
 
@@ -479,8 +480,10 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
   const addBet = async name => {
     if (phase !== 'betting' || typeof api !== 'function') return;
     const selectedStake = stake;
+    pendingBetRequestsRef.current += 1;
     pendingBetsRef.current[name] = Number(pendingBetsRef.current[name] || 0) + selectedStake;
     setBets(current => ({ ...current, [name]: Number(current[name] || 0) + selectedStake }));
+    setAccountBalance(current => Math.max(0, Number(current || 0) - selectedStake));
     try {
       const result = await api('/api/games/jungle-kingdom/bet', {
         method: 'POST',
@@ -491,15 +494,20 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
         })
       });
       if (!result?.accepted) throw new Error('The server did not confirm this bet.');
-      setAccountBalance(Number(result.balance || 0));
       const remaining = Number(pendingBetsRef.current[name] || 0) - selectedStake;
       if (remaining > 0) pendingBetsRef.current[name] = remaining;
       else delete pendingBetsRef.current[name];
+      pendingBetRequestsRef.current = Math.max(0, pendingBetRequestsRef.current - 1);
+      if (pendingBetRequestsRef.current === 0 && result.balance != null) setAccountBalance(Number(result.balance));
     } catch (error) {
       const remaining = Number(pendingBetsRef.current[name] || 0) - selectedStake;
       if (remaining > 0) pendingBetsRef.current[name] = remaining;
       else delete pendingBetsRef.current[name];
+      pendingBetRequestsRef.current = Math.max(0, pendingBetRequestsRef.current - 1);
       setBets(current => ({ ...current, [name]: Math.max(0, Number(current[name] || 0) - selectedStake) }));
+      if (pendingBetRequestsRef.current === 0) {
+        setAccountBalance(current => Number(current || 0) + selectedStake);
+      }
       Alert.alert('Bet not accepted', error?.message || 'Please try again.');
     }
   };
@@ -602,6 +610,29 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
               }}>
                 <FloatingJungleEmblem size={centerSize * 0.72} />
               </View>
+              {ANIMALS.map((animal, index) => {
+                const position = positions[index];
+                return (
+                  <TouchableOpacity key={'bet-hit-' + animal.name}
+                    activeOpacity={1}
+                    disabled={phase !== 'betting'}
+                    onPress={() => addBet(animal.name)}
+                    accessibilityRole="button"
+                    accessibilityLabel={'Bet on ' + animal.name + ' at ' + animal.multiplier + ' times'}
+                    style={{
+                      position: 'absolute',
+                      left: position.left,
+                      top: position.top,
+                      width: cabinSize,
+                      height: cabinSize,
+                      borderRadius: cabinSize / 2,
+                      backgroundColor: 'transparent',
+                      zIndex: 40,
+                      elevation: 40
+                    }}
+                  />
+                );
+              })}
             </View>
           </View>
 
