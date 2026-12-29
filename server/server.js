@@ -2457,7 +2457,7 @@ app.get('/api/games/royal-77/state', userAuth, async (req, res) => {
 });
 
 app.get('/api/games/royal-77/history', userAuth, async (req, res) => {
-  const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 50, 100));
+  const limit = Math.max(1, Math.min(Number.parseInt(req.query.limit, 10) || 50, 99));
   const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
   try {
     const { data, error } = await db.rpc('talkzy_royal77_get_history', {
