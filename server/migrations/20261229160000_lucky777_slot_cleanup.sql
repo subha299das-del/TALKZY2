@@ -19,8 +19,8 @@ begin
 end;
 $$;
 
-revoke all on function public.talkzy_lucky777_prune_orphan_slots() from public,anon,authenticated,service_role;
-grant execute on function public.talkzy_lucky777_prune_orphan_slots() to postgres;
+-- The function owner (talkzy_owner) retains execute for the scheduled cleanup.
+revoke all on function public.talkzy_lucky777_prune_orphan_slots() from public;
 
 do $$
 declare
