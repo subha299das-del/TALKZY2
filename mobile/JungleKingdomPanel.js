@@ -534,7 +534,7 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
                 phase={phase}
                 drawingIndex={drawingIndex}
                 countdown={countdown}
-                animalAssets={{}}
+                animalAssets={JUNGLE_ANIMAL_IMAGES}
                 centerImage=""
                 onAnimalBet={addBet}
               />
