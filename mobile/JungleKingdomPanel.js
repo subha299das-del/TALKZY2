@@ -577,7 +577,7 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
                 drawingIndex={drawingIndex}
                 countdown={countdown}
                 animalAssets={JUNGLE_ANIMAL_IMAGES}
-                centerImage=""
+                centerImage={JUNGLE_CENTER_IMAGE_URI}
                 onAnimalBet={addBet}
               />
               {/* Render bundled artwork with native Android Image views. Android WebView cannot
@@ -587,22 +587,7 @@ export default function JungleKingdomPanel({ visible, onClose, onOpenWallet, api
                   animalName={animal.name} position={positions[index]} cabinSize={cabinSize}
                   dimmed={phase === 'drawing' && drawingIndex !== index} />
               ))}
-              {/* Keep the inner medallion/rim behind the hunter. The artwork deliberately
-                  extends beyond the circle: head above the upper rim, feet meeting the lower rim. */}
-              <View pointerEvents="none" style={{
-                position: 'absolute',
-                left: (wheelSize - centerSize * 1.08) / 2,
-                top: (wheelSize - centerSize * 1.48) / 2,
-                width: centerSize * 1.08,
-                height: centerSize * 1.48,
-                overflow: 'visible',
-                zIndex: 21,
-                elevation: 21,
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}>
-                <FloatingJungleEmblem size={centerSize * 1.08} />
-              </View>
+              {/* Hunter is rendered inside the center counter so its rim stays in front. */}
               {ANIMALS.map((animal, index) => {
                 const position = positions[index];
                 return (
