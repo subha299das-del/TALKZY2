@@ -145,19 +145,40 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
   const [shortcutOpen, setShortcutOpen] = useState(false);
   const [shortcutPage, setShortcutPage] = useState('menu');
   const [spinHistory, setSpinHistory] = useState([]);
+  const [historyError, setHistoryError] = useState('');
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [highestWinner, setHighestWinner] = useState(null);
   const spinTimeoutsRef = useRef([]);
   const [dailyLeaderboard, setDailyLeaderboard] = useState([]);
+
+  const loadSpinHistory = async () => {
+    if (typeof api !== 'function') { setHistoryError('Game data service is unavailable.'); return; }
+    setHistoryLoading(true);
+    setHistoryError('');
+    try {
+      const historyResult = await api('/api/games/royal-77/history?limit=50');
+      setSpinHistory((historyResult?.history || []).map(item => ({
+        id: item.id || item.spin_number,
+        dateKey: item.created_at ? new Date(item.created_at).toLocaleDateString('en-CA') : '',
+        time: item.created_at ? new Date(item.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '',
+        bet: Number(item.bet || 0),
+        reels: Array.isArray(item.reels) ? item.reels.join(' · ') : '',
+        multiplier: Number(item.multiplier || 1),
+        win: Number(item.win || 0)
+      })));
+    } catch (error) {
+      setHistoryError(error?.message || 'Could not load Royal 77 history.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
     if (!visible || typeof api !== 'function') return () => { cancelled = true; };
     (async () => {
       try {
-        const [state, historyResult] = await Promise.all([
-          api('/api/games/royal-77/state'),
-          api('/api/games/royal-77/history?limit=50')
-        ]);
+        const state = await api('/api/games/royal-77/state');
         if (cancelled) return;
         setBalance(Number(state?.balance || 0));
         setTodayWinningCoins(Number(state?.today_wins || 0));
@@ -167,18 +188,10 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
           dpUri: item.avatar_url || null,
           totalWin: Number(item.coins || 0)
         })));
-        setSpinHistory((historyResult?.history || []).map(item => ({
-          id: item.id || item.spin_number,
-          dateKey: item.created_at ? new Date(item.created_at).toLocaleDateString('en-CA') : '',
-          time: item.created_at ? new Date(item.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '',
-          bet: Number(item.bet || 0),
-          reels: Array.isArray(item.reels) ? item.reels.join(' · ') : '',
-          multiplier: Number(item.multiplier || 1),
-          win: Number(item.win || 0)
-        })));
       } catch (error) {
         if (!cancelled) Alert.alert('Royal 77', error?.message || 'Could not load your real coin balance.');
       }
+      if (!cancelled) loadSpinHistory();
     })();
     return () => { cancelled = true; };
   }, [visible, api]);
@@ -316,7 +329,7 @@ export default function Royal77Panel({ visible, onClose, onOpenWallet, api, wall
                   <TouchableOpacity onPress={() => setShortcutOpen(false)}><Text style={{ color: '#FFE49B', fontSize: 20, fontWeight: '900' }}>×</Text></TouchableOpacity>
                 </View>
                 <ScrollView nestedScrollEnabled showsVerticalScrollIndicator persistentScrollbar contentContainerStyle={{ paddingBottom: 4 }}>
-                  {shortcutPage === 'history' && (spinHistory.length ? spinHistory.map(entry => <View key={entry.id} style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderColor: '#765A87', paddingVertical: 8 }}>
+                  {shortcutPage === 'history' && (historyLoading ? <Text style={{ color: '#FFF4D9', textAlign: 'center', paddingVertical: 12, fontSize: 11 }}>Loading spin history…</Text> : historyError ? <View style={{ alignItems: 'center', paddingVertical: 12, gap: 8 }}><Text style={{ color: '#FFB6B6', textAlign: 'center', fontSize: 11 }}>{historyError}</Text><TouchableOpacity onPress={loadSpinHistory} style={{ paddingHorizontal: 18, paddingVertical: 8, borderRadius: 9, backgroundColor: '#76502D', borderWidth: 1, borderColor: '#D8AD54' }}><Text style={{ color: '#FFF0C2', fontWeight: '900', fontSize: 11 }}>RETRY</Text></TouchableOpacity></View> : spinHistory.length ? spinHistory.map(entry => <View key={entry.id} style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderColor: '#765A87', paddingVertical: 8 }}>
                     <View style={{ flex: 1 }}>
                       <Text style={{ color: '#FFF4D9', fontSize: 11, fontWeight: '800' }}>{entry.reels}  ·  {entry.multiplier}×</Text>
                       <Text style={{ color: '#D9BD91', fontSize: 9 }}>{entry.time}  ·  Bet {entry.bet.toLocaleString('en-IN')}</Text>
