@@ -100,6 +100,7 @@ export default function Lucky777Panel({ visible, onClose, onOpenWallet, api, wal
   const [history,setHistory] = useState([]);
   const [historyHasMore,setHistoryHasMore] = useState(false);
   const [historyLoading,setHistoryLoading] = useState(false);
+  const [historyError,setHistoryError] = useState('');
   const historyOffsetRef = useRef(0);
   const historyLoaderRef = useRef(null);
   const [help,setHelp] = useState(false);
@@ -147,6 +148,7 @@ export default function Lucky777Panel({ visible, onClose, onOpenWallet, api, wal
       if (!live || historyLoaderRef.current?.loading) return;
       historyLoaderRef.current = { loading:true };
       setHistoryLoading(true);
+      setHistoryError('');
       const offset = append ? historyOffsetRef.current : 0;
       try {
         const h = await api('/api/games/lucky-777/history?limit=50&offset='+offset);
@@ -155,7 +157,7 @@ export default function Lucky777Panel({ visible, onClose, onOpenWallet, api, wal
         setHistory(old => (append ? [...old,...rows] : rows).slice(0,10000));
         historyOffsetRef.current = Math.min(10000, offset + rows.length);
         setHistoryHasMore(offset + rows.length < 10000 && !!h?.hasMore);
-      } catch (_) { if (live && !append) { setHistory([]); setHistoryHasMore(false); historyOffsetRef.current=0; } }
+      } catch (error) { if (live) { setHistoryError(error?.message || 'Could not load Lucky 777 history.'); if (!append) { setHistory([]); setHistoryHasMore(false); historyOffsetRef.current=0; } } }
       finally { if (live) { historyLoaderRef.current={loading:false,load:loadHistory}; setHistoryLoading(false); } }
     };
     historyLoaderRef.current = { loading:false,load:loadHistory };
@@ -338,6 +340,8 @@ export default function Lucky777Panel({ visible, onClose, onOpenWallet, api, wal
           history={history}
           historyHasMore={historyHasMore}
           historyLoading={historyLoading}
+          historyError={historyError}
+          onRetryHistory={()=>historyLoaderRef.current?.load?.(false)}
           onLoadMoreHistory={()=>historyLoaderRef.current?.load?.(true)}
           help={help}
           historyOpen={historyOpen}
