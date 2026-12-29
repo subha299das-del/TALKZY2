@@ -40,6 +40,7 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
   const [verifiedPurchasedCoins, setVerifiedPurchasedCoins] = useState(0);
   const [remoteCatalog, setRemoteCatalog] = useState(Array.isArray(catalog) ? catalog : EMPTY_CATALOG);
   const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState('');
   const [rechargeLoading, setRechargeLoading] = useState(true);
   const [applicationChance, setApplicationChance] = useState(false);
   const [applicationSubmitting, setApplicationSubmitting] = useState(false);
@@ -63,12 +64,13 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
     let active = true;
     if (!api) { setCatalogLoading(false); return () => { active = false; }; }
     setCatalogLoading(true);
+    setCatalogError('');
     api('/api/unique-id/catalog').then(result => {
       if (active) setRemoteCatalog(Array.isArray(result?.items) ? result.items : []);
     }).catch(error => {
       if (active) {
         setRemoteCatalog([]);
-        Alert.alert('Special ID catalogue unavailable', error?.message || 'The Founder-published ID catalogue could not be loaded.');
+        setCatalogError(error?.message || 'The Founder-published ID catalogue could not be loaded.');
       }
     }).finally(() => { if (active) setCatalogLoading(false); });
     return () => { active = false; };
@@ -149,6 +151,8 @@ export default function UniqueIdScreen({ onClose, catalog = EMPTY_CATALOG, api, 
   return (
     <HtmlUniqueIdScreen
       rechargeLoading={rechargeLoading}
+      catalogLoading={catalogLoading}
+      catalogError={catalogError}
       calculatedHistoricalRecharge={calculatedHistoricalRecharge}
       unlockedLevel={unlockedLevel}
       applicationChance={applicationChance}
