@@ -4,7 +4,6 @@ import {
   Alert, Animated, Easing, Image, ImageBackground, Modal, SafeAreaView, ScrollView, StatusBar, Text,
   TouchableOpacity, View, useWindowDimensions, Platform
 } from 'react-native';
-import HtmlLuckyElephantWheel from './HtmlLuckyElephantWheel';
 
 const GOLD = '#DCC5FF';
 const FOODS = [
@@ -141,16 +140,15 @@ function PremiumWholePizza({ size = 104 }) {
 }
 
 function resolveLuckyElephantResult(value) {
-  const normalized = String(value ?? '').trim().toLowerCase().replace(/[ _-]+/g, '');
-  if (['fruitbasket', 'fruitbasketresult'].includes(normalized)) return {
+  if (value === 'Fruit Basket') return {
     name: 'Fruit Basket', special: 'fruit_basket', category: 'VEG',
     description: 'Apple, Lemon, Strawberry and Mango bets win.'
   };
-  if (['chickenbiryani', 'biryani', 'chickenbiryaniresult'].includes(normalized)) return {
+  if (value === 'Chicken Biryani') return {
     name: 'Chicken Biryani', special: 'chicken_biryani', category: 'NON-VEG',
     description: 'Chicken, Fish, Burger and Half Pizza bets win.'
   };
-  const food = FOODS.find(item => String(item.name).trim().toLowerCase() === String(value ?? '').trim().toLowerCase());
+  const food = FOODS.find(item => item.name === value);
   return food ? { ...food, label: food.displayName || food.name } : null;
 }
 
@@ -183,9 +181,6 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
   const [topWinners, setTopWinners] = useState([]);
   const [topWinnersLoading, setTopWinnersLoading] = useState(false);
   const [topWinnersError, setTopWinnersError] = useState('');
-  const historyRequestRef = useRef(false);
-  const topWinnersRequestRef = useRef(false);
-  const pendingBetsRef = useRef({});
 
   useEffect(() => {
     if (!visible || typeof api !== 'function') return undefined;
@@ -243,18 +238,7 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
             : round.phase === 'drawing' ? round.animation_ends_at : round.result_ends_at;
           setTimerDeadline(deadline ? new Date(deadline).getTime() : null);
           const nextBets = state?.my_bets && typeof state.my_bets === 'object' ? state.my_bets : {};
-          setBets(current => {
-            const serverBets = Object.fromEntries(Object.entries(nextBets).map(([name, amount]) => [name, Number(amount || 0)]));
-            const merged = { ...serverBets };
-            Object.entries(pendingBetsRef.current).forEach(([name]) => {
-              if (Number(serverBets[name] || 0) >= Number(current[name] || 0)) {
-                delete pendingBetsRef.current[name];
-              } else {
-                merged[name] = Number(current[name] || 0);
-              }
-            });
-            return merged;
-          });
+          setBets(Object.fromEntries(Object.entries(nextBets).map(([name, amount]) => [name, Number(amount || 0)])));
         }
       } catch (error) {
         if (!cancelled) console.log('Lucky Elephant live state:', error?.message || error);
@@ -271,7 +255,7 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
     if (!visible || !timerDeadline) return undefined;
     const updateCountdown = () => setCountdown(Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000)));
     updateCountdown();
-    const interval = setInterval(updateCountdown, 500);
+    const interval = setInterval(updateCountdown, 100);
     return () => clearInterval(interval);
   }, [visible, timerDeadline]);
 
@@ -284,14 +268,6 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
       setRoundNumber(1);
       setBets({});
       setTimerDeadline(null);
-      setActiveSection('game');
-      setShowQuickMenu(false);
-      setHistoryRows([]);
-      setHistoryError('');
-      setHistoryHasMore(false);
-      setHistoryOffset(0);
-      setTopWinners([]);
-      setTopWinnersError('');
     }
   }, [visible]);
 
@@ -347,8 +323,7 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
   }, [visible, activeSection, api]);
 
   const loadMoreHistory = async () => {
-    if (historyRequestRef.current || !historyHasMore || typeof api !== 'function') return;
-    historyRequestRef.current = true;
+    if (historyLoading || !historyHasMore || typeof api !== 'function') return;
     setHistoryLoading(true);
     setHistoryError('');
     try {
@@ -360,33 +335,12 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
     } catch (error) {
       setHistoryError(error?.message || 'Could not load more history.');
     } finally {
-      historyRequestRef.current = false;
-      setHistoryLoading(false);
-    }
-  };
-
-  const retryHistory = async () => {
-    if (historyRequestRef.current || typeof api !== 'function') return;
-    historyRequestRef.current = true;
-    setHistoryLoading(true);
-    setHistoryError('');
-    try {
-      const result = await api('/api/games/lucky-elephant/history?limit=20&offset=0');
-      const rows = Array.isArray(result?.history) ? result.history : [];
-      setHistoryRows(rows);
-      setHistoryHasMore(Boolean(result?.hasMore));
-      setHistoryOffset(rows.length);
-    } catch (error) {
-      setHistoryError(error?.message || 'Could not load game history.');
-    } finally {
-      historyRequestRef.current = false;
       setHistoryLoading(false);
     }
   };
 
   const loadTopWinners = async () => {
-    if (topWinnersRequestRef.current || typeof api !== 'function') return;
-    topWinnersRequestRef.current = true;
+    if (topWinnersLoading || typeof api !== 'function') return;
     setTopWinnersLoading(true);
     setTopWinnersError('');
     try {
@@ -395,7 +349,6 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
     } catch (error) {
       setTopWinnersError(error?.message || 'Could not load today’s winners.');
     } finally {
-      topWinnersRequestRef.current = false;
       setTopWinnersLoading(false);
     }
   };
@@ -407,9 +360,6 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
   const addBet = async name => {
     if (phase !== 'betting' || typeof api !== 'function') return;
     const selectedStake = stake;
-    // Reflect the selected stake immediately; the server remains authoritative.
-    pendingBetsRef.current[name] = Number(pendingBetsRef.current[name] || 0) + selectedStake;
-    setBets(current => ({ ...current, [name]: Number(current[name] || 0) + selectedStake }));
     try {
       const result = await api('/api/games/lucky-elephant/bet', {
         method: 'POST',
@@ -420,12 +370,18 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
         })
       });
       if (!result?.accepted) throw new Error('The server did not confirm this bet.');
-      setAccountBalance(Number(result.balance ?? accountBalance ?? 0));
-      // Keep the optimistic amount protected until the regular poll confirms it; avoid a second request here.
-    } catch (error) {
-      pendingBetsRef.current[name] = Math.max(0, Number(pendingBetsRef.current[name] || 0) - selectedStake);
-      if (!pendingBetsRef.current[name]) delete pendingBetsRef.current[name];
-      setBets(current => ({ ...current, [name]: Math.max(0, Number(current[name] || 0) - selectedStake) }));
+      setAccountBalance(Number(result.balance || 0));
+      setBets(current => ({ ...current, [name]: Number(current[name] || 0) + selectedStake }));
+      try {
+        const state = await api('/api/games/lucky-elephant/state');
+        setAccountBalance(Number(state?.balance ?? result.balance ?? 0));
+        setTodayWins(Number(state?.today_wins || 0));
+        if (state?.my_bets && typeof state.my_bets === 'object') {
+          setBets(Object.fromEntries(Object.entries(state.my_bets).map(([food, amount]) => [food, Number(amount || 0)])));
+        }
+      } catch (syncError) {
+        console.log('Lucky Elephant bet accepted; state refresh pending:', syncError?.message || syncError);
+      }    } catch (error) {
       Alert.alert('Bet not accepted', error?.message || 'Please try again.');
     }
   };
@@ -434,10 +390,10 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
       <StatusBar barStyle="light-content" backgroundColor="#170D2B" />
       <ImageBackground source={require('./assets/greedy elephant background.jpg')} resizeMode="cover" imageStyle={{ transform: [{ scale: 1.06 }] }} style={{ flex: 1 }}>
-      <SafeAreaView style={{ flex: 1, minHeight: 0, backgroundColor: 'transparent', paddingBottom: 0 }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent', paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '58%', backgroundColor: 'rgba(165,130,210,0.12)', borderBottomLeftRadius: 90, borderBottomRightRadius: 90 }} />
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 12, right: 12, height: 3, borderRadius: 3, backgroundColor: 'rgba(220,200,255,0.24)' }} />
-        <ScrollView scrollEnabled={activeSection !== 'game'} showsVerticalScrollIndicator={false} bounces={activeSection !== 'game'} contentContainerStyle={{ paddingBottom: activeSection === 'game' ? 0 : Platform.OS === 'android' ? 30 : 12, backgroundColor: 'transparent', flexGrow: 1 }}>
+        <ScrollView scrollEnabled showsVerticalScrollIndicator={false} bounces contentContainerStyle={{ paddingBottom: Platform.OS === 'android' ? 30 : 12, backgroundColor: 'transparent', flexGrow: 1 }}>
           <View style={{ minHeight: 132, paddingHorizontal: 18, paddingTop: 7, alignItems: 'center', backgroundColor: 'rgba(39, 23, 65, 0.76)' }}>
             <View style={{ position: 'absolute', top: 18, right: 14, zIndex: 20, alignItems: 'flex-end' }}>
               <View style={{ flexDirection: 'row', gap: 7 }}>
@@ -459,7 +415,7 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
                   {[
                     { key: 'rules', label: 'RULES', icon: '📜' },
                     { key: 'history', label: 'HISTORY', icon: '🕘' },
-                    { key: 'top', label: "TODAY'S WINNERS", icon: '🏆' }
+                    { key: 'top', label: 'TOP WINNER', icon: '🏆' }
                   ].map(item => (
                     <TouchableOpacity key={item.key} onPress={() => { setActiveSection(item.key); setShowQuickMenu(false); }} style={{ minHeight: 40, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 9 }}>
                       <Text style={{ fontSize: 16 }}>{item.icon}</Text>
@@ -479,23 +435,79 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
 
 
           {activeSection === 'game' && (
-            <HtmlLuckyElephantWheel
-              countdown={countdown}
-              roundNumber={roundNumber}
-              phase={phase}
-              bets={bets}
-              stake={stake}
-              drawingIndex={drawingIndex}
-              accountBalance={accountBalance}
-              todayWins={todayWins}
-              recentWinningSymbols={recentWinningSymbols}
-              onBet={addBet}
-              onStake={setStake}
-              onWallet={onOpenWallet}
-              onMenu={()=>setShowQuickMenu(value=>!value)}
-              onSound={()=>setSoundOn(value=>!value)}
-              onClose={onClose}
-            />
+          <>
+
+
+          <View style={{ alignItems: 'center', marginTop: -3 }}>
+            <View style={{ width: wheelSize, height: wheelSize, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ position: 'absolute', width: wheelSize * 0.99, height: wheelSize * 0.99, borderRadius: wheelSize, backgroundColor: '#F2DDF4', borderWidth: 3, borderColor: '#B99BE8', shadowColor: '#F3CE69', shadowOpacity: 0.9, shadowRadius: 18, elevation: 15 }} />
+              <View style={{ position: 'absolute', width: wheelSize * 0.94, height: wheelSize * 0.94, borderRadius: wheelSize, borderWidth: 2, borderColor: '#DCCBFA' }} />
+              <View style={{ position: 'absolute', width: wheelSize * 0.88, height: wheelSize * 0.88, borderRadius: wheelSize, borderWidth: 5, borderColor: '#9C78CB' }} />
+              <View style={{ position: 'absolute', width: wheelSize * 0.79, height: wheelSize * 0.79, borderRadius: wheelSize, borderWidth: 8, borderColor: '#7046A5', backgroundColor: '#382455' }} />
+              <View style={{ position: 'absolute', width: wheelSize * 0.70, height: wheelSize * 0.70, borderRadius: wheelSize, borderWidth: 2, borderColor: 'rgba(255,220,137,0.30)' }} />
+              <WheelDots diameter={wheelSize * 0.91} />
+              {FOODS.map((food, index) => <View key={'cabin-'+food.name} style={{ position: 'absolute', left: positions[index].left, top: positions[index].top }}>
+                <FoodCabin food={food} size={cabinSize} selected={(bets[food.name] || 0) > 0} highlighted={phase === 'drawing' && drawingIndex === index} dimmed={phase === 'drawing' && drawingIndex !== index} amount={bets[food.name] || 0} onPress={() => addBet(food.name)} />
+              </View>)}
+              <View style={{ width: centerSize, height: centerSize, borderRadius: centerSize / 2, backgroundColor: '#382455', borderWidth: 7, borderColor: '#B99BE8', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.8, shadowRadius: 15, elevation: 14 }}>
+                <View style={{ position: 'absolute', width: centerSize - 16, height: centerSize - 16, borderRadius: centerSize, borderWidth: 2, borderColor: '#A987D2' }} />
+                <Image source={require('./assets/baby elephant face.png')} resizeMode="contain" style={{ width: centerSize * 0.82, height: centerSize * 0.72 }} />
+                <View style={{ marginTop: -7, minWidth: centerSize * 0.52, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: '#101018', borderWidth: 2, borderColor: '#F0C75E', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFD978', shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 9 }}>
+                  <Text style={{ color: '#FFF4C6', fontSize: Math.max(21, centerSize * 0.21), fontWeight: '900', fontVariant: ['tabular-nums'], letterSpacing: 1, textShadowColor: '#A66B17', textShadowRadius: 5 }}>{countdown}</Text>
+                </View>
+              </View>
+            </View>
+          </View>
+
+          <View style={{ marginHorizontal: 12, marginTop: 3, marginBottom: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ width: 96, height: 96, borderRadius: 13, borderWidth: 1.5, borderColor: '#D6B36B', backgroundColor: '#2B1A49', alignItems: 'center', justifyContent: 'center', padding: 5, shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 6, elevation: 4 }}>
+              <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 80, height: 68 }} />
+              <Text numberOfLines={1} style={{ color: '#F4D58A', fontSize: 10, fontWeight: '900', letterSpacing: 0.5, marginTop: 1 }}>FRUIT BASKET</Text>
+            </View>
+            <View style={{ width: 96, height: 96, borderRadius: 13, borderWidth: 1.5, borderColor: '#D6B36B', backgroundColor: '#2B1A49', alignItems: 'center', justifyContent: 'center', padding: 5, shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 6, elevation: 4 }}>
+              <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 80, height: 68 }} />
+              <Text numberOfLines={1} style={{ color: '#F4D58A', fontSize: 10, fontWeight: '900', letterSpacing: 0.5, marginTop: 1 }}>CHICKEN BIRYANI</Text>
+            </View>
+          </View>
+
+          <View style={{ marginHorizontal: 12, marginTop: 5, marginBottom: 0, flexDirection: 'row', gap: 0 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Wallet" activeOpacity={0.8} onPress={onOpenWallet} style={{ flex: 1, minHeight: 48, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 11, borderWidth: 1.2, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', justifyContent: 'center', alignItems: 'center' }}>
+              <Text style={{ color: '#C4A9E8', fontSize: 9, fontWeight: '900', letterSpacing: 0.7, marginBottom: 2 }}>TOTAL COINS</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: '#E2D1FF', fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'], textAlign: 'center' }}>{accountBalance === null ? '—' : accountBalance.toLocaleString('en-IN')}</Text>
+            </TouchableOpacity>
+            <View style={{ flex: 1, minHeight: 48, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 11, borderWidth: 1.2, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', justifyContent: 'center', alignItems: 'center' }}>
+              <Text style={{ color: '#C4A9E8', fontSize: 9, fontWeight: '900', letterSpacing: 0.7, marginBottom: 2 }}>TODAY’S WINNING</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ color: '#E2D1FF', fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'], textAlign: 'center' }}>{todayWins === null ? '—' : todayWins.toLocaleString('en-IN')}</Text>
+            </View>
+          </View>
+
+          <View style={{ marginHorizontal: 10, marginTop: 0, paddingHorizontal: 5, paddingVertical: 4, borderRadius: 12, borderWidth: 1.5, borderColor: '#A987D2', backgroundColor: '#2B1A49', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.42)', shadowColor: '#B98AF5', shadowOpacity: 0.18, shadowRadius: 6, elevation: 4, opacity: phase === 'betting' ? 1 : 0.72 }}>
+            <View style={{ flexDirection: 'row', gap: 5 }}>
+              {COIN_AMOUNTS.map(value => <TouchableOpacity key={value} disabled={phase !== 'betting'} onPress={() => setStake(value)} style={{ flex: 1, height: 32, borderRadius: 9, borderWidth: stake === value ? 2 : 1, borderColor: stake === value ? '#E7D4FF' : '#A987D2', backgroundColor: stake === value ? '#956BCB' : '#4A285B', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: stake === value ? '#F4EBFF' : '#F4EDFF', fontSize: 15, fontWeight: '900' }}>{value >= 1000 ? (value / 1000) + 'K' : value}</Text>
+              </TouchableOpacity>)}
+            </View>
+          </View>
+
+          <View style={{ marginHorizontal: 12, marginTop: 0, marginBottom: 0, padding: 8, borderRadius: 18, borderWidth: 1.5, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', borderTopWidth: 1.5, borderTopColor: 'rgba(255,255,255,0.38)', shadowColor: '#B98AF5', shadowOpacity: 0.22, shadowRadius: 10, elevation: 5 }}>
+            <Text style={{ color: '#E2D1FF', fontSize: 10, fontWeight: '900', letterSpacing: 1.1, marginBottom: 3 }}>RECENT WINNING SYMBOLS</Text>
+            <View style={{ minHeight: 42, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: 0 }}>
+              {recentWinningSymbols.slice(0, 8).map((food, index) => (
+                <View key={food.name + '-' + index} style={{ flex: 1, minWidth: 0, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+                  {food.special === 'fruit_basket' ? (
+                    <Image source={require('./assets/fruit_basket-removebg-preview.png')} resizeMode="contain" style={{ width: 36, height: 36 }} />
+                  ) : food.special === 'chicken_biryani' ? (
+                    <Image source={require('./assets/chicken-biryani-isoalated-on-transparent-background-png-removebg-preview.png')} resizeMode="contain" style={{ width: 36, height: 36 }} />
+                  ) : (
+                    <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ fontSize: 27, lineHeight: 36, includeFontPadding: false }}>{food.emoji}</Text>
+                    </View>
+                  )}
+                </View>
+              ))}
+            </View>
+          </View>
+          </>
           )}
 
           {activeSection === 'rules' && (
@@ -536,12 +548,7 @@ export default function LuckyElephantPanel({ visible, onClose, onOpenWallet, api
               {historyLoading && historyRows.length === 0 ? (
                 <Text style={{ color: '#C4B0E2', textAlign: 'center', padding: 24 }}>Loading your history…</Text>
               ) : historyError && historyRows.length === 0 ? (
-                <View style={{ alignItems: 'center', padding: 20 }}>
-                  <Text style={{ color: '#FFD4C8', textAlign: 'center' }}>{historyError}</Text>
-                  <TouchableOpacity onPress={retryHistory} disabled={historyLoading} style={{ marginTop: 12, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: '#8E6AB8' }}>
-                    <Text style={{ color: '#E2D1FF', fontWeight: '900' }}>{historyLoading ? 'LOADING…' : 'RETRY'}</Text>
-                  </TouchableOpacity>
-                </View>
+                <Text style={{ color: '#FFD4C8', textAlign: 'center', padding: 20 }}>{historyError}</Text>
               ) : historyRows.length === 0 ? (
                 <View style={{ padding: 20, minHeight: 130, borderRadius: 18, borderWidth: 1.5, borderColor: '#8E6AB8', backgroundColor: '#2B1A49', justifyContent: 'center', alignItems: 'center' }}>
                   <Text style={{ color: '#E2D1FF', fontWeight: '900', fontSize: 15 }}>NO COMPLETED BET ROUNDS YET</Text>
