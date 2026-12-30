@@ -48,8 +48,14 @@ jobs:
       - name: Install JavaScript dependencies
         working-directory: mobile
         run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --no-fund
-          node -e "const p=require('./node_modules/expo-asset/package.json'); if(p.version!=='12.0.14') throw new Error('Expo SDK 54 requires expo-asset 12.0.14; found '+p.version); const fs=require('fs'); const src=fs.readFileSync('./node_modules/expo-asset/build/AssetSourceResolver.native.js','utf8'); if(!src.includes('react-native/Libraries/Image/AssetSourceResolver')) throw new Error('Unexpected expo-asset resolver for SDK 54'); console.log('Verified SDK 54-compatible expo-asset:',p.version);"
+          node -e "const p=require('./node_modules/expo-asset/package.json'); if(p.version!=='12.0.14') throw new Error('Expo SDK 54 requires expo-asset 12.0.14; found '+p.version); const fs=require('fs'); const src=fs.readFileSync('./node_modules/expo-asset/build/AssetSourceResolver.native.js','utf8'); if(!src.includes('react-native/Libraries/Image/AssetSourceResolver')) throw new Error('Unexpected expo-asset resolver for SDK 54'); const expected={ 'node-forge':'1.5.0', minimatch:'11.0.25', tar:'8.2.1' }; for(const [name,version] of Object.entries(expected)){const actual=require(name+'/package.json').version;if(actual!==version) throw new Error(name+' must be '+version+'; found '+actual); console.log('Verified patched '+name+': '+actual);} console.log('Verified SDK 54-compatible expo-asset:',p.version);"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "chore: refresh patched mobile dependency lockfile" || echo "Lockfile already current."
+          git push origin HEAD:main
 
       - name: Check Expo dependency compatibility
         working-directory: mobile
@@ -59,11 +65,11 @@ jobs:
         working-directory: mobile
         run: npx expo-doctor
 
-      - name: Report dependency security advisories without changing the Expo SDK dependency tree
+      - name: Enforce clean dependency security audit
         working-directory: mobile
         run: |
-          npm audit --audit-level=moderate || echo "::warning::Dependency advisories remain; dependencies are kept at the Expo SDK 54 lockfile versions to preserve React Native compatibility."
-          npm ls tar glob minimatch --all || echo "::warning::Dependency tree contains unresolved advisory paths; see the audit report."
+          npm audit --audit-level=low
+          npm ls node-forge minimatch tar --all
 
       - name: Adapt Expo CLI extraction to secure tar 8 API
         working-directory: mobile
@@ -106,11 +112,6 @@ jobs:
           }
           console.log('Patched Expo SDK 54 CLI to use tar 8 input/onEntry API.');
           NODE
-
-      - name: Report remaining dependency advisories
-        working-directory: mobile
-        run: |
-          npm audit --audit-level=moderate || echo "::warning::Dependency advisories remain. Build continues without applying breaking dependency changes."
 
       - name: Set Android versionCode from workflow run
         working-directory: mobile
