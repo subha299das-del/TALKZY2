@@ -5439,7 +5439,19 @@ function renderRoomInterior() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, minHeight: 0 }}>
       <RoomLevelPanel key={selectedRoom?.id || selectedRoom?.room_talkzy_id || 'active-room'} visible={showRoomLevel} room={selectedRoom} client={talkzyData} api={api} onRoomUpdated={levelState => setSelectedRoom(previous => previous?.id === selectedRoom?.id ? { ...previous, ...levelState } : previous)} onClose={() => setShowRoomLevel(false)} />
-      {!roomThemePreviewUri && <HtmlRoomAmbientBackground />}
+      {!roomThemePreviewUri && (
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#061522', overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', width: 310, height: 310, borderRadius: 155, top: -145, left: -105, backgroundColor: 'rgba(24,143,190,0.24)' }} />
+          <View style={{ position: 'absolute', width: 260, height: 260, borderRadius: 130, top: '28%', right: -150, backgroundColor: 'rgba(54,91,190,0.20)' }} />
+          <View style={{ position: 'absolute', width: 300, height: 300, borderRadius: 150, bottom: -190, left: '18%', backgroundColor: 'rgba(25,172,177,0.16)' }} />
+          <View style={{ position: 'absolute', width: '145%', height: 1, top: '18%', left: '-18%', backgroundColor: 'rgba(105,218,244,0.20)', transform: [{ rotate: '-17deg' }] }} />
+          <View style={{ position: 'absolute', width: '118%', height: 1, top: '43%', left: '-8%', backgroundColor: 'rgba(105,218,244,0.12)', transform: [{ rotate: '11deg' }] }} />
+          <View style={{ position: 'absolute', width: '132%', height: 1, top: '69%', left: '-15%', backgroundColor: 'rgba(105,218,244,0.15)', transform: [{ rotate: '-9deg' }] }} />
+          <View style={{ position: 'absolute', width: 1, height: '68%', top: '8%', left: '23%', backgroundColor: 'rgba(105,218,244,0.07)', transform: [{ rotate: '24deg' }] }} />
+          <View style={{ position: 'absolute', width: 1, height: '74%', top: '22%', right: '19%', backgroundColor: 'rgba(105,218,244,0.08)', transform: [{ rotate: '-21deg' }] }} />
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(1,8,18,0.24)' }} />
+        </View>
+      )}
       {roomThemePreviewUri && (
         <>
           <Image source={{ uri: roomThemePreviewUri }} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%', opacity: 0.72 }} />
@@ -5451,29 +5463,175 @@ function renderRoomInterior() {
       )}
 
 
-      {/* HTML ROOM HEADER — actions remain connected to native room handlers */}
-      <HtmlRoomHeader
-        room={selectedRoom}
-        levelImage={Image.resolveAssetSource([require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(0, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0))]).uri}
-        people={roomPresence.slice(0, 4)}
-        userCount={roomPresence.length}
-        tourist={isRoomTourist}
-        onDetails={() => openRoomDetails(selectedRoom)}
-        onLevel={() => setShowRoomLevel(true)}
-        onMicLayout={() => setShowMicCountPicker(true)}
-        onShare={async () => {
-          try {
-            await Share.share({ message: `Join my room "${selectedRoom.room_name}" on TALKZY!` });
-          } catch (error) {
-            console.log('Room share error:', error.message);
-          }
+      {/* ROOM HEADER */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingHorizontal: 12,
+          paddingVertical: 12,
         }}
-        onMenu={() => setShowRoomMenu(!showRoomMenu)}
-        onUsers={() => {
-          setShowRoomUsers(true);
-          loadRoomPresence(selectedRoom.id, true);
+      >
+
+        {/* ROOM DP — square identity tile with a champagne-gold frame; tap for room information */}
+        <TouchableOpacity
+          activeOpacity={0.86}
+          onPress={() => openRoomDetails(selectedRoom)}
+          accessibilityRole="button"
+          accessibilityLabel="Open room information"
+          style={{ width: 48, height: 48, borderRadius: 9, marginRight: 8, padding: 2, borderWidth: 1, borderColor: C.gold, backgroundColor: '#17120A', alignItems: 'center', justifyContent: 'center', shadowColor: C.gold, shadowOpacity: 0.18, shadowRadius: 5, elevation: 3 }}
+        >
+          {selectedRoom.room_dp_url ? (
+            <Image source={{ uri: selectedRoom.room_dp_url }} style={{ width: 42, height: 42, borderRadius: 6, borderWidth: 1, borderColor: '#8F713D' }} />
+          ) : (
+            <View style={{ width: 42, height: 42, borderRadius: 6, backgroundColor: '#211A10', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 25, color: C.gold }}>♬</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+
+        {/* ROOM DETAILS: name, optional family tag, then ID and level on one row */}
+<View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
+  <TouchableOpacity
+    onPress={() => openRoomDetails(selectedRoom)}
+    style={{ alignSelf: 'stretch', minWidth: 0, flexDirection: 'row', alignItems: 'center' }}
+  >
+    <Text
+      style={{
+        color: '#FFFFFF',
+        fontSize: 15,
+        fontWeight: '900',
+        letterSpacing: 0.15,
+        flexShrink: 1
+      }}
+      numberOfLines={1}
+    >
+      {selectedRoom.room_name || selectedRoom.name || 'Room'}
+    </Text>
+    {selectedRoom.family_name ? (
+      <View
+        style={{
+          marginLeft: 5,
+          paddingHorizontal: 6,
+          paddingVertical: 3,
+          borderRadius: 7,
+          backgroundColor: C.panel2,
+          borderWidth: 1,
+          borderColor: C.line,
+          flexShrink: 1,
+          maxWidth: '55%'
         }}
+      >
+        <Text
+          numberOfLines={1}
+          style={{
+            color: C.text,
+            fontSize: 9,
+            fontWeight: '800'
+          }}
+        >
+          🏷️ {selectedRoom.family_name}
+        </Text>
+      </View>
+    ) : null}
+  </TouchableOpacity>
+
+  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+    <Text
+      numberOfLines={1}
+      style={{
+        color: '#C4B89F',
+        fontSize: 10,
+        flexShrink: 1
+      }}
+    >
+      ID: {selectedRoom.room_talkzy_id || '—'}
+    </Text>
+    <TouchableOpacity
+      onPress={() => setShowRoomLevel(true)}
+      activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityLabel={`Room Level ${Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0}`}
+      style={{ marginLeft: 7, flexShrink: 0 }}
+    >
+      <Image
+        source={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(0, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0))]}
+        style={{ width: 40, height: 28 }}
+        resizeMode="contain"
       />
+    </TouchableOpacity>
+  </View>
+
+  {isRoomTourist && (
+    <Text style={{ color: '#F2C56B', fontSize: 8, fontWeight: '900', marginTop: 1, letterSpacing: 0.5 }}>
+      TOURIST VISIT · NOT A MEMBER
+    </Text>
+  )}
+</View>
+
+        {/* TOP-RIGHT ROOM ACTIONS + LIVE USERS PREVIEW */}
+        <View style={{ alignItems: 'flex-end', marginLeft: 5 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {/* ROOM TYPE + MICROPHONE LAYOUT */}
+            <TouchableOpacity
+              onPress={() => setShowMicCountPicker(true)}
+              activeOpacity={0.75}
+              style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Text style={{ fontSize: 19 }}>🏠</Text>
+            </TouchableOpacity>
+
+            {/* SHARE */}
+            <TouchableOpacity
+              activeOpacity={0.75}
+              style={{ width: 34, height: 34, marginLeft: 6, borderRadius: 11, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}
+              onPress={async () => {
+                try {
+                  await Share.share({ message: `Join my room "${selectedRoom.room_name}" on TALKZY!` });
+                } catch (error) {
+                  console.log('Room share error:', error.message);
+                }
+              }}
+            >
+              <Text style={{ fontSize: 19, color: C.text }}>↗</Text>
+            </TouchableOpacity>
+
+            {/* POWER / EXIT MENU */}
+            <TouchableOpacity
+              activeOpacity={0.75}
+              style={{ width: 34, height: 34, marginLeft: 6, borderRadius: 11, backgroundColor: 'rgba(255, 82, 82, 0.12)', borderWidth: 1, borderColor: 'rgba(255, 82, 82, 0.28)', alignItems: 'center', justifyContent: 'center' }}
+              onPress={() => setShowRoomMenu(!showRoomMenu)}
+            >
+              <Text style={{ fontSize: 21, color: '#FF6666' }}>⏻</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* LIVE ROOM USERS PREVIEW */}
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={() => {
+              setShowRoomUsers(true);
+              loadRoomPresence(selectedRoom.id, true);
+            }}
+            style={{ flexDirection: 'row', alignItems: 'center', marginTop: 7, paddingVertical: 3, paddingHorizontal: 5, borderRadius: 12, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line }}
+          >
+            <Text style={{ color: C.muted, fontSize: 12, marginRight: 4 }}>👥</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: 5 }}>
+              {roomPresence.slice(0, 4).map((person, index) => (
+                <View key={person.user_id} style={{ width: 19, height: 19, borderRadius: 10, overflow: 'hidden', borderWidth: 1.5, borderColor: C.panel2, marginLeft: index === 0 ? 0 : -5, backgroundColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
+                  {person.avatar_url ? (
+                    <Image source={{ uri: person.avatar_url }} style={{ width: 19, height: 19 }} />
+                  ) : (
+                    <Text style={{ color: C.text, fontSize: 8, fontWeight: '900' }}>{(person.display_name || 'U').slice(0, 1).toUpperCase()}</Text>
+                  )}
+                </View>
+              ))}
+            </View>
+            <Text style={{ color: C.text, fontSize: 10, fontWeight: '900' }}>{roomPresence.length}</Text>
+          </TouchableOpacity>
+        </View>
+
+            </View>
 
       {/* YOUTUBE QUICK CONTROLS — shown only while the shared screen is open */}
       {youtubeScreenVisible && (
