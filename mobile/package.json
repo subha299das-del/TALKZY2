@@ -38,12 +38,13 @@
     "image-size": "npm:image-size-next@1.2.2",
     "postcss": "^8.5.23",
     "glob": "^14.0.7",
-    "minimatch": "^11.0.10",
+    "minimatch": "^11.0.25",
     "cross-spawn": "^7.1.0",
     "css-select": "^7.0.0",
     "css-what": "^8.1.0",
-    "tar": "8.1.10",
-    "plist": "^5.0.1"
+    "tar": "^8.2.1",
+    "plist": "^5.0.1",
+    "node-forge": "^1.5.0"
   },
   "expo": {
     "doctor": {
