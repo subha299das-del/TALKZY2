@@ -36,6 +36,7 @@ import HtmlRoomBottomControls from './HtmlRoomBottomControls';
 
 import HtmlRoomHeader from './HtmlRoomHeader';
 import { familyTierTagSvg } from './HtmlFamilyTierTag';
+import HtmlFamilyTierTag from './HtmlFamilyTierTag';
 import HtmlCssIcon from './HtmlCssIcon';
 import PropStoreScreen from './PropStoreScreen';
 import UniqueIdScreen from './UniqueIdScreen';
@@ -12127,18 +12128,31 @@ if (screen === 'profile' || profileIncomplete) {
                     </View>
                   )}
                   <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
-                    <Text
-                      numberOfLines={2}
-                      ellipsizeMode="tail"
-                      style={{
-                        color: C.text,
-                        fontSize: 18,
-                        fontWeight: '900',
-                        lineHeight: 22
-                      }}
-                    >
-                      {roomDetails.room_name || 'Room'}
-                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}>
+                      <Text
+                        numberOfLines={2}
+                        ellipsizeMode="tail"
+                        style={{
+                          color: C.text,
+                          fontSize: 18,
+                          fontWeight: '900',
+                          lineHeight: 22,
+                          flexShrink: 1
+                        }}
+                      >
+                        {roomDetails.room_name || 'Room'}
+                      </Text>
+                      {!!(roomDetails.family_name || roomDetails.family?.name || roomDetails.family_tag || roomDetails.family_short_tag || roomDetails.family?.family_tag) && (
+                        <View style={{ marginLeft: 7, marginTop: 3, width: 104, height: 21, flexShrink: 0 }}>
+                          <HtmlFamilyTierTag
+                            level={roomDetails.family_level || roomDetails.family_current_level || roomDetails.family_tier_level || roomDetails.family?.level || 'Bronze I'}
+                            label={roomDetails.family_tag || roomDetails.family_short_tag || roomDetails.family?.family_tag || roomDetails.family_name || roomDetails.family?.name}
+                            width={104}
+                            height={21}
+                          />
+                        </View>
+                      )}
+                    </View>
                     <Text
                       numberOfLines={1}
                       style={{
@@ -12161,31 +12175,6 @@ if (screen === 'profile' || profileIncomplete) {
                       Room ID: {roomDetails.room_talkzy_id || '—'}
                     </Text>
                   </View>
-                </View>
-
-                <View
-                  style={{
-                    backgroundColor: C.panel2,
-                    padding: 14,
-                    borderRadius: 12,
-                    marginBottom: 12
-                  }}
-                >
-                  <Text style={{ color: C.muted, fontSize: 11 }}>
-                    FAMILY
-                  </Text>
-                  <Text
-                    style={{
-                      color: C.text,
-                      fontSize: 15,
-                      fontWeight: '800',
-                      marginTop: 5
-                    }}
-                  >
-                    {roomDetails.family_name ||
-                      roomDetails.family?.name ||
-                      'Not assigned'}
-                  </Text>
                 </View>
 
                 <View
