@@ -181,3 +181,10 @@ The Family page now mounts its HTML home/discovery, rank, level, members, activi
 The HTML-backed game panels and room panels are restored from their last approved HTML/controller implementations; the native controllers continue to own server-authoritative actions and device capabilities.
 
 Build and Android-device acceptance are still required. Do not mark the restoration release-ready until the latest APK build and migration validation pass and the affected screens are exercised on Android.
+
+
+## User-directed room interior native restoration (2026-12-31)
+
+The room interior has been restored to the requested hybrid boundary. The active Room Settings screen now mounts `NativeRoomSettingsScreen.js`; Room Coins and Room Rewards now render natively in `RoomRewards.js`; and the Room Level progression panel now renders natively in `RoomLevelPanel.js`. Their existing API calls, server-owned balances/reward eligibility, room EXP loading, level refresh and callbacks remain in the native controller. Room Information/member/activity details are already rendered by the native React Native modal in `App.js`.
+
+Keep the room identity/top header (`HtmlRoomHeader.js`), bottom controls (`HtmlRoomBottomControls.js`), and actual popup/composer UI components HTML-backed as directed. The active room mic-seat rows, chat feed, right-side vertical rail and ambient background remain native React Native. The previous HTML room settings, rewards and level components are retained as unused rollback sources only; they are no longer mounted by the active room routes. Android build and device interaction verification remain required before release readiness.
