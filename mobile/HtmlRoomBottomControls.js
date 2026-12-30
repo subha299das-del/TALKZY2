@@ -242,6 +242,7 @@ svg{width:28px;height:28px;overflow:visible}
         source={{ html }}
         originWhitelist={['*']}
         javaScriptEnabled
+        androidLayerType="software"
         scrollEnabled={false}
         onMessage={event => {
           try {
