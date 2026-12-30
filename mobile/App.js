@@ -4077,11 +4077,22 @@ setActivityPosterTemplate(null);
       if (append) setPopularRoomsLoadingMore(true);
       else { setLoadingRooms(true); setRoomsLoadError(''); }
       const offset = append ? rooms.length : 0;
-      const result = await api('/api/rooms?sort=' + encodeURIComponent(String(sort).toLowerCase()) + '&offset=' + offset + '&limit=50');
+      const [result, ownedResult] = await Promise.all([
+        api('/api/rooms?sort=' + encodeURIComponent(String(sort).toLowerCase()) + '&offset=' + offset + '&limit=50'),
+        session?.access_token
+          ? api('/api/rooms/mine', { headers: { Authorization: `Bearer ${session.access_token}` } }).catch(() => ({ rooms: [] }))
+          : Promise.resolve({ rooms: [] })
+      ]);
       const incoming = Array.isArray(result.rooms) ? result.rooms : [];
+      // The public directory is the source for Hot/New, but always merge the
+      // signed-in owner's active public room so it cannot disappear from those
+      // lists because of a directory-query/index inconsistency.
+      const ownPublicRooms = (Array.isArray(ownedResult.rooms) ? ownedResult.rooms : [])
+        .filter(room => room?.id && room.status === 'active' && room.room_type === 'public');
+      const mergedIncoming = Array.from(new Map([...incoming, ...ownPublicRooms].map(room => [room.id, room])).values());
       setRooms(current => {
-        if (!append) return incoming;
-        const combined = [...current, ...incoming];
+        if (!append) return mergedIncoming;
+        const combined = [...current, ...mergedIncoming];
         return Array.from(new Map(combined.map(room => [room.id, room])).values());
       });
       setPopularRoomsHasMore(Boolean(result.hasMore));
@@ -7452,12 +7463,13 @@ function renderRoomInterior() {
   // =========================================
 
   function renderMine() {
+    const ownedRoom = myRooms[0] || recentRooms.find(room => room?.owner_id === session?.user?.id && room?.status === 'active') || null;
     const currentRooms = mineTab === 'Recent' ? recentRooms : mineTab === 'Joined' ? joinedRooms : followedRooms;
     const emptyTitle = mineTab === 'Recent' ? 'No recent rooms' : mineTab === 'Joined' ? 'No joined rooms' : 'No followed rooms';
     const emptyDescription = mineTab === 'Recent' ? 'Rooms you visit will appear here.' : mineTab === 'Joined' ? 'Rooms you join will appear here.' : 'Rooms you follow will appear here.';
     return (
       <>
-        {myRooms.length > 0 ? <View style={{ marginBottom: 8 }}>{renderRoomCard(myRooms[0], false, true)}</View>
+        {ownedRoom ? <View style={{ marginBottom: 8 }}>{renderRoomCard(ownedRoom, false, true)}</View>
           : roomLoadError ? <View style={{ paddingVertical: 12, alignItems: 'center' }}>
               <Text style={{ color: '#D8A66B', fontSize: 11, textAlign: 'center' }}>Your room could not be loaded.</Text>
               <TouchableOpacity onPress={() => loadMyRooms()} style={{ paddingHorizontal: 14, paddingVertical: 7, marginTop: 5, borderRadius: 7, backgroundColor: '#25352F' }}>
@@ -7467,7 +7479,7 @@ function renderRoomInterior() {
           : !roomCreationEligibilityLoaded ? <View style={{ paddingVertical: 12, alignItems: 'center' }}><ActivityIndicator color="#20B99A" /></View>
           : !hasEverCreatedRoom ? <TouchableOpacity onPress={() => setScreen('createRoom')} style={{ backgroundColor: '#20B99A', borderRadius: 7, paddingVertical: 10, marginBottom: 9, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>＋ Create Your Room</Text></TouchableOpacity>
           : null}
-        {myRooms.length > 0 && roomLoadError ? <View style={{ marginBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+        {ownedRoom && roomLoadError ? <View style={{ marginBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: '#D8A66B', fontSize: 10 }}>Room refresh failed.</Text>
           <TouchableOpacity onPress={() => loadMyRooms()} style={{ paddingHorizontal: 10, paddingVertical: 5 }}>
             <Text style={{ color: '#20B99A', fontSize: 10, fontWeight: '800' }}>Retry</Text>
