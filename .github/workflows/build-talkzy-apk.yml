@@ -48,8 +48,8 @@ jobs:
       - name: Install JavaScript dependencies
         working-directory: mobile
         run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --no-fund
+          node -e "const p=require('./node_modules/expo-asset/package.json'); if(p.version!=='12.0.14') throw new Error('Expo SDK 54 requires expo-asset 12.0.14; found '+p.version); const fs=require('fs'); const src=fs.readFileSync('./node_modules/expo-asset/build/AssetSourceResolver.native.js','utf8'); if(!src.includes('react-native/Libraries/Image/AssetSourceResolver')) throw new Error('Unexpected expo-asset resolver for SDK 54'); console.log('Verified SDK 54-compatible expo-asset:',p.version);"
 
       - name: Check Expo dependency compatibility
         working-directory: mobile
@@ -59,10 +59,10 @@ jobs:
         working-directory: mobile
         run: npx expo-doctor
 
-      - name: Apply non-breaking dependency security fixes
+      - name: Report dependency security advisories without changing the Expo SDK dependency tree
         working-directory: mobile
         run: |
-          npm audit fix --no-fund || echo "::warning::Some advisories need a breaking dependency update; continuing without forcing a downgrade."
+          npm audit --audit-level=moderate || echo "::warning::Dependency advisories remain; dependencies are kept at the Expo SDK 54 lockfile versions to preserve React Native compatibility."
           npm ls tar glob minimatch --all || echo "::warning::Dependency tree contains unresolved advisory paths; see the audit report."
 
       - name: Adapt Expo CLI extraction to secure tar 8 API
