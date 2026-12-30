@@ -5095,6 +5095,20 @@ function renderCreateRoom() {
   // =========================================
 
   
+function handleRoomCardPress(room) {
+  if (!room?.id) return;
+  const isOwner = String(room.owner_id || '') === String(session?.user?.id || '');
+  // Locked rooms require a password for everyone except their owner.
+  if (room.room_type === 'locked' && !isOwner) {
+    setJoinTargetRoom(room);
+    setJoinMode('tourist');
+    setJoinPassword('');
+    setShowJoinPassword(true);
+    return;
+  }
+  submitRoomVisit(room, '');
+}
+
 function renderRoomCard(room, showJoin = true, isMineHeader = false) {
   if (!room?.id) return null;
   const isOwner = String(room.owner_id || '') === String(session?.user?.id || '');
@@ -5119,7 +5133,8 @@ function renderRoomCard(room, showJoin = true, isMineHeader = false) {
       shadowRadius: 3,
       shadowOffset: { width: 0, height: 1 }
     }}>
-      <TouchableOpacity activeOpacity={0.82} onPress={() => openRoomDetails(room)}
+      <TouchableOpacity activeOpacity={0.82} onPress={() => handleRoomCardPress(room)}
+        accessibilityRole="button" accessibilityLabel={`Enter ${room.room_name || 'TALKZY Room'}`}
         style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ width: isMineHeader ? 54 : 58, height: isMineHeader ? 54 : 58, borderRadius: 10, overflow: 'hidden', backgroundColor: '#E2F7F1', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
           {room.room_dp_url
