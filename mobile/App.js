@@ -1466,6 +1466,10 @@ const [discoverBigWins, setDiscoverBigWins] = useState([]);
 
 
   const [rooms, setRooms] = useState([]);
+  // Keep Popular's paginated directory independent from Discover/Country's public-room cache.
+  const [popularRooms, setPopularRooms] = useState([]);
+  const [popularRoomsLoading, setPopularRoomsLoading] = useState(false);
+  const popularRoomsRequestRef = useRef(0);
  const [roomDetailsVisible, setRoomDetailsVisible] = useState(false);
 const [roomDetailsTab, setRoomDetailsTab] = useState('Information');
 const [roomDetails, setRoomDetails] = useState(null);
@@ -4073,35 +4077,39 @@ setActivityPosterTemplate(null);
   }
 
   async function loadPopularRooms(sort = popularRoomFilter, append = false) {
+    const requestId = append ? popularRoomsRequestRef.current : ++popularRoomsRequestRef.current;
+    const offset = append ? popularRooms.length : 0;
     try {
       if (append) setPopularRoomsLoadingMore(true);
-      else { setLoadingRooms(true); setRoomsLoadError(''); }
-      const offset = append ? rooms.length : 0;
+      else { setPopularRoomsLoading(true); setRoomsLoadError(''); }
       const [result, ownedResult] = await Promise.all([
         api('/api/rooms?sort=' + encodeURIComponent(String(sort).toLowerCase()) + '&offset=' + offset + '&limit=50'),
         session?.access_token
           ? api('/api/rooms/mine', { headers: { Authorization: `Bearer ${session.access_token}` } }).catch(() => ({ rooms: [] }))
           : Promise.resolve({ rooms: [] })
       ]);
+      if (requestId !== popularRoomsRequestRef.current) return;
       const incoming = Array.isArray(result.rooms) ? result.rooms : [];
-      // The public directory is the source for Hot/New, but always merge the
-      // signed-in owner's active public room so it cannot disappear from those
-      // lists because of a directory-query/index inconsistency.
       const ownPublicRooms = (Array.isArray(ownedResult.rooms) ? ownedResult.rooms : [])
         .filter(room => room?.id && room.status === 'active' && room.room_type === 'public');
-      const mergedIncoming = Array.from(new Map([...incoming, ...ownPublicRooms].map(room => [room.id, room])).values());
-      setRooms(current => {
+      const mergedIncoming = Array.from(new Map([...incoming, ...ownPublicRooms].map(room => [String(room.id), room])).values());
+      setPopularRooms(current => {
         if (!append) return mergedIncoming;
         const combined = [...current, ...mergedIncoming];
-        return Array.from(new Map(combined.map(room => [room.id, room])).values());
+        return Array.from(new Map(combined.map(room => [String(room.id), room])).values());
       });
       setPopularRoomsHasMore(Boolean(result.hasMore));
+      setRoomsLoadError('');
     } catch (error) {
+      if (requestId !== popularRoomsRequestRef.current) return;
       console.log('Popular rooms error:', error.message);
       setRoomsLoadError(error.message || 'Could not load rooms.');
+      if (!append) setPopularRooms([]);
     } finally {
-      setLoadingRooms(false);
-      setPopularRoomsLoadingMore(false);
+      if (requestId === popularRoomsRequestRef.current) {
+        setPopularRoomsLoading(false);
+        setPopularRoomsLoadingMore(false);
+      }
     }
   }
 
@@ -7813,8 +7821,8 @@ function renderPopularRoomCard(room) {
   return renderRoomCard(room, false);
 }
 function renderPopular() {
-  const hotRooms = rooms.slice().sort((a,b)=>(Number(b.active_users)||0)-(Number(a.active_users)||0));
-  const newRooms = rooms.slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+  const hotRooms = popularRooms.slice().sort((a,b)=>(Number(b.active_users)||0)-(Number(a.active_users)||0));
+  const newRooms = popularRooms.slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
   const visibleRooms = popularRoomFilter === 'Hot' ? hotRooms : newRooms;
   const shortcuts = [{label:'Rank',icon:'🏆'},{label:'CP',icon:'💞'},{label:'Family',icon:'👑'}];
   return (
@@ -7839,11 +7847,11 @@ function renderPopular() {
       <View style={{height:34,marginBottom:9}}>
         <NativeRoomListTabs mode="popular" activeTab={popularRoomFilter} onChange={value=>{setPopularRoomFilter(value);loadPopularRooms(value,false);}} />
       </View>
-      {loadingRooms?<ActivityIndicator color="#20B99A" style={{padding:20}}/>:roomsLoadError?<View style={{alignItems:'center',padding:20}}><Text style={{color:'#C65B5B',textAlign:'center',fontSize:12,marginBottom:10}}>{roomsLoadError}</Text><TouchableOpacity onPress={loadPublicRooms} style={{paddingHorizontal:18,paddingVertical:9,borderRadius:18,backgroundColor:'#DDF7F2'}}><Text style={{color:'#167F6D',fontWeight:'800'}}>Retry</Text></TouchableOpacity></View>:visibleRooms.length===0?<Text style={{color:'#929AA2',textAlign:'center',padding:20,fontSize:12}}>No {popularRoomFilter.toLowerCase()} rooms available.</Text>:
+      {popularRoomsLoading?<ActivityIndicator color="#20B99A" style={{padding:20}}/>:roomsLoadError?<View style={{alignItems:'center',padding:20}}><Text style={{color:'#C65B5B',textAlign:'center',fontSize:12,marginBottom:10}}>{roomsLoadError}</Text><TouchableOpacity onPress={()=>loadPopularRooms(popularRoomFilter,false)} style={{paddingHorizontal:18,paddingVertical:9,borderRadius:18,backgroundColor:'#DDF7F2'}}><Text style={{color:'#167F6D',fontWeight:'800'}}>Retry</Text></TouchableOpacity></View>:visibleRooms.length===0?<Text style={{color:'#929AA2',textAlign:'center',padding:20,fontSize:12}}>No {popularRoomFilter.toLowerCase()} rooms available.</Text>:
         visibleRooms.map((room,index)=><React.Fragment key={(popularRoomFilter==='Hot'?'hot-':'new-')+room.id}>
           {renderPopularRoomCard(room)}
         </React.Fragment>)}
-      {!loadingRooms && !roomsLoadError && visibleRooms.length>0 && popularRoomsHasMore?<View style={{alignItems:'center',paddingVertical:14}}><TouchableOpacity disabled={popularRoomsLoadingMore} onPress={()=>loadPopularRooms(popularRoomFilter,true)} style={{paddingHorizontal:24,paddingVertical:10,borderRadius:20,backgroundColor:'#DDF7F2',opacity:popularRoomsLoadingMore?0.6:1}}>{popularRoomsLoadingMore?<ActivityIndicator color="#167F6D"/>:<Text style={{color:'#167F6D',fontWeight:'800',fontSize:12}}>Load more rooms</Text>}</TouchableOpacity></View>:null}
+      {!popularRoomsLoading && !roomsLoadError && visibleRooms.length>0 && popularRoomsHasMore?<View style={{alignItems:'center',paddingVertical:14}}><TouchableOpacity disabled={popularRoomsLoadingMore} onPress={()=>loadPopularRooms(popularRoomFilter,true)} style={{paddingHorizontal:24,paddingVertical:10,borderRadius:20,backgroundColor:'#DDF7F2',opacity:popularRoomsLoadingMore?0.6:1}}>{popularRoomsLoadingMore?<ActivityIndicator color="#167F6D"/>:<Text style={{color:'#167F6D',fontWeight:'800',fontSize:12}}>Load more rooms</Text>}</TouchableOpacity></View>:null}
     </>
   );
 }
@@ -7919,11 +7927,11 @@ function renderCountryScreen() {
 }
 
 function renderHotRooms() {
-  const hotRooms = rooms.slice().sort((a, b) => (Number(b.active_users) || 0) - (Number(a.active_users) || 0));
+  const hotRooms = popularRooms.slice().sort((a, b) => (Number(b.active_users) || 0) - (Number(a.active_users) || 0));
   return (
     <NativeRoomBrowsePage
       title="Hot Rooms"
-      loading={loadingRooms}
+      loading={popularRoomsLoading}
       hasRooms={hotRooms.length > 0}
       emptyTitle="No hot rooms yet"
       emptyDescription="Public rooms will appear here when owners create them."
@@ -7936,13 +7944,13 @@ function renderHotRooms() {
 }
 
 function renderNewRooms() {
-  const newRooms = rooms.slice().sort((a, b) =>
+  const newRooms = popularRooms.slice().sort((a, b) =>
     new Date(b.created_at || 0) - new Date(a.created_at || 0)
   );
   return (
     <NativeRoomBrowsePage
       title="New Rooms"
-      loading={loadingRooms}
+      loading={popularRoomsLoading}
       hasRooms={newRooms.length > 0}
       emptyTitle="No new rooms yet"
       emptyDescription="Recently created public rooms will appear here."
