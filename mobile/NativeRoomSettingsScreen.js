@@ -26,9 +26,27 @@ export default function NativeRoomSettingsScreen(p){
     <Text style={{color:'#B9B4D8',fontSize:11,marginTop:4}}>{admin?'Manage chat access for members and visitors.':'Personalise details, manage members and control room access.'}</Text>
    </View>
    {!admin&&<>
-    <Section title="🏠 Room Information" subtitle="Update the identity and details of your room">
-     <Row title="Room DP" description="Change your room picture" onPress={p.onChooseDp} right={<>{p.dp?<Image source={{uri:p.dp}} style={{width:46,height:46,borderRadius:12}}/>:<Text style={{color:C.gold}}>＋</Text>}</>}/>
-     <Text style={{color:C.muted,fontSize:10,fontWeight:'900',marginTop:12}}>ROOM NAME</Text>
+    <Section title="🏠 Room Information" subtitle="Your room identity and editable details">
+     <TouchableOpacity onPress={p.onChooseDp} activeOpacity={0.82} style={{flexDirection:'row',alignItems:'center',paddingVertical:10,borderTopWidth:1,borderTopColor:C.line}}>
+      <View style={{width:72,height:72,borderRadius:15,overflow:'hidden',backgroundColor:'#202B43',borderWidth:1,borderColor:'#5C4A9B',alignItems:'center',justifyContent:'center'}}>
+       {p.dp?<Image source={{uri:p.dp}} resizeMode="cover" style={{width:'100%',height:'100%'}}/>:<Text style={{fontSize:30}}>🎙️</Text>}
+      </View>
+      <View style={{flex:1,marginLeft:12}}>
+       <Text style={{color:C.text,fontSize:15,fontWeight:'900'}}>{p.roomName||'Your Room'}</Text>
+       {!!p.familyName&&<View style={{alignSelf:'flex-start',marginTop:6,paddingHorizontal:9,paddingVertical:5,borderRadius:8,backgroundColor:'#33264F',borderWidth:1,borderColor:'#A887D8'}}>
+        <Text style={{color:'#E7D5FF',fontSize:10,fontWeight:'900'}}>{p.familyTag||p.familyName}</Text>
+       </View>}
+       <Text style={{color:C.muted,fontSize:10,marginTop:6}}>Tap picture to change Room DP</Text>
+      </View>
+      <Text style={{color:C.gold,fontSize:22}}>›</Text>
+     </TouchableOpacity>
+     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingVertical:11,borderTopWidth:1,borderTopColor:C.line}}>
+      <Text style={{color:C.muted,fontSize:11,fontWeight:'800'}}>ROOM ID: {p.roomId||'—'}</Text>
+      <View style={{paddingHorizontal:11,paddingVertical:6,borderRadius:12,backgroundColor:'#33264F',borderWidth:1,borderColor:'#8A73D1'}}>
+       <Text style={{color:'#E5D9FF',fontSize:10,fontWeight:'900'}}>ROOM LV {Number(p.roomLevel??1)}</Text>
+      </View>
+     </View>
+     <Text style={{color:C.muted,fontSize:10,fontWeight:'900',marginTop:12}}>EDIT ROOM NAME</Text>
      <TextInput value={name} onChangeText={setName} maxLength={40} placeholder="Enter room name" placeholderTextColor="#71809A" style={field}/>
      <Text style={{color:C.muted,fontSize:10,fontWeight:'900'}}>ROOM ANNOUNCEMENT</Text>
      <TextInput value={announcement} onChangeText={setAnnouncement} multiline numberOfLines={3} placeholder="Write an announcement" placeholderTextColor="#71809A" style={[field,{minHeight:84,textAlignVertical:'top'}]}/>
