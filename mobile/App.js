@@ -33,6 +33,7 @@ import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
 import HtmlRoomBottomControls from './HtmlRoomBottomControls';
+import HtmlRoomHeader from './HtmlRoomHeader';
 import HtmlRoomRightRail from './HtmlRoomRightRail';
 import { familyTierTagSvg } from './HtmlFamilyTierTag';
 import HtmlCssIcon from './HtmlCssIcon';
@@ -5471,10 +5472,12 @@ function NativeRoomChatFeed({ messages = [], giftActivities = [], textColor = '#
   );
 }
 
-function HtmlRoomMicControlPopup({ seat, ownSeat = false, seatClosed = false, micClosed = false, currentSeat = null, onAction }) {
+function HtmlRoomMicControlPopup({ seat, ownSeat = false, occupiedByOther = false, occupantName = '', seatClosed = false, micClosed = false, currentSeat = null, onAction }) {
   const data = JSON.stringify({
     seat: Number(seat) || 0,
     ownSeat: !!ownSeat,
+    occupiedByOther: !!occupiedByOther,
+    occupantName: String(occupantName || ''),
     currentSeat: currentSeat == null ? null : Number(currentSeat),
     seatClosed: !!seatClosed,
     micClosed: !!micClosed
@@ -5523,7 +5526,9 @@ function item(action,title,sub,icon,color,disabled){
  '<span class="iconbox '+color+'">'+icon+'</span><span class="copy"><div class="title">'+title+'</div><div class="sub">'+sub+'</div></span><span class="arrow">›</span></button>';
 }
 let html='';
-if(d.ownSeat){
+if(d.occupiedByOther){
+ html=item('REMOVE_USER','Remove from Mic',d.occupantName ? 'Remove '+d.occupantName+' from this seat' : 'Remove this member from the microphone',icons.leave,'red',false);
+}else if(d.ownSeat){
  html=item('LEAVE_MIC','Leave the Mic','Leave your current microphone',icons.leave,'gold',false);
 }else{
  html=item(d.currentSeat?'SWITCH_MIC_SEAT':'JOIN_MIC',d.currentSeat?'On Mic':'Join the Mic',d.currentSeat?'Move to this empty microphone seat':'Join this microphone seat',d.currentSeat?icons.onMic:icons.join,'green',d.seatClosed);
@@ -5709,162 +5714,23 @@ function renderRoomInterior() {
       )}
 
 
-      {/* ROOM HEADER */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: 12,
-          paddingVertical: 12,
+      {/* HTML ROOM HEADER — DP, family tier, room level and top action icons */}
+      <HtmlRoomHeader
+        room={selectedRoom}
+        levelImage={require('./assets/lv 1.png')}
+        people={roomPresence}
+        userCount={roomPresence.length}
+        tourist={isRoomTourist}
+        onDetails={() => openRoomDetails(selectedRoom)}
+        onLevel={() => setShowRoomLevel(true)}
+        onMicLayout={() => setShowMicCountPicker(true)}
+        onShare={async () => {
+          try { await Share.share({ message: `Join my room "${selectedRoom.room_name || selectedRoom.name || 'Room'}" on TALKZY!` }); }
+          catch (error) { console.log('Room share error:', error.message); }
         }}
-      >
-
-        {/* ROOM DP — square identity tile with a champagne-gold frame; tap for room information */}
-        <TouchableOpacity
-          activeOpacity={0.86}
-          onPress={() => openRoomDetails(selectedRoom)}
-          accessibilityRole="button"
-          accessibilityLabel="Open room information"
-          style={{ width: 48, height: 48, borderRadius: 9, marginRight: 8, padding: 2, borderWidth: 1, borderColor: C.gold, backgroundColor: '#17120A', alignItems: 'center', justifyContent: 'center', shadowColor: C.gold, shadowOpacity: 0.18, shadowRadius: 5, elevation: 3 }}
-        >
-          {selectedRoom.room_dp_url ? (
-            <Image source={{ uri: selectedRoom.room_dp_url }} style={{ width: 42, height: 42, borderRadius: 6, borderWidth: 1, borderColor: '#8F713D' }} />
-          ) : (
-            <View style={{ width: 42, height: 42, borderRadius: 6, backgroundColor: '#211A10', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 25, color: C.gold }}>♬</Text>
-            </View>
-          )}
-        </TouchableOpacity>
-
-        {/* ROOM DETAILS: HTML family name tag on row one; room ID + room level tag on row two */}
-<View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
-  <TouchableOpacity
-    onPress={() => openRoomDetails(selectedRoom)}
-    style={{ alignSelf: 'stretch', minWidth: 0, flexDirection: 'row', alignItems: 'center' }}
-  >
-    <Text
-      style={{
-        color: '#FFFFFF',
-        fontSize: 15,
-        fontWeight: '900',
-        letterSpacing: 0.15,
-        flexShrink: 1
-      }}
-      numberOfLines={1}
-    >
-      {selectedRoom.room_name || selectedRoom.name || 'Room'}
-    </Text>
-    {selectedRoom.family_name ? (
-      <View style={{ marginLeft: 5, width: 76, height: 17, flexShrink: 0 }}>
-        <WebView
-          originWhitelist={['*']}
-          source={{ html: `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}svg{width:100%;height:100%;display:block}</style></head><body>${familyTierTagSvg(selectedRoom.family_level_name || selectedRoom.family_level_label || selectedRoom.family?.level_name || selectedRoom.family?.level || 'Bronze I', selectedRoom.family_name)}</body></html>` }}
-          style={{ width: 76, height: 17, backgroundColor: 'transparent' }}
-          containerStyle={{ width: 76, height: 17, backgroundColor: 'transparent' }}
-          javaScriptEnabled={false}
-          scrollEnabled={false}
-          bounces={false}
-        />
-      </View>
-    ) : null}
-  </TouchableOpacity>
-
-  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2, minWidth: 0 }}>
-    <Text
-      numberOfLines={1}
-      style={{
-        color: '#C4B89F',
-        fontSize: 10,
-        flexShrink: 1
-      }}
-    >
-      ID: {selectedRoom.room_talkzy_id || '—'}
-    </Text>
-    <TouchableOpacity
-      onPress={() => setShowRoomLevel(true)}
-      activeOpacity={0.78}
-      accessibilityRole="button"
-      accessibilityLabel="Open room level details"
-      style={{ marginLeft: 7, width: 39, height: 25, flexShrink: 0, alignItems: 'center', justifyContent: 'center' }}
-    >
-      <Image
-        source={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(0, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0))]}
-        style={{ width: 39, height: 25 }}
-        resizeMode="contain"
+        onMenu={() => setShowRoomMenu(value => !value)}
+        onUsers={() => { setShowRoomUsers(true); loadRoomPresence(selectedRoom.id, true); }}
       />
-    </TouchableOpacity>
-  </View>
-
-  {isRoomTourist && (
-    <Text style={{ color: '#F2C56B', fontSize: 8, fontWeight: '900', marginTop: 1, letterSpacing: 0.5 }}>
-      TOURIST VISIT · NOT A MEMBER
-    </Text>
-  )}
-</View>
-
-        {/* TOP-RIGHT ROOM ACTIONS + LIVE USERS PREVIEW */}
-        <View style={{ alignItems: 'flex-end', marginLeft: 5 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {/* ROOM TYPE + MICROPHONE LAYOUT */}
-            <TouchableOpacity
-              onPress={() => setShowMicCountPicker(true)}
-              activeOpacity={0.75}
-              style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Text style={{ fontSize: 19 }}>🏠</Text>
-            </TouchableOpacity>
-
-            {/* SHARE */}
-            <TouchableOpacity
-              activeOpacity={0.75}
-              style={{ width: 34, height: 34, marginLeft: 6, borderRadius: 11, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}
-              onPress={async () => {
-                try {
-                  await Share.share({ message: `Join my room "${selectedRoom.room_name}" on TALKZY!` });
-                } catch (error) {
-                  console.log('Room share error:', error.message);
-                }
-              }}
-            >
-              <Text style={{ fontSize: 19, color: C.text }}>↗</Text>
-            </TouchableOpacity>
-
-            {/* POWER / EXIT MENU */}
-            <TouchableOpacity
-              activeOpacity={0.75}
-              style={{ width: 34, height: 34, marginLeft: 6, borderRadius: 11, backgroundColor: 'rgba(255, 82, 82, 0.12)', borderWidth: 1, borderColor: 'rgba(255, 82, 82, 0.28)', alignItems: 'center', justifyContent: 'center' }}
-              onPress={() => setShowRoomMenu(!showRoomMenu)}
-            >
-              <Text style={{ fontSize: 21, color: '#FF6666' }}>⏻</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* LIVE ROOM USERS PREVIEW */}
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={() => {
-              setShowRoomUsers(true);
-              loadRoomPresence(selectedRoom.id, true);
-            }}
-            style={{ flexDirection: 'row', alignItems: 'center', marginTop: 7, paddingVertical: 3, paddingHorizontal: 5, borderRadius: 12, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line }}
-          >
-            <Text style={{ color: C.muted, fontSize: 12, marginRight: 4 }}>👥</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: 5 }}>
-              {roomPresence.slice(0, 4).map((person, index) => (
-                <View key={person.user_id} style={{ width: 19, height: 19, borderRadius: 10, overflow: 'hidden', borderWidth: 1.5, borderColor: C.panel2, marginLeft: index === 0 ? 0 : -5, backgroundColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
-                  {person.avatar_url ? (
-                    <Image source={{ uri: person.avatar_url }} style={{ width: 19, height: 19 }} />
-                  ) : (
-                    <Text style={{ color: C.text, fontSize: 8, fontWeight: '900' }}>{(person.display_name || 'U').slice(0, 1).toUpperCase()}</Text>
-                  )}
-                </View>
-              ))}
-            </View>
-            <Text style={{ color: C.text, fontSize: 10, fontWeight: '900' }}>{roomPresence.length}</Text>
-          </TouchableOpacity>
-        </View>
-
-            </View>
 
       {/* YOUTUBE QUICK CONTROLS — shown only while the shared screen is open */}
       {youtubeScreenVisible && (
@@ -6136,7 +6002,6 @@ function renderRoomInterior() {
           if (canControlMics) {
             // Owner/admin popup is only available on their own seat or an empty seat.
             // Tapping another member's occupied seat must not open the controls.
-            if (isOccupied && !isMySeat) return;
             setMicControlSeat(seat);
             setShowMicControlPopup(true);
             return;
@@ -6267,6 +6132,8 @@ function renderRoomInterior() {
   <HtmlRoomMicControlPopup
     seat={micControlSeat}
     ownSeat={micSeats.some(item => Number(item.seat_number) === Number(micControlSeat) && item.user_id === session?.user?.id)}
+    occupiedByOther={micSeats.some(item => Number(item.seat_number) === Number(micControlSeat) && item.user_id !== session?.user?.id)}
+    occupantName={micSeats.find(item => Number(item.seat_number) === Number(micControlSeat) && item.user_id !== session?.user?.id)?.display_name || ''}
     seatClosed={!!micControls.find(x => Number(x.seat_number) === Number(micControlSeat))?.seat_closed}
     micClosed={!!micControls.find(x => Number(x.seat_number) === Number(micControlSeat))?.mic_closed}
     currentSeat={myMicSeat}
@@ -6291,7 +6158,28 @@ function renderRoomInterior() {
           const selectedControl = micControls.find(item => Number(item.seat_number) === actionSeat) || {};
           const isOwnSelectedSeat = selectedOccupant?.user_id === actionUserId;
 
-          if (action === 'LEAVE_MIC') {
+          if (action === 'REMOVE_USER') {
+            if (!selectedOccupant || selectedOccupant.user_id === actionUserId) throw new Error('This microphone is no longer occupied by another member.');
+            Alert.alert(
+              'Remove from microphone?',
+              `Remove ${selectedOccupant.display_name || 'this member'} from this mic? They will remain in the room.`,
+              [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Remove', style: 'destructive', onPress: async () => {
+                  try {
+                    await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}`, { method: 'DELETE' });
+                    if (isCurrentAction()) {
+                      await loadRoomMicSeats(actionRoomId);
+                      setShowMicControlPopup(false);
+                    }
+                  } catch (error) {
+                    if (isCurrentAction()) Alert.alert('Microphone control', error.message || 'Could not remove this member from the mic.');
+                  }
+                }}
+              ]
+            );
+            return;
+          } else if (action === 'LEAVE_MIC') {
             if (!isOwnSelectedSeat) throw new Error('You are no longer sitting on this microphone.');
             await api(`/api/rooms/${actionRoomId}/mic-seats`, { method: 'DELETE' });
           } else if (action === 'JOIN_MIC' || action === 'SWITCH_MIC_SEAT') {
