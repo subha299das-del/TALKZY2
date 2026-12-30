@@ -1490,22 +1490,29 @@ const [memberSearch, setMemberSearch] = useState('');
   const [myRooms, setMyRooms] = useState([]);
   const [hasEverCreatedRoom, setHasEverCreatedRoom] = useState(false);
 
+  async function loadRecentRoomHistory(userId = session?.user?.id) {
+    if (!userId) { setRecentRooms([]); return; }
+    try {
+      const saved = await AsyncStorage.getItem(`talkzy-recent-rooms:${userId}`);
+      if (activeAuthUserIdRef.current && activeAuthUserIdRef.current !== userId) return;
+      const parsed = saved ? JSON.parse(saved) : [];
+      setRecentRooms((Array.isArray(parsed) ? parsed.filter(room => room?.id && room.status !== 'closed') : [])
+        .sort((a, b) => (Date.parse(b.last_visited_at || '') || 0) - (Date.parse(a.last_visited_at || '') || 0)));
+    } catch (error) {
+      console.log('Recent rooms load error:', error?.message || error);
+      setRecentRooms([]);
+    }
+  }
+
   useEffect(() => {
-    let active = true;
-    const loadRecentRooms = async () => {
-      if (!session?.user?.id) { setRecentRooms([]); return; }
-      try {
-        const saved = await AsyncStorage.getItem(`talkzy-recent-rooms:${session.user.id}`);
-        const parsed = saved ? JSON.parse(saved) : [];
-        if (active) setRecentRooms((Array.isArray(parsed) ? parsed.filter(room => room?.id) : []).sort((a, b) => (Date.parse(b.last_visited_at || '') || 0) - (Date.parse(a.last_visited_at || '') || 0)));
-      } catch (error) {
-        console.log('Recent rooms load error:', error?.message || error);
-        if (active) setRecentRooms([]);
-      }
-    };
-    loadRecentRooms();
-    return () => { active = false; };
+    loadRecentRoomHistory(session?.user?.id);
   }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (screen === 'main' && activeTab === 'Room' && roomTab === 'Mine' && mineTab === 'Recent') {
+      loadRecentRoomHistory(session?.user?.id);
+    }
+  }, [screen, activeTab, roomTab, mineTab, session?.user?.id]);
 
   useEffect(() => {
     let active = true;
@@ -4460,30 +4467,36 @@ async function loadMyRooms(currentSession = session) {
    // ADD THE NEW FUNCTION HERE
 
 async function loadJoinedRooms(currentSession = session) {
-  if (!currentSession?.access_token || !currentSession?.user?.id) return;
+  if (!currentSession?.user?.id) return;
   const requestUserId = currentSession.user.id;
   setJoinedRoomsLoading(true);
   setJoinedRoomsError('');
+  let result = null;
+  let lastError = null;
   try {
-    const result = await api('/api/rooms/joined', {
-      headers: {
-        Authorization: `Bearer ${currentSession.access_token}`
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      if (activeAuthUserIdRef.current && activeAuthUserIdRef.current !== requestUserId) return;
+      try {
+        result = await api('/api/rooms/joined', {
+          headers: currentSession.access_token ? { Authorization: `Bearer ${currentSession.access_token}` } : {}
+        });
+        lastError = null;
+        break;
+      } catch (error) {
+        lastError = error;
+        if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1200 * (attempt + 1)));
       }
-    });
-    if (activeAuthUserIdRef.current !== requestUserId) return;
-
-    const allRooms = Array.isArray(result.rooms)
-      ? result.rooms
-      : [];
-
-    setJoinedRooms(allRooms);
+    }
+    if (activeAuthUserIdRef.current && activeAuthUserIdRef.current !== requestUserId) return;
+    if (!result) throw lastError || new Error('Could not load joined rooms.');
+    setJoinedRooms(Array.isArray(result.rooms) ? result.rooms.filter(room => room?.id && room.status === 'active') : []);
   } catch (error) {
-    if (activeAuthUserIdRef.current === requestUserId) {
+    if (!activeAuthUserIdRef.current || activeAuthUserIdRef.current === requestUserId) {
       setJoinedRoomsError(error.message || 'Could not load joined rooms.');
       console.log('Joined rooms:', error.message);
     }
   } finally {
-    if (activeAuthUserIdRef.current === requestUserId) setJoinedRoomsLoading(false);
+    if (!activeAuthUserIdRef.current || activeAuthUserIdRef.current === requestUserId) setJoinedRoomsLoading(false);
   }
 }
   
@@ -4493,6 +4506,7 @@ async function refreshMineRoomList() {
   try {
     if (mineTab === 'Joined') await loadJoinedRooms();
     else if (mineTab === 'Follow') await loadFollowedRooms();
+    else if (mineTab === 'Recent') await loadRecentRoomHistory();
     else await loadMyRooms();
   } finally {
     setMineRoomsRefreshing(false);
