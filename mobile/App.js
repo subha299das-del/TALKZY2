@@ -4494,18 +4494,23 @@ async function loadMyRooms(currentSession = session) {
    // ADD THE NEW FUNCTION HERE
 
 async function loadJoinedRooms(currentSession = session) {
-  if (!currentSession?.user?.id) return;
+  if (!currentSession?.access_token || !currentSession?.user?.id) return;
   const requestUserId = currentSession.user.id;
+  if (activeAuthUserIdRef.current && activeAuthUserIdRef.current !== requestUserId) return;
+  // Prevent a valid first-load response being discarded before auth hydration
+  // has populated the active-user reference.
+  if (!activeAuthUserIdRef.current) activeAuthUserIdRef.current = requestUserId;
+  const isCurrentUserRequest = () => activeAuthUserIdRef.current === requestUserId;
   setJoinedRoomsLoading(true);
   setJoinedRoomsError('');
   let result = null;
   let lastError = null;
   try {
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      if (activeAuthUserIdRef.current && activeAuthUserIdRef.current !== requestUserId) return;
+      if (!isCurrentUserRequest()) return;
       try {
         result = await api('/api/rooms/joined', {
-          headers: currentSession.access_token ? { Authorization: `Bearer ${currentSession.access_token}` } : {}
+          headers: { Authorization: `Bearer ${currentSession.access_token}` }
         });
         lastError = null;
         break;
@@ -4514,16 +4519,16 @@ async function loadJoinedRooms(currentSession = session) {
         if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1200 * (attempt + 1)));
       }
     }
-    if (activeAuthUserIdRef.current && activeAuthUserIdRef.current !== requestUserId) return;
+    if (!isCurrentUserRequest()) return;
     if (!result) throw lastError || new Error('Could not load joined rooms.');
     setJoinedRooms(Array.isArray(result.rooms) ? result.rooms.filter(room => room?.id && room.status === 'active') : []);
   } catch (error) {
-    if (!activeAuthUserIdRef.current || activeAuthUserIdRef.current === requestUserId) {
+    if (isCurrentUserRequest()) {
       setJoinedRoomsError(error.message || 'Could not load joined rooms.');
       console.log('Joined rooms:', error.message);
     }
   } finally {
-    if (!activeAuthUserIdRef.current || activeAuthUserIdRef.current === requestUserId) setJoinedRoomsLoading(false);
+    if (isCurrentUserRequest()) setJoinedRoomsLoading(false);
   }
 }
   
@@ -4585,6 +4590,10 @@ async function refreshCurrentAppContent() {
 async function loadFollowedRooms(currentSession = session) {
   if (!currentSession?.access_token || !currentSession?.user?.id) return;
   const requestUserId = currentSession.user.id;
+  if (activeAuthUserIdRef.current && activeAuthUserIdRef.current !== requestUserId) return;
+  // Match Created/Joined: bind an empty auth ref before starting the request.
+  if (!activeAuthUserIdRef.current) activeAuthUserIdRef.current = requestUserId;
+  const isCurrentUserRequest = () => activeAuthUserIdRef.current === requestUserId;
   setFollowedRoomsLoading(true);
   setFollowedRoomsError('');
   try {
@@ -4593,7 +4602,7 @@ async function loadFollowedRooms(currentSession = session) {
         Authorization: `Bearer ${currentSession.access_token}`
       }
     });
-    if (activeAuthUserIdRef.current !== requestUserId) return;
+    if (!isCurrentUserRequest()) return;
 
     const allRooms = Array.isArray(result.rooms)
       ? result.rooms
@@ -4601,12 +4610,12 @@ async function loadFollowedRooms(currentSession = session) {
 
     setFollowedRooms(allRooms);
   } catch (error) {
-    if (activeAuthUserIdRef.current === requestUserId) {
+    if (isCurrentUserRequest()) {
       setFollowedRoomsError(error.message || 'Could not load followed rooms.');
       console.log('Followed rooms:', error.message);
     }
   } finally {
-    if (activeAuthUserIdRef.current === requestUserId) setFollowedRoomsLoading(false);
+    if (isCurrentUserRequest()) setFollowedRoomsLoading(false);
   }
 }
 
