@@ -174,7 +174,7 @@ const GREEDY_GAMES = [
   { name: 'Divine Jackpot', key: 'divinejackpot', dp: require('./assets/divine jackpot.png'), available: true },
   { name: 'Lucky Elephant', key: 'elephant', dp: require('./assets/lucky elephant.png'), available: true },
   { name: 'Jungle Kingdom', key: 'jungle', dp: require('./assets/wild kingdom.png'), available: true },
-  { name: 'Royal 77', key: 'royal77', dp: require('./assets/royal.77.png'), available: true },
+  { name: 'Lucky 77', key: 'royal77', dp: require('./assets/royal.77.png'), available: true },
   { name: 'Ruby Jackpot', key: 'ruby', dp: require('./assets/ruby jackpot.png'), available: true },
   { name: 'Lucky 777', key: 'lucky777', dp: require('./assets/lucky 777.png'), available: true },
   { name: 'Crash Rocket', key: 'rocketrush', dp: require('./assets/crush rocket.png'), available: true },
