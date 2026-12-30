@@ -1938,7 +1938,7 @@ app.post('/api/rooms/:roomId/gifts', userAuth, roomGiftLimiter, async (req, res)
       const { data: micSeats, error: micSeatError } = await db.from('talkzy_room_mic_seats')
         .select('user_id').eq('room_id', room.id).order('seat_number');
       if (micSeatError) throw micSeatError;
-      recipientIds = [...new Set((micSeats || []).map(seat => seat.user_id).filter(Boolean))];
+      recipientIds = [...new Set((micSeats || []).map(seat => seat.user_id).filter(id => id && id !== userId))];
     }
     if (!recipientIds.length) return res.status(400).json({ error: 'No one is currently on a microphone. Select a recipient or wait for someone to join a mic.' });
     if (recipientIds.length > 17) return res.status(400).json({ error: 'Too many microphone recipients.' });
