@@ -72,8 +72,8 @@ import HtmlMyActivities from './HtmlMyActivities';
 import HtmlRoomActivityComposer from './HtmlRoomActivityComposer';
 import HtmlRoomActivityDetails from './HtmlRoomActivityDetails';
 import HtmlRoomSettingsScreen from './HtmlRoomSettingsScreen';
-import HtmlOfficialEventFront from './HtmlOfficialEventFront';
-import HtmlOfficialEventDetail from './HtmlOfficialEventDetail';
+import NativeOfficialEventFront from './NativeOfficialEventFront';
+import NativeOfficialEventDetail from './NativeOfficialEventDetail';
 import HtmlRoomAmbientBackground from './HtmlRoomAmbientBackground';
 import HtmlRoomHeader from './HtmlRoomHeader';
 import HtmlGameWalletHeader from './HtmlGameWalletHeader';
@@ -10924,7 +10924,7 @@ function handlePreviewEvent() {
 
 function renderEventFront() {
   return (
-    <HtmlOfficialEventFront
+    <NativeOfficialEventFront
       event={selectedOfficialEvent}
       onBack={() => setScreen(eventFrontReturnScreen)}
       onOpen={() => openOfficialEvent(selectedOfficialEvent, eventFrontReturnScreen)}
@@ -10937,7 +10937,7 @@ function renderEventFront() {
 // =========================================
 
 function renderEventDetail() {
-  return <HtmlOfficialEventDetail event={selectedOfficialEvent} countdown={eventCountdown} section={activeEventSection} onSectionChange={setActiveEventSection} profile={profile} eventStats={eventStats} eventStatsLoading={eventStatsLoading} eventStatsError={eventStatsError} onRetry={() => setEventStatsRefreshKey(value => value + 1)} onBack={closeOfficialEvent} />;
+  return <NativeOfficialEventDetail event={selectedOfficialEvent} countdown={eventCountdown} section={activeEventSection} onSectionChange={setActiveEventSection} profile={profile} eventStats={eventStats} eventStatsLoading={eventStatsLoading} eventStatsError={eventStatsError} onRetry={() => setEventStatsRefreshKey(value => value + 1)} onBack={closeOfficialEvent} />;
 }
 
 function renderMainContent() {
