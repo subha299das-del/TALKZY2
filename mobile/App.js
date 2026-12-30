@@ -4499,7 +4499,7 @@ async function refreshCurrentAppContent() {
         else if (mineTab === 'Follow') await loadFollowedRooms();
         else await loadMyRooms();
       }
-      else if (roomTab === 'Popular') await Promise.all([loadPublicRooms(), loadOfficialEvents()]);
+      else if (roomTab === 'Popular') await Promise.all([loadPopularRooms(popularRoomFilter, false), loadOfficialEvents()]);
       else if (roomTab === 'Events') await loadOfficialEvents();
       else if (roomTab === 'Discover') await Promise.all([loadPublicRooms(), loadOfficialEvents()]);
     } else if (activeTab === 'Moment') {
@@ -4561,8 +4561,12 @@ useEffect(() => {
     else if (mineTab === 'Follow') loadFollowedRooms();
     else loadMyRooms();
   } else if (roomTab === 'Popular') {
-    loadPublicRooms();
+    loadPopularRooms(popularRoomFilter, false);
     loadOfficialEvents();
+  } else if (screen === 'hotRooms') {
+    loadPopularRooms('Hot', false);
+  } else if (screen === 'newRooms') {
+    loadPopularRooms('New', false);
   } else if (roomTab === 'Discover') {
     loadCommunityActivities('discover');
     loadDiscoverBigWins();
@@ -7621,7 +7625,7 @@ function renderHotRooms() {
       emptyTitle="No hot rooms yet"
       emptyDescription="Public rooms will appear here when owners create them."
       onBack={() => setScreen('main')}
-      onRefresh={loadPublicRooms}
+      onRefresh={() => loadPopularRooms('Hot', false)}
     >
       {!loadingRooms && hotRooms.map(room => renderRoomCard(room))}
     </NativeRoomBrowsePage>
@@ -7640,7 +7644,7 @@ function renderNewRooms() {
       emptyTitle="No new rooms yet"
       emptyDescription="Recently created public rooms will appear here."
       onBack={() => setScreen('main')}
-      onRefresh={loadPublicRooms}
+      onRefresh={() => loadPopularRooms('New', false)}
     >
       {!loadingRooms && newRooms.map(room => renderRoomCard(room))}
     </NativeRoomBrowsePage>
