@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import HtmlRoomRewards from './HtmlRoomRewards';
 import {
   View, Text, ScrollView, TouchableOpacity, ActivityIndicator,
   Alert, RefreshControl, Animated
@@ -164,26 +163,66 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
     <Text style={{ color: C.muted, marginTop: 12 }}>Loading {title}…</Text>
   </View>;
 
-  return <HtmlRoomRewards
-    isCoins={isCoins}
-    title={title}
-    data={data||{}}
-    ratio={ratio}
-    claimable={claimable}
-    trophy={trophy}
-    registered={registered}
-    canRegister={canRegister}
-    busy={busy}
-    coinRules={coinRules}
-    supportRules={supportRules}
-    activeSupportRule={activeSupportRule}
-    showRules={showRules}
-    onBack={onBack}
-    onRefresh={()=>load(true)}
-    onClaim={()=>runAction(`/api/rooms/${roomId}/coins/claim`,'Room Coins collected',`${fmt(claimable)} coins have been added to your main account balance.`)}
-    onRegister={()=>runAction(`/api/rooms/${roomId}/support/register`,'Registration successful','You have been added to this room’s weekly reward candidate list.')}
-    onQuit={()=>Alert.alert('Quit registration?','You will leave this room’s weekly reward candidate list.',[{text:'Cancel',style:'cancel'},{text:'Quit',style:'destructive',onPress:()=>runAction(`/api/rooms/${roomId}/support/quit`,'Registration removed','You have left the candidate list.')}])}
-    onToggleRules={()=>setShowRules(value=>!value)}
-    onRemoveCandidate={id=>{const candidate=(data?.candidates||[]).find(item=>String(item.id)===String(id));if(candidate)removeCandidate(candidate);}}
-  />;
+  return <View style={{flex:1,backgroundColor:'#090D18'}}>
+    <View style={{height:58,flexDirection:'row',alignItems:'center',paddingHorizontal:14,borderBottomWidth:1,borderBottomColor:C.line,backgroundColor:C.panel}}>
+      <TouchableOpacity onPress={onBack} style={{width:42,height:42,alignItems:'center',justifyContent:'center'}}><Text style={{color:C.gold,fontSize:28}}>‹</Text></TouchableOpacity>
+      <Text style={{flex:1,textAlign:'center',color:C.text,fontSize:17,fontWeight:'900'}}>{isCoins?'🪙  ROOM COINS':'🎁  ROOM REWARDS'}</Text>
+      <TouchableOpacity onPress={()=>load(true)} disabled={refreshing} style={{width:42,height:42,alignItems:'center',justifyContent:'center'}}><Text style={{color:C.gold,fontSize:22}}>↻</Text></TouchableOpacity>
+    </View>
+    <ScrollView style={{flex:1}} contentContainerStyle={{padding:14,paddingBottom:30}} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>load(true)} tintColor={C.purple} colors={[C.purple]}/>}>
+      {isCoins ? <>
+        <Panel>
+          <Text style={{color:C.muted,fontSize:10,fontWeight:'900',letterSpacing:1}}>ROOM ACCOUNT BALANCE · {fmt(ratio*100)}% GIFT SHARE</Text>
+          <View style={{flexDirection:'row',alignItems:'center',marginTop:10}}>
+            <View style={{flex:1}}><Text style={{color:C.gold,fontSize:27,fontWeight:'900'}}>{fmt(claimable)} 🪙</Text><Text style={sub}>Available to collect</Text></View>
+            <TouchableOpacity disabled={busy||!data?.isOwner||claimable<=0} onPress={()=>runAction(`/api/rooms/${roomId}/coins/claim`,'Room Coins collected',`${fmt(claimable)} coins have been added to your main account balance.`)} style={{backgroundColor:busy||!data?.isOwner||claimable<=0?'#394158':C.purple,paddingHorizontal:22,paddingVertical:13,borderRadius:12}}><Text style={{color:'#fff',fontWeight:'900'}}>{busy?'WAIT…':'GET'}</Text></TouchableOpacity>
+          </View>
+          <View style={{flexDirection:'row',flexWrap:'wrap',marginTop:10}}>
+            <Metric label="Today reward" value={data?.todayReward}/><Metric label="This week" value={data?.weekReward}/><Metric label="Last week" value={data?.lastWeekReward}/>
+          </View>
+          <Text style={[sub,{marginTop:12}]}>Room Coins remain stored until the owner taps GET. The full available balance is then transferred to the owner’s Gold Coin account.</Text>
+          {!data?.isOwner&&<Text style={{color:C.red,fontSize:11,marginTop:8}}>Only the room owner can collect these coins.</Text>}
+        </Panel>
+        <Panel>
+          <Text style={[heading,{textAlign:'center'}]}>LIFETIME ROOM TROPHY · {fmt(trophy)}</Text>
+          <Text style={[sub,{textAlign:'center',marginTop:5}]}>Permanent lifetime Room Trophy determines the Room Coins percentage tier.</Text>
+          <DataTable columns={[{key:'trophy_min',label:'ROOM TROPHY',width:125,render:r=>Number(r.trophy_min)===0?'Starting tier':fmt(r.trophy_min)},{key:'medal_key',label:'MEDAL',width:105,render:r=>Number(r.trophy_min)===0?'—':Number(r.trophy_min)>=1e9?(Number(r.trophy_min)/1e9)+'B':(Number(r.trophy_min)/1e6)+'M'},{key:'reward_ratio',label:'REWARD RATIO',width:105,render:r=>Math.round(Number(r.reward_ratio)*100)+'%'},{key:'weekly_limit',label:'WEEKLY LIMIT',width:115,render:r=>fmt(r.weekly_limit)}]} rows={coinRules} rowKey={r=>r.medal_key}/>
+        </Panel>
+        <Panel>
+          <TouchableOpacity onPress={()=>setShowRules(v=>!v)} style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><Text style={heading}>Room Coin Rules</Text><Text style={{color:C.purple,fontSize:22,fontWeight:'900'}}>{showRules?'−':'+'}</Text></TouchableOpacity>
+          {showRules?['Room Coins stay stored in the room account until the owner taps GET.','The percentage is selected by the permanent lifetime Room Trophy tier. Eligible Gold Coin gifts sent inside this room add Room Coins.','Weekly earning limits apply according to the current Room Coins rules.','GET transfers the available balance once. After a successful transfer, the room balance becomes zero.','Medal tiers: 40M, 120M, 400M, 1.2B, 2.4B, 4B, 20B and 40B.','Weekly limits: 12M, 16M, 20M, 22M, 24M, 26M, 28M, 60M and 120M.'].map((line,i)=><Text key={i} style={[sub,{paddingVertical:9,borderTopWidth:1,borderTopColor:C.line}]}>{'• '+line}</Text>):<Text style={[sub,{marginTop:8}]}>Tap + to view room coin rules and weekly limits.</Text>}
+        </Panel>
+      </> : <>
+        <Panel>
+          <Text style={[heading,{textAlign:'center'}]}>★ ROOM REWARDS ★</Text>
+          <Text style={[sub,{textAlign:'center',marginTop:8}]}>Register your room for weekly support rewards. The requirement is at least 800,000 weekly room trophies.</Text>
+          <Text style={{alignSelf:'center',marginTop:12,paddingHorizontal:14,paddingVertical:8,borderRadius:20,overflow:'hidden',backgroundColor:'#29234b',color:'#d5caff',fontSize:11,fontWeight:'900'}}>800K WEEKLY MINIMUM</Text>
+        </Panel>
+        <Panel>
+          <Text style={heading}>This Week’s Room Trophy</Text>
+          <Text style={{color:C.gold,fontSize:28,fontWeight:'900',marginTop:8}}>{fmt(trophy)}</Text>
+          <Text style={sub}>Registration requirement: 800,000 weekly room trophies</Text>
+          <View style={{height:8,backgroundColor:'#29334b',borderRadius:8,overflow:'hidden',marginTop:12}}><View style={{height:8,width:(Math.min(100,trophy/800000*100))+'%',backgroundColor:C.purple}}/></View>
+          <TouchableOpacity disabled={busy||(!canRegister&&!registered)} onPress={()=>runAction(`/api/rooms/${roomId}/support/register`,'Registration successful','You have been added to this room’s weekly reward candidate list.')} style={{marginTop:14,padding:14,borderRadius:12,backgroundColor:busy||(!canRegister&&!registered)?'#394158':C.purple,alignItems:'center'}}><Text style={{color:'#fff',fontWeight:'900'}}>{busy?'WAIT…':registered?'REGISTERED':trophy<800000?'NOT ELIGIBLE YET':'REGISTER NOW'}</Text></TouchableOpacity>
+          {registered&&<TouchableOpacity disabled={busy} onPress={()=>Alert.alert('Quit registration?','You will leave this room’s weekly reward candidate list.',[{text:'Cancel',style:'cancel'},{text:'Quit',style:'destructive',onPress:()=>runAction(`/api/rooms/${roomId}/support/quit`,'Registration removed','You have left the candidate list.')}])} style={{marginTop:9,padding:13,borderRadius:12,backgroundColor:'#713342',alignItems:'center'}}><Text style={{color:'#fff',fontWeight:'900'}}>QUIT REGISTRATION</Text></TouchableOpacity>}
+        </Panel>
+        <Panel>
+          <Text style={heading}>Weekly Reward Structure</Text>
+          <DataTable columns={[{key:'trophy_min',label:'WEEKLY TROPHY',width:125,render:r=>fmt(r.trophy_min)+'+'},{key:'owner_reward',label:'OWNER REWARD',width:115,render:r=>fmt(r.owner_reward)},{key:'admin_total',label:'ADMIN TOTAL',width:110,render:r=>fmt(r.admin_total)},{key:'suggested_admins',label:'SUGGESTED ADMINS',width:125,render:r=>r.suggested_admin_min+'–'+r.suggested_admin_max},{key:'admin_reward',label:'EACH ADMIN',width:130,render:r=>fmt(r.admin_reward_low)+'–'+fmt(r.admin_reward_high)}]} rows={supportRules} rowKey={(r,i)=>String(r.trophy_min)+'-'+i}/>
+          {!!activeSupportRule&&<Text style={[sub,{marginTop:10}]}>Current tier: owner reward {fmt(activeSupportRule.owner_reward)} · admin reward {fmt(activeSupportRule.admin_reward_low)}–{fmt(activeSupportRule.admin_reward_high)} each.</Text>}
+        </Panel>
+        {!!data?.isOwner&&(data?.candidates||[]).length>0&&<Panel>
+          <Text style={heading}>Registered Candidates</Text>
+          {(data.candidates||[]).map(candidate=><View key={candidate.id} style={{flexDirection:'row',alignItems:'center',paddingVertical:10,borderTopWidth:1,borderTopColor:C.line}}>
+            <View style={{flex:1}}><Text style={{color:C.text,fontWeight:'800'}}>{candidate.display_name||candidate.name||'Candidate'}</Text><Text style={sub}>{candidate.role||'member'} · ID {candidate.talkzy_id||'—'}</Text></View>
+            {candidate.role==='admin'&&<TouchableOpacity disabled={busy} onPress={()=>removeCandidate(candidate)} style={{padding:9,borderRadius:9,backgroundColor:'#713342'}}><Text style={{color:'#fff',fontSize:10,fontWeight:'900'}}>REMOVE</Text></TouchableOpacity>}
+          </View>)}
+        </Panel>}
+        <Panel>
+          <Text style={heading}>Important Rules</Text>
+          {['Registration opens at 800K weekly room trophies.','Owner Reward, Admin Total and Each Admin reward amounts shown above are 3 times the previous reward amounts.','Only the room owner and current room admins can register.','A candidate can be active in only one room at a time.','A room can have up to 20 registered candidates.','The room owner can remove registered admin candidates.','Rewards and eligibility are calculated by the server.'].map((line,i)=><Text key={i} style={[sub,{paddingVertical:8,borderTopWidth:1,borderTopColor:C.line}]}>{'• '+line}</Text>)}
+        </Panel>
+      </>}
+    </ScrollView>
+  </View>;
 }
