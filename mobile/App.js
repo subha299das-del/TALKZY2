@@ -67,7 +67,7 @@ import NativeActivityPosterTools from './NativeActivityPosterTools';
 import NativeMyActivities from './NativeMyActivities';
 import HtmlRoomActivityComposer from './HtmlRoomActivityComposer';
 import NativeRoomActivityDetails from './NativeRoomActivityDetails';
-import HtmlRoomSettingsScreen from './HtmlRoomSettingsScreen';
+import NativeRoomSettingsScreen from './NativeRoomSettingsScreen';
 import NativeOfficialEventFront from './NativeOfficialEventFront';
 import NativeOfficialEventDetail from './NativeOfficialEventDetail';
 import NativeRoomListTabs from './NativeRoomListTabs';
@@ -7616,7 +7616,7 @@ function renderRoomInterior() {
     }
     return (
       <>
-        <HtmlRoomSettingsScreen
+        <NativeRoomSettingsScreen
           name={roomSettingName}
           announcement={roomSettingAnnouncement}
           dp={roomSettingDp || selectedRoom.room_dp_url}
