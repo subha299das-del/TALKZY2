@@ -1,0 +1,21 @@
+import React from 'react';
+import { View, Text, Image, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+export default function NativeMyActivities(p) {
+ const items=p.items||[], discover=!!p.discover, tab=p.tab||'My Subscription';
+ const title=discover?'Subscribe Activity':'Activities';
+ const emptyTitle=discover?'No live activities right now':tab==='My Post'?'No activities posted yet':'No subscriptions yet';
+ const emptyText=discover?'Live community activities will appear here.':tab==='My Post'?'Tap + to create an activity for your room.':'Subscribe to live community activities to see them here.';
+ return <View style={{flex:1,backgroundColor:'#263D5C',padding:14}}>
+  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginVertical:3,marginBottom:17}}>
+   <TouchableOpacity onPress={p.onBack} style={{width:40,height:40,borderRadius:12,backgroundColor:'#1B2D47',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#C6B5FF',fontSize:25}}>‹</Text></TouchableOpacity>
+   <View style={{alignItems:'center',flex:1}}><Text style={{color:'#F4F6FF',fontSize:20,fontWeight:'900'}}>{title}</Text><Text style={{color:'#A9BBD4',fontSize:10,marginTop:3}}>{p.roomName||'Your Room'}</Text></View>
+   <TouchableOpacity onPress={p.onAdd} disabled={discover||!p.canCreate} style={{width:40,height:40,borderRadius:12,backgroundColor:'#1B2D47',alignItems:'center',justifyContent:'center',opacity:discover||!p.canCreate?0.3:1}}><Text style={{color:'#C6B5FF',fontSize:27}}>＋</Text></TouchableOpacity>
+  </View>
+  {!discover&&<View style={{flexDirection:'row',gap:8,marginBottom:14}}>{['My Subscription','My Post'].map(v=><TouchableOpacity key={v} onPress={()=>p.onTab?.(v)} style={{flex:1,padding:12,borderWidth:1,borderColor:tab===v?'#A994FF':'#394C69',borderRadius:11,backgroundColor:tab===v?'#7055D7':'#18263C',alignItems:'center'}}><Text style={{color:tab===v?'#FFF':'#B6C4D9',fontSize:12,fontWeight:'900'}}>{v}</Text></TouchableOpacity>)}</View>}
+  {p.loading?<ActivityIndicator color="#C9BAFF" style={{padding:38}}/>:items.length?<ScrollView showsVerticalScrollIndicator={false}>{items.map(item=><View key={item.id} style={{backgroundColor:'#141B2B',borderWidth:1,borderColor:'#354761',borderRadius:15,overflow:'hidden',marginBottom:14}}>
+    {item.poster_url?<Image source={{uri:item.poster_url}} style={{width:'100%',height:150,backgroundColor:'#0D1728'}} resizeMode="cover"/>:null}
+    <View style={{padding:13}}><Text style={{color:'#FFF',fontSize:16,fontWeight:'900'}}>{item.title||'TALKZY Activity'}</Text><Text style={{color:'#A6B5CA',fontSize:11,marginTop:6}}>{item.hosting_room?.room_name||'TALKZY Room'}</Text><Text style={{color:'#A6B5CA',fontSize:11,marginTop:5}}>{item.starts_at?new Date(item.starts_at).toLocaleString():'Schedule pending'}</Text>{item.welcome_message?<Text style={{color:'#F1F4FA',fontSize:13,lineHeight:19,marginTop:10}}>{item.welcome_message}</Text>:null}{item.description?<Text style={{color:'#A9B8CE',fontSize:12,lineHeight:18,marginTop:6}}>{item.description}</Text>:null}
+    {discover?<TouchableOpacity onPress={()=>p.onSubscribe?.(item.id,!item.is_subscribed)} style={{backgroundColor:'#6B50CF',borderRadius:10,padding:11,alignItems:'center',marginTop:12}}><Text style={{color:'#FFF',fontWeight:'900'}}>{item.is_subscribed?'Subscribed ✓':'Subscribe'}</Text></TouchableOpacity>:tab==='My Subscription'?<TouchableOpacity onPress={()=>p.onUnsubscribe?.(item.id)} style={{backgroundColor:'#26334A',borderWidth:1,borderColor:'#465772',borderRadius:10,padding:11,alignItems:'center',marginTop:12}}><Text style={{color:'#FFF',fontWeight:'900'}}>Unsubscribe</Text></TouchableOpacity>:null}
+    </View></View>)}</ScrollView>:<View style={{flex:1,alignItems:'center',justifyContent:'center',padding:24}}><Text style={{fontSize:42}}>{tab==='My Post'?'📝':'🎉'}</Text><Text style={{color:'#FFF',fontSize:16,fontWeight:'900',marginTop:13}}>{emptyTitle}</Text><Text style={{color:'#A9B8CE',fontSize:12,lineHeight:18,textAlign:'center',marginTop:8}}>{emptyText}</Text></View>}
+ </View>;
+}
