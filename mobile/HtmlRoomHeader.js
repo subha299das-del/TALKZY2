@@ -29,7 +29,7 @@ export default function HtmlRoomHeader({ room, levelImage, people = [], userCoun
     </div><script>
       const d=${data};const send=type=>window.ReactNativeWebView?.postMessage(type);
       document.getElementById('name').textContent=d.room.name;document.getElementById('family-tier').style.display=d.room.family?'inline-flex':'none';document.getElementById('rid').textContent='ID: '+d.room.id;
-      const dp=document.getElementById('dp');if(d.room.dp){dp.src=d.room.dp}else{dp.replaceWith(Object.assign(document.createElement('div'),{className:'dp fallback',textContent:'♫'}))}
+      const dp=document.getElementById('dp');const showDpFallback=()=>{if(!dp.isConnected)return;const fallback=document.createElement('div');fallback.className='dp fallback';fallback.textContent='♫';dp.replaceWith(fallback)};if(d.room.dp){dp.onerror=showDpFallback;dp.src=d.room.dp}else{showDpFallback()}
       if(d.room.levelImage){document.getElementById('level').src=d.room.levelImage;}else{document.getElementById('level').style.display='none';}
       document.getElementById('tourist').textContent=d.tourist?'TOURIST VISIT · NOT A MEMBER':'';
       document.getElementById('count').textContent=d.userCount;
