@@ -9591,6 +9591,11 @@ function renderCreateRoomActivity() {
         time={activityStartTime}
         duration={activityDuration}
         guests={activityGuestTalkzyIds}
+        onTitleChange={setActivityTitle}
+        onWelcomeChange={setActivityWelcomeMessage}
+        onDescriptionChange={setActivityDescription}
+        onGuestsChange={setActivityGuestTalkzyIds}
+        onDurationChange={setActivityDuration}
         roomName={hostRoom?.room_name || hostRoom?.name || 'Your Room'}
         balance={walletBalance}
         saving={creatingCommunityActivity}
