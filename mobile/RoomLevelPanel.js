@@ -84,7 +84,7 @@ export default function RoomLevelPanel({ visible, room, api, onRoomUpdated, onCl
   }, [visible, room?.id, api]);
   const currentLevel = Math.max(0, Math.min(6, Number(liveRoom?.room_level ?? liveRoom?.level ?? 0) || 0));
   const active = LEVELS[selectedLevel] || LEVELS[0];
-  const required = LEVEL_THRESHOLDS[selectedLevel] || 0;
+  const required = LEVEL_THRESHOLDS[selectedLevel] || (selectedLevel === 0 ? LEVEL_THRESHOLDS[1] : 0);
   const roomExp = Math.max(0, Number(liveRoom?.room_exp || 0));
   const progress = required > 0 ? Math.max(0, Math.min(1, roomExp / required)) : 0;
   const { width, height } = Dimensions.get('window');
