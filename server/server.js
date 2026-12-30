@@ -4292,7 +4292,7 @@ app.get('/api/rooms/joined', userAuth, async (req, res) => {
 
     if (roomError) throw roomError;
 
-    return res.json({
+    return res.set('Cache-Control', 'no-store').json({
       rooms: rooms || [],
       count: rooms?.length || 0
     });
@@ -4336,7 +4336,7 @@ app.get('/api/rooms/followed', userAuth, async (req, res) => {
 
     if (roomError) throw roomError;
 
-    return res.json({
+    return res.set('Cache-Control', 'no-store').json({
       rooms: rooms || [],
       count: rooms?.length || 0
     });
