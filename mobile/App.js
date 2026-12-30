@@ -2919,7 +2919,7 @@ async function sendRoomGift() {
   if (selectedRoomGiftRecipientId && !selectedRecipient) return Alert.alert('Recipient unavailable', 'That person is no longer in the room.');
   const giftRecipients = selectedRecipient
     ? [selectedRecipient]
-    : micSeats.filter(seat => seat.user_id).map(seat => ({
+    : micSeats.filter(seat => seat.user_id && seat.user_id !== session.user.id).map(seat => ({
         user_id: seat.user_id,
         display_name: seat.display_name || 'TALKZY User',
         avatar_url: seat.avatar_url || null
@@ -6274,6 +6274,10 @@ function renderRoomInterior() {
               <View style={{ width: '100%' }}>
                 <Text style={{ color: '#F3E8C8', fontSize: 11, fontWeight: '900', marginBottom: 7 }}>SEND GIFT TO</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+                  <TouchableOpacity onPress={() => setSelectedRoomGiftRecipientId(null)} style={{ flexDirection: 'row', alignItems: 'center', marginRight: 8, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 18, borderWidth: 1, borderColor: selectedRoomGiftRecipientId === null ? '#D9A83C' : '#45454F', backgroundColor: selectedRoomGiftRecipientId === null ? '#453719' : '#25242B' }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>🎙️ Everyone on mic ({micSeats.filter(seat => seat.user_id && seat.user_id !== session?.user?.id).length})</Text>
+                    {selectedRoomGiftRecipientId === null ? <Text style={{ color: '#D9A83C', marginLeft: 5 }}>✓</Text> : null}
+                  </TouchableOpacity>
                   {roomPresence.filter(person => person.user_id !== session?.user?.id).map(person => (
                     <TouchableOpacity key={person.user_id} onPress={() => setSelectedRoomGiftRecipientId(person.user_id)} style={{ flexDirection: 'row', alignItems: 'center', marginRight: 8, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 18, borderWidth: 1, borderColor: selectedRoomGiftRecipientId === person.user_id ? '#D9A83C' : '#45454F', backgroundColor: selectedRoomGiftRecipientId === person.user_id ? '#453719' : '#25242B' }}>
                       {person.avatar_url ? <Image source={{ uri: person.avatar_url }} style={{ width: 24, height: 24, borderRadius: 12, marginRight: 5 }} /> : <Text style={{ marginRight: 5 }}>👤</Text>}
