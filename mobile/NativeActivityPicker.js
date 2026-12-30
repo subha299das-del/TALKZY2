@@ -1,0 +1,11 @@
+import React, { useMemo } from 'react';
+import { Modal, View, Text, ScrollView, TouchableOpacity } from 'react-native';
+export default function NativeActivityPicker({visible,mode,value,onSelect,onClose}) {
+ const dateMode=mode==='date';
+ const items=useMemo(()=>dateMode?Array.from({length:120},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+i);return {value:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),label:d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'long',year:'numeric'})}}):Array.from({length:48},(_,i)=>{const h=Math.floor(i/2),m=i%2?30:0,v=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');return {value:v,label:v}}),[dateMode]);
+ return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}><View style={{flex:1,backgroundColor:'rgba(0,0,0,.68)',justifyContent:'flex-end'}}><View style={{height:'72%',backgroundColor:'#141B2B',borderTopLeftRadius:20,borderTopRightRadius:20,padding:16}}>
+  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingBottom:14,borderBottomWidth:1,borderBottomColor:'#34415A'}}><Text style={{color:'#F5F7FF',fontSize:17,fontWeight:'900'}}>{dateMode?'Select Activity Date':'Select Start Time'}</Text><TouchableOpacity onPress={onClose} style={{backgroundColor:'#283650',borderRadius:9,padding:9}}><Text style={{color:'#C5B7FF',fontWeight:'900'}}>CLOSE</Text></TouchableOpacity></View>
+  <Text style={{color:'#9BA8C4',fontSize:11,paddingVertical:12}}>{dateMode?'Choose a date for your room activity.':'Choose the activity start time.'}</Text>
+  <ScrollView style={{flex:1}}>{items.map(item=><TouchableOpacity key={item.value} onPress={()=>onSelect?.(item.value)} style={{borderWidth:1,borderColor:item.value===value?'#9B83FF':'transparent',backgroundColor:item.value===value?'#33285F':'#1B2540',padding:14,borderRadius:10,marginBottom:7}}><Text style={{color:'#E7EBF5',fontSize:13,fontWeight:'700'}}>{item.label}{item.value===value?'  ✓':''}</Text></TouchableOpacity>)}</ScrollView>
+ </View></View></Modal>;
+}
