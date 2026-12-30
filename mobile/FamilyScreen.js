@@ -264,7 +264,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, onOpen
     const tierIcons=Object.fromEntries(FAMILY_LEVEL_ORDER.map(name=>[name,Image.resolveAssetSource(FAMILY_LEVEL_ICONS[name])?.uri||'']));
     return <View style={{flex:1,backgroundColor:'#090C18'}}>
       <ScrollView contentContainerStyle={{paddingBottom:24}}>
-        <HtmlFamilyLevelPanel selectedLevel={selectedLevel} familyName={data.my_family?.name||''} total={familyTotalExp} target={target} progress={progress} privileges={selectedConfig?.privileges||{}} tierIcons={tierIcons} tierImageSources={FAMILY_LEVEL_ICONS}
+        <HtmlFamilyLevelPanel selectedLevel={selectedLevel} familyName={data.my_family?.name||''} total={familyTotalExp} target={target} progress={progress} privileges={selectedConfig?.privileges||{}} tierIcons={tierIcons} tierImageSources={FAMILY_LEVEL_ICONS} emblemSource={FAMILY_ART[tier]?.flag}
           onSelectLevel={setSelectedLevel} onBack={()=>setFamilyPage('home')} onRefresh={load}
           onInfo={()=>Alert.alert('Family EXP','Eligible Gold gifts from family Owners, Admins and Members in any TALKZY room contribute their full Gold value to family EXP. Visitor gifts do not count.')}/>
       </ScrollView>
