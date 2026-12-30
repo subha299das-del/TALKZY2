@@ -5468,26 +5468,90 @@ function NativeRoomChatFeed({ messages = [], giftActivities = [], textColor = '#
   );
 }
 
-function NativeRoomMicControlPopup({ seat, occupied, seatClosed, micClosed, onAction }) {
-  const actions = [
-    ['take', occupied ? 'Leave microphone' : 'Take microphone'],
-    ['remove', 'Remove occupant'],
-    ['seat', seatClosed ? 'Open seat' : 'Close seat'],
-    ['mic', micClosed ? 'Open microphone' : 'Mute microphone']
-  ];
+function HtmlRoomMicControlPopup({ seat, ownSeat = false, seatClosed = false, micClosed = false, onAction }) {
+  const data = JSON.stringify({
+    seat: Number(seat) || 0,
+    ownSeat: !!ownSeat,
+    seatClosed: !!seatClosed,
+    micClosed: !!micClosed
+  }).replace(/</g, '\\u003c');
+
+  const html = `<!doctype html>
+<html><head>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Arial,sans-serif}
+body{display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.72)}
+.popup{width:100%;max-width:330px;padding:17px;border:1px solid #a98548;border-radius:19px;background:linear-gradient(150deg,#1b2b43,#0b1425);box-shadow:0 12px 35px #0009;color:#fff}
+.header{display:flex;align-items:center;justify-content:space-between;padding-bottom:13px;margin-bottom:10px;border-bottom:1px solid #ffffff18}
+.heading{font-size:14px;font-weight:900;letter-spacing:1px;color:#f3d18e}
+.seat-info{font-size:10px;color:#a4b5ca;margin-top:5px}
+.close{width:29px;height:29px;border:1px solid #ffffff25;border-radius:50%;background:#ffffff0b;color:white;font-size:19px}
+.option{width:100%;min-height:59px;margin:8px 0;padding:9px 11px;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid #ffffff18;border-radius:13px;background:linear-gradient(110deg,#20334d,#142239);color:white}
+.option:active{transform:scale(.985)}
+.option:disabled{opacity:.42}
+.iconbox{width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:11px;background:#ffffff0d}
+.iconbox svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.copy{flex:1}.title{font-size:13px;font-weight:bold}.sub{font-size:10px;color:#9eafc5;margin-top:4px}
+.arrow{font-size:19px;color:#8295ae}.green{color:#5ce0a1}.red{color:#ff7881}.gold{color:#f3cc7e}
+</style></head><body>
+<section class="popup">
+ <header class="header">
+  <div><div class="heading">MIC CONTROLS</div><div class="seat-info">MICROPHONE SEAT ${d.seat}</div></div>
+  <button class="close" data-action="CLOSE_POPUP" aria-label="Close">×</button>
+ </header>
+ <div id="options"></div>
+</section>
+<script>
+const d=${data};
+const icons={
+ join:'<svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="4"/><path d="M5 11v2a7 7 0 0 0 14 0v-2M12 20v3M8 23h8M19 4v6M16 7h6"/></svg>',
+ leave:'<svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="4"/><path d="M5 11v2a7 7 0 0 0 14 0v-2M12 20v3M8 23h8M16 5l5 5M21 5l-5 5"/></svg>',
+ onMic:'<svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="4"/><path d="M5 11v2a7 7 0 0 0 14 0v-2M12 20v3M8 23h8M17 4l2 2 4-4"/></svg>',
+ closeSeat:'<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1"/><path d="M12 16v2"/></svg>',
+ openSeat:'<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7-2"/><circle cx="12" cy="15" r="1"/><path d="M12 16v2"/></svg>',
+ mute:'<svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="4"/><path d="M5 11v2a7 7 0 0 0 14 0v-2M12 20v3M8 23h8M3 3l18 18"/></svg>',
+ unmute:'<svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="4"/><path d="M5 11v2a7 7 0 0 0 14 0v-2M12 20v3M8 23h8M19 7l2-2M20 10h3"/></svg>'
+};
+function item(action,title,sub,icon,color,disabled){
+ return '<button class="option" data-action="'+action+'" '+(disabled?'disabled':'')+'>'+
+ '<span class="iconbox '+color+'">'+icon+'</span><span class="copy"><div class="title">'+title+'</div><div class="sub">'+sub+'</div></span><span class="arrow">›</span></button>';
+}
+let html='';
+if(d.ownSeat){
+ html=item('LEAVE_MIC','Leave the Mic','Leave your current microphone',icons.leave,'gold',false);
+}else{
+ html=item(d.currentSeat?'SWITCH_MIC_SEAT':'JOIN_MIC',d.currentSeat?'On Mic':'Join the Mic',d.currentSeat?'Move to this empty microphone seat':'Join this microphone seat',d.currentSeat?icons.onMic:icons.join,'green',d.seatClosed);
+ html+=d.seatClosed
+  ?item('OPEN_SEAT','Open Seat','Allow members to use this seat',icons.openSeat,'green',false)
+  :item('CLOSE_SEAT','Close Seat','Prevent members from using this seat',icons.closeSeat,'red',false);
+ html+=d.micClosed
+  ?item('UNMUTE_MIC','Unmute the Mic','Enable microphone audio for this seat',icons.unmute,'green',false)
+  :item('MUTE_MIC','Mute the Mic','Disable microphone audio for this seat',icons.mute,'red',false);
+}
+document.getElementById('options').innerHTML=html;
+document.addEventListener('click',function(e){
+ const b=e.target.closest('button[data-action]');if(!b||b.disabled)return;
+ if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'ROOM_MIC_POPUP_ACTION',action:b.dataset.action}));
+});
+</script></body></html>`;
+
   return (
-    <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'center', padding: 28 }}>
-      <View style={{ backgroundColor: '#121D2A', borderRadius: 18, padding: 18, borderWidth: 1, borderColor: '#B18A4D' }}>
-        <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900', marginBottom: 14 }}>MICROPHONE {seat}</Text>
-        {actions.map(([action, label]) => (
-          <TouchableOpacity key={action} onPress={() => onAction?.(action)} style={{ paddingVertical: 12, paddingHorizontal: 13, borderRadius: 10, marginBottom: 7, backgroundColor: '#223346' }}>
-            <Text style={{ color: '#F4E9D4', fontSize: 12, fontWeight: '800' }}>{label}</Text>
-          </TouchableOpacity>
-        ))}
-        <TouchableOpacity onPress={() => onAction?.('cancel')} style={{ padding: 11, alignItems: 'center' }}>
-          <Text style={{ color: '#B9C4CF', fontWeight: '800' }}>Cancel</Text>
-        </TouchableOpacity>
-      </View>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+      <WebView
+        source={{ html }}
+        originWhitelist={['*']}
+        javaScriptEnabled
+        scrollEnabled={false}
+        onMessage={event => {
+          try {
+            const message = JSON.parse(event.nativeEvent.data);
+            if (message.type === 'ROOM_MIC_POPUP_ACTION') onAction?.(message.action);
+          } catch {}
+        }}
+        style={{ flex: 1, backgroundColor: 'transparent' }}
+      />
     </View>
   );
 }
@@ -6061,7 +6125,14 @@ function renderRoomInterior() {
           const isRoomAdmin = roomPresence.some(person => person.user_id === session?.user?.id && person.presence_role === 'admin');
           const canControlMics = isRoomOwner || isRoomAdmin;
           if (isRoomTourist && !touristsOnMic && !canControlMics) return;
-          if (canControlMics) { setMicControlSeat(seat); setShowMicControlPopup(true); return; }
+          if (canControlMics) {
+            // Owner/admin popup is only available on their own seat or an empty seat.
+            // Tapping another member's occupied seat must not open the controls.
+            if (isOccupied && !isMySeat) return;
+            setMicControlSeat(seat);
+            setShowMicControlPopup(true);
+            return;
+          }
           if (seatIsClosed) { Alert.alert('Seat closed', 'The room owner or admin has closed this seat.'); return; }
           if (isOccupied && !isMySeat) {
             Alert.alert('Seat occupied', `${occupiedSeat.display_name || 'Someone'} is already on this microphone.`);
@@ -6185,68 +6256,63 @@ function renderRoomInterior() {
 })()}
 
 <Modal visible={showMicControlPopup} transparent animationType="fade" onRequestClose={() => setShowMicControlPopup(false)}>
-  <NativeRoomMicControlPopup
+  <HtmlRoomMicControlPopup
     seat={micControlSeat}
-    occupied={micSeats.some(item => item.seat_number === micControlSeat)}
-    seatClosed={!!micControls.find(x => x.seat_number === micControlSeat)?.seat_closed}
-    micClosed={!!micControls.find(x => x.seat_number === micControlSeat)?.mic_closed}
+    ownSeat={micSeats.some(item => Number(item.seat_number) === Number(micControlSeat) && item.user_id === session?.user?.id)}
+    seatClosed={!!micControls.find(x => Number(x.seat_number) === Number(micControlSeat))?.seat_closed}
+    micClosed={!!micControls.find(x => Number(x.seat_number) === Number(micControlSeat))?.mic_closed}
+    currentSeat={myMicSeat}
     onAction={action => {
-      if (action === 'cancel') { setShowMicControlPopup(false); return; }
+      if (action === 'CLOSE_POPUP') { setShowMicControlPopup(false); return; }
       const actionRoomId = selectedRoom?.id;
       const actionUserId = session?.user?.id;
-      if (!actionRoomId || !actionUserId) return;
+      const actionSeat = Number(micControlSeat);
+      if (!actionRoomId || !actionUserId || !Number.isInteger(actionSeat)) return;
+
       const actionVersion = ++micSeatActionVersionRef.current;
       const isCurrentAction = () =>
         actionVersion === micSeatActionVersionRef.current &&
         activeAuthUserIdRef.current === actionUserId &&
         roomChatActiveRoomIdRef.current === actionRoomId;
-      const occupiedSeat = micSeats.find(item => item.seat_number === micControlSeat);
-      const control = micControls.find(x => x.seat_number === micControlSeat);
-      if (action === 'take') {
-        if (control?.seat_closed) { Alert.alert('Seat closed', 'Open the seat first before taking it.'); return; }
-        if (occupiedSeat && occupiedSeat.user_id !== actionUserId) { Alert.alert('Seat occupied', 'This mic is already occupied. Takeover is not enabled.'); return; }
-        (async () => { try {
+
+      (async () => {
+        try {
           if (!isCurrentAction()) return;
-          if (occupiedSeat?.user_id === actionUserId) await api(`/api/rooms/${actionRoomId}/mic-seats`, { method: 'DELETE' });
-          else await api(`/api/rooms/${actionRoomId}/mic-seats/${micControlSeat}`, { method: 'POST' });
-          if (isCurrentAction()) await loadRoomMicSeats(actionRoomId);
-        } catch (e) { if (isCurrentAction()) Alert.alert('Mic error', e.message); } })();
-        return;
-      }
-      if (action === 'remove') {
-        Alert.alert('Remove from microphone?', 'This person will leave the mic seat but will remain in the room.', [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Remove', style: 'destructive', onPress: async () => {
-            try {
-              await api(`/api/rooms/${actionRoomId}/mic-seats/${micControlSeat}/control`, {
-                method: 'PATCH', body: JSON.stringify({ action: 'remove_occupant' })
-              });
-              if (!isCurrentAction()) return;
-              await loadRoomMicSeats(actionRoomId);
-              if (isCurrentAction()) setShowMicControlPopup(false);
-            } catch (e) { if (isCurrentAction()) Alert.alert('Remove failed', e.message); }
-          }}
-        ]);
-        return;
-      }
-      if (action === 'seat' || action === 'mic') {
-        const closed = action === 'seat' ? !!control?.seat_closed : !!control?.mic_closed;
-        const nextAction = action === 'seat'
-          ? (closed ? 'open_seat' : 'close_seat')
-          : (closed ? 'open_mic' : 'close_mic');
-        (async () => {
-          try {
-            await api(`/api/rooms/${actionRoomId}/mic-seats/${micControlSeat}/control`, {
-              method: 'PATCH', body: JSON.stringify({ action: nextAction })
+
+          const selectedOccupant = micSeats.find(item => Number(item.seat_number) === actionSeat);
+          const selectedControl = micControls.find(item => Number(item.seat_number) === actionSeat) || {};
+          const isOwnSelectedSeat = selectedOccupant?.user_id === actionUserId;
+
+          if (action === 'LEAVE_MIC') {
+            if (!isOwnSelectedSeat) throw new Error('You are no longer sitting on this microphone.');
+            await api(`/api/rooms/${actionRoomId}/mic-seats`, { method: 'DELETE' });
+          } else if (action === 'JOIN_MIC' || action === 'SWITCH_MIC_SEAT') {
+            if (selectedOccupant && !isOwnSelectedSeat) throw new Error('This microphone is already occupied.');
+            if (selectedControl.seat_closed) throw new Error('This seat is closed. Open it before joining.');
+            await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}`, { method: 'POST' });
+          } else {
+            const controlActions = {
+              CLOSE_SEAT: 'close_seat',
+              OPEN_SEAT: 'open_seat',
+              MUTE_MIC: 'close_mic',
+              UNMUTE_MIC: 'open_mic'
+            };
+            const apiAction = controlActions[action];
+            if (!apiAction) return;
+            if (selectedOccupant && !isOwnSelectedSeat) throw new Error('This microphone is occupied. Controls are unavailable.');
+            await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}/control`, {
+              method: 'PATCH',
+              body: JSON.stringify({ action: apiAction })
             });
-            if (!isCurrentAction()) return;
-            await loadRoomMicSeats(actionRoomId);
-            if (isCurrentAction()) setShowMicControlPopup(false);
-          } catch (e) {
-            if (isCurrentAction()) Alert.alert('Control failed', e.message);
           }
-        })();
-      }
+
+          if (!isCurrentAction()) return;
+          await loadRoomMicSeats(actionRoomId);
+          if (isCurrentAction()) setShowMicControlPopup(false);
+        } catch (error) {
+          if (isCurrentAction()) Alert.alert('Microphone control', error.message || 'Could not update this microphone.');
+        }
+      })();
     }}
   />
 </Modal>
