@@ -3,9 +3,10 @@ import { View, Text, TouchableOpacity } from 'react-native';
 
 const SETS = {
   mine: [
+    { label: 'Created', value: 'Created' },
     { label: 'Recent', value: 'Recent' },
     { label: 'Joined', value: 'Joined' },
-    { label: 'Follow', value: 'Follow' }
+    { label: 'Followed', value: 'Follow' }
   ],
   popular: [
     { label: 'Hot', value: 'Hot' },
