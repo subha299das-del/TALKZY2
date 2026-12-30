@@ -74,7 +74,6 @@ export default function RoomLevelPanel({ visible, room, api, onRoomUpdated, onCl
         const data = response?.room || response;
         if (data && active) {
           setLiveRoom(previous => ({ ...previous, ...data }));
-          setSelectedLevel(Math.max(0, Math.min(6, Number(data.room_level ?? data.level ?? 0) || 0)));
           if (typeof onRoomUpdated === 'function') onRoomUpdated(data);
         }
       } catch (error) { console.log('Room level load:', error.message); }
