@@ -57,7 +57,6 @@ import HtmlDirectChat from './HtmlDirectChat';
 import HtmlFamilyChat from './HtmlFamilyChat';
 import HtmlNotificationDetails from './HtmlNotificationDetails';
 import HtmlMomentTopics from './HtmlMomentTopics';
-import HtmlMomentComposer from './HtmlMomentComposer';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import NativeCountryRegionScreen from './NativeCountryRegionScreen';
 import NativeRoomDiscovery from './NativeRoomDiscovery';
@@ -11340,18 +11339,22 @@ if (screen === 'profile' || profileIncomplete) {
             <TouchableOpacity activeOpacity={0.88} onPress={() => setMomentComposerVisible(true)} style={{ position: 'absolute', right: 17, bottom: 82, width: 54, height: 54, borderRadius: 27, backgroundColor: '#20DCC0', alignItems: 'center', justifyContent: 'center', elevation: 9, shadowColor: '#16CDB8', shadowOpacity: 0.28, shadowRadius: 9, shadowOffset: { width: 0, height: 4 } }}>
               <Text style={{ color: '#FFFFFF', fontSize: 29, fontWeight: '500', lineHeight: 34 }}>✎</Text>
             </TouchableOpacity>
-            <HtmlMomentComposer
-              visible={momentComposerVisible}
-              draft={momentDraft}
-              topic={momentDraftTopic}
-              media={momentMedia}
-              posting={momentPosting}
-              onDraftChange={setMomentDraft}
-              onTopicChange={setMomentDraftTopic}
-              onChooseMedia={chooseMomentMedia}
-              onPublish={publishMoment}
-              onClose={() => setMomentComposerVisible(false)}
-            />
+            <Modal visible={momentComposerVisible} animationType="slide" transparent onRequestClose={() => setMomentComposerVisible(false)}>
+              <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.38)', justifyContent: 'flex-end' }}>
+                <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 16, minHeight: 360 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: '#202925', fontSize: 17, fontWeight: '900' }}>Create Moment</Text><TouchableOpacity onPress={() => setMomentComposerVisible(false)}><Text style={{ color: '#7D8983', fontSize: 24 }}>×</Text></TouchableOpacity></View>
+                  <TextInput value={momentDraft} onChangeText={setMomentDraft} multiline placeholder="Share your moment..." placeholderTextColor="#A0AAA5" style={{ color: '#26312C', minHeight: 105, textAlignVertical: 'top', fontSize: 14, marginTop: 15 }} />
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 34, marginTop: 4 }}>
+                    {[{ name: 'Sweet memories', icon: '🌸' }, { name: 'My Falla trip', icon: '🌿' }, { name: 'Good Vibe', icon: '🌅' }, { name: 'Quotes', icon: '💬' }, { name: 'Falla game', icon: '🎮' }, { name: 'Cricket', icon: '🏏' }].map(topic => <TouchableOpacity key={topic.name} onPress={() => setMomentDraftTopic(current => current === topic.name ? '' : topic.name)} style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 14, marginRight: 7, backgroundColor: momentDraftTopic === topic.name ? '#20D9B5' : '#F0F5F2' }}><Text style={{ color: momentDraftTopic === topic.name ? '#FFFFFF' : '#6F7C75', fontSize: 10, fontWeight: '800' }}>{topic.icon} {topic.name}</Text></TouchableOpacity>)}
+                  </ScrollView>
+                  {!!momentMedia.length && <ScrollView horizontal style={{ maxHeight: 90 }}>{momentMedia.map(uri => <Image key={uri} source={{ uri }} style={{ width: 78, height: 78, borderRadius: 8, marginRight: 7 }} />)}</ScrollView>}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 15 }}>
+                    <TouchableOpacity onPress={chooseMomentMedia} style={{ backgroundColor: '#E7F8F1', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 9 }}><Text style={{ color: '#179F87', fontWeight: '800' }}>＋ Photos ({momentMedia.length}/4)</Text></TouchableOpacity>
+                    <TouchableOpacity disabled={momentPosting} onPress={publishMoment} style={{ backgroundColor: '#20D5B5', paddingHorizontal: 22, paddingVertical: 10, borderRadius: 18, opacity: momentPosting ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{momentPosting ? 'Posting…' : 'Post'}</Text></TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            </Modal>
             <Modal visible={momentGiftVisible} animationType="slide" transparent onRequestClose={() => setMomentGiftVisible(false)}>
               <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' }}>
                 <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 17, paddingBottom: 26 }}>
