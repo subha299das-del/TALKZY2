@@ -4407,8 +4407,10 @@ async function loadMyRooms(currentSession = session) {
   }
   const requestUserId = currentSession.user.id;
   if (activeAuthUserIdRef.current && activeAuthUserIdRef.current !== requestUserId) return;
-  // During initial session hydration this ref may briefly be empty; only reject a different authenticated user.
-  const isCurrentUserRequest = () => !activeAuthUserIdRef.current || activeAuthUserIdRef.current === requestUserId;
+  // Bind an uninitialized auth reference to this session before any async work.
+  // A later sign-out/account switch clears or changes it and invalidates this request.
+  if (!activeAuthUserIdRef.current) activeAuthUserIdRef.current = requestUserId;
+  const isCurrentUserRequest = () => activeAuthUserIdRef.current === requestUserId;
 
   const cacheKey = `talkzy_my_rooms_${requestUserId}`;
 
