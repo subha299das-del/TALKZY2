@@ -7646,6 +7646,10 @@ function renderRoomInterior() {
           announcement={roomSettingAnnouncement}
           dp={roomSettingDp || selectedRoom.room_dp_url}
           roomName={selectedRoom.room_name || selectedRoom.name || 'Your Room'}
+          roomId={selectedRoom.room_talkzy_id || selectedRoom.id}
+          roomLevel={selectedRoom.room_level ?? selectedRoom.level ?? 1}
+          familyName={selectedRoom.family_name || ''}
+          familyTag={selectedRoom.family_tag || selectedRoom.family_short_tag || selectedRoom.family_name || ''}
           locked={roomSettingsType}
           admin={roomSettingsAdminMode}
           permissions={roomGameStartPermissions}
