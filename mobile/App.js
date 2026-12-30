@@ -4557,6 +4557,7 @@ async function refreshCurrentAppContent() {
       if (roomTab === 'Mine') {
         if (mineTab === 'Joined') await loadJoinedRooms();
         else if (mineTab === 'Follow') await loadFollowedRooms();
+        else if (mineTab === 'Recent') await loadRecentRoomHistory();
         else await loadMyRooms();
       }
       else if (roomTab === 'Popular') await Promise.all([loadPopularRooms(popularRoomFilter, false), loadOfficialEvents()]);
@@ -4626,9 +4627,10 @@ useEffect(() => {
   }
   if (screen !== 'main' || activeTab !== 'Room') return;
   if (roomTab === 'Mine') {
-    if (mineTab === 'Joined') loadJoinedRooms();
+    if (mineTab === 'Created') loadMyRooms();
+    else if (mineTab === 'Joined') loadJoinedRooms();
     else if (mineTab === 'Follow') loadFollowedRooms();
-    else loadMyRooms();
+    else loadRecentRoomHistory();
   } else if (roomTab === 'Popular') {
     loadPopularRooms(popularRoomFilter, false);
     loadOfficialEvents();
@@ -7822,41 +7824,45 @@ function renderRoomInterior() {
   // =========================================
 
   function renderMine() {
-    const ownedRoom = myRooms[0] || recentRooms.find(room => room?.owner_id === session?.user?.id && room?.status === 'active') || null;
-    const currentRooms = mineTab === 'Recent' ? recentRooms : mineTab === 'Joined' ? joinedRooms : followedRooms;
-    const emptyTitle = mineTab === 'Recent' ? 'No recent rooms' : mineTab === 'Joined' ? 'No joined rooms' : 'No followed rooms';
-    const emptyDescription = mineTab === 'Recent' ? 'Rooms you visit will appear here.' : mineTab === 'Joined' ? 'Rooms you join will appear here.' : 'Rooms you follow will appear here.';
+    const currentRooms = mineTab === 'Created' ? myRooms
+      : mineTab === 'Recent' ? recentRooms
+      : mineTab === 'Joined' ? joinedRooms
+      : followedRooms;
+    const emptyTitle = mineTab === 'Created' ? 'No created room'
+      : mineTab === 'Recent' ? 'No recent rooms'
+      : mineTab === 'Joined' ? 'No joined rooms'
+      : 'No followed rooms';
+    const emptyDescription = mineTab === 'Created' ? 'The room you create will appear here.'
+      : mineTab === 'Recent' ? 'Rooms you visit will appear here.'
+      : mineTab === 'Joined' ? 'Rooms you join will appear here.'
+      : 'Rooms you follow will appear here.';
+    const listLoading = (mineTab === 'Created' && !roomCreationEligibilityLoaded)
+      || (mineTab === 'Joined' && joinedRoomsLoading)
+      || (mineTab === 'Follow' && followedRoomsLoading);
+    const listError = mineTab === 'Created' ? roomLoadError
+      : mineTab === 'Joined' ? joinedRoomsError
+      : mineTab === 'Follow' ? followedRoomsError : '';
+    const retryList = () => {
+      if (mineTab === 'Created') loadMyRooms();
+      else if (mineTab === 'Joined') loadJoinedRooms();
+      else if (mineTab === 'Follow') loadFollowedRooms();
+      else loadRecentRoomHistory();
+    };
     return (
       <>
-        {ownedRoom ? <View style={{ marginBottom: 8 }}>{renderRoomCard(ownedRoom, false, true)}</View>
-          : roomLoadError ? <View style={{ paddingVertical: 12, alignItems: 'center' }}>
-              <Text style={{ color: '#D8A66B', fontSize: 11, textAlign: 'center' }}>Your room could not be loaded.</Text>
-              <TouchableOpacity onPress={() => loadMyRooms()} style={{ paddingHorizontal: 14, paddingVertical: 7, marginTop: 5, borderRadius: 7, backgroundColor: '#25352F' }}>
-                <Text style={{ color: '#20B99A', fontSize: 11, fontWeight: '800' }}>Retry</Text>
-              </TouchableOpacity>
-            </View>
-          : !roomCreationEligibilityLoaded ? <View style={{ paddingVertical: 12, alignItems: 'center' }}><ActivityIndicator color="#20B99A" /></View>
-          : !hasEverCreatedRoom ? <TouchableOpacity onPress={() => setScreen('createRoom')} style={{ backgroundColor: '#20B99A', borderRadius: 7, paddingVertical: 10, marginBottom: 9, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>＋ Create Your Room</Text></TouchableOpacity>
-          : null}
-        {ownedRoom && roomLoadError ? <View style={{ marginBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: '#D8A66B', fontSize: 10 }}>Room refresh failed.</Text>
-          <TouchableOpacity onPress={() => loadMyRooms()} style={{ paddingHorizontal: 10, paddingVertical: 5 }}>
-            <Text style={{ color: '#20B99A', fontSize: 10, fontWeight: '800' }}>Retry</Text>
-          </TouchableOpacity>
-        </View> : null}
         <View style={{ marginBottom: 8 }}>
           <NativeRoomListTabs mode="mine" activeTab={mineTab} onChange={setMineTab} />
         </View>
-        {(mineTab === 'Joined' && joinedRoomsLoading) || (mineTab === 'Follow' && followedRoomsLoading) ? <View style={{ paddingVertical: 22, alignItems: 'center' }}><ActivityIndicator color="#20B99A" /><Text style={{ color: '#A2A9B0', fontSize: 10, marginTop: 7 }}>Loading rooms...</Text></View>
-        : (mineTab === 'Joined' && joinedRoomsError) || (mineTab === 'Follow' && followedRoomsError) ? <View style={{ paddingVertical: 20, alignItems: 'center' }}><Text style={{ color: '#D8A66B', fontSize: 11, textAlign: 'center' }}>{mineTab === 'Joined' ? joinedRoomsError : followedRoomsError}</Text><TouchableOpacity onPress={() => mineTab === 'Joined' ? loadJoinedRooms() : loadFollowedRooms()} style={{ paddingHorizontal: 14, paddingVertical: 8, marginTop: 8, borderRadius: 8, backgroundColor: '#25352F' }}><Text style={{ color: '#20B99A', fontSize: 11, fontWeight: '800' }}>Retry</Text></TouchableOpacity></View>
+        {listLoading ? <View style={{ paddingVertical: 22, alignItems: 'center' }}><ActivityIndicator color="#20B99A" /><Text style={{ color: '#A2A9B0', fontSize: 10, marginTop: 7 }}>Loading rooms...</Text></View>
+        : listError ? <View style={{ paddingVertical: 20, alignItems: 'center' }}><Text style={{ color: '#D8A66B', fontSize: 11, textAlign: 'center' }}>{listError}</Text><TouchableOpacity onPress={retryList} style={{ paddingHorizontal: 14, paddingVertical: 8, marginTop: 8, borderRadius: 8, backgroundColor: '#25352F' }}><Text style={{ color: '#20B99A', fontSize: 11, fontWeight: '800' }}>Retry</Text></TouchableOpacity></View>
         : currentRooms.length === 0 ? <View style={{ paddingVertical: 22, alignItems: 'center' }}>
           <Text style={{ color: '#A2A9B0', fontSize: 12 }}>{emptyTitle}</Text>
           <Text style={{ color: '#A2A9B0', fontSize: 10, marginTop: 5, textAlign: 'center' }}>{emptyDescription}</Text>
-        </View> : currentRooms.map(room => <View key={room.id}>{renderRoomCard(room, false)}</View>)}
+          {mineTab === 'Created' && !hasEverCreatedRoom ? <TouchableOpacity onPress={() => setScreen('createRoom')} style={{ backgroundColor: '#20B99A', borderRadius: 7, paddingHorizontal: 18, paddingVertical: 9, marginTop: 12, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>＋ Create Your Room</Text></TouchableOpacity> : null}
+        </View> : currentRooms.map(room => <View key={room.id}>{renderRoomCard(room, false, mineTab === 'Created')}</View>)}
       </>
     );
   }
-
 
 
   // =========================================
