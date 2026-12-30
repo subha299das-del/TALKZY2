@@ -426,6 +426,7 @@ export default function Billionaire9Panel({ visible, onClose, onOpenWallet, api,
           <View style={{flexDirection:'row',gap:8,marginTop:4,marginBottom:24,transform:[{translateY:-6}]}}>
             <TouchableOpacity disabled={busy && !auto} onPress={toggleAuto} style={s.autoButton}><Text style={s.actionText}>{auto?'STOP AUTO':'AUTO'}</Text></TouchableOpacity>
             <TouchableOpacity disabled={busy} onPress={spin} style={[s.spinButton,{opacity:busy?.7:1}]}><Text style={s.actionText}>{busy?'SPINNING':'SPIN'}</Text></TouchableOpacity>
+          </View>
           {jackpotPopup&&<View style={{position:'absolute',top:0,left:0,right:0,bottom:0,zIndex:30,backgroundColor:'rgba(8,2,18,.94)',alignItems:'center',justifyContent:'center',padding:18}}>
             <View style={{width:'100%',maxWidth:390,borderRadius:24,borderWidth:3,borderColor:'#FFE66B',backgroundColor:'#271044',padding:22,alignItems:'center',elevation:28}}>
               <Text style={{fontSize:34}}>🏆</Text>
