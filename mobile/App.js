@@ -6122,10 +6122,10 @@ function renderRoomInterior() {
         game={micGame?.roomId === selectedRoom?.id ? micGame : null}
         reactions={roomReactions}
         onSeatPress={async seat => {
-          const occupiedSeat = micSeats.find(item => item.seat_number === seat);
+          const occupiedSeat = micSeats.find(item => Number(item.seat_number) === Number(seat));
           const isMySeat = occupiedSeat?.user_id === session?.user?.id;
           const isOccupied = !!occupiedSeat;
-          const seatControl = micControls.find(item => item.seat_number === seat) || {};
+          const seatControl = micControls.find(item => Number(item.seat_number) === Number(seat)) || {};
           const seatIsClosed = !!seatControl.seat_closed;
           const isRoomOwner = selectedRoom?.owner_id === session?.user?.id;
           const isRoomAdmin = roomPresence.some(person => person.user_id === session?.user?.id && person.presence_role === 'admin');
