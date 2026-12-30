@@ -5566,17 +5566,34 @@ function NativeRoomRightRail({ posterUrl, loading, greedyUri, gamesUri, rocketUr
   ];
   return (
     <View style={{ position: 'absolute', right: 8, bottom, zIndex: 30, alignItems: 'center', gap: 10 }}>
-      {actions.map(([action, emoji, label, uri]) => (
-        <TouchableOpacity key={action} onPress={() => onAction?.(action)} activeOpacity={0.8} style={{ width: 54, alignItems: 'center' }}>
-          <View style={{ width: 43, height: 43, borderRadius: 14, backgroundColor: '#18283A', borderWidth: 1, borderColor: '#A88754', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            {action === 'HOT_EVENT' && uri ? <Image source={{ uri }} style={{ width: 43, height: 43 }} /> :
-              uri && action !== 'HOT_EVENT' ? <Image source={{ uri }} resizeMode="contain" style={{ width: 33, height: 33 }} /> :
-              <Text style={{ fontSize: 23 }}>{emoji}</Text>}
-            {action === 'HOT_EVENT' && loading && <View style={{ position: 'absolute', right: 2, top: 2 }}><ActivityIndicator size="small" color="#FFFFFF" /></View>}
-          </View>
-          <Text style={{ color: '#FFFFFF', fontSize: 8, fontWeight: '900', marginTop: 2 }}>{label}</Text>
-        </TouchableOpacity>
-      ))}
+      {actions.map(([action, emoji, label, uri]) => {
+        const isHotEvent = action === 'HOT_EVENT';
+        return (
+          <TouchableOpacity
+            key={action}
+            onPress={() => onAction?.(action)}
+            activeOpacity={0.8}
+            style={{ width: isHotEvent ? 104 : 54, alignItems: 'center' }}
+          >
+            <View style={isHotEvent
+              ? { width: 96, height: 36, aspectRatio: 16 / 6, borderRadius: 8, backgroundColor: '#18283A', borderWidth: 1, borderColor: '#A88754', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', elevation: 5 }
+              : { width: 43, height: 43, borderRadius: 14, backgroundColor: '#18283A', borderWidth: 1, borderColor: '#A88754', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
+            >
+              {isHotEvent && uri
+                ? <Image source={{ uri }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+                : uri && !isHotEvent
+                  ? <Image source={{ uri }} resizeMode="contain" style={{ width: 33, height: 33 }} />
+                  : <Text style={{ fontSize: 23 }}>{emoji}</Text>}
+              {isHotEvent && loading && (
+                <View style={{ position: 'absolute', right: 3, top: 3 }}>
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                </View>
+              )}
+            </View>
+            <Text style={{ color: '#FFFFFF', fontSize: 8, fontWeight: '900', marginTop: 2 }}>{label}</Text>
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 }
