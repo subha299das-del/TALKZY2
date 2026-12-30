@@ -414,27 +414,32 @@ function seatDisplayName(value, compact = false) {
 class RoomRenderBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { error: null };
+    this.state = { error: null, componentStack: '' };
   }
   static getDerivedStateFromError(error) {
     return { error };
   }
   componentDidCatch(error, info) {
-    console.error('TALKZY room render failure:', error, info?.componentStack || '');
+    const componentStack = String(info?.componentStack || '');
+    console.error('TALKZY room render failure:', error, componentStack);
+    this.setState({ componentStack });
   }
   render() {
     if (this.state.error) {
       return (
-        <View style={{ flex: 1, backgroundColor: '#061522', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        <ScrollView style={{ flex: 1, backgroundColor: '#061522' }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
           <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', textAlign: 'center' }}>Room could not be displayed</Text>
           <Text selectable style={{ color: '#B9D7E8', fontSize: 12, marginTop: 10, textAlign: 'center' }}>{String(this.state.error?.message || this.state.error)}</Text>
-          <TouchableOpacity onPress={() => this.setState({ error: null })} style={{ marginTop: 18, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12, backgroundColor: '#167AA0' }}>
+          {!!this.state.componentStack && (
+            <Text selectable style={{ color: '#8FA9BA', fontSize: 10, marginTop: 12, textAlign: 'left', width: '100%' }}>{this.state.componentStack}</Text>
+          )}
+          <TouchableOpacity onPress={() => this.setState({ error: null, componentStack: '' })} style={{ marginTop: 18, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12, backgroundColor: '#167AA0' }}>
             <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>Retry room</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={this.props.onBack} style={{ marginTop: 10, paddingHorizontal: 24, paddingVertical: 10 }}>
             <Text style={{ color: '#B9D7E8', fontWeight: '800' }}>Back to rooms</Text>
           </TouchableOpacity>
-        </View>
+        </ScrollView>
       );
     }
     return this.props.children;
