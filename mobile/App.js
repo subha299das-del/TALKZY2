@@ -5717,7 +5717,7 @@ function renderRoomInterior() {
       {/* HTML ROOM HEADER — DP, family tier, room level and top action icons */}
       <HtmlRoomHeader
         room={selectedRoom}
-        levelImage={require('./assets/lv 1.png')}
+        levelImage={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(0, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0))]}
         people={roomPresence}
         userCount={roomPresence.length}
         tourist={isRoomTourist}
