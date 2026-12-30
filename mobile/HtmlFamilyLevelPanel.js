@@ -1,58 +1,65 @@
 import React, { useMemo } from 'react';
-import { View, Image } from 'react-native';
+import { View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 const PALETTES={
- Bronze:{bg:'#00200B',deep:'#003A12',accent:'#35B94B',light:'#D7F8E7',text:'#126B20'},
- Silver:{bg:'#071426',deep:'#17283F',accent:'#5C9DDE',light:'#DCEAFF',text:'#285B9C'},
- Amethyst:{bg:'#21003D',deep:'#3D075C',accent:'#B65BEA',light:'#F2D9FF',text:'#7931C8'},
- Gold:{bg:'#321300',deep:'#5B2100',accent:'#F3A33A',light:'#FFE2D4',text:'#D6532F'},
- Obsidian:{bg:'#281006',deep:'#572006',accent:'#F28B32',light:'#FFE0C2',text:'#A9430C'}
+ Bronze:{color:'#27d59b',glow:'rgba(39,213,155,.24)',dark:'#102d29'},
+ Silver:{color:'#66baff',glow:'rgba(102,186,255,.24)',dark:'#10243b'},
+ Amethyst:{color:'#b58aff',glow:'rgba(181,138,255,.24)',dark:'#281b42'},
+ Gold:{color:'#f4ca55',glow:'rgba(244,202,85,.24)',dark:'#302719'},
+ Obsidian:{color:'#ff9b45',glow:'rgba(255,155,69,.24)',dark:'#352017'}
 };
-const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export default function HtmlFamilyLevelPanel({variant='header',tier='Bronze',selectedLevel='Bronze I',familyName='',total=0,target=null,nextLevel=null,progress=0,privileges={},tierIcons={},tierImageSources={},onSelectLevel,onInfo}) {
- const p=PALETTES[tier]||PALETTES.Bronze;
- const levels=['Bronze','Silver','Amethyst','Gold','Obsidian'];
+const ORDER=['Bronze','Silver','Amethyst','Gold','Obsidian'];
+const ROMANS=['I','II','III','IV','V'];
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export default function HtmlFamilyLevelPanel({selectedLevel='Bronze I',familyName='',total=0,target=null,progress=0,privileges={},tierIcons={},onSelectLevel,onInfo,onBack,onRefresh}) {
+ const tier=ORDER.find(name=>selectedLevel.startsWith(name))||'Bronze';
+ const palette=PALETTES[tier];
  const cards=[
-  {key:'member_limit',title:'MEMBERS',value:privileges.member_limit==null?'—':Number(privileges.member_limit).toLocaleString('en-IN'),art:'member'},
-  {key:'admin_limit',title:'ADMINS',value:privileges.admin_limit==null?'—':Number(privileges.admin_limit).toLocaleString('en-IN'),art:'admin'},
-  {key:'spin_jackpot',title:'SPIN JACKPOT',value:privileges.spin_jackpot==null?'—':Number(privileges.spin_jackpot).toLocaleString('en-IN')+' Gold',art:'jackpot'},
-  {key:'daily_spin_count',title:'DAILY SPINS',value:privileges.daily_spin_count==null?'—':Number(privileges.daily_spin_count).toLocaleString('en-IN')+' spins',art:'spins'},
-  {key:'nameplate',title:'FAMILY NAMEPLATE',value:privileges.nameplate?'Unlocked':'—',art:'nameplate'},
-  {key:'flag',title:'FAMILY FLAG',value:privileges.flag?'Unlocked':'—',art:'flag'}
+  ['MEMBERS',privileges.member_limit==null?'—':Number(privileges.member_limit).toLocaleString('en-IN')],
+  ['ADMINS',privileges.admin_limit==null?'—':Number(privileges.admin_limit).toLocaleString('en-IN')],
+  ['SPIN JACKPOT',privileges.spin_jackpot==null?'—':Number(privileges.spin_jackpot).toLocaleString('en-IN')+' Gold'],
+  ['DAILY SPINS',privileges.daily_spin_count==null?'—':Number(privileges.daily_spin_count).toLocaleString('en-IN')],
+  ['FAMILY NAMEPLATE',privileges.nameplate?'Unlocked':'—'],
+  ['FAMILY FLAG',privileges.flag?'Unlocked':'—']
  ];
- const FAMILY_POINT_TARGETS={
-  'Bronze I':2000000,'Bronze II':4000000,'Bronze III':6000000,'Bronze IV':8000000,'Bronze V':10000000,
-  'Silver I':15000000,'Silver II':20000000,'Silver III':25000000,'Silver IV':30000000,'Silver V':35000000,
-  'Amethyst I':45000000,'Amethyst II':55000000,'Amethyst III':65000000,'Amethyst IV':75000000,'Amethyst V':85000000,
-  'Gold I':100000000,'Gold II':120000000,'Gold III':140000000,'Gold IV':160000000,'Gold V':180000000,
-  'Obsidian I':200000000,'Obsidian II':225000000,'Obsidian III':250000000,'Obsidian IV':275000000,'Obsidian V':300000000
- };
- const fixedTarget=FAMILY_POINT_TARGETS[selectedLevel];
- const payload=JSON.stringify({levels,selectedLevel,familyName:esc(familyName),tierIcons,total:Number(total||0).toLocaleString('en-IN'),target:fixedTarget==null?(target==null?'Not configured':Number(target).toLocaleString('en-IN')):fixedTarget.toLocaleString('en-IN'),nextLevel,progress:Math.max(0,Math.min(1,Number(progress||0)))*100,cards}).replace(/</g,'\\u003c');
- const html=useMemo(()=>`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;background:transparent;font-family:Arial,sans-serif;color:#fff}.wrap{background:${p.bg};padding:14px 14px 10px}.rail{position:relative;display:flex;justify-content:space-between;gap:3px}.rail:before{content:"";position:absolute;left:9%;right:9%;top:41px;height:3px;background:linear-gradient(90deg,#8d672d,#ffe7a0,#8d672d);box-shadow:0 0 7px #f4d37a}.tier{position:relative;z-index:1;width:20%;min-width:0;border:0;background:transparent;color:#ddd;text-align:center;padding:0 1px;font-size:10px;font-weight:900}.gem{position:relative;margin:auto;width:82px;height:82px;border-radius:12px;border:1px solid #b99a50;background:linear-gradient(145deg,#1a3326,#0a1710);display:flex;align-items:center;justify-content:center;font-size:19px;color:#f5dfa0;box-shadow:0 3px 8px #0008;overflow:hidden}.gem img{display:none}.tier.active .gem{width:90px;height:90px;border:1.5px solid #fff0b0;background:${p.deep};color:${p.accent};box-shadow:0 0 10px ${p.accent}}.tier.active{color:#fff0a8}.tier-name{display:block;margin-top:4px;font-size:9px;font-weight:900}.sublevel-row{display:flex;justify-content:center;gap:3px;margin:6px auto 0;width:100%}.sublevel-row button{flex:1;min-width:0;padding:7px 0;border:1px solid #ffe7a077;border-radius:6px;background:#ffffff18;color:#fff;font-size:12px;line-height:14px;font-weight:900}.sublevel-row button.active{background:${p.accent};color:#fff;border-color:#fff1b8;box-shadow:0 0 5px ${p.accent}}.family{display:inline-block;margin-top:13px;padding:6px 12px;border-radius:7px;background:linear-gradient(100deg,${p.deep},${p.accent});border:1px solid #ffe9a1;font-size:12px;font-weight:900;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 3px 10px #0005}
-
-
-.exp{position:relative;margin:9px 14px 14px;padding:12px;border-radius:17px;background:linear-gradient(145deg,${p.light},#fff);color:${p.text};box-shadow:0 7px 18px #0003}.info{position:absolute;right:10px;top:9px;width:22px;height:22px;border:1.5px solid ${p.text};border-radius:50%;background:transparent;color:${p.text};font-weight:900;font-size:14px}.eyebrow{font-size:9px;letter-spacing:1.3px;font-weight:900;opacity:.72}.amount{font-size:19px;font-weight:900;margin-top:5px;padding-right:34px}.need{font-size:11px;font-weight:800;line-height:1.4;margin-top:7px;padding-right:10px}.track{height:8px;border-radius:10px;background:#ffffffc9;margin-top:9px;overflow:hidden;box-shadow:inset 0 1px 3px #0002}.fill{height:100%;border-radius:10px;background:linear-gradient(90deg,${p.accent},${p.deep});box-shadow:0 0 8px ${p.accent}}.nums{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:9px;font-weight:800}
-.priv{position:relative;margin:30px 12px 24px;padding:29px 10px 13px;border-radius:18px;border:1px solid ${p.accent};background:linear-gradient(145deg,${p.deep},${p.bg});box-shadow:0 8px 20px #0004}.ptitle{position:absolute;top:-17px;left:22%;right:22%;min-height:38px;border:2px solid ${p.accent};border-radius:10px;background:${p.bg};display:flex;align-items:center;justify-content:center;color:#ffe7a2;font-size:15px;font-weight:900;letter-spacing:1px;box-shadow:0 3px 10px #0005}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.item{min-width:0;min-height:124px;text-align:center;padding:7px 2px 5px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff14}.art{width:72px;height:65px;margin:auto;display:flex;align-items:center;justify-content:center;font-size:33px;color:#fff1bd}.art svg{width:72px;height:65px;overflow:visible}.art svg.memberRole{filter:drop-shadow(0 0 5px #45d987)}.label{font-size:9px;color:#fff1c2;font-weight:900;letter-spacing:.45px;margin-top:5px;line-height:1.2}.detail{font-size:10px;color:#e6e7ed;margin-top:4px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
-@media(max-width:340px){.gem{width:68px;height:68px}.tier.active .gem{width:76px;height:76px}.tier-name{font-size:8px}.sublevel-row button{font-size:10px;padding:5px 0;line-height:12px}.rail:before{top:34px}.cards{gap:3px}.item{min-height:116px;padding-left:1px;padding-right:1px}.label{font-size:8px}.detail{font-size:9px}.art,.art svg{width:62px}}
-</style></head><body><div id="root"></div><script>
-const d=${payload};function send(type,value){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type,value}))}
-const member='<svg class="memberRole" viewBox="0 0 120 92"><defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#c9f5d6"/><stop offset="1" stop-color="#58bd82"/></linearGradient></defs><g fill="url(#m)" stroke="#dffff0" stroke-width="1.3"><circle cx="60" cy="18" r="12"/><circle cx="22" cy="30" r="9"/><circle cx="98" cy="30" r="9"/><path d="M34 86V62Q34 39 60 39Q86 39 86 62V86Z"/><path d="M3 84V62Q3 44 22 44Q36 44 40 57V84Z"/><path d="M80 57Q84 44 98 44Q117 44 117 62V84H80Z"/></g></svg>';
-const admin='<svg viewBox="0 0 100 92"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e7c8ff"/></linearGradient><linearGradient id="j" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe9a0"/><stop offset="1" stop-color="#b47b24"/></linearGradient></defs><circle cx="50" cy="18" r="13" fill="url(#a)" stroke="#fff" stroke-width="1.5"/><path d="M20 88V59Q20 39 50 39Q80 39 80 59V88Z" fill="#70409a" stroke="#e9c56b" stroke-width="2.5"/><path d="M35 41L50 55L65 41L72 88H28Z" fill="#8b5bb0"/><path d="M35 41L50 55L43 68L29 48Z M65 41L50 55L57 68L71 48Z" fill="url(#j)"/><path d="M50 55L57 68L50 84L43 68Z" fill="#f7e2a3"/><path d="M43 68H57" stroke="#fff0bd" stroke-width="2"/></svg>';
-const arts={member,admin,jackpot:'✦',spins:'⟳',nameplate:'▱',flag:'⚑'};
-const root=document.getElementById('root');
-if('${variant}'==='header'){
- root.innerHTML='<div class="wrap"><div class="rail">'+d.levels.map(v=>'<div class="tier '+(v===d.selectedLevel.split(" ")[0]?'active':'')+'" data-tier="'+v+'"><div class="gem">'+(d.tierIcons&&d.tierIcons[v]?'<img src="'+d.tierIcons[v]+'" alt="">':({Bronze:'✦',Silver:'♛',Amethyst:'◆',Gold:'★',Obsidian:'⬟'}[v]))+'</div><span class="tier-name">'+v+'</span></div>').join('')+'</div><div class="sublevel-row">'+['I','II','III','IV','V'].map(n=>'<button class="'+(d.selectedLevel===d.selectedLevel.split(" ")[0]+' '+n?'active':'')+'" data-level="'+n+'">'+({I:'Ⅰ',II:'Ⅱ',III:'Ⅲ',IV:'Ⅳ',V:'Ⅴ'}[n])+'</button>').join('')+'</div><div class="family">'+(d.familyName||'Family')+'</div></div>';
- root.querySelectorAll('.tier').forEach(t=>t.addEventListener('click',()=>send('SELECT',t.dataset.tier+' I')));
- root.querySelectorAll('[data-level]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();send('SELECT',d.selectedLevel.split(" ")[0]+' '+b.dataset.level)}));
-}else{
- const need=d.target==='Not configured'?'This level target has not been configured.':'Required for '+d.selectedLevel+': '+d.target+' Gold points';
- root.innerHTML='<section class="exp"><button class="info" id="info" aria-label="Family EXP rules">i</button><div class="eyebrow">FAMILY PROGRESSION</div><div class="amount">POINTS: '+d.total+' Gold</div><div class="need">'+need+'</div><div class="track"><div class="fill" style="width:'+d.progress+'%"></div></div><div class="nums"><span>Current: '+d.total+'</span><span>Target: '+d.target+'</span></div></section><section class="priv"><div class="ptitle">✦ PRIVILEGES ✦</div><div class="cards">'+d.cards.map(i=>'<div class="item"><div class="art">'+(arts[i.art]||'✦')+'</div><div class="label">'+i.title+'</div><div class="detail">'+i.value+'</div></div>').join('')+'</div></section>';
- document.getElementById('info').addEventListener('click',()=>send('INFO',''));
-}
-</script></body></html>`,[payload,variant,p.bg,p.deep,p.accent,p.light,p.text]);
- const onMessage=e=>{try{const m=JSON.parse(e.nativeEvent.data||'{}');if(m.type==='SELECT')onSelectLevel?.(m.value);if(m.type==='INFO')onInfo?.()}catch(_){}};
- return <View style={{width:'100%',backgroundColor:variant==='header'?p.bg:'transparent',height:variant==='header'?224:variant==='footer'?540:112}}><WebView source={{html}} originWhitelist={['*']} javaScriptEnabled allowFileAccess allowFileAccessFromFileURLs onMessage={onMessage} scrollEnabled={false} bounces={false} style={{flex:1,backgroundColor:'transparent'}}/>{variant==='header'&&<View pointerEvents="none" style={{position:'absolute',top:21,left:14,right:14,height:74,flexDirection:'row'}}>{levels.map(v=><View key={v} style={{flex:1,alignItems:'center',justifyContent:'center'}}><Image source={tierImageSources[v]} resizeMode="contain" style={{width:v===selectedLevel.split(' ')[0]?46:42,height:v===selectedLevel.split(' ')[0]?46:42}}/></View>)}</View>}</View>;
+ const payload=JSON.stringify({selectedLevel,familyName:esc(familyName),total:Number(total||0).toLocaleString('en-IN'),target:target==null?'Not configured':Number(target).toLocaleString('en-IN'),progress:Math.max(0,Math.min(1,Number(progress||0)))*100,tierIcons,cards}).replace(/</g,'\\u003c');
+ const html=useMemo(()=>`<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>
+*{margin:0;padding:0;box-sizing:border-box} :root{--level-color:${palette.color};--level-glow:${palette.glow};--level-dark:${palette.dark}}
+html,body{width:100%;min-height:100%;font-family:Arial,sans-serif;color:#fff;overflow-x:hidden;background:radial-gradient(ellipse at 50% 20%,var(--level-glow),transparent 65%),linear-gradient(150deg,var(--level-dark),#111323 55%,#090c18)}
+.page{width:100%;max-width:520px;min-height:100vh;margin:auto;padding:17px 15px 35px}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:27px}.header-title{font-size:21px;font-weight:800;letter-spacing:.5px}.header-button{width:37px;height:37px;border:1px solid #ffffff22;border-radius:50%;background:#ffffff0f;color:white;font-size:21px;display:flex;align-items:center;justify-content:center}
+.tier-row{display:flex;align-items:center;justify-content:space-around;gap:5px;margin:5px 0 22px}.tier{width:55px;height:55px;background:transparent;border:0;display:flex;align-items:center;justify-content:center;opacity:.65;transition:.3s}.tier img{width:48px;height:48px;object-fit:contain}.tier.active{opacity:1;transform:translateY(-3px) scale(1.08);filter:drop-shadow(0 0 9px var(--level-color))}
+.family-name{text-align:left;font-size:17px;font-weight:800;letter-spacing:1px;margin:8px 0;color:#f5e7c1}
+.emblem-area{position:relative;display:flex;align-items:center;justify-content:center;min-height:205px;margin:4px 0 3px}.emblem{width:175px;height:175px;object-fit:contain;filter:drop-shadow(0 0 16px var(--level-glow));z-index:1}
+.level-arrow{position:absolute;top:50%;transform:translateY(-50%);width:54px;height:72px;background:transparent;border:0;display:flex;align-items:center;justify-content:center;z-index:3}.level-arrow.left{left:5px}.level-arrow.right{right:5px}.arrow-symbol{width:21px;height:21px;border-top:3px solid var(--level-color);border-right:3px solid var(--level-color);filter:drop-shadow(0 0 5px var(--level-glow))}.left .arrow-symbol{transform:rotate(-135deg)}.right .arrow-symbol{transform:rotate(45deg)}.level-arrow:disabled{opacity:.25}
+.sublevel-row{display:flex;justify-content:center;align-items:center;gap:30px;margin:7px 0 25px}.sublevel{background:transparent;border:0;color:#a7a4b5;font-size:20px;font-weight:800;padding:7px 2px}.sublevel.active{color:var(--level-color);text-shadow:0 0 7px var(--level-color),0 0 17px var(--level-glow);transform:scale(1.22)}
+.section-card{background:linear-gradient(145deg,rgba(37,40,67,.92),rgba(19,23,41,.96));border:1px solid var(--level-glow);border-radius:16px;padding:17px 15px;margin-bottom:17px;box-shadow:0 7px 22px #0003}.section-heading{font-size:15px;font-weight:800;color:var(--level-color);letter-spacing:.6px;margin-bottom:17px}
+.progress-info{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#c3c1d0;margin-bottom:10px}.progress-track{width:100%;height:9px;background:#080d1a;border-radius:20px;overflow:hidden}.progress-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,var(--level-color),#fff0bd);box-shadow:0 0 9px var(--level-glow)}.progress-bottom{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:11px;color:#aaa9bc}
+.privilege-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}.privilege{min-height:83px;border-radius:12px;padding:12px 10px;background:#ffffff09;border:1px solid #ffffff12;display:flex;flex-direction:column;justify-content:center;gap:7px}.privilege-name{font-size:11px;font-weight:800;color:#e8d5a8}.privilege-value{font-size:13px;color:white;font-weight:700}
+@media(max-width:360px){.tier{width:48px;height:48px}.tier img{width:41px;height:41px}.emblem{width:150px;height:150px}.level-arrow{width:45px}.sublevel-row{gap:23px}}
+</style></head><body><main class="page">
+<header class="header"><button class="header-button" id="back" aria-label="Back">‹</button><div class="header-title">Family Level</div><button class="header-button" id="refresh" aria-label="Refresh">↻</button></header>
+<div class="tier-row" id="tiers"></div>
+<div class="family-name" id="familyName"></div>
+<div class="emblem-area"><button class="level-arrow left" id="previous" aria-label="Previous level"><span class="arrow-symbol"></span></button><img class="emblem" id="emblem" alt="Family level emblem"><button class="level-arrow right" id="next" aria-label="Next level"><span class="arrow-symbol"></span></button></div>
+<div class="sublevel-row" id="sublevels"></div>
+<section class="section-card"><div class="section-heading">FAMILY PROGRESSION</div><div class="progress-info"><span>Current Progress</span><span id="percent"></span></div><div class="progress-track"><div class="progress-fill" id="fill"></div></div><div class="progress-bottom"><span id="current"></span><span id="target"></span></div></section>
+<section class="section-card"><div class="section-heading">FAMILY PRIVILEGES</div><div class="privilege-grid" id="privileges"></div></section>
+</main><script>
+const d=${payload},tiers=['Bronze','Silver','Amethyst','Gold','Obsidian'],romans=['I','II','III','IV','V'],names=tiers.flatMap(t=>romans.map(r=>t+' '+r));let index=Math.max(0,names.indexOf(d.selectedLevel));
+function send(type,value){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type,value}))}
+function render(){const level=names[index],tier=tiers[Math.floor(index/5)],sub=index%5;const colors={Bronze:['#27d59b','rgba(39,213,155,.24)','#102d29'],Silver:['#66baff','rgba(102,186,255,.24)','#10243b'],Amethyst:['#b58aff','rgba(181,138,255,.24)','#281b42'],Gold:['#f4ca55','rgba(244,202,85,.24)','#302719'],Obsidian:['#ff9b45','rgba(255,155,69,.24)','#352017']}[tier];document.documentElement.style.setProperty('--level-color',colors[0]);document.documentElement.style.setProperty('--level-glow',colors[1]);document.documentElement.style.setProperty('--level-dark',colors[2]);
+document.getElementById('tiers').innerHTML=tiers.map((t,i)=>'<button class="tier '+(i===Math.floor(index/5)?'active':'')+'" data-tier="'+i+'" aria-label="'+t+'"><img src="'+(d.tierIcons[t]||'')+'" alt="'+t+'"></button>').join('');
+document.getElementById('familyName').textContent=d.familyName||'Your Family Name';document.getElementById('emblem').src=d.tierIcons[tier]||'';
+document.getElementById('sublevels').innerHTML=romans.map((r,i)=>'<button class="sublevel '+(i===sub?'active':'')+'" data-sub="'+i+'">'+['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'][i]+'</button>').join('');
+document.getElementById('previous').disabled=index===0;document.getElementById('next').disabled=index===24;
+document.getElementById('percent').textContent=Math.round(d.progress)+'%';document.getElementById('fill').style.width=d.progress+'%';document.getElementById('current').textContent='Current: '+d.total;document.getElementById('target').textContent='Target: '+d.target;
+document.getElementById('privileges').innerHTML=d.cards.map(c=>'<div class="privilege"><div class="privilege-name">'+c[0]+'</div><div class="privilege-value">'+c[1]+'</div></div>').join('');
+document.querySelectorAll('[data-tier]').forEach(b=>b.onclick=()=>{index=Number(b.dataset.tier)*5+index%5;render();send('SELECT',names[index])});document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{index=Math.floor(index/5)*5+Number(b.dataset.sub);render();send('SELECT',names[index])});}
+document.getElementById('previous').onclick=()=>{if(index>0){index--;render();send('SELECT',names[index])}};document.getElementById('next').onclick=()=>{if(index<24){index++;render();send('SELECT',names[index])}};
+document.getElementById('back').onclick=()=>send('BACK','');document.getElementById('refresh').onclick=()=>send('REFRESH','');render();
+</script></body></html>`,[payload,palette.color,palette.glow,palette.dark]);
+ const onMessage=e=>{try{const m=JSON.parse(e.nativeEvent.data||'{}');if(m.type==='SELECT')onSelectLevel?.(m.value);if(m.type==='INFO')onInfo?.();if(m.type==='BACK')onBack?.();if(m.type==='REFRESH')onRefresh?.()}catch(_){}};
+ return <View style={{width:'100%',height:920,backgroundColor:palette.dark}}><WebView source={{html}} originWhitelist={['*']} javaScriptEnabled allowFileAccess allowFileAccessFromFileURLs onMessage={onMessage} scrollEnabled={false} bounces={false} style={{flex:1,backgroundColor:'transparent'}}/></View>;
 }
