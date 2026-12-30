@@ -7,12 +7,12 @@ const pack = value => JSON.stringify(value ?? null).replace(/</g, '\\u003c');
 
 export default function HtmlRoomHeader({ room, levelImage, people = [], userCount = 0, tourist = false, onDetails, onLevel, onMicLayout, onShare, onMenu, onUsers }) {
   const html = useMemo(() => {
-    const family = room?.family_name || room?.familyName || room?.family?.family_name || room?.family?.name || '';
+    const family = room?.family_name || room?.familyName || room?.family?.family_name || room?.family?.name || room?.family_tag || room?.family_short_tag || room?.familyTag || room?.family?.family_tag || '';
     const familyTag = room?.family_tag || room?.family_short_tag || room?.familyTag || room?.family?.family_tag || family;
     const familyTier = room?.family_level || room?.family_current_level || room?.family_tier_level || room?.familyLevel || room?.family?.level || 'Bronze I';
     const tierMarkup = family ? familyTierTagSvg(familyTier, familyTag) : '';
     const resolvedLevelImage = typeof levelImage === 'string' ? levelImage : (Image.resolveAssetSource(levelImage)?.uri || '');
-    const data = pack({ room: { name: room?.room_name || room?.roomName || room?.name || 'Room', family, id: room?.room_talkzy_id || room?.roomTalkzyId || room?.talkzy_id || room?.room_number || '—', dp: room?.room_dp_url || room?.roomDpUrl || room?.dp_url || room?.dpUrl || '', level: Number(room?.room_level ?? room?.roomLevel ?? room?.level ?? 1), levelImage: resolvedLevelImage, tourist }, people: people.slice(0, 4).map(p => ({ name: p.display_name || p.name || 'U', avatar: p.avatar_url || p.avatarUrl || '' })), userCount });
+    const data = pack({ room: { name: room?.room_name || room?.roomName || room?.name || 'Room', family, id: room?.room_talkzy_id || room?.roomTalkzyId || room?.talkzy_id || room?.room_number || '—', dp: room?.room_dp_url || room?.roomDpUrl || room?.room_dp || room?.dp_url || room?.dpUrl || room?.dp || room?.avatar_url || '', level: Number(room?.room_level ?? room?.roomLevel ?? room?.level ?? 1), levelImage: resolvedLevelImage, tourist }, people: people.slice(0, 4).map(p => ({ name: p.display_name || p.name || 'U', avatar: p.avatar_url || p.avatarUrl || '' })), userCount });
     return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
       *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Arial,sans-serif;color:#fff}
       .bar{height:76px;padding:8px 11px;display:flex;align-items:center;gap:8px;background:linear-gradient(110deg,rgba(12,26,42,.92),rgba(18,31,51,.82));border-bottom:1px solid rgba(215,183,116,.25)}
