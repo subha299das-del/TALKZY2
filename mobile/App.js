@@ -5468,10 +5468,11 @@ function NativeRoomChatFeed({ messages = [], giftActivities = [], textColor = '#
   );
 }
 
-function HtmlRoomMicControlPopup({ seat, ownSeat = false, seatClosed = false, micClosed = false, onAction }) {
+function HtmlRoomMicControlPopup({ seat, ownSeat = false, seatClosed = false, micClosed = false, currentSeat = null, onAction }) {
   const data = JSON.stringify({
     seat: Number(seat) || 0,
     ownSeat: !!ownSeat,
+    currentSeat: currentSeat == null ? null : Number(currentSeat),
     seatClosed: !!seatClosed,
     micClosed: !!micClosed
   }).replace(/</g, '\\u003c');
