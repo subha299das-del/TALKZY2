@@ -59,7 +59,6 @@ import HtmlNotificationDetails from './HtmlNotificationDetails';
 import HtmlMomentTopics from './HtmlMomentTopics';
 import HtmlMomentComposer from './HtmlMomentComposer';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
-import HtmlBottomNavigation from './HtmlBottomNavigation';
 import NativeCountryRegionScreen from './NativeCountryRegionScreen';
 import NativeRoomDiscovery from './NativeRoomDiscovery';
 import NativeRoomBrowsePage from './NativeRoomBrowsePage';
