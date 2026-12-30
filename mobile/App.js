@@ -7824,10 +7824,12 @@ function renderRoomInterior() {
   // =========================================
 
   function renderMine() {
-    const currentRooms = mineTab === 'Created' ? myRooms
+    // Mine's four sections are room-only lists. Discard malformed/non-room
+    // entries before rendering so each tab can display room cards only.
+    const currentRooms = (mineTab === 'Created' ? myRooms
       : mineTab === 'Recent' ? recentRooms
       : mineTab === 'Joined' ? joinedRooms
-      : followedRooms;
+      : followedRooms).filter(room => room && typeof room === 'object' && room.id != null);
     const emptyTitle = mineTab === 'Created' ? 'No created room'
       : mineTab === 'Recent' ? 'No recent rooms'
       : mineTab === 'Joined' ? 'No joined rooms'
