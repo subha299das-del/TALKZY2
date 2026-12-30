@@ -34,7 +34,6 @@ import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
 import HtmlRoomBottomControls from './HtmlRoomBottomControls';
 import HtmlRoomHeader from './HtmlRoomHeader';
-import HtmlRoomRightRail from './HtmlRoomRightRail';
 import { familyTierTagSvg } from './HtmlFamilyTierTag';
 import HtmlCssIcon from './HtmlCssIcon';
 import PropStoreScreen from './PropStoreScreen';
@@ -5580,42 +5579,38 @@ document.addEventListener('click',function(e){
 }
 
 function NativeRoomRightRail({ posterUrl, loading, greedyUri, gamesUri, rocketUri, bottom = 76, onAction }) {
-  const actions = [
-    ['HOT_EVENT', '🔥', 'Event', posterUrl],
-    ['GREEDY', '🎰', 'Greedy', greedyUri],
-    ['GAMES', '🎮', 'Games', gamesUri],
-    ['TREASURE', '🚀', 'Rocket', rocketUri]
+  const items = [
+    { action: 'HOT_EVENT', uri: posterUrl, width: 90, height: 45, mode: 'cover' },
+    { action: 'GREEDY', uri: greedyUri, width: 56, height: 56, mode: 'contain', fallback: '🎰' },
+    { action: 'GAMES', uri: gamesUri, width: 56, height: 56, mode: 'contain', fallback: '🎮' },
+    { action: 'TREASURE', uri: rocketUri, width: 70, height: 70, mode: 'contain', fallback: '🚀' }
   ];
   return (
-    <View style={{ position: 'absolute', right: 8, bottom, zIndex: 30, alignItems: 'center', gap: 10 }}>
-      {actions.map(([action, emoji, label, uri]) => {
-        const isHotEvent = action === 'HOT_EVENT';
-        return (
-          <TouchableOpacity
-            key={action}
-            onPress={() => onAction?.(action)}
-            activeOpacity={0.8}
-            style={{ width: isHotEvent ? 104 : 54, alignItems: 'center' }}
-          >
-            <View style={isHotEvent
-              ? { width: 96, height: 36, aspectRatio: 16 / 6, borderRadius: 8, backgroundColor: '#18283A', borderWidth: 1, borderColor: '#A88754', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', elevation: 5 }
-              : { width: 43, height: 43, borderRadius: 14, backgroundColor: '#18283A', borderWidth: 1, borderColor: '#A88754', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
-            >
-              {isHotEvent && uri
-                ? <Image source={{ uri }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
-                : uri && !isHotEvent
-                  ? <Image source={{ uri }} resizeMode="contain" style={{ width: 33, height: 33 }} />
-                  : <Text style={{ fontSize: 23 }}>{emoji}</Text>}
-              {isHotEvent && loading && (
-                <View style={{ position: 'absolute', right: 3, top: 3 }}>
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                </View>
-              )}
+    <View pointerEvents="box-none" style={{ position: 'absolute', right: 1, bottom, zIndex: 30, elevation: 8, width: 96, height: 235, alignItems: 'center', justifyContent: 'flex-start' }}>
+      {items.map(item => (
+        <TouchableOpacity
+          key={item.action}
+          onPress={() => onAction?.(item.action)}
+          activeOpacity={0.82}
+          accessibilityRole="button"
+          accessibilityLabel={item.action === 'HOT_EVENT' ? 'Hot Events' : item.action === 'GREEDY' ? 'Greedy' : item.action === 'GAMES' ? 'Games' : 'Treasure'}
+          style={{ width: 96, height: item.height, alignItems: 'center', justifyContent: 'center' }}
+        >
+          {item.uri ? (
+            <Image source={{ uri: item.uri }} resizeMode={item.mode} style={{ width: item.width, height: item.height, borderRadius: item.action === 'HOT_EVENT' ? 7 : 0 }} />
+          ) : (
+            <View style={{ width: item.width, height: item.height, alignItems: 'center', justifyContent: 'center', borderRadius: item.action === 'HOT_EVENT' ? 7 : 0, borderWidth: item.action === 'HOT_EVENT' ? 1.5 : 0, borderColor: '#E6BD62', backgroundColor: item.action === 'HOT_EVENT' ? '#21183D' : 'transparent' }}>
+              <Text style={{ color: '#F1D38E', fontSize: item.action === 'HOT_EVENT' ? 11 : 30, fontWeight: '900', letterSpacing: item.action === 'HOT_EVENT' ? 1 : 0 }}>{item.action === 'HOT_EVENT' ? (loading ? 'LOADING…' : 'HOT EVENT') : item.fallback}</Text>
+              {item.action === 'HOT_EVENT' && <Text style={{ color: '#D6A84F', fontSize: 8, marginTop: 2 }}>TAP TO VIEW</Text>}
             </View>
-            <Text style={{ color: '#FFFFFF', fontSize: 8, fontWeight: '900', marginTop: 2 }}>{label}</Text>
-          </TouchableOpacity>
-        );
-      })}
+          )}
+          {item.action === 'HOT_EVENT' && loading && !!item.uri && (
+            <View style={{ position: 'absolute', right: 7, top: 4 }}>
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            </View>
+          )}
+        </TouchableOpacity>
+      ))}
     </View>
   );
 }
@@ -7012,7 +7007,7 @@ function renderRoomInterior() {
 
       {/* Minimized music is rendered in the mic section, directly below its final right-side seat. */}
 
-<HtmlRoomRightRail
+<NativeRoomRightRail
   posterUrl={officialEvents[hotEventIndex]?.poster_url || ''}
   loading={loadingOfficialEvents}
   greedyUri={greedyIconAsset?.localUri || greedyIconAsset?.url || Image.resolveAssetSource(require('./assets/greedy icon.png')).uri}
