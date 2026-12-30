@@ -33,6 +33,7 @@ import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
 import HtmlRoomBottomControls from './HtmlRoomBottomControls';
+import HtmlRoomRightRail from './HtmlRoomRightRail';
 import HtmlRoomHeader from './HtmlRoomHeader';
 import { familyTierTagSvg } from './HtmlFamilyTierTag';
 import HtmlCssIcon from './HtmlCssIcon';
@@ -7030,7 +7031,7 @@ function renderRoomInterior() {
 
       {/* Minimized music is rendered in the mic section, directly below its final right-side seat. */}
 
-<NativeRoomRightRail
+<HtmlRoomRightRail
   posterUrl={officialEvents[hotEventIndex]?.poster_url || ''}
   loading={loadingOfficialEvents}
   greedyUri={greedyIconAsset?.localUri || greedyIconAsset?.url || Image.resolveAssetSource(require('./assets/greedy icon.png')).uri}
