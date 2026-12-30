@@ -83,16 +83,16 @@ svg{width:28px;height:28px;overflow:visible}
 }
 .chatbar svg{width:25px;height:25px}
 #bar[data-state="off"]{
-  grid-template-columns:repeat(8,minmax(0,1fr));
+  grid-template-columns:repeat(6,minmax(0,1fr));
 }
 #bar[data-state="off"] .chat,
+#bar[data-state="off"] .mic,
 #bar[data-state="off"] .emoji{display:none}
-#bar[data-state="off"] .chatbar{display:flex}
-#bar[data-state="off"] .mic{grid-column:4}
-#bar[data-state="off"] .speaker{grid-column:5}
-#bar[data-state="off"] .bell{grid-column:6}
-#bar[data-state="off"] .tools{grid-column:7}
-#bar[data-state="off"] .gift{grid-column:8}
+#bar[data-state="off"] .chatbar{display:flex;grid-column:1/3}
+#bar[data-state="off"] .speaker{grid-column:3}
+#bar[data-state="off"] .bell{grid-column:4}
+#bar[data-state="off"] .tools{grid-column:5}
+#bar[data-state="off"] .gift{grid-column:6}
 .disabled{opacity:.38}
 </style>
 </head>
