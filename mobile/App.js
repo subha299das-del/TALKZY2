@@ -6108,6 +6108,8 @@ function renderRoomInterior() {
           const roomId = selectedRoom.id;
           const userId = session?.user?.id;
           const previousSeats = micSeats;
+          // Ignore rapid repeated taps while a seat request is still running.
+          if (micSeatActionInFlightRef.current > 0) return;
           const actionVersion = ++micSeatActionVersionRef.current;
           const isCurrentRoomAction = () =>
             actionVersion === micSeatActionVersionRef.current &&
@@ -6238,6 +6240,9 @@ function renderRoomInterior() {
       const actionSeat = Number(micControlSeat);
       if (!actionRoomId || !actionUserId || !Number.isInteger(actionSeat)) return;
 
+      // The HTML popup can emit multiple taps before React re-renders.
+      if (micSeatActionInFlightRef.current > 0) return;
+      beginMicSeatAction();
       const actionVersion = ++micSeatActionVersionRef.current;
       const isCurrentAction = () =>
         actionVersion === micSeatActionVersionRef.current &&
@@ -6260,6 +6265,8 @@ function renderRoomInterior() {
               [
                 { text: 'Cancel', style: 'cancel' },
                 { text: 'Remove', style: 'destructive', onPress: async () => {
+                  if (micSeatActionInFlightRef.current > 0) return;
+                  beginMicSeatAction();
                   try {
                     await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}/control`, { method: 'PATCH', body: JSON.stringify({ action: 'remove_occupant' }) });
                     if (isCurrentAction()) {
@@ -6268,6 +6275,8 @@ function renderRoomInterior() {
                     }
                   } catch (error) {
                     if (isCurrentAction()) Alert.alert('Microphone control', error.message || 'Could not remove this member from the mic.');
+                  } finally {
+                    endMicSeatAction();
                   }
                 }}
               ]
@@ -6301,6 +6310,8 @@ function renderRoomInterior() {
           if (isCurrentAction()) setShowMicControlPopup(false);
         } catch (error) {
           if (isCurrentAction()) Alert.alert('Microphone control', error.message || 'Could not update this microphone.');
+        } finally {
+          endMicSeatAction();
         }
       })();
     }}
@@ -8336,32 +8347,18 @@ function renderEvents() {
       const seats = Array.isArray(seatState.seats) ? seatState.seats : [];
       const controls = Array.isArray(seatState.micControls) ? seatState.micControls : [];
       const micCountValue = Number(seatState.micCount || 8);
-      const occupied = new Set(seats.map(item => Number(item.seat_number)));
-      const closed = new Set(controls.filter(item => item.seat_closed).map(item => Number(item.seat_number)));
-      const nextSeat = Array.from({ length: micCountValue }, (_, index) => index + 1)
-        .find(number => !occupied.has(number) && !closed.has(number));
       setMicCount(micCountValue);
       setMicLayout(seatState.micLayout || 'eight');
       setMicSeats(seats);
       setMicControls(controls);
-      if (nextSeat) {
-        await api(`/api/rooms/${room.id}/mic-seats/${nextSeat}`, { method: 'POST' });
-        if (!isCurrentUserRequest() || roomChatActiveRoomIdRef.current !== room.id) return;
-        setMicSeats(current => [...current.filter(item => item.user_id !== requestUserId), {
-          room_id: room.id,
-          seat_number: nextSeat,
-          user_id: requestUserId,
-          display_name: profile?.display_name || displayName || 'You',
-          avatar_url: profile?.avatar_url || avatarUri || null,
-          is_muted: false
-        }]);
-        setIsOnMic(true);
-        setMyMicSeat(nextSeat);
-        setIsMicMuted(false);
+      // Entering a room must never occupy a microphone automatically.
+      const myExistingSeat = seats.find(item => item.user_id === requestUserId);
+      setIsOnMic(!!myExistingSeat);
+      setMyMicSeat(myExistingSeat?.seat_number ?? null);
+      setIsMicMuted(!!myExistingSeat?.is_muted);
+      if (gameName) {
         setGameToOpenInRoom(gameName);
         setShowRoomGamePanel(true);
-      } else {
-        Alert.alert('No microphone available', 'You have entered your room, but all microphones are occupied or closed.');
       }
       loadRoomMicSeats(room.id);
       loadRoomMessages(room.id);
