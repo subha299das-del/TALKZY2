@@ -32,6 +32,7 @@ import { appwriteSignUp, appwriteSignIn, appwriteGetCurrentSession, appwriteCrea
 import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
+import HtmlFamilyTierTag from './HtmlFamilyTierTag';
 import HtmlCssIcon from './HtmlCssIcon';
 import PropStoreScreen from './PropStoreScreen';
 import UniqueIdScreen from './UniqueIdScreen';
@@ -5779,7 +5780,7 @@ function renderRoomInterior() {
     ) : null}
   </TouchableOpacity>
 
-  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2, minWidth: 0 }}>
     <Text
       numberOfLines={1}
       style={{
@@ -5790,19 +5791,16 @@ function renderRoomInterior() {
     >
       ID: {selectedRoom.room_talkzy_id || '—'}
     </Text>
-    <TouchableOpacity
-      onPress={() => setShowRoomLevel(true)}
-      activeOpacity={0.8}
-      accessibilityRole="button"
-      accessibilityLabel={`Room Level ${Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0}`}
-      style={{ marginLeft: 7, flexShrink: 0 }}
-    >
-      <Image
-        source={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(0, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0))]}
-        style={{ width: 40, height: 28 }}
-        resizeMode="contain"
-      />
-    </TouchableOpacity>
+    {selectedRoom.family_name ? (
+      <View style={{ marginLeft: 7, width: 88, height: 18, flexShrink: 0 }}>
+        <HtmlFamilyTierTag
+          level={selectedRoom.family_level_name || selectedRoom.family_level_label || selectedRoom.family?.level_name || selectedRoom.family?.level || 'Bronze I'}
+          label={selectedRoom.family_name || selectedRoom.family?.name || 'FAMILY'}
+          width={88}
+          height={18}
+        />
+      </View>
+    ) : null}
   </View>
 
   {isRoomTourist && (
