@@ -5472,32 +5472,52 @@ function NativeMicSeatRow({ seats = [], occupied = [], controls = [], myUserId, 
       {seats.map(seat => {
         const person = occupied.find(item => Number(item.seat_number) === Number(seat));
         const mine = person?.user_id === myUserId;
-        const closed = !!controls.find(item => Number(item.seat_number) === Number(seat))?.seat_closed;
+        const control = controls.find(item => Number(item.seat_number) === Number(seat)) || {};
+        const closed = !!control.seat_closed;
+        const micClosed = !!control.mic_closed;
+        const muted = !!person && !!person.is_muted;
         const label = person?.display_name || (closed ? 'Closed' : String(seat));
+        const avatar = person?.avatar_url || person?.avatarUrl || person?.photo_url || person?.profile_image_url || '';
         return (
           <TouchableOpacity key={seat} onPress={() => onSeatPress?.(seat)} activeOpacity={0.75}
+            accessibilityRole="button"
+            accessibilityLabel={person ? `Mic ${seat}, ${label}${muted ? ', muted' : ''}` : closed ? `Mic ${seat}, seat closed` : `Join mic ${seat}`}
             style={{ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 }}>
-            <View style={{ width: compact ? 25 : 48, height: compact ? 25 : 48, borderRadius: compact ? 13 : 24, alignItems: 'center', justifyContent: 'center', backgroundColor: mine ? '#5942A8' : closed ? '#49323A' : person ? '#244C55' : '#172B3C', borderWidth: 1.5, borderColor: mine ? '#D8C5FF' : closed ? '#A45A64' : person ? '#70C8C0' : '#627B8C' }}>
-              <Text style={{ color: '#FFFFFF', fontSize: compact ? 10 : 17, fontWeight: '900' }}>{person ? (label.trim()[0] || 'U').toUpperCase() : closed ? '×' : seat}</Text>
+            <View style={{ width: compact ? 25 : 48, height: compact ? 25 : 48, borderRadius: compact ? 13 : 24, alignItems: 'center', justifyContent: 'center', overflow: 'visible', backgroundColor: mine ? '#5942A8' : closed ? '#49323A' : person ? '#244C55' : '#172B3C', borderWidth: 1.5, borderColor: mine ? '#D8C5FF' : closed ? '#A45A64' : person ? '#70C8C0' : '#627B8C' }}>
+              {person && avatar ? (
+                <Image source={{ uri: avatar }} style={{ width: '100%', height: '100%', borderRadius: compact ? 13 : 24 }} resizeMode="cover" />
+              ) : (
+                <Text style={{ color: '#FFFFFF', fontSize: compact ? 10 : 17, fontWeight: '900' }}>{person ? (label.trim()[0] || 'U').toUpperCase() : closed ? '×' : seat}</Text>
+              )}
+              {muted && !compact && <View style={{ position: 'absolute', right: -3, bottom: -2, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: '#A9323A', borderWidth: 1, borderColor: '#FFE0D8', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '900' }}>×</Text></View>}
+              {micClosed && !closed && !compact && <View style={{ position: 'absolute', left: -3, top: -3, width: 15, height: 15, borderRadius: 8, backgroundColor: '#D08A35', borderWidth: 1, borderColor: '#FFE5B2', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#20170C', fontSize: 9, fontWeight: '900' }}>!</Text></View>}
             </View>
             {!compact && <Text numberOfLines={1} style={{ color: '#F3EBDD', fontSize: 8, marginTop: 3, maxWidth: 58 }}>{person ? label : closed ? 'Closed' : 'Mic'}</Text>}
-            {mine && <Text style={{ color: '#E4D1FF', fontSize: 7, fontWeight: '900' }}>YOU</Text>}
+            {mine && !compact && <Text style={{ color: '#E4D1FF', fontSize: 7, fontWeight: '900' }}>YOU</Text>}
           </TouchableOpacity>
         );
       })}
     </View>
   );
 }
-
 function NativeRoomChatFeed({ messages = [], giftActivities = [], textColor = '#FFFFFF' }) {
-  const entries = [...(messages || []), ...(giftActivities || []).map(item => ({ ...item, __giftActivity: true }))];
+  const entries = [
+    ...(messages || []).map(item => ({ ...item, __giftActivity: false })),
+    ...(giftActivities || []).map(item => ({ ...item, __giftActivity: true }))
+  ].sort((a, b) => {
+    const at = new Date(a.created_at || a.createdAt || 0).getTime() || 0;
+    const bt = new Date(b.created_at || b.createdAt || 0).getTime() || 0;
+    return at - bt;
+  });
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
       {entries.length === 0 ? (
         <Text style={{ color: '#AEBBC7', fontSize: 11, textAlign: 'center', paddingVertical: 18 }}>No messages yet. Start the conversation.</Text>
       ) : entries.slice(-100).map((item, index) => {
-        const name = item.display_name || item.sender_name || item.user_name || (item.__giftActivity ? 'Gift' : 'Member');
-        const body = item.message || item.content || item.text || item.message_text || item.description || (item.__giftActivity ? 'sent a gift' : '');
+        const name = item.display_name || item.sender_name || item.sender || item.user_name || (item.__giftActivity ? 'Gift' : 'Member');
+        const body = item.__giftActivity
+          ? `${item.gift_name || 'Gift'} × ${Number(item.quantity || 1).toLocaleString()} · to ${item.recipient_name || 'Room'}`
+          : (item.message || item.content || item.text || item.message_text || item.description || '');
         return (
           <View key={item.id || item.message_id || item.created_at || index} style={{ paddingVertical: 4, paddingHorizontal: 8, marginBottom: 3, borderRadius: 8, backgroundColor: item.__giftActivity ? 'rgba(166,126,49,0.16)' : 'rgba(12,25,39,0.58)' }}>
             <Text style={{ color: item.__giftActivity ? '#F2C66D' : '#A9C9DB', fontSize: 9, fontWeight: '800' }}>{name}</Text>
@@ -5508,7 +5528,6 @@ function NativeRoomChatFeed({ messages = [], giftActivities = [], textColor = '#
     </ScrollView>
   );
 }
-
 function HtmlRoomMicControlPopup({ seat, ownSeat = false, occupiedByOther = false, occupantName = '', seatClosed = false, micClosed = false, currentSeat = null, onAction }) {
   const data = JSON.stringify({
     seat: Number(seat) || 0,
