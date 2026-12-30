@@ -31,20 +31,51 @@ export function appwriteProfileFilePermissions(appwriteUserId) {
   ];
 }
 
+let cachedTalkzyJwt = null;
+let cachedTalkzyJwtExpiresAt = 0;
+let pendingTalkzyJwtRequest = null;
+
+// Appwrite JWTs are valid for 15 minutes. Reuse each token for 10 minutes
+// instead of creating a new JWT for every TALKZY API request.
+function clearCachedTalkzyJwt() {
+  cachedTalkzyJwt = null;
+  cachedTalkzyJwtExpiresAt = 0;
+  pendingTalkzyJwtRequest = null;
+}
+
+export async function appwriteCreateJwt() {
+  if (cachedTalkzyJwt && Date.now() < cachedTalkzyJwtExpiresAt) {
+    return cachedTalkzyJwt;
+  }
+  if (pendingTalkzyJwtRequest) return pendingTalkzyJwtRequest;
+
+  pendingTalkzyJwtRequest = appwriteAccount.createJWT()
+    .then(result => {
+      cachedTalkzyJwt = result.jwt;
+      cachedTalkzyJwtExpiresAt = Date.now() + 10 * 60 * 1000;
+      return cachedTalkzyJwt;
+    })
+    .finally(() => {
+      pendingTalkzyJwtRequest = null;
+    });
+
+  return pendingTalkzyJwtRequest;
+}
+
 async function makeTalkzySession() {
-  const [appwriteUser, jwtResult] = await Promise.all([
+  const [appwriteUser, jwt] = await Promise.all([
     appwriteAccount.get(),
-    appwriteAccount.createJWT(),
+    appwriteCreateJwt(),
   ]);
   const response = await fetch(`${TALKZY_API_URL}/api/auth/me`, {
-    headers: { Authorization: `Bearer ${jwtResult.jwt}` },
+    headers: { Authorization: `Bearer ${jwt}` },
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || !payload.user?.id) {
     throw new Error(payload.error || 'TALKZY could not link this Appwrite account to its profile.');
   }
   return {
-    access_token: jwtResult.jwt,
+    access_token: jwt,
     token_type: 'bearer',
     user: {
       id: payload.user.id,
@@ -56,6 +87,7 @@ async function makeTalkzySession() {
 }
 
 export async function appwriteSignUp(email, password, name) {
+  clearCachedTalkzyJwt();
   await appwriteAccount.create({
     userId: ID.unique(),
     email: email.trim().toLowerCase(),
@@ -70,6 +102,7 @@ export async function appwriteSignUp(email, password, name) {
 }
 
 export async function appwriteSignIn(email, password) {
+  clearCachedTalkzyJwt();
   await appwriteAccount.createEmailPasswordSession({
     email: email.trim().toLowerCase(),
     password,
@@ -84,11 +117,6 @@ export async function appwriteGetCurrentSession() {
     if (error?.code === 401 || error?.code === 404) return null;
     throw error;
   }
-}
-
-export async function appwriteCreateJwt() {
-  const result = await appwriteAccount.createJWT();
-  return result.jwt;
 }
 
 export async function appwriteSignInWithGoogle() {
@@ -112,12 +140,14 @@ export async function appwriteSignInWithGoogle() {
   const userId = callback.searchParams.get('userId');
   const secret = callback.searchParams.get('secret');
   if (!userId || !secret) throw new Error('Appwrite did not return the Google sign-in credentials.');
+  clearCachedTalkzyJwt();
   await appwriteAccount.createSession({ userId, secret });
   return makeTalkzySession();
 }
 
 export async function appwriteSignOut() {
   await appwriteAccount.deleteSession({ sessionId: 'current' });
+  clearCachedTalkzyJwt();
 }
 
 
