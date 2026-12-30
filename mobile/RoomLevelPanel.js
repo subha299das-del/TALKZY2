@@ -37,6 +37,7 @@ const CREST_PALETTES = {
 };
 
 const ROOM_LEVEL_BADGES = {
+  0: require('./assets/lv 0.png'),
   1: require('./assets/room-level-1-bronze.png'),
   2: require('./assets/room-level-2-silver.png'),
   3: require('./assets/room-level-3-green.png'),
@@ -46,45 +47,50 @@ const ROOM_LEVEL_BADGES = {
 };
 
 function RoomLevelCrest({ level }) {
-  const badge = ROOM_LEVEL_BADGES[Math.max(1, Math.min(6, Number(level ?? 1) || 1))];
+  const safeLevel = Math.max(0, Math.min(6, Number(level ?? 0) || 0));
+  const badge = ROOM_LEVEL_BADGES[safeLevel];
   return (
-    <View style={{ width: 116, height: 116 }} accessibilityLabel={`Room Level ${level} badge`} accessible>
-      <DynamicAssetImage assetKey={"room.badge.level" + Math.max(1, Math.min(6, Number(level ?? 1) || 1))} fallback={badge} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+    <View style={{ width: 116, height: 116 }} accessibilityLabel={`Room Level ${safeLevel} badge`} accessible>
+      <DynamicAssetImage assetKey={"room.badge.level" + safeLevel} fallback={badge} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
     </View>
   );
 }
 
 
-export default function RoomLevelPanel({ visible, room, client, api, onRoomUpdated, onClose }) {
+export default function RoomLevelPanel({ visible, room, api, onRoomUpdated, onClose }) {
   const [liveRoom, setLiveRoom] = useState(room || {});
-  const [selectedLevel, setSelectedLevel] = useState(1);
-  const [showRules, setShowRules] = useState(false);
-  useEffect(() => { const level = Math.max(1, Math.min(6, Number(room?.room_level ?? room?.level ?? 1) || 1)); setLiveRoom(room || {}); setSelectedLevel(level); }, [room?.id]);
+  const [selectedLevel, setSelectedLevel] = useState(0);
   useEffect(() => {
-    if (!visible || !room?.id || !client) return undefined;
+    const level = Math.max(0, Math.min(6, Number(room?.room_level ?? room?.level ?? 0) || 0));
+    setLiveRoom(room || {});
+    setSelectedLevel(level);
+  }, [room?.id, room?.room_level, room?.level]);
+  useEffect(() => {
+    if (!visible || !room?.id || typeof api !== 'function') return undefined;
     let active = true;
     const load = async () => {
       try {
-        let data = null;
-        if (typeof api === 'function') data = await api('/api/rooms/' + room.id + '/level');
-        if (!data) { const result = await client.from('talkzy_rooms').select('id,room_level,room_exp,room_exp_coin_remainder,room_level_expires_at,room_level_cycle_started_at,room_level_updated_at').eq('id', room.id).maybeSingle(); data = result.data; }
-        if (data && active) { setLiveRoom(previous => ({ ...previous, ...data })); setSelectedLevel(Math.max(1, Math.min(6, Number(data.room_level || 1) || 1))); if (typeof onRoomUpdated === 'function') onRoomUpdated(data); }
+        const response = await api('/api/rooms/' + encodeURIComponent(room.id) + '/level', { method: 'GET' });
+        const data = response?.room || response;
+        if (data && active) {
+          setLiveRoom(previous => ({ ...previous, ...data }));
+          setSelectedLevel(Math.max(0, Math.min(6, Number(data.room_level ?? data.level ?? 0) || 0)));
+          if (typeof onRoomUpdated === 'function') onRoomUpdated(data);
+        }
       } catch (error) { console.log('Room level load:', error.message); }
     };
     load();
-    const channel = client.channel('room-level-' + room.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'talkzy_rooms', filter: 'id=eq.' + room.id }, payload => {
-      if (active && payload.new) { setLiveRoom(previous => ({ ...previous, ...payload.new })); setSelectedLevel(Math.max(1, Math.min(6, Number(payload.new.room_level || 1) || 1))); if (typeof onRoomUpdated === 'function') onRoomUpdated(payload.new); }
-    }).subscribe();
-    return () => { active = false; client.removeChannel(channel); };
-  }, [visible, room?.id, client, api]);
-  const currentLevel = Math.max(1, Math.min(6, Number(liveRoom?.room_level ?? liveRoom?.level ?? 1) || 1));
+    const refresh = setInterval(load, 15000);
+    return () => { active = false; clearInterval(refresh); };
+  }, [visible, room?.id, api, onRoomUpdated]);
+  const currentLevel = Math.max(0, Math.min(6, Number(liveRoom?.room_level ?? liveRoom?.level ?? 0) || 0));
   const active = LEVELS[selectedLevel] || LEVELS[0];
   const required = LEVEL_THRESHOLDS[selectedLevel] || 0;
   const roomExp = Math.max(0, Number(liveRoom?.room_exp || 0));
   const progress = required > 0 ? Math.max(0, Math.min(1, roomExp / required)) : 0;
   const { width, height } = Dimensions.get('window');
 
-  const move = delta => setSelectedLevel(value => Math.max(1, Math.min(6, value + delta)));
+  const move = delta => setSelectedLevel(value => Math.max(0, Math.min(6, value + delta)));
 
   const badgeUri = Image.resolveAssetSource(ROOM_LEVEL_BADGES[selectedLevel])?.uri || '';
   return (
