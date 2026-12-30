@@ -35,7 +35,7 @@ export default function NativeRoomSettingsScreen(p){
      <Row title="Password" description={locked?'🔒 Room is locked':'🔓 Room is public'} onPress={p.onPassword}/>
     </Section>
     <Section title="🔒 Room Privacy" subtitle="Choose whether anyone can enter or a password is required">
-     <Row title="Public room" description="Anyone can enter without a password" right={<Switch value={!locked} onValueChange={()=>!locked?null:p.onPrivacyChange?.('public')} trackColor={{false:'#39445B',true:'#386B5B'}} thumbColor={!locked?C.green:'#B9C2D1'}/>}/>
+     <Row title="Public room" description="Anyone can enter without a password" right={<Switch value={!locked} onValueChange={value=>value?p.onPrivacyChange?.('public'):p.onPassword?.()} trackColor={{false:'#39445B',true:'#386B5B'}} thumbColor={!locked?C.green:'#B9C2D1'}/>}/>
      <Row title="Password protected" description="Visitors and members need the room password" onPress={p.onPassword} right={<Text style={{color:locked?C.green:C.muted,fontWeight:'900'}}>{locked?'ON':'SET'}</Text>}/>
     </Section>
    </>}
