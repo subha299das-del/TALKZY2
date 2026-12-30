@@ -82,7 +82,7 @@ export default function RoomLevelPanel({ visible, room, api, onRoomUpdated, onCl
     load();
     const refresh = setInterval(load, 15000);
     return () => { active = false; clearInterval(refresh); };
-  }, [visible, room?.id, api, onRoomUpdated]);
+  }, [visible, room?.id, api]);
   const currentLevel = Math.max(0, Math.min(6, Number(liveRoom?.room_level ?? liveRoom?.level ?? 0) || 0));
   const active = LEVELS[selectedLevel] || LEVELS[0];
   const required = LEVEL_THRESHOLDS[selectedLevel] || 0;
