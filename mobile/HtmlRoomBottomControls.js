@@ -38,7 +38,7 @@ html,body{
   display:grid;
   grid-template-columns:repeat(7,minmax(0,1fr));
   align-items:center;gap:2px;
-  padding:2px 5px var(--bottom-pad);
+  padding:0 5px var(--bottom-pad);
   background:linear-gradient(180deg,#1a2d40,#0b1724);
   border-top:1px solid #8b7046;
 }
@@ -97,7 +97,7 @@ svg{width:28px;height:28px;overflow:visible}
 </style>
 </head>
 <body>
-<main id="bar"
+<main id="bar" style="--bottom-pad:${d.bottomPadding}px"
   data-state="${d.isOnMic ? 'on' : 'off'}"
   data-muted="${d.isMicMuted ? 'true' : 'false'}"
   data-speaker="${d.isRoomSpeakerOn ? 'on' : 'off'}">
