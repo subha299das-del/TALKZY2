@@ -5580,13 +5580,13 @@ document.addEventListener('click',function(e){
 
 function NativeRoomRightRail({ posterUrl, loading, greedyUri, gamesUri, rocketUri, bottom = 76, onAction }) {
   const items = [
-    { action: 'HOT_EVENT', uri: posterUrl, width: 90, height: 45, mode: 'cover' },
+    { action: 'HOT_EVENT', uri: posterUrl, width: 90, height: 45, slotHeight: 47, mode: 'cover' },
     { action: 'GREEDY', uri: greedyUri, width: 56, height: 56, mode: 'contain', fallback: '🎰' },
     { action: 'GAMES', uri: gamesUri, width: 56, height: 56, mode: 'contain', fallback: '🎮' },
     { action: 'TREASURE', uri: rocketUri, width: 70, height: 70, mode: 'contain', fallback: '🚀' }
   ];
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', right: 1, bottom, zIndex: 30, elevation: 8, width: 96, height: 235, alignItems: 'center', justifyContent: 'flex-start' }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', right: 1, bottom, zIndex: 30, elevation: 8, width: 96, height: 235, alignItems: 'center', justifyContent: 'flex-start', gap: 2 }}>
       {items.map(item => (
         <TouchableOpacity
           key={item.action}
@@ -5594,7 +5594,7 @@ function NativeRoomRightRail({ posterUrl, loading, greedyUri, gamesUri, rocketUr
           activeOpacity={0.82}
           accessibilityRole="button"
           accessibilityLabel={item.action === 'HOT_EVENT' ? 'Hot Events' : item.action === 'GREEDY' ? 'Greedy' : item.action === 'GAMES' ? 'Games' : 'Treasure'}
-          style={{ width: 96, height: item.height, alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: 96, height: item.slotHeight || item.height, alignItems: 'center', justifyContent: 'center' }}
         >
           {item.uri ? (
             <Image source={{ uri: item.uri }} resizeMode={item.mode} style={{ width: item.width, height: item.height, borderRadius: item.action === 'HOT_EVENT' ? 7 : 0 }} />
