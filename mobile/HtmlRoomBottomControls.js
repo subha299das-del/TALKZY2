@@ -13,14 +13,15 @@ export default function HtmlRoomBottomControls({
   onAction
 }) {
   const html = useMemo(() => {
-    const data = JSON.stringify({
+    const d = {
       isOnMic,
       isMicMuted,
       isRoomSpeakerOn,
       touristsSendText,
       isRoomTourist,
       bottomPadding
-    }).replace(/</g, '\\u003c');
+    };
+    const data = JSON.stringify(d).replace(/</g, '\\u003c');
 
     return `<!doctype html>
 <html>
