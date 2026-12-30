@@ -5778,11 +5778,19 @@ function renderRoomInterior() {
     >
       ID: {selectedRoom.room_talkzy_id || '—'}
     </Text>
-    <Image
-      source={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(0, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0))]}
-      style={{ width: 39, height: 25, marginLeft: 7, flexShrink: 0 }}
-      resizeMode="contain"
-    />
+    <TouchableOpacity
+      onPress={() => setShowRoomLevel(true)}
+      activeOpacity={0.78}
+      accessibilityRole="button"
+      accessibilityLabel="Open room level details"
+      style={{ marginLeft: 7, width: 39, height: 25, flexShrink: 0, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Image
+        source={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(0, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0))]}
+        style={{ width: 39, height: 25 }}
+        resizeMode="contain"
+      />
+    </TouchableOpacity>
   </View>
 
   {isRoomTourist && (
