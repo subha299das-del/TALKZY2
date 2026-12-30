@@ -5410,6 +5410,121 @@ async function sendRoomChatMessage() {
   }
 }
 
+
+/** Native React Native Room controls. These replace the former HTML-only room widgets. */
+function NativeMicSeatRow({ seats = [], occupied = [], controls = [], myUserId, myDisplayName, onSeatPress, compact = false, reactions = [] }) {
+  return (
+    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', minWidth: 0 }}>
+      {seats.map(seat => {
+        const person = occupied.find(item => Number(item.seat_number) === Number(seat));
+        const mine = person?.user_id === myUserId;
+        const closed = !!controls.find(item => Number(item.seat_number) === Number(seat))?.seat_closed;
+        const label = person?.display_name || (closed ? 'Closed' : String(seat));
+        return (
+          <TouchableOpacity key={seat} onPress={() => onSeatPress?.(seat)} activeOpacity={0.75}
+            style={{ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 }}>
+            <View style={{ width: compact ? 25 : 48, height: compact ? 25 : 48, borderRadius: compact ? 13 : 24, alignItems: 'center', justifyContent: 'center', backgroundColor: mine ? '#5942A8' : closed ? '#49323A' : person ? '#244C55' : '#172B3C', borderWidth: 1.5, borderColor: mine ? '#D8C5FF' : closed ? '#A45A64' : person ? '#70C8C0' : '#627B8C' }}>
+              <Text style={{ color: '#FFFFFF', fontSize: compact ? 10 : 17, fontWeight: '900' }}>{person ? (label.trim()[0] || 'U').toUpperCase() : closed ? '×' : seat}</Text>
+            </View>
+            {!compact && <Text numberOfLines={1} style={{ color: '#F3EBDD', fontSize: 8, marginTop: 3, maxWidth: 58 }}>{person ? label : closed ? 'Closed' : 'Mic'}</Text>}
+            {mine && <Text style={{ color: '#E4D1FF', fontSize: 7, fontWeight: '900' }}>YOU</Text>}
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
+
+function NativeRoomChatFeed({ messages = [], giftActivities = [], textColor = '#FFFFFF' }) {
+  const entries = [...(messages || []), ...(giftActivities || []).map(item => ({ ...item, __giftActivity: true }))];
+  return (
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+      {entries.length === 0 ? (
+        <Text style={{ color: '#AEBBC7', fontSize: 11, textAlign: 'center', paddingVertical: 18 }}>No messages yet. Start the conversation.</Text>
+      ) : entries.slice(-100).map((item, index) => {
+        const name = item.display_name || item.sender_name || item.user_name || (item.__giftActivity ? 'Gift' : 'Member');
+        const body = item.message || item.content || item.text || item.message_text || item.description || (item.__giftActivity ? 'sent a gift' : '');
+        return (
+          <View key={item.id || item.message_id || item.created_at || index} style={{ paddingVertical: 4, paddingHorizontal: 8, marginBottom: 3, borderRadius: 8, backgroundColor: item.__giftActivity ? 'rgba(166,126,49,0.16)' : 'rgba(12,25,39,0.58)' }}>
+            <Text style={{ color: item.__giftActivity ? '#F2C66D' : '#A9C9DB', fontSize: 9, fontWeight: '800' }}>{name}</Text>
+            {!!body && <Text style={{ color: textColor, fontSize: 11, marginTop: 2 }}>{String(body)}</Text>}
+          </View>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+function NativeRoomMicControlPopup({ seat, occupied, seatClosed, micClosed, onAction }) {
+  const actions = [
+    ['take', occupied ? 'Leave microphone' : 'Take microphone'],
+    ['remove', 'Remove occupant'],
+    ['seat', seatClosed ? 'Open seat' : 'Close seat'],
+    ['mic', micClosed ? 'Open microphone' : 'Mute microphone']
+  ];
+  return (
+    <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'center', padding: 28 }}>
+      <View style={{ backgroundColor: '#121D2A', borderRadius: 18, padding: 18, borderWidth: 1, borderColor: '#B18A4D' }}>
+        <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900', marginBottom: 14 }}>MICROPHONE {seat}</Text>
+        {actions.map(([action, label]) => (
+          <TouchableOpacity key={action} onPress={() => onAction?.(action)} style={{ paddingVertical: 12, paddingHorizontal: 13, borderRadius: 10, marginBottom: 7, backgroundColor: '#223346' }}>
+            <Text style={{ color: '#F4E9D4', fontSize: 12, fontWeight: '800' }}>{label}</Text>
+          </TouchableOpacity>
+        ))}
+        <TouchableOpacity onPress={() => onAction?.('cancel')} style={{ padding: 11, alignItems: 'center' }}>
+          <Text style={{ color: '#B9C4CF', fontWeight: '800' }}>Cancel</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+function NativeRoomRightRail({ posterUrl, loading, greedyUri, gamesUri, rocketUri, bottom = 76, onAction }) {
+  const actions = [
+    ['HOT_EVENT', '🔥', 'Event', posterUrl],
+    ['GREEDY', '🎰', 'Greedy', greedyUri],
+    ['GAMES', '🎮', 'Games', gamesUri],
+    ['TREASURE', '🚀', 'Rocket', rocketUri]
+  ];
+  return (
+    <View style={{ position: 'absolute', right: 8, bottom, zIndex: 30, alignItems: 'center', gap: 10 }}>
+      {actions.map(([action, emoji, label, uri]) => (
+        <TouchableOpacity key={action} onPress={() => onAction?.(action)} activeOpacity={0.8} style={{ width: 54, alignItems: 'center' }}>
+          <View style={{ width: 43, height: 43, borderRadius: 14, backgroundColor: '#18283A', borderWidth: 1, borderColor: '#A88754', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            {action === 'HOT_EVENT' && uri ? <Image source={{ uri }} style={{ width: 43, height: 43 }} /> :
+              uri && action !== 'HOT_EVENT' ? <Image source={{ uri }} resizeMode="contain" style={{ width: 33, height: 33 }} /> :
+              <Text style={{ fontSize: 23 }}>{emoji}</Text>}
+            {action === 'HOT_EVENT' && loading && <View style={{ position: 'absolute', right: 2, top: 2 }}><ActivityIndicator size="small" color="#FFFFFF" /></View>}
+          </View>
+          <Text style={{ color: '#FFFFFF', fontSize: 8, fontWeight: '900', marginTop: 2 }}>{label}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
+function NativeRoomBottomControls({ isOnMic, isMicMuted, isRoomSpeakerOn, isRoomTourist, touristsSendText, height = 54, bottomPadding = 14, onAction }) {
+  const actions = [
+    ['CHAT', '💬', 'Chat'],
+    ['MUTE', isMicMuted ? '🔇' : '🎙️', isMicMuted ? 'Unmute' : 'Mute'],
+    ['EMOJI', '😊', 'Emoji'],
+    ['SPEAKER', isRoomSpeakerOn ? '🔊' : '🔈', 'Speaker'],
+    ['BELL', '🔔', 'Messages'],
+    ['TOOLS', '▦', 'Tools'],
+    ['GIFT', '🎁', 'Gift']
+  ];
+  return (
+    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: height + bottomPadding, paddingBottom: bottomPadding, paddingHorizontal: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', backgroundColor: 'rgba(7,16,27,0.96)', borderTopWidth: 1, borderTopColor: '#34485A', zIndex: 35 }}>
+      {actions.map(([action, emoji, label]) => (
+        <TouchableOpacity key={action} onPress={() => onAction?.(action)} activeOpacity={0.75} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontSize: 19 }}>{emoji}</Text>
+          <Text style={{ color: '#E8EAF0', fontSize: 8, fontWeight: '800', marginTop: 1 }}>{label}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
 function renderRoomInterior() {
   // Shadow the global palette only inside this room renderer.
   const C = ROOM_C;
@@ -5880,7 +5995,7 @@ function renderRoomInterior() {
     const couplePairWidth = `${200 / maxSeatsPerRow}%`;
     return (
     <View key={rowIndex} onLayout={event => { const width = event.nativeEvent.layout.width; setMicRowWidths(current => current[rowIndex] === width ? current : { ...current, [rowIndex]: width }); }} style={{ height: micSeatRowHeight, width: isTopCoupleRow ? couplePairWidth : '100%', flexShrink: 0, alignSelf: 'center', flexDirection: 'row', justifyContent: 'center', alignItems: 'stretch', position: 'relative', backgroundColor: isTopCoupleRow ? 'transparent' : youtubeScreenVisible ? '#360D14' : 'transparent', borderWidth: isTopCoupleRow ? 0 : youtubeScreenVisible ? 1.5 : 0, borderColor: '#B88743', borderRadius: youtubeScreenVisible ? 10 : 0, paddingHorizontal: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, paddingTop: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, paddingBottom: youtubeScreenVisible && !isTopCoupleRow ? 2 : 0, marginBottom: micSeatRowGap, shadowColor: youtubeScreenVisible && !isTopCoupleRow ? '#D5A64E' : 'transparent', shadowOpacity: youtubeScreenVisible && !isTopCoupleRow ? 0.22 : 0, shadowRadius: youtubeScreenVisible && !isTopCoupleRow ? 7 : 0, elevation: youtubeScreenVisible && !isTopCoupleRow ? 4 : 0 }}>
-      <HtmlMicSeatRow
+      <NativeMicSeatRow
         seats={rowSeats}
         occupied={micSeats}
         controls={micControls}
@@ -6013,7 +6128,7 @@ function renderRoomInterior() {
   const chatMinHeight = Math.max(38, Math.round(170 - ((boundedMicCount - 7) * 13.2)));
   return (
   <View style={{ flex: 1, minHeight: chatMinHeight, minWidth: 0, paddingLeft: 12, paddingRight: 104, paddingTop: 7, paddingBottom: 4 }}>
-    <HtmlRoomChatFeed
+    <NativeRoomChatFeed
       roomId={selectedRoom.id}
       messages={roomChatMessages}
       giftActivities={roomGiftActivities}
@@ -6024,7 +6139,7 @@ function renderRoomInterior() {
 })()}
 
 <Modal visible={showMicControlPopup} transparent animationType="fade" onRequestClose={() => setShowMicControlPopup(false)}>
-  <HtmlRoomMicControlPopup
+  <NativeRoomMicControlPopup
     seat={micControlSeat}
     occupied={micSeats.some(item => item.seat_number === micControlSeat)}
     seatClosed={!!micControls.find(x => x.seat_number === micControlSeat)?.seat_closed}
@@ -6871,7 +6986,7 @@ function renderRoomInterior() {
 
       {/* Minimized music is rendered in the mic section, directly below its final right-side seat. */}
 
-<HtmlRoomRightRail
+<NativeRoomRightRail
   posterUrl={officialEvents[hotEventIndex]?.poster_url || ''}
   loading={loadingOfficialEvents}
   greedyUri={greedyIconAsset?.localUri || greedyIconAsset?.url || Image.resolveAssetSource(require('./assets/greedy icon.png')).uri}
@@ -7076,7 +7191,7 @@ function renderRoomInterior() {
   </KeyboardAvoidingView>
 </Modal>
 
-<HtmlRoomBottomControls
+<NativeRoomBottomControls
   isOnMic={isOnMic}
   isMicMuted={isMicMuted}
   isRoomSpeakerOn={isRoomSpeakerOn}
