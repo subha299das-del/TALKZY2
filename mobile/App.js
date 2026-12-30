@@ -60,7 +60,6 @@ import HtmlMomentTopics from './HtmlMomentTopics';
 import HtmlMomentComposer from './HtmlMomentComposer';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import HtmlBottomNavigation from './HtmlBottomNavigation';
-import HtmlRoomNavigation from './HtmlRoomNavigation';
 import NativeCountryRegionScreen from './NativeCountryRegionScreen';
 import NativeRoomDiscovery from './NativeRoomDiscovery';
 import NativeRoomBrowsePage from './NativeRoomBrowsePage';
