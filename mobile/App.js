@@ -63,7 +63,7 @@ import HtmlBottomNavigation from './HtmlBottomNavigation';
 import HtmlRoomNavigation from './HtmlRoomNavigation';
 import HtmlCountryRegionScreen from './HtmlCountryRegionScreen';
 import HtmlRoomDiscovery from './HtmlRoomDiscovery';
-import HtmlRoomBrowsePage from './HtmlRoomBrowsePage';
+import NativeRoomBrowsePage from './NativeRoomBrowsePage';
 import HtmlCreateRoomScreen from './HtmlCreateRoomScreen';
 import HtmlCreateRoomActivity from './HtmlCreateRoomActivity';
 import HtmlActivityPicker from './HtmlActivityPicker';
@@ -85,7 +85,7 @@ import HtmlRoomMicControlPopup from './HtmlRoomMicControlPopup';
 import HtmlGamesScreen from './HtmlGamesScreen';
 import HtmlMessageNavigation from './HtmlMessageNavigation';
 import HtmlMomentNavigation from './HtmlMomentNavigation';
-import HtmlRoomListTabs from './HtmlRoomListTabs';
+import NativeRoomListTabs from './NativeRoomListTabs';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect, Path, Circle } from 'react-native-svg';
 import RoomMusicPanel from './RoomMusicPanel';
 import RoomGames, { GAMES as ROOM_GAME_CATALOG } from './RoomGames';
@@ -7466,7 +7466,7 @@ function renderRoomInterior() {
           </TouchableOpacity>
         </View> : null}
         <View style={{ marginBottom: 8 }}>
-          <HtmlRoomListTabs mode="mine" activeTab={mineTab} onChange={setMineTab} />
+          <NativeRoomListTabs mode="mine" activeTab={mineTab} onChange={setMineTab} />
         </View>
         {(mineTab === 'Joined' && joinedRoomsLoading) || (mineTab === 'Follow' && followedRoomsLoading) ? <View style={{ paddingVertical: 22, alignItems: 'center' }}><ActivityIndicator color="#20B99A" /><Text style={{ color: '#A2A9B0', fontSize: 10, marginTop: 7 }}>Loading rooms...</Text></View>
         : (mineTab === 'Joined' && joinedRoomsError) || (mineTab === 'Follow' && followedRoomsError) ? <View style={{ paddingVertical: 20, alignItems: 'center' }}><Text style={{ color: '#D8A66B', fontSize: 11, textAlign: 'center' }}>{mineTab === 'Joined' ? joinedRoomsError : followedRoomsError}</Text><TouchableOpacity onPress={() => mineTab === 'Joined' ? loadJoinedRooms() : loadFollowedRooms()} style={{ paddingHorizontal: 14, paddingVertical: 8, marginTop: 8, borderRadius: 8, backgroundColor: '#25352F' }}><Text style={{ color: '#20B99A', fontSize: 11, fontWeight: '800' }}>Retry</Text></TouchableOpacity></View>
@@ -7531,7 +7531,7 @@ function renderPopular() {
         </Pressable>)}
       </View>
       <View style={{height:34,marginBottom:9}}>
-        <HtmlRoomListTabs mode="popular" activeTab={popularRoomFilter} onChange={value=>{setPopularRoomFilter(value);loadPopularRooms(value,false);}} />
+        <NativeRoomListTabs mode="popular" activeTab={popularRoomFilter} onChange={value=>{setPopularRoomFilter(value);loadPopularRooms(value,false);}} />
       </View>
       {loadingRooms?<ActivityIndicator color="#20B99A" style={{padding:20}}/>:roomsLoadError?<View style={{alignItems:'center',padding:20}}><Text style={{color:'#C65B5B',textAlign:'center',fontSize:12,marginBottom:10}}>{roomsLoadError}</Text><TouchableOpacity onPress={loadPublicRooms} style={{paddingHorizontal:18,paddingVertical:9,borderRadius:18,backgroundColor:'#DDF7F2'}}><Text style={{color:'#167F6D',fontWeight:'800'}}>Retry</Text></TouchableOpacity></View>:visibleRooms.length===0?<Text style={{color:'#929AA2',textAlign:'center',padding:20,fontSize:12}}>No {popularRoomFilter.toLowerCase()} rooms available.</Text>:
         visibleRooms.map((room,index)=><React.Fragment key={(popularRoomFilter==='Hot'?'hot-':'new-')+room.id}>
@@ -7581,7 +7581,7 @@ function renderCountryRooms() {
       return (Number(b.active_users) || 0) - (Number(a.active_users) || 0);
     });
   return (
-    <HtmlRoomBrowsePage
+    <NativeRoomBrowsePage
       title={`${selectedCountry?.flag || ''} ${selectedCountry?.name || 'Country'} Rooms`}
       loading={loadingRooms}
       hasRooms={countryRooms.length > 0}
@@ -7597,7 +7597,7 @@ function renderCountryRooms() {
       onRefresh={loadPublicRooms}
     >
       {!loadingRooms && countryRooms.map(room => renderRoomCard(room))}
-    </HtmlRoomBrowsePage>
+    </NativeRoomBrowsePage>
   );
 }
 
@@ -7615,7 +7615,7 @@ function renderCountryScreen() {
 function renderHotRooms() {
   const hotRooms = rooms.slice().sort((a, b) => (Number(b.active_users) || 0) - (Number(a.active_users) || 0));
   return (
-    <HtmlRoomBrowsePage
+    <NativeRoomBrowsePage
       title="Hot Rooms"
       loading={loadingRooms}
       hasRooms={hotRooms.length > 0}
@@ -7625,7 +7625,7 @@ function renderHotRooms() {
       onRefresh={loadPublicRooms}
     >
       {!loadingRooms && hotRooms.map(room => renderRoomCard(room))}
-    </HtmlRoomBrowsePage>
+    </NativeRoomBrowsePage>
   );
 }
 
@@ -7634,7 +7634,7 @@ function renderNewRooms() {
     new Date(b.created_at || 0) - new Date(a.created_at || 0)
   );
   return (
-    <HtmlRoomBrowsePage
+    <NativeRoomBrowsePage
       title="New Rooms"
       loading={loadingRooms}
       hasRooms={newRooms.length > 0}
@@ -7644,7 +7644,7 @@ function renderNewRooms() {
       onRefresh={loadPublicRooms}
     >
       {!loadingRooms && newRooms.map(room => renderRoomCard(room))}
-    </HtmlRoomBrowsePage>
+    </NativeRoomBrowsePage>
   );
 }
 
