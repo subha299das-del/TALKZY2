@@ -5682,7 +5682,7 @@ function renderRoomInterior() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, minHeight: 0 }}>
-      <RoomLevelPanel key={selectedRoom?.id || selectedRoom?.room_talkzy_id || 'active-room'} visible={showRoomLevel} room={selectedRoom} client={talkzyData} api={api} onRoomUpdated={levelState => setSelectedRoom(previous => previous?.id === selectedRoom?.id ? { ...previous, ...levelState } : previous)} onClose={() => setShowRoomLevel(false)} />
+      <RoomLevelPanel key={selectedRoom?.id || selectedRoom?.room_talkzy_id || 'active-room'} visible={showRoomLevel} room={selectedRoom} api={api} onRoomUpdated={levelState => setSelectedRoom(previous => previous?.id === selectedRoom?.id ? { ...previous, ...levelState } : previous)} onClose={() => setShowRoomLevel(false)} />
       {!roomThemePreviewUri && (
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#061522', overflow: 'hidden' }}>
           <View style={{ position: 'absolute', width: 310, height: 310, borderRadius: 155, top: -145, left: -105, backgroundColor: 'rgba(24,143,190,0.24)' }} />
