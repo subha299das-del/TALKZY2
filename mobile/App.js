@@ -51,7 +51,6 @@ import HtmlLevelScreen from './HtmlLevelScreen';
 import HtmlPersonalDataScreen from './HtmlPersonalDataScreen';
 import HtmlSettingsScreen from './HtmlSettingsScreen';
 import HtmlFriendCenter from './HtmlFriendCenter';
-import HtmlDirectChat from './HtmlDirectChat';
 import HtmlFamilyChat from './HtmlFamilyChat';
 import HtmlNotificationDetails from './HtmlNotificationDetails';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
@@ -5496,6 +5495,40 @@ function NativeRoomRightRail({ posterUrl, loading, greedyUri, gamesUri, rocketUr
   );
 }
 
+
+function NativeDirectChat({ person, currentUserId, myAvatar, messages = [], sending, onBack, onProfile, onSend }) {
+  const [draft, setDraft] = React.useState('');
+  const list = [...(messages || [])].sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+  return (
+    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ height: 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, borderBottomWidth: 1, borderBottomColor: '#E8E8E8' }}>
+        <TouchableOpacity onPress={onBack} style={{ padding: 8 }}><Text style={{ color: '#333333', fontSize: 23 }}>‹</Text></TouchableOpacity>
+        <TouchableOpacity onPress={onProfile} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', marginLeft: 5 }}>
+          {person?.avatar_url ? <Image source={{ uri: person.avatar_url }} style={{ width: 36, height: 36, borderRadius: 18, marginRight: 9 }} /> : <View style={{ width: 36, height: 36, borderRadius: 18, marginRight: 9, backgroundColor: '#E9E4F8', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#6650A4', fontWeight: '900' }}>{(person?.display_name || 'U').slice(0,1).toUpperCase()}</Text></View>}
+          <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: '#202020', fontWeight: '900', fontSize: 14 }}>{person?.display_name || 'Chat'}</Text><Text style={{ color: '#888888', fontSize: 10 }}>TALKZY ID: {person?.talkzy_id || '—'}</Text></View>
+        </TouchableOpacity>
+      </View>
+      <ScrollView style={{ flex: 1, backgroundColor: '#F7F7FA' }} contentContainerStyle={{ padding: 12, flexGrow: 1, justifyContent: list.length ? 'flex-end' : 'center' }}>
+        {!list.length ? <Text style={{ textAlign: 'center', color: '#999999', fontSize: 12 }}>Start your conversation.</Text> : list.map((item, index) => {
+          const mine = item.sender_id === currentUserId;
+          return <View key={item.id || item.created_at || index} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', padding: 10, borderRadius: 13, marginVertical: 4, backgroundColor: mine ? '#6D55C8' : '#FFFFFF' }}>
+            <Text style={{ color: mine ? '#FFFFFF' : '#222222', fontSize: 13 }}>{item.body || item.message_text || ''}</Text>
+            <Text style={{ color: mine ? '#E3DBFF' : '#999999', fontSize: 9, marginTop: 4, textAlign: 'right' }}>{item.created_at ? new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</Text>
+          </View>;
+        })}
+      </ScrollView>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#E8E8E8' }}>
+          <TextInput value={draft} onChangeText={setDraft} placeholder="Type a message…" placeholderTextColor="#999999" multiline maxLength={2000} style={{ flex: 1, minHeight: 42, maxHeight: 100, borderRadius: 21, backgroundColor: '#F0F0F3', paddingHorizontal: 14, paddingVertical: 10, color: '#222222', fontSize: 13 }} />
+          <TouchableOpacity disabled={!draft.trim() || sending} onPress={async () => { const body = draft.trim(); if (!body) return; await onSend?.(body); setDraft(''); }} style={{ width: 42, height: 42, borderRadius: 21, marginLeft: 8, backgroundColor: draft.trim() && !sending ? '#6D55C8' : '#CFCBD9', alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '900' }}>{sending ? '…' : '➤'}</Text>
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
 function NativeRoomBottomControls({ isOnMic, isMicMuted, isRoomSpeakerOn, isRoomTourist, touristsSendText, height = 54, bottomPadding = 14, onAction }) {
   const actions = [
     ['CHAT', '💬', 'Chat'],
@@ -7479,7 +7512,7 @@ function renderRoomInterior() {
                 </KeyboardAvoidingView>
               </>
              ) : selectedRoomChatUser ? (
-              <HtmlDirectChat
+              <NativeDirectChat
                 person={selectedRoomChatUser}
                 currentUserId={session?.user?.id || ''}
                 myAvatar={profile?.avatar_url || session?.user?.user_metadata?.avatar_url || avatarUri || ''}
