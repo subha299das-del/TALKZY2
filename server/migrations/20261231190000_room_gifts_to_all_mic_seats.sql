@@ -31,13 +31,13 @@ BEGIN
      OR p_recipient_ids IS NULL OR cardinality(p_recipient_ids) < 1
      OR cardinality(p_recipient_ids) > 17
      OR p_quantity IS NULL OR p_quantity < 1 OR p_quantity > 7777
-     OR p_gift_name NOT IN ('Rose','Heart','Diamond','Cake','Guitar','Crown','Car','Gift Box') THEN
+     OR p_gift_name IS NULL OR p_gift_name NOT IN ('Rose','Heart','Diamond','Cake','Guitar','Crown','Car','Gift Box') THEN
     RAISE EXCEPTION 'INVALID_GIFT';
   END IF;
 
   SELECT count(DISTINCT recipient_id)
     INTO v_count
-    FROM unnest(p_recipient_ids) AS recipient_id;
+    FROM unnest(p_recipient_ids) AS recipients(recipient_id);
 
   IF v_count <> cardinality(p_recipient_ids) THEN
     RAISE EXCEPTION 'INVALID_GIFT';
