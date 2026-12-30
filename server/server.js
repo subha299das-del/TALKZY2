@@ -1913,20 +1913,44 @@ app.post('/api/rooms/:roomId/gifts', userAuth, roomGiftLimiter, async (req, res)
       .select('gift_name,active').eq('gift_name', giftName).maybeSingle();
     if (giftLookupError) throw giftLookupError;
     const allowedGifts = ['Rose','Heart','Diamond','Cake','Guitar','Crown','Car','Gift Box'];
-    if (!allowedGifts.includes(giftName) || !liveGift?.active || !Number.isInteger(quantity) || quantity < 1 || quantity > 7777 || !recipientId) {
-      return res.status(400).json({ error: 'Choose a valid gift, quantity and recipient.' });
+    if (!allowedGifts.includes(giftName) || !liveGift?.active || !Number.isInteger(quantity) || quantity < 1 || quantity > 7777) {
+      return res.status(400).json({ error: 'Choose a valid gift and quantity.' });
     }
-    const { data, error } = await db.rpc('talkzy_room_gift_send', {
-      p_room_id: room.id,
-      p_user_id: userId,
-      p_recipient_id: recipientId,
-      p_gift_name: giftName,
-      p_quantity: quantity
+
+    if (recipientId) {
+      const { data, error } = await db.rpc('talkzy_room_gift_send', {
+        p_room_id: room.id, p_user_id: userId, p_recipient_id: recipientId,
+        p_gift_name: giftName, p_quantity: quantity
+      });
+      if (error) {
+        if (/INSUFFICIENT_COINS/i.test(error.message || '')) return res.status(409).json({ error: 'Insufficient coins.' });
+        if (/ROOM_UNAVAILABLE/i.test(error.message || '')) return res.status(409).json({ error: 'This room is no longer available.' });
+        if (/INVALID_GIFT|RECIPIENT_NOT_PRESENT/i.test(error.message || '')) return res.status(400).json({ error: 'The selected recipient is no longer available.' });
+        throw error;
+      }
+      return res.set('Cache-Control', 'no-store').json(data || {});
+    }
+
+    let recipientIds = Array.isArray(req.body?.recipient_ids)
+      ? [...new Set(req.body.recipient_ids.map(value => String(value || '').trim()).filter(Boolean))]
+      : [];
+    if (!recipientIds.length) {
+      const { data: micSeats, error: micSeatError } = await db.from('talkzy_room_mic_seats')
+        .select('user_id').eq('room_id', room.id).order('seat_number');
+      if (micSeatError) throw micSeatError;
+      recipientIds = [...new Set((micSeats || []).map(seat => seat.user_id).filter(Boolean))];
+    }
+    if (!recipientIds.length) return res.status(400).json({ error: 'No one is currently on a microphone. Select a recipient or wait for someone to join a mic.' });
+    if (recipientIds.length > 17) return res.status(400).json({ error: 'Too many microphone recipients.' });
+
+    const { data, error } = await db.rpc('talkzy_room_gift_send_to_mics', {
+      p_room_id: room.id, p_user_id: userId, p_recipient_ids: recipientIds,
+      p_gift_name: giftName, p_quantity: quantity
     });
     if (error) {
-      if (/INSUFFICIENT_COINS/i.test(error.message || '')) return res.status(409).json({ error: 'Insufficient coins.' });
+      if (/INSUFFICIENT_COINS/i.test(error.message || '')) return res.status(409).json({ error: 'Insufficient coins for everyone on the microphones.' });
       if (/ROOM_UNAVAILABLE/i.test(error.message || '')) return res.status(409).json({ error: 'This room is no longer available.' });
-      if (/INVALID_GIFT/i.test(error.message || '')) return res.status(400).json({ error: 'Invalid gift selection.' });
+      if (/INVALID_GIFT|MIC_RECIPIENT_NOT_SEATED/i.test(error.message || '')) return res.status(400).json({ error: 'A microphone recipient is no longer available. Refresh the room and try again.' });
       throw error;
     }
     res.set('Cache-Control', 'no-store').json(data || {});
