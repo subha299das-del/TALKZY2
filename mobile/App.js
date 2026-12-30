@@ -2615,7 +2615,7 @@ useEffect(() => {
     .on('broadcast', { event: 'room_gift' }, ({ payload }) => {
       if (!active || !payload || payload.room_id !== roomId || !payload.id) return;
       setRoomGiftActivities(items => items.some(item => item.id === payload.id)
-        ? items : [...items, payload].slice(-8));
+        ? items : [...items, payload].slice(-17));
     })
     .subscribe();
   roomGiftChannelRef.current = channel;
@@ -2948,7 +2948,7 @@ async function sendRoomGift() {
       quantity,
       created_at: createdAt
     }));
-    setRoomGiftActivities(items => [...items, ...giftActivities].slice(-8));
+    setRoomGiftActivities(items => [...items, ...giftActivities].slice(-17));
     try {
       if (roomGiftChannelRef.current) {
         for (const giftActivity of giftActivities) await roomGiftChannelRef.current.send({
