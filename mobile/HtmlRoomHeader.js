@@ -38,7 +38,7 @@ export default function HtmlRoomHeader({ room, levelImage, people = [], userCoun
   }, [room?.room_name, room?.name, room?.family_name, room?.family_tag, room?.family_short_tag, room?.family_level, room?.family_current_level, room?.family_tier_level, room?.room_talkzy_id, room?.room_dp_url, room?.room_level, room?.level, levelImage, people, userCount, tourist]);
 
   return <View style={{ height: 76, backgroundColor: 'transparent' }}>
-    <WebView source={{ html }} originWhitelist={['*']} javaScriptEnabled scrollEnabled={false} onMessage={event => {
+    <WebView source={{ html }} originWhitelist={['*']} javaScriptEnabled androidLayerType="software" scrollEnabled={false} onMessage={event => {
       const type = event.nativeEvent.data;
       if (type === 'ROOM_DETAILS') onDetails?.();
       else if (type === 'ROOM_LEVEL') onLevel?.();
