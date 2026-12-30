@@ -5589,6 +5589,7 @@ document.addEventListener('click',function(e){
         source={{ html }}
         originWhitelist={['*']}
         javaScriptEnabled
+        androidLayerType="software"
         scrollEnabled={false}
         onMessage={event => {
           try {
