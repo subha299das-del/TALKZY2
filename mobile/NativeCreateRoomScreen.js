@@ -4,7 +4,7 @@ import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator,
 export default function NativeCreateRoomScreen({
   roomName, roomDescription, roomType, roomPassword, roomDpUri,
   saving, roomDpUploading, onNameChange, onDescriptionChange,
-  onChooseDp, onPassword, onCreate, onCancel
+  onChooseDp, onPassword, onTypeChange, onCreate, onCancel
 }) {
   const locked = roomType === 'locked';
   return (
@@ -24,7 +24,7 @@ export default function NativeCreateRoomScreen({
         <TextInput value={roomDescription} onChangeText={onDescriptionChange} maxLength={500} multiline textAlignVertical="top" placeholder="Write your room announcement" placeholderTextColor="#8390A5" style={{ minHeight: 96, borderWidth: 1, borderColor: '#34415B', borderRadius: 11, backgroundColor: '#0E1523', color: '#FFFFFF', padding: 13, marginBottom: 14 }} />
         <Text style={{ color: '#CBD4E4', fontSize: 12, fontWeight: '800', marginBottom: 8 }}>ROOM ACCESS</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {[{ value: 'public', label: 'UNLOCKED' }, { value: 'locked', label: 'PASSWORD LOCK' }].map(item => <TouchableOpacity key={item.value} onPress={() => onPassword?.(item.value)} style={{ flex: 1, padding: 12, borderRadius: 11, alignItems: 'center', backgroundColor: roomType === item.value ? '#5A43BD' : '#202A40', borderWidth: 1, borderColor: roomType === item.value ? '#C0ADFF' : '#39465E' }}><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{item.label}</Text></TouchableOpacity>)}
+          {[{ value: 'public', label: 'UNLOCKED' }, { value: 'locked', label: 'PASSWORD LOCK' }].map(item => <TouchableOpacity key={item.value} onPress={() => onTypeChange?.(item.value)} style={{ flex: 1, padding: 12, borderRadius: 11, alignItems: 'center', backgroundColor: roomType === item.value ? '#5A43BD' : '#202A40', borderWidth: 1, borderColor: roomType === item.value ? '#C0ADFF' : '#39465E' }}><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{item.label}</Text></TouchableOpacity>)}
         </View>
         {locked && <>
           <Text style={{ color: '#CBD4E4', fontSize: 12, fontWeight: '800', marginTop: 14, marginBottom: 7 }}>ROOM PASSWORD</Text>
