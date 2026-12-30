@@ -61,10 +61,10 @@ import HtmlMomentComposer from './HtmlMomentComposer';
 import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import HtmlBottomNavigation from './HtmlBottomNavigation';
 import HtmlRoomNavigation from './HtmlRoomNavigation';
-import HtmlCountryRegionScreen from './HtmlCountryRegionScreen';
+import NativeCountryRegionScreen from './NativeCountryRegionScreen';
 import NativeRoomDiscovery from './NativeRoomDiscovery';
 import NativeRoomBrowsePage from './NativeRoomBrowsePage';
-import HtmlCreateRoomScreen from './HtmlCreateRoomScreen';
+import NativeCreateRoomScreen from './NativeCreateRoomScreen';
 import HtmlCreateRoomActivity from './HtmlCreateRoomActivity';
 import HtmlActivityPicker from './HtmlActivityPicker';
 import HtmlActivityPosterTools from './HtmlActivityPosterTools';
@@ -5077,12 +5077,12 @@ async function createRoom(form = {}) {
 
 function renderCreateRoom() {
   return (
-    <HtmlCreateRoomScreen
+    <NativeCreateRoomScreen
       roomName={roomName} roomDescription={roomDescription} roomType={roomType}
       roomPassword={roomPassword} roomDpUri={roomDpUri} saving={saving}
       roomDpUploading={roomDpUploading} onNameChange={setRoomName}
       onDescriptionChange={setRoomDescription} onChooseDp={chooseRoomDp}
-      onPassword={setRoomPassword} onCreate={createRoom}
+      onPassword={setRoomPassword} onTypeChange={setRoomType} onCreate={createRoom}
       onCancel={() => { setRoomDpUri(null); setRoomName(''); setRoomDescription(''); setRoomType('public'); setRoomPassword(''); setScreen('main'); }}
     />
   );
@@ -7551,7 +7551,7 @@ function renderCountryRegion() {
     setShowCountryRegion(false);
     setShowCountryRooms(true);
   };
-  return <HtmlCountryRegionScreen
+  return <NativeCountryRegionScreen
     countries={countries}
     onBack={() => { setShowCountryRegion(false); setCountrySearch(''); }}
     onSelectCountry={openCountry}
