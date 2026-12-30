@@ -7618,6 +7618,7 @@ function renderRoomInterior() {
           onBack={returnFromRoomSettings}
           onChooseDp={chooseRoomDp}
           onPassword={() => { setRoomSettingsPassword(''); setShowRoomSettingsPasswordPopup(true); }}
+          onPrivacyChange={(type) => { if (type === 'public') updateRoomPasswordSetting('public'); }}
           onSubpage={loadRoomSettingsSubpage}
           onCoins={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('coins'); setScreen('roomCoins'); }}
           onSupport={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('support'); setScreen('roomSupport'); }}
