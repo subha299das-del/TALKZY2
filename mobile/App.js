@@ -32,7 +32,7 @@ import { appwriteSignUp, appwriteSignIn, appwriteGetCurrentSession, appwriteCrea
 import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
-import HtmlFamilyTierTag from './HtmlFamilyTierTag';
+import { familyTierTagSvg } from './HtmlFamilyTierTag';
 import HtmlCssIcon from './HtmlCssIcon';
 import PropStoreScreen from './PropStoreScreen';
 import UniqueIdScreen from './UniqueIdScreen';
@@ -5734,7 +5734,7 @@ function renderRoomInterior() {
           )}
         </TouchableOpacity>
 
-        {/* ROOM DETAILS: name, optional family tag, then ID and level on one row */}
+        {/* ROOM DETAILS: HTML family name tag on row one; room ID + room level tag on row two */}
 <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
   <TouchableOpacity
     onPress={() => openRoomDetails(selectedRoom)}
@@ -5753,29 +5753,16 @@ function renderRoomInterior() {
       {selectedRoom.room_name || selectedRoom.name || 'Room'}
     </Text>
     {selectedRoom.family_name ? (
-      <View
-        style={{
-          marginLeft: 5,
-          paddingHorizontal: 6,
-          paddingVertical: 3,
-          borderRadius: 7,
-          backgroundColor: C.panel2,
-          borderWidth: 1,
-          borderColor: C.line,
-          flexShrink: 1,
-          maxWidth: '55%'
-        }}
-      >
-        <Text
-          numberOfLines={1}
-          style={{
-            color: C.text,
-            fontSize: 9,
-            fontWeight: '800'
-          }}
-        >
-          🏷️ {selectedRoom.family_name}
-        </Text>
+      <View style={{ marginLeft: 5, width: 76, height: 17, flexShrink: 0 }}>
+        <WebView
+          originWhitelist={['*']}
+          source={{ html: `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}svg{width:100%;height:100%;display:block}</style></head><body>${familyTierTagSvg(selectedRoom.family_level_name || selectedRoom.family_level_label || selectedRoom.family?.level_name || selectedRoom.family?.level || 'Bronze I', selectedRoom.family_name)}</body></html>` }}
+          style={{ width: 76, height: 17, backgroundColor: 'transparent' }}
+          containerStyle={{ width: 76, height: 17, backgroundColor: 'transparent' }}
+          javaScriptEnabled={false}
+          scrollEnabled={false}
+          bounces={false}
+        />
       </View>
     ) : null}
   </TouchableOpacity>
@@ -5791,16 +5778,11 @@ function renderRoomInterior() {
     >
       ID: {selectedRoom.room_talkzy_id || '—'}
     </Text>
-    {selectedRoom.family_name ? (
-      <View style={{ marginLeft: 7, width: 88, height: 18, flexShrink: 0 }}>
-        <HtmlFamilyTierTag
-          level={selectedRoom.family_level_name || selectedRoom.family_level_label || selectedRoom.family?.level_name || selectedRoom.family?.level || 'Bronze I'}
-          label={selectedRoom.family_name || selectedRoom.family?.name || 'FAMILY'}
-          width={88}
-          height={18}
-        />
-      </View>
-    ) : null}
+    <Image
+      source={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(0, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0))]}
+      style={{ width: 39, height: 25, marginLeft: 7, flexShrink: 0 }}
+      resizeMode="contain"
+    />
   </View>
 
   {isRoomTourist && (
