@@ -64,12 +64,12 @@ import NativeCountryRegionScreen from './NativeCountryRegionScreen';
 import NativeRoomDiscovery from './NativeRoomDiscovery';
 import NativeRoomBrowsePage from './NativeRoomBrowsePage';
 import NativeCreateRoomScreen from './NativeCreateRoomScreen';
-import HtmlCreateRoomActivity from './HtmlCreateRoomActivity';
-import HtmlActivityPicker from './HtmlActivityPicker';
-import HtmlActivityPosterTools from './HtmlActivityPosterTools';
-import HtmlMyActivities from './HtmlMyActivities';
+import NativeCreateRoomActivity from './NativeCreateRoomActivity';
+import NativeActivityPicker from './NativeActivityPicker';
+import NativeActivityPosterTools from './NativeActivityPosterTools';
+import NativeMyActivities from './NativeMyActivities';
 import HtmlRoomActivityComposer from './HtmlRoomActivityComposer';
-import HtmlRoomActivityDetails from './HtmlRoomActivityDetails';
+import NativeRoomActivityDetails from './NativeRoomActivityDetails';
 import HtmlRoomSettingsScreen from './HtmlRoomSettingsScreen';
 import NativeOfficialEventFront from './NativeOfficialEventFront';
 import NativeOfficialEventDetail from './NativeOfficialEventDetail';
@@ -9508,7 +9508,7 @@ function renderMySubscription() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#263D5C' }}>
       <StatusBar barStyle="light-content" backgroundColor="#263D5C" />
-      <HtmlMyActivities
+      <NativeMyActivities
         items={communityActivities}
         loading={loadingCommunityActivities}
         discover={showActivityDiscover}
@@ -9533,7 +9533,7 @@ function renderMySubscription() {
 
 function renderPosterOptions() {
   return (
-    <HtmlActivityPosterTools
+    <NativeActivityPosterTools
       mode="options"
       onBack={() => setShowPosterOptions(false)}
       onBrowseTemplates={() => {
@@ -9549,7 +9549,7 @@ function renderPosterOptions() {
 
 function renderPosterEditor() {
   return (
-    <HtmlActivityPosterTools
+    <NativeActivityPosterTools
       mode="editor"
       poster={activityPoster}
       onBack={() => {
@@ -9570,7 +9570,7 @@ function renderPosterEditor() {
 
 function renderPosterTemplates() {
   return (
-    <HtmlActivityPosterTools
+    <NativeActivityPosterTools
       mode="templates"
       onBack={() => setShowPosterTemplates(false)}
     />
@@ -9581,7 +9581,7 @@ function renderCreateRoomActivity() {
   const hostRoom = activitySelectedRoom || (selectedRoom?.owner_id === session?.user?.id ? selectedRoom : myRooms.find(room => room.owner_id === session?.user?.id && room.status === 'active'));
   return (
     <>
-      <HtmlCreateRoomActivity
+      <NativeCreateRoomActivity
         poster={activityPoster}
         template={activityPosterTemplate?.image_url}
         title={activityTitle}
@@ -9601,8 +9601,8 @@ function renderCreateRoomActivity() {
         onWallet={() => openWallet()}
         onPublish={form => publishCommunityActivity({ ...form, poster: activityPoster || activityPosterTemplate?.image_url, date: activityDate, time: activityStartTime })}
       />
-      <HtmlActivityPicker visible={showActivityDatePicker} mode="date" value={activityDate} onClose={() => setShowActivityDatePicker(false)} onSelect={value => { setActivityDate(value); setShowActivityDatePicker(false); }} />
-      <HtmlActivityPicker visible={showActivityTimePicker} mode="time" value={activityStartTime} onClose={() => setShowActivityTimePicker(false)} onSelect={value => { setActivityStartTime(value); setShowActivityTimePicker(false); }} />
+      <NativeActivityPicker visible={showActivityDatePicker} mode="date" value={activityDate} onClose={() => setShowActivityDatePicker(false)} onSelect={value => { setActivityDate(value); setShowActivityDatePicker(false); }} />
+      <NativeActivityPicker visible={showActivityTimePicker} mode="time" value={activityStartTime} onClose={() => setShowActivityTimePicker(false)} onSelect={value => { setActivityStartTime(value); setShowActivityTimePicker(false); }} />
     </>
   );
 }
@@ -11864,7 +11864,7 @@ if (screen === 'profile' || profileIncomplete) {
       <Modal visible={roomActivityDetailsVisible} transparent animationType="slide" onRequestClose={() => setRoomActivityDetailsVisible(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', justifyContent: 'flex-end' }}>
           <View style={{ height: '92%', backgroundColor: C.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: C.line }}>
-            <HtmlRoomActivityDetails
+            <NativeRoomActivityDetails
               activity={roomActivityDetails}
               data={{ ...(roomActivityDetailsData || {}), members: roomDetailMembers || [], current_user_id: session?.user?.id }}
               loading={roomActivityDetailsLoading}
