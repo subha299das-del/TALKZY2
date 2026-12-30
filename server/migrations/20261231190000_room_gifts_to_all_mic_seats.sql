@@ -44,7 +44,7 @@ BEGIN
   END IF;
 
   FOREACH v_recipient_id IN ARRAY p_recipient_ids LOOP
-    IF NOT EXISTS (
+    IF v_recipient_id = p_user_id OR NOT EXISTS (
       SELECT 1
         FROM public.talkzy_room_mic_seats
        WHERE room_id = p_room_id AND user_id = v_recipient_id
