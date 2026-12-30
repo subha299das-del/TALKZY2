@@ -5096,47 +5096,53 @@ function renderCreateRoom() {
 
   
 function renderRoomCard(room, showJoin = true, isMineHeader = false) {
-  const isOwner = room.owner_id === session?.user?.id;
+  if (!room?.id) return null;
+  const isOwner = String(room.owner_id || '') === String(session?.user?.id || '');
   const countryFlag = countries.find(item => String(item[1]).toLowerCase() === String(room.country_name || '').toLowerCase())?.[0] || '🌍';
-  const enterRoom = () => openRoomDetails(room);
-  const payload = JSON.stringify({
-    id:String(room.id || ''),
-    name:String(room.room_name || 'TALKZY Room'),
-    dp:String(room.room_dp_url || ''),
-    locked:room.room_type === 'locked',
-    family:String(room.family_name || ''),
-    country:String(room.country_name || ''),
-    flag:String(countryFlag),
-    active:Number(room.active_users || 0),
-    owner:Boolean(isOwner),
-    description:String(room.description || 'welcome'),
-    mine:Boolean(isMineHeader)
-  }).replace(/</g, '\\u003c');
-  const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
-*{box-sizing:border-box}html,body{margin:0;padding:0;background:transparent;font-family:Arial,sans-serif;color:#252b31}.card{height:78px;display:flex;align-items:center;padding:8px 10px;margin:0 0 7px;border-radius:12px;background:#fff;border:1px solid #edf0f2;box-shadow:0 2px 7px #00000008;gap:10px}.card.mine{position:relative;overflow:hidden;background:linear-gradient(155deg,#fffaff 0%,#e9d9fb 13%,#c6a4e9 30%,#a77bd0 43%,#f3e8ff 53%,#c5a1e8 66%,#8d64bd 83%,#e7d4fa 100%);border:1px solid #f7eaff;box-shadow:inset 0 2px 5px #ffffffd9,inset 0 -4px 9px #54307870,inset 0 0 16px #ffffff55,0 4px 12px #6b4a8a35}.card.mine:before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 12%,#ffffff22 28%,#ffffffc9 43%,#ffffff38 53%,transparent 69%);z-index:0}.card.mine:after{content:'';position:absolute;left:2%;right:2%;top:2px;height:30%;border-radius:50%;pointer-events:none;background:linear-gradient(180deg,#ffffffb8,transparent);filter:blur(4px);z-index:0}.card.mine>*{position:relative;z-index:1}.card.compact{height:74px;padding:6px;border-radius:10px}.dp{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#e2f7f1;flex:none}.compact .dp{width:62px;height:62px}.mine .dp{width:52px;height:52px}.identity{min-width:0;flex:1}.titleline{display:flex;align-items:center;gap:5px;min-width:0}.name{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mine .name{font-size:16px}.family{font-size:8px;font-weight:900;color:#a56d18;background:#fff2d6;border-radius:9px;padding:3px 6px;max-width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.country{font-size:10px;color:#929ba2;margin-top:5px}.desc{font-size:10px;color:#9aa1a8;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mine .desc{font-size:12px;margin-top:7px}.stats{display:flex;align-items:center;color:#77818a;font-size:11px;gap:6px;white-space:nowrap}.wave{color:#20c99a;font-size:15px;font-weight:900;letter-spacing:-3px}.lock{position:absolute;right:-3px;bottom:-3px;width:19px;height:19px;border-radius:50%;background:#68727a;color:#fff;border:1px solid #fff;display:grid;place-items:center;font-size:10px}.photo{position:relative;flex:none}.settings{border:0;background:#f7f2e8;color:#9e7b3e;border-radius:8px;padding:3px 6px;font-size:14px;font-weight:900}.tap{border:0;background:transparent;padding:0;display:flex;align-items:center;text-align:left;min-width:0;flex:1;height:100%;gap:10px}
-</style></head><body><div id="root"></div><script>
-const r=${payload};function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function send(type){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type}))}
-const root=document.getElementById('root');root.innerHTML='<div class="card '+(r.mine?'mine':'compact')+'"><button class="tap" id="enter"><span class="photo"><img class="dp" src="'+(r.dp?esc(r.dp):'')+'" onerror="this.style.display=\'none\'">'+(r.locked?'<span class="lock">🔒</span>':'')+'</span><span class="identity"><span class="titleline"><span class="name">'+esc(r.name)+'</span>'+(r.family&&!r.mine?'<span class="family">👑 '+esc(r.family)+'</span>':'')+'</span>'+(r.mine?'':'<div class="country">'+esc(r.flag)+' '+esc(r.country)+'</div>')+'<div class="desc">'+esc(r.description)+'</div></span></button><span class="stats">'+(r.owner?'<button class="settings" id="settings" aria-label="Room settings">⚙</button>':'')+'<span class="wave">▂▄▆</span><span>'+r.active+'</span></span></div>';
-document.getElementById('enter').addEventListener('click',()=>send('DETAILS'));const settings=document.getElementById('settings');if(settings)settings.addEventListener('click',()=>send('SETTINGS'));
-</script></body></html>`;
+  const locked = room.room_type === 'locked';
+  const activeUsers = Math.max(0, Number(room.active_users || 0));
   return (
-    <View style={{ height: isMineHeader ? 85 : 81, marginBottom: 0 }}>
-      <WebView
-        key={String(room.id || room.room_talkzy_id || 'room-card')}
-        source={{ html }}
-        originWhitelist={['*']}
-        javaScriptEnabled
-        domStorageEnabled
-        scrollEnabled={false}
-        onMessage={event => {
-          try {
-            const message = JSON.parse(event.nativeEvent.data || '{}');
-            if (message.type === 'DETAILS') enterRoom();
-            if (message.type === 'SETTINGS' && isOwner) openRoomSettings(room);
-          } catch (_) {}
-        }}
-        style={{ flex: 1, backgroundColor: 'transparent' }}
-      />
+    <View key={String(room.id)} style={{
+      minHeight: isMineHeader ? 85 : 81,
+      marginBottom: 7,
+      paddingHorizontal: 9,
+      paddingVertical: 8,
+      borderRadius: 12,
+      backgroundColor: isMineHeader ? '#DCC5F2' : '#FFFFFF',
+      borderWidth: 1,
+      borderColor: isMineHeader ? '#B58BD9' : '#E8EDF0',
+      flexDirection: 'row',
+      alignItems: 'center',
+      elevation: 1,
+      shadowColor: '#000000',
+      shadowOpacity: 0.05,
+      shadowRadius: 3,
+      shadowOffset: { width: 0, height: 1 }
+    }}>
+      <TouchableOpacity activeOpacity={0.82} onPress={() => openRoomDetails(room)}
+        style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ width: isMineHeader ? 54 : 58, height: isMineHeader ? 54 : 58, borderRadius: 10, overflow: 'hidden', backgroundColor: '#E2F7F1', alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+          {room.room_dp_url
+            ? <Image source={{ uri: room.room_dp_url }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+            : <Text style={{ fontSize: 25 }}>🎙️</Text>}
+          {locked && <View style={{ position: 'absolute', right: 1, bottom: 1, width: 19, height: 19, borderRadius: 10, backgroundColor: '#68727A', borderWidth: 1, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 10 }}>🔒</Text></View>}
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 0 }}>
+            <Text numberOfLines={1} style={{ flexShrink: 1, color: '#252B31', fontSize: isMineHeader ? 16 : 14, fontWeight: '900' }}>{room.room_name || 'TALKZY Room'}</Text>
+            {!!room.family_name && !isMineHeader && <Text numberOfLines={1} style={{ marginLeft: 5, color: '#A56D18', backgroundColor: '#FFF2D6', overflow: 'hidden', borderRadius: 9, paddingHorizontal: 6, paddingVertical: 3, fontSize: 8, fontWeight: '900' }}>👑 {room.family_name}</Text>}
+          </View>
+          {!isMineHeader && <Text numberOfLines={1} style={{ color: '#929BA2', fontSize: 10, marginTop: 5 }}>{countryFlag} {room.country_name || 'Worldwide'}</Text>}
+          <Text numberOfLines={1} style={{ color: '#8D969F', fontSize: isMineHeader ? 11 : 10, marginTop: 5 }}>{room.description || 'Welcome to the room'}</Text>
+        </View>
+      </TouchableOpacity>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 7 }}>
+        {isOwner && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Room settings" onPress={() => openRoomSettings(room)} style={{ paddingHorizontal: 8, paddingVertical: 6, borderRadius: 8, backgroundColor: '#F7F2E8', marginRight: 5 }}><Text style={{ color: '#9E7B3E', fontSize: 15, fontWeight: '900' }}>⚙</Text></TouchableOpacity>}
+        <View style={{ alignItems: 'center', minWidth: 27 }}>
+          <Text style={{ color: '#20C99A', fontSize: 15, fontWeight: '900', letterSpacing: -2 }}>▂▄▆</Text>
+          <Text style={{ color: '#77818A', fontSize: 10, fontWeight: '800' }}>{activeUsers}</Text>
+        </View>
+      </View>
     </View>
   );
 }
