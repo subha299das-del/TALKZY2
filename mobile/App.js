@@ -4555,7 +4555,16 @@ async function loadFollowedRooms(currentSession = session) {
 // only ran from the navigation press handler, so the default Mine tab could
 // render before its room data was ever requested.
 useEffect(() => {
-  if (screen !== 'main' || activeTab !== 'Room' || !session?.user?.id) return;
+  if (!session?.user?.id) return;
+  if (screen === 'hotRooms') {
+    loadPopularRooms('Hot', false);
+    return;
+  }
+  if (screen === 'newRooms') {
+    loadPopularRooms('New', false);
+    return;
+  }
+  if (screen !== 'main' || activeTab !== 'Room') return;
   if (roomTab === 'Mine') {
     if (mineTab === 'Joined') loadJoinedRooms();
     else if (mineTab === 'Follow') loadFollowedRooms();
@@ -4563,10 +4572,6 @@ useEffect(() => {
   } else if (roomTab === 'Popular') {
     loadPopularRooms(popularRoomFilter, false);
     loadOfficialEvents();
-  } else if (screen === 'hotRooms') {
-    loadPopularRooms('Hot', false);
-  } else if (screen === 'newRooms') {
-    loadPopularRooms('New', false);
   } else if (roomTab === 'Discover') {
     loadCommunityActivities('discover');
     loadDiscoverBigWins();
