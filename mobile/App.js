@@ -2913,33 +2913,48 @@ async function sendRoomGift() {
   if (!selectedRoom?.id || !session?.user?.id) return Alert.alert('Room required', 'Enter a room before sending a gift.');
   const quantity = Number(roomGiftQuantity);
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 7777) return Alert.alert('Invalid quantity', 'Choose a valid gift quantity.');
-  const giftRecipient = roomPresence.find(person => person.user_id === selectedRoomGiftRecipientId);
-  if (!giftRecipient) return Alert.alert('Choose recipient', 'Select the person who will receive this gift.');
+  const selectedRecipient = selectedRoomGiftRecipientId
+    ? roomPresence.find(person => person.user_id === selectedRoomGiftRecipientId)
+    : null;
+  if (selectedRoomGiftRecipientId && !selectedRecipient) return Alert.alert('Recipient unavailable', 'That person is no longer in the room.');
+  const giftRecipients = selectedRecipient
+    ? [selectedRecipient]
+    : micSeats.filter(seat => seat.user_id).map(seat => ({
+        user_id: seat.user_id,
+        display_name: seat.display_name || 'TALKZY User',
+        avatar_url: seat.avatar_url || null
+      }));
+  if (!giftRecipients.length) return Alert.alert('No one on mic', 'Select a recipient or wait until someone joins a microphone.');
   setRoomGiftSending(true);
   try {
     const result = await api('/api/rooms/' + selectedRoom.id + '/gifts', {
       method: 'POST',
-      body: JSON.stringify({ gift_name: selectedRoomGift, quantity, recipient_id: giftRecipient.user_id })
+      body: JSON.stringify(selectedRecipient
+        ? { gift_name: selectedRoomGift, quantity, recipient_id: selectedRecipient.user_id }
+        : { gift_name: selectedRoomGift, quantity, recipient_ids: giftRecipients.map(person => person.user_id) })
     });
-    setWalletBalance(Number(result?.balance ?? walletBalance - quantity * 60000));
-    const giftActivity = {
-      id: `room-gift-${Date.now()}-${session.user.id}`,
+    setWalletBalance(Number(result?.balance ?? walletBalance - quantity * 60000 * giftRecipients.length));
+    const createdAt = new Date().toISOString();
+    const giftActivities = giftRecipients.map((recipient, index) => ({
+      id: `room-gift-${Date.now()}-${session.user.id}-${recipient.user_id}-${index}`,
       room_id: selectedRoom.id,
       sender_id: session.user.id,
       sender_name: profile?.display_name || displayName || 'TALKZY User',
       sender_avatar_url: profile?.avatar_url || profile?.photo_url || null,
-      recipient_id: giftRecipient.user_id,
-      recipient_name: giftRecipient.display_name || 'TALKZY User',
-      recipient_avatar_url: giftRecipient.avatar_url || null,
+      recipient_id: recipient.user_id,
+      recipient_name: recipient.display_name || 'TALKZY User',
+      recipient_avatar_url: recipient.avatar_url || null,
       gift_name: selectedRoomGift,
       quantity,
-      created_at: new Date().toISOString()
-    };
-    setRoomGiftActivities(items => [...items.filter(item => item.id !== giftActivity.id), giftActivity].slice(-8));
+      created_at: createdAt
+    }));
+    setRoomGiftActivities(items => [...items, ...giftActivities].slice(-8));
     try {
-      if (roomGiftChannelRef.current) await roomGiftChannelRef.current.send({
-        type: 'broadcast', event: 'room_gift', payload: giftActivity
-      });
+      if (roomGiftChannelRef.current) {
+        for (const giftActivity of giftActivities) await roomGiftChannelRef.current.send({
+          type: 'broadcast', event: 'room_gift', payload: giftActivity
+        });
+      }
     } catch (broadcastError) {
       console.log('Room gift live broadcast:', broadcastError?.message || broadcastError);
     }
@@ -2952,7 +2967,6 @@ async function sendRoomGift() {
       launch_sequence: Number(result?.launch_sequence || 0)
     }));
     setShowRoomGiftPanel(false);
-    // Gift sends complete silently; the wallet balance updates immediately.
   } catch (error) {
     Alert.alert('Could not send gift', error?.message || 'Please try again.');
   } finally {
@@ -5717,7 +5731,7 @@ function renderRoomInterior() {
       {/* HTML ROOM HEADER — DP, family tier, room level and top action icons */}
       <HtmlRoomHeader
         room={selectedRoom}
-        levelImage={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(0, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 0) || 0))]}
+        levelImage={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(1, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 1) || 1))]}
         people={roomPresence}
         userCount={roomPresence.length}
         tourist={isRoomTourist}
@@ -6167,7 +6181,7 @@ function renderRoomInterior() {
                 { text: 'Cancel', style: 'cancel' },
                 { text: 'Remove', style: 'destructive', onPress: async () => {
                   try {
-                    await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}`, { method: 'DELETE' });
+                    await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}/control`, { method: 'PATCH', body: JSON.stringify({ action: 'remove_occupant' }) });
                     if (isCurrentAction()) {
                       await loadRoomMicSeats(actionRoomId);
                       setShowMicControlPopup(false);
@@ -6866,7 +6880,7 @@ function renderRoomInterior() {
         </SafeAreaView>
       </Modal>
 
-      <RoomMusicPanel visible={showMusicPanel} roomId={selectedRoom?.id} userId={session?.user?.id} api={api} uploadMedia={appwriteUploadMedia} colors={C} onClose={() => { setShowMusicPanel(false); setMusicMinimized(false); }} onMinimize={() => { setShowMusicPanel(false); setMusicMinimized(true); }} />
+      <RoomMusicPanel visible={showMusicPanel} roomId={selectedRoom?.id} userId={session?.user?.id} speakerEnabled={isRoomSpeakerOn} api={api} uploadMedia={appwriteUploadMedia} colors={C} onClose={() => { setShowMusicPanel(false); setMusicMinimized(false); }} onMinimize={() => { setShowMusicPanel(false); setMusicMinimized(true); }} />
       {showLuckyBagPopup && (
         <Modal
           visible={showLuckyBagPopup}
@@ -7251,7 +7265,7 @@ function renderRoomInterior() {
       return;
     }
     if (action === 'EMOJI') { setShowMicEmojiPicker(true); return; }
-    if (action === 'SPEAKER') { setIsRoomSpeakerOn(value => !value); return; }
+    if (action === 'SPEAKER') { const next = !isRoomSpeakerOn; setIsRoomSpeakerOn(next); youtubeWebViewRef.current?.injectJavaScript(`window.talkzySetVolume && window.talkzySetVolume(${next ? youtubeVolume : 0});true;`); return; }
     if (action === 'BELL') { setShowRoomMessageMenu(true); return; }
     if (action === 'TOOLS') { setShowRoomTools(value => !value); setShowRoomGiftPanel(false); return; }
     if (action === 'GIFT') {
