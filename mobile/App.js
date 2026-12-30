@@ -4117,7 +4117,10 @@ setActivityPosterTemplate(null);
           };
         }
       }
-      const incoming = Array.isArray(result.rooms) ? result.rooms : [];
+      // Popular → Hot Rooms / New Rooms must contain public room entries only.
+      // Ignore inactive or explicitly non-public records returned by older API variants.
+      const incoming = (Array.isArray(result.rooms) ? result.rooms : [])
+        .filter(room => room?.id && (room.status == null || room.status === 'active') && (room.room_type == null || room.room_type === 'public'));
       const ownPublicRooms = (Array.isArray(ownedResult.rooms) ? ownedResult.rooms : [])
         .filter(room => room?.id && room.status === 'active' && room.room_type === 'public');
       const mergedIncoming = Array.from(new Map([...incoming, ...ownPublicRooms].map(room => [String(room.id), room])).values());
