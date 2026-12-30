@@ -14,7 +14,7 @@ import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import * as MediaLibrary from 'expo-media-library';
 import { File as ExpoFile } from 'expo-file-system';
 
-export default function RoomMusicPanel({ visible, roomId, userId, api, uploadMedia, colors, onClose, onMinimize }) {
+export default function RoomMusicPanel({ visible, roomId, userId, speakerEnabled = true, api, uploadMedia, colors, onClose, onMinimize }) {
   const [minimized, setMinimized] = useState(false);
   const [queue, setQueue] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -47,6 +47,13 @@ export default function RoomMusicPanel({ visible, roomId, userId, api, uploadMed
   const activeRoomIdRef = useRef(roomId);
   const refreshGenerationRef = useRef(0);
   activeRoomIdRef.current = roomId;
+
+  useEffect(() => {
+    if (playerRef.current) playerRef.current.volume = speakerEnabled ? volumeRef.current : 0;
+    Object.values(remotePlayersRef.current).forEach(entry => {
+      if (entry?.player) entry.player.volume = speakerEnabled ? Math.min(1, Math.max(0, Number(entry.player.__talkzyStreamVolume ?? 0.8))) : 0;
+    });
+  }, [speakerEnabled]);
 
   const applyState = state => {
     if (!state) return;
@@ -115,7 +122,7 @@ export default function RoomMusicPanel({ visible, roomId, userId, api, uploadMed
         await player.seekTo(0);
         if (!isCurrentRequest()) return;
       }
-      player.volume = volumeRef.current;
+      player.volume = speakerEnabled ? volumeRef.current : 0;
       player.play();
       if (!isCurrentRequest()) { player.pause(); return; }
       indexRef.current = index;
@@ -330,7 +337,7 @@ export default function RoomMusicPanel({ visible, roomId, userId, api, uploadMed
             if (!isCurrentRequest()) return;
           }
           if (!isCurrentRequest()) return;
-          ownPlayer.volume = Math.min(1, Math.max(0, Number(mine.volume ?? 0.8)));
+          ownPlayer.volume = speakerEnabled ? Math.min(1, Math.max(0, Number(mine.volume ?? 0.8))) : 0;
           if (mine.is_playing && !ownPlayer.playing) ownPlayer.play();
           if (!mine.is_playing && ownPlayer.playing) ownPlayer.pause();
           setCurrentTime(ownExpected);
@@ -371,7 +378,7 @@ export default function RoomMusicPanel({ visible, roomId, userId, api, uploadMed
           remotePlayersRef.current[stream.user_id] = entry;
         }
         const remote = entry.player;
-        remote.volume = Math.min(1, Math.max(0, Number(stream.volume ?? 0.8)));
+        remote.__talkzyStreamVolume = Math.min(1, Math.max(0, Number(stream.volume ?? 0.8))); remote.volume = speakerEnabled ? remote.__talkzyStreamVolume : 0;
         const expected = Number(stream.current_time_seconds || 0) +
           (stream.is_playing && stream.updated_at ? Math.max(0, (Date.now() - new Date(stream.updated_at).getTime()) / 1000) : 0);
         if (stream.is_playing) {
