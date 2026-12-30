@@ -51,7 +51,7 @@ export default function RoomMusicPanel({ visible, roomId, userId, speakerEnabled
   useEffect(() => {
     if (playerRef.current) playerRef.current.volume = speakerEnabled ? volumeRef.current : 0;
     Object.values(remotePlayersRef.current).forEach(entry => {
-      if (entry?.player) entry.player.volume = speakerEnabled ? Math.min(1, Math.max(0, Number(entry.player.__talkzyStreamVolume ?? 0.8))) : 0;
+      if (entry?.player) entry.player.volume = speakerEnabled ? (entry.streamVolume ?? 0.8) : 0;
     });
   }, [speakerEnabled]);
 
@@ -378,7 +378,7 @@ export default function RoomMusicPanel({ visible, roomId, userId, speakerEnabled
           remotePlayersRef.current[stream.user_id] = entry;
         }
         const remote = entry.player;
-        remote.__talkzyStreamVolume = Math.min(1, Math.max(0, Number(stream.volume ?? 0.8))); remote.volume = speakerEnabled ? remote.__talkzyStreamVolume : 0;
+        entry.streamVolume = Math.min(1, Math.max(0, Number(stream.volume ?? 0.8))); remote.volume = speakerEnabled ? entry.streamVolume : 0;
         const expected = Number(stream.current_time_seconds || 0) +
           (stream.is_playing && stream.updated_at ? Math.max(0, (Date.now() - new Date(stream.updated_at).getTime()) / 1000) : 0);
         if (stream.is_playing) {
