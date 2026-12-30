@@ -32,6 +32,8 @@ import { appwriteSignUp, appwriteSignIn, appwriteGetCurrentSession, appwriteCrea
 import { useAudioPlayer } from 'expo-audio';
 import 'react-native-url-polyfill/auto';
 import RoomShortcutIcon from './RoomShortcutIcon';
+import HtmlRoomBottomControls from './HtmlRoomBottomControls';
+import HtmlRoomRightRail from './HtmlRoomRightRail';
 import { familyTierTagSvg } from './HtmlFamilyTierTag';
 import HtmlCssIcon from './HtmlCssIcon';
 import PropStoreScreen from './PropStoreScreen';
@@ -5500,7 +5502,7 @@ body{display:flex;align-items:center;justify-content:center;padding:20px;backgro
 </style></head><body>
 <section class="popup">
  <header class="header">
-  <div><div class="heading">MIC CONTROLS</div><div class="seat-info">MICROPHONE SEAT ${d.seat}</div></div>
+  <div><div class="heading">MIC CONTROLS</div><div class="seat-info">MICROPHONE SEAT ${Number(seat) || 0}</div></div>
   <button class="close" data-action="CLOSE_POPUP" aria-label="Close">×</button>
  </header>
  <div id="options"></div>
@@ -7104,7 +7106,7 @@ function renderRoomInterior() {
 
       {/* Minimized music is rendered in the mic section, directly below its final right-side seat. */}
 
-<NativeRoomRightRail
+<HtmlRoomRightRail
   posterUrl={officialEvents[hotEventIndex]?.poster_url || ''}
   loading={loadingOfficialEvents}
   greedyUri={greedyIconAsset?.localUri || greedyIconAsset?.url || Image.resolveAssetSource(require('./assets/greedy icon.png')).uri}
@@ -7309,7 +7311,7 @@ function renderRoomInterior() {
   </KeyboardAvoidingView>
 </Modal>
 
-<NativeRoomBottomControls
+<HtmlRoomBottomControls
   isOnMic={isOnMic}
   isMicMuted={isMicMuted}
   isRoomSpeakerOn={isRoomSpeakerOn}
