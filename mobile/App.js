@@ -5553,8 +5553,7 @@ function NativeDirectChat({ person, currentUserId, myAvatar, messages = [], send
 function NativeRoomBottomControls({ isOnMic, isMicMuted, isRoomSpeakerOn, isRoomTourist, touristsSendText, height = 54, bottomPadding = 14, onAction }) {
   const actions = [
     ['CHAT', '💬', 'Chat'],
-    ['MUTE', isMicMuted ? '🔇' : '🎙️', isMicMuted ? 'Unmute' : 'Mute'],
-    ['EMOJI', '😊', 'Emoji'],
+    ...(isOnMic ? [['MUTE', isMicMuted ? '🔇' : '🎙️', isMicMuted ? 'Unmute' : 'Mute']] : []),
     ['SPEAKER', isRoomSpeakerOn ? '🔊' : '🔈', 'Speaker'],
     ['BELL', '🔔', 'Messages'],
     ['TOOLS', '▦', 'Tools'],
