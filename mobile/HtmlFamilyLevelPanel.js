@@ -12,7 +12,7 @@ const PALETTES={
 const ORDER=['Bronze','Silver','Amethyst','Gold','Obsidian'];
 const ROMANS=['I','II','III','IV','V'];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export default function HtmlFamilyLevelPanel({selectedLevel='Bronze I',familyName='',total=0,target=null,progress=0,privileges={},tierIcons={},tierImageSources={},onSelectLevel,onInfo,onBack,onRefresh}) {
+export default function HtmlFamilyLevelPanel({selectedLevel='Bronze I',familyName='',total=0,target=null,progress=0,privileges={},tierIcons={},tierImageSources={},emblemSource=null,onSelectLevel,onInfo,onBack,onRefresh}) {
  const tier=ORDER.find(name=>selectedLevel.startsWith(name))||'Bronze';
  const palette=PALETTES[tier];
  const cards=[
@@ -67,7 +67,7 @@ document.getElementById('back').onclick=()=>send('BACK','');document.getElementB
    {ORDER.map(name=><View key={name} style={{flex:1,alignItems:'center',justifyContent:'center'}}><Image source={tierImageSources[name]} resizeMode="contain" style={{width:name===tier?52:48,height:name===tier?52:48}}/></View>)}
   </View>
   <View pointerEvents="none" style={{position:'absolute',top:203,left:0,right:0,height:205,alignItems:'center',justifyContent:'center'}}>
-   <Image source={tierImageSources[tier]} resizeMode="contain" style={{width:175,height:175}}/>
+   <Image source={emblemSource} resizeMode="contain" style={{width:175,height:175}}/>
   </View>
  </View>;
 }
