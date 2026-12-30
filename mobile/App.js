@@ -4091,13 +4091,32 @@ setActivityPosterTemplate(null);
     try {
       if (append) setPopularRoomsLoadingMore(true);
       else { setPopularRoomsLoading(true); setPopularRoomsError(''); }
-      const [result, ownedResult] = await Promise.all([
+      let [result, ownedResult] = await Promise.all([
         api('/api/rooms?sort=' + encodeURIComponent(String(sort).toLowerCase()) + '&offset=' + offset + '&limit=50'),
         session?.access_token
           ? api('/api/rooms/mine', { headers: { Authorization: `Bearer ${session.access_token}` } }).catch(() => ({ rooms: [] }))
           : Promise.resolve({ rooms: [] })
       ]);
       if (requestId !== popularRoomsRequestRef.current) return;
+
+      // Some deployed API versions may return an empty/unsupported sorted page
+      // while the public directory endpoint still returns rooms. Recover from
+      // that mismatch and apply Hot/New ordering on the client.
+      if (!Array.isArray(result.rooms) || result.rooms.length === 0) {
+        const directory = await api('/api/rooms');
+        if (requestId !== popularRoomsRequestRef.current) return;
+        const directoryRooms = Array.isArray(directory.rooms) ? directory.rooms : [];
+        if (directoryRooms.length) {
+          const ranked = directoryRooms.slice().sort((a, b) => sort === 'Hot'
+            ? (Number(b.active_users) || 0) - (Number(a.active_users) || 0) || Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0)
+            : Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0));
+          result = {
+            ...directory,
+            rooms: ranked.slice(offset, offset + 50),
+            hasMore: offset + 50 < ranked.length
+          };
+        }
+      }
       const incoming = Array.isArray(result.rooms) ? result.rooms : [];
       const ownPublicRooms = (Array.isArray(ownedResult.rooms) ? ownedResult.rooms : [])
         .filter(room => room?.id && room.status === 'active' && room.room_type === 'public');
@@ -4388,7 +4407,8 @@ async function loadMyRooms(currentSession = session) {
   }
   const requestUserId = currentSession.user.id;
   if (activeAuthUserIdRef.current && activeAuthUserIdRef.current !== requestUserId) return;
-  const isCurrentUserRequest = () => activeAuthUserIdRef.current === requestUserId;
+  // During initial session hydration this ref may briefly be empty; only reject a different authenticated user.
+  const isCurrentUserRequest = () => !activeAuthUserIdRef.current || activeAuthUserIdRef.current === requestUserId;
 
   const cacheKey = `talkzy_my_rooms_${requestUserId}`;
 
