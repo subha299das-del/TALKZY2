@@ -62,7 +62,7 @@ import HtmlProfileSetupScreen from './HtmlProfileSetupScreen';
 import HtmlBottomNavigation from './HtmlBottomNavigation';
 import HtmlRoomNavigation from './HtmlRoomNavigation';
 import HtmlCountryRegionScreen from './HtmlCountryRegionScreen';
-import HtmlRoomDiscovery from './HtmlRoomDiscovery';
+import NativeRoomDiscovery from './NativeRoomDiscovery';
 import NativeRoomBrowsePage from './NativeRoomBrowsePage';
 import HtmlCreateRoomScreen from './HtmlCreateRoomScreen';
 import HtmlCreateRoomActivity from './HtmlCreateRoomActivity';
@@ -7820,7 +7820,7 @@ function renderDiscover() {
     return {id:win.id,game_key:win.game_key,game_name:game?.name||win.game_name||'Greedy Game',game_symbol:win.game_symbol||'🎮',winner_name:win.winner_name||'TALKZY Player',winner_avatar_url:win.winner_avatar_url||'',amount:formatWin(win.win_amount),created_at:win.created_at,image:Image.resolveAssetSource(game?.dp||GREEDY_GAMES[0].dp)?.uri||''};
   });
   const activities = communityActivities.map(activity=>({id:activity.id,title:activity.title||'Room Activity',room_id:activity.room_id||'',room_name:activity.hosting_room?.room_name||'TALKZY Room',room_dp_url:activity.hosting_room?.room_dp_url||'',poster_url:activity.poster_url||'',starts_at:activity.starts_at,ends_at:activity.ends_at,is_subscribed:activity.is_subscribed===true}));
-  return <HtmlRoomDiscovery
+  return <NativeRoomDiscovery
     games={games} wins={wins} activities={activities} countries={recommended}
     loadingActivities={loadingCommunityActivities} activitiesError={discoverActivitiesError}
     loadingWins={loadingDiscoverBigWins} winsError={discoverBigWinsError}
