@@ -1796,6 +1796,8 @@ const roomChatActiveRoomIdRef = useRef(null);
 const roomChatLoadVersionRef = useRef(0);
 const worldLuckyBagSeenRef = useRef(new Set());
  const [showMicCountPicker, setShowMicCountPicker] = useState(false);
+ const [micLayoutSaving, setMicLayoutSaving] = useState(false);
+ const micLayoutSaveInFlightRef = useRef(false);
  const [micLayout, setMicLayout] = useState('eight');
  const MIC_LAYOUTS = {
  seven:{count:7,label:'7 Mics',rows:[[1,2],[3,4,5,6,7]]}, eight:{count:8,label:'8 Mics',rows:[[1,2,3,4],[5,6,7,8]]},
@@ -7451,7 +7453,15 @@ function renderRoomInterior() {
       )}
 
       {/* ROOM TYPE / MICROPHONE LAYOUT POPUP */}
-      <Modal visible={showMicCountPicker} transparent animationType="fade" onRequestClose={() => setShowMicCountPicker(false)}>
+      <Modal
+        visible={showMicCountPicker}
+        transparent
+        statusBarTranslucent
+        animationType="none"
+        onRequestClose={() => {
+          if (!micLayoutSaving) setShowMicCountPicker(false);
+        }}
+      >
         <View style={{ flex:1, backgroundColor:'rgba(0,0,0,0.72)', justifyContent:'center', alignItems:'center', padding:16 }}>
           <View style={{ width:'100%', maxHeight:'88%', backgroundColor:C.card, borderRadius:18, borderWidth:1, borderColor:C.line, padding:16 }}>
             <Text style={{ color:C.text, fontSize:19, fontWeight:'bold', textAlign:'center' }}>{roomIsLocked ? '🔒 Locked Room' : '🌐 Public Room'}</Text>
@@ -7461,16 +7471,37 @@ function renderRoomInterior() {
                 const selected = micLayout === layoutKey;
                 const canChange = selectedRoom?.owner_id === session?.user?.id;
                 return (
-                  <TouchableOpacity key={layoutKey} disabled={!canChange} onPress={async () => {
-                    try {
-                      const result = await api(`/api/rooms/${selectedRoom.id}/mic-count`, { method:'PATCH', body:JSON.stringify({ micCount:layout.count, micLayout:layoutKey }) });
-                      setMicCount(result.micCount || layout.count); setMicLayout(result.micLayout || layoutKey);
-                      await loadRoomMicSeats(selectedRoom.id);
-                    } catch(error) { Alert.alert('Room Layout', error.message || 'Could not change microphone layout.'); }
-                  }} style={{ padding:10, marginBottom:9, borderRadius:12, borderWidth:1.5, borderColor:selected ? C.accent : C.line, backgroundColor:selected ? C.panel2 : 'transparent', opacity:canChange ? 1 : 0.9 }}>
+                  <TouchableOpacity
+                    key={layoutKey}
+                    activeOpacity={0.75}
+                    disabled={!canChange || micLayoutSaving || selected}
+                    onPress={async () => {
+                      if (micLayoutSaveInFlightRef.current || !selectedRoom?.id) return;
+                      micLayoutSaveInFlightRef.current = true;
+                      setMicLayoutSaving(true);
+                      try {
+                        const roomId = selectedRoom.id;
+                        const result = await api(`/api/rooms/${roomId}/mic-count`, {
+                          method: 'PATCH',
+                          body: JSON.stringify({ micCount: layout.count, micLayout: layoutKey })
+                        });
+                        if (selectedRoomIdRef.current !== roomId || roomChatActiveRoomIdRef.current !== roomId) return;
+                        setMicCount(Number(result?.micCount) || layout.count);
+                        setMicLayout(result?.micLayout || layoutKey);
+                        if (Array.isArray(result?.seats)) setMicSeats(result.seats);
+                        else await loadRoomMicSeats(roomId);
+                      } catch (error) {
+                        Alert.alert('Room Layout', error.message || 'Could not change microphone layout.');
+                      } finally {
+                        micLayoutSaveInFlightRef.current = false;
+                        setMicLayoutSaving(false);
+                      }
+                    }}
+                    style={{ padding:10, marginBottom:9, borderRadius:12, borderWidth:1.5, borderColor:selected ? C.accent : C.line, backgroundColor:selected ? C.panel2 : 'transparent', opacity:!canChange ? 0.55 : micLayoutSaving ? 0.65 : 1 }}
+                  >
                     <View style={{ flexDirection:'row', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
                       <Text style={{ color:C.text, fontSize:13, fontWeight:'bold' }}>{layout.label}</Text>
-                      <Text style={{ color:selected ? C.accent : C.muted, fontSize:11, fontWeight:'bold' }}>{selected ? '✓ Selected' : (canChange ? 'Select' : '')}</Text>
+                      <Text style={{ color:selected ? C.accent : C.muted, fontSize:11, fontWeight:'bold' }}>{selected ? '✓ Selected' : (micLayoutSaving ? 'Saving…' : (canChange ? 'Select' : ''))}</Text>
                     </View>
                     {layout.rows.map((previewRow,rowIndex) => {
                       const previewCoupleRow = rowIndex === 0 && previewRow.length === 2;
@@ -7483,7 +7514,7 @@ function renderRoomInterior() {
               })}
             </ScrollView>
             <Text style={{ color:C.muted, fontSize:11, textAlign:'center', marginTop:8 }}>Seats above the selected limit are removed automatically. Only the room owner can change this setting.</Text>
-            <TouchableOpacity onPress={() => setShowMicCountPicker(false)} style={{ marginTop:12, padding:12, borderRadius:10, backgroundColor:C.panel2, alignItems:'center' }}><Text style={{ color:C.text, fontWeight:'bold' }}>Close</Text></TouchableOpacity>
+            <TouchableOpacity disabled={micLayoutSaving} onPress={() => setShowMicCountPicker(false)} style={{ marginTop:12, padding:12, borderRadius:10, backgroundColor:C.panel2, alignItems:'center', opacity:micLayoutSaving ? 0.5 : 1 }}><Text style={{ color:C.text, fontWeight:'bold' }}>{micLayoutSaving ? 'Saving…' : 'Close'}</Text></TouchableOpacity>
           </View>
         </View>
       </Modal>
