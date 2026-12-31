@@ -2350,10 +2350,33 @@ useEffect(() => {
   const channel = talkzyData.channel(`room-chat-sync-${roomId}`)
     .on('postgres_changes', {
       event: 'INSERT', schema: 'public', table: 'talkzy_room_messages', filter: `room_id=eq.${roomId}`
-    }, () => loadRoomMessages(roomId))
+    }, payload => {
+      const inserted = payload?.new;
+      const isClearNotice = String(inserted?.message_text || '').includes('Cleared the room message');
+      if (isClearNotice && inserted?.created_at) {
+        // A room-wide clear must invalidate any history request already in flight
+        // on every participant's device, not only on the device that initiated it.
+        const clearAt = new Date(inserted.created_at).getTime();
+        if (Number.isFinite(clearAt)) {
+          roomChatLocalCutoffRef.current[roomId] = Math.max(
+            roomChatLocalCutoffRef.current[roomId] || 0, clearAt
+          );
+          ++roomChatLoadVersionRef.current;
+          setRoomChatMessages([]);
+          AsyncStorage.setItem(
+            `talkzy-room-chat-cutoff:${session?.user?.id || 'unknown'}:${roomId}`,
+            String(roomChatLocalCutoffRef.current[roomId])
+          ).catch(() => {});
+        }
+      }
+      loadRoomMessages(roomId);
+    })
     .on('postgres_changes', {
       event: 'DELETE', schema: 'public', table: 'talkzy_room_messages', filter: `room_id=eq.${roomId}`
     }, payload => {
+      // Deletion events can arrive while a previous history fetch is pending.
+      // Invalidate it so it cannot restore messages removed by the clear.
+      ++roomChatLoadVersionRef.current;
       const deletedId = payload?.old?.id;
       if (deletedId) setRoomChatMessages(prev => prev.filter(item => item.id !== deletedId));
     })
