@@ -12872,15 +12872,18 @@ if (screen === 'profile' || profileIncomplete) {
 
     if (!isOwner) {
       try {
-        const relationship = await api(`/api/rooms/${room.id}/relationship`);
+        // These reads are independent; start them together so admin entry
+        // does not pay two sequential network round-trips.
+        const [relationship, result] = await Promise.all([
+          api(`/api/rooms/${room.id}/relationship`),
+          api(`/api/rooms/${room.id}/members`)
+        ]);
         if (!isCurrentRequest()) return;
         if (relationship?.isAdmin !== true) {
           setScreen(returnToRoomInfo ? 'roomInterior' : 'main');
           return Alert.alert('Room Management', 'Only this room’s owner or current administrators can open room management.');
         }
         setRoomSettingsAdminMode(true);
-        const result = await api(`/api/rooms/${room.id}/members`);
-        if (!isCurrentRequest()) return;
         setRoomSettingMembers(result.members || []);
         setRoomSettingsSubpage('members');
       } catch (e) {
@@ -12943,7 +12946,8 @@ if (screen === 'profile' || profileIncomplete) {
       setRoomDetails(old => old?.id === selectedRoom.id ? { ...old, ...result.room, announcement: result.room.description } : old);
       setRoomSettingsPassword('');
       setShowRoomSettingsPasswordPopup(false);
-      await Promise.all([loadMyRooms(), loadPublicRooms()]);
+      // Refresh room lists without holding the settings flow open.
+      void Promise.allSettled([loadMyRooms(), loadPublicRooms()]);
       Alert.alert(nextType === 'locked' ? 'Room locked' : 'Room unlocked', nextType === 'locked' ? 'A password is now required to enter this room.' : 'This room is now public and no password is required.');
     } catch (e) {
       Alert.alert('Password update failed', e.message || 'Could not update room password.');
@@ -12970,7 +12974,9 @@ if (screen === 'profile' || profileIncomplete) {
       setSelectedRoom(old => ({ ...old, ...result.room }));
       setRoomDetails(old => old?.id === selectedRoom.id ? { ...old, ...result.room, announcement: result.room.description } : old);
       setRoomSettingDp(result.room.room_dp_url || null); setRoomSettingsPassword('');
-      await Promise.all([loadMyRooms(), loadPublicRooms()]);
+      // The saved room is already updated locally; refresh list cards in the
+      // background so saving settings does not wait for two more API calls.
+      void Promise.allSettled([loadMyRooms(), loadPublicRooms()]);
       Alert.alert('Saved', 'Your room settings have been updated.');
     } catch (e) { Alert.alert('Save failed', e.message); }
     finally { setRoomSettingSaving(false); }
