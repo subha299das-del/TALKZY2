@@ -45,6 +45,7 @@ import HtmlCoinSellerPanel from './HtmlCoinSellerPanel';
 import RoomRewards from './RoomRewards';
 import FamilySpaceBanner from './FamilySpaceBanner';
 import RoomLevelPanel from './RoomLevelPanel'; // Shared live room EXP and level progression
+import HtmlRoomLevelTag from './HtmlRoomLevelTag';
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -12219,10 +12220,10 @@ if (screen === 'profile' || profileIncomplete) {
                     marginBottom: 12
                   }}
                 >
-                  <Image
-                    source={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(0, Math.min(6, Number(roomDetails.room_level ?? roomDetails.level ?? 0) || 0))]}
-                    style={{ width: 76, height: 48, marginTop: 5 }}
-                    resizeMode="contain"
+                  <HtmlRoomLevelTag
+                    level={roomDetails.room_level ?? roomDetails.level ?? 0}
+                    width={132}
+                    height={45}
                   />
                 </View>
 
