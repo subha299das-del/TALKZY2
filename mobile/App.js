@@ -4894,7 +4894,6 @@ async function toggleFollowRoom(room) {
       setShowRoomMenu(false);
       setMicCount(8);
       setMicLayoutReady(false);
-      setMicLayoutReady(false);
       setMicSeats([]);
       setIsOnMic(false);
       setMyMicSeat(null);
@@ -8402,6 +8401,7 @@ function renderEvents() {
       setSelectedRoom(room);
       setIsRoomTourist(false);
       setIsRoomMinimized(false);
+      setMicLayoutReady(false);
       setMicSeats([]);
       setIsOnMic(false);
       setMyMicSeat(null);
@@ -8414,8 +8414,10 @@ function renderEvents() {
       const seats = Array.isArray(seatState.seats) ? seatState.seats : [];
       const controls = Array.isArray(seatState.micControls) ? seatState.micControls : [];
       const micCountValue = Number(seatState.micCount || 8);
+      const resolvedLayout = MIC_LAYOUTS[seatState.micLayout] ? seatState.micLayout : (Object.keys(MIC_LAYOUTS).find(key => MIC_LAYOUTS[key].count === micCountValue) || 'eight');
       setMicCount(micCountValue);
-      setMicLayout(seatState.micLayout || 'eight');
+      setMicLayout(resolvedLayout);
+      setMicLayoutReady(true);
       setMicSeats(seats);
       setMicControls(controls);
       // Entering a room must never occupy a microphone automatically.
@@ -8427,7 +8429,6 @@ function renderEvents() {
         setGameToOpenInRoom(gameName);
         setShowRoomGamePanel(true);
       }
-      loadRoomMicSeats(room.id);
       loadRoomMessages(room.id);
       loadRoomPresence(room.id);
     } catch (error) {
