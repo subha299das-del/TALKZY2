@@ -10,13 +10,38 @@ const safeUrl = value => /^(https?:|file:|content:|data:image\/)/i.test(String(v
 
 export default function HtmlRoomHeader({ room, familyInfo = null, people = [], userCount = 0, tourist = false, onDetails, onLevel, onMicLayout, onShare, onMenu, onUsers }) {
   const html = useMemo(() => {
-    // familyInfo is supplied by the room-owner membership response.
-    const familyRecord = familyInfo?.family || (familyInfo?.family_name || familyInfo?.family_tag || familyInfo?.family_short_tag ? familyInfo : null);
-    const family = familyRecord?.family_name || familyRecord?.name || '';
-    const familyTag = familyRecord?.family_tag || familyRecord?.tag || familyRecord?.family_short_tag || familyRecord?.short_tag || '';
-    const familyTier = familyRecord?.family_level || familyRecord?.family_current_level || familyRecord?.family_tier_level || familyRecord?.current_level || familyRecord?.level || 'Bronze I';
-    const hasFamily = Boolean(family || familyTag);
-    const tierMarkup = hasFamily ? familyTierTagSvg(familyTier, familyTag || family) : '';
+    // Keep the room record and nested family record together: the API may
+    // return the family's name/tag in one object and its current sublevel in the other.
+    const roomRecord = room || {};
+    const familyRecord = familyInfo?.family || roomRecord.family || familyInfo || roomRecord;
+    const firstValue = (...values) => values.find(value => value !== undefined && value !== null && String(value).trim() !== '');
+    const family = firstValue(familyRecord?.family_name, familyRecord?.name, familyInfo?.family_name, roomRecord.family_name, '') || '';
+    const familyTag = firstValue(familyRecord?.family_tag, familyRecord?.tag, familyRecord?.family_short_tag, familyRecord?.short_tag, familyInfo?.family_tag, familyInfo?.family_short_tag, roomRecord.family_tag, roomRecord.family_short_tag, '') || '';
+    const familyLevelRaw = firstValue(
+      familyRecord?.family_level, familyRecord?.family_current_level, familyRecord?.family_tier_level,
+      familyRecord?.current_level, familyRecord?.level, familyRecord?.tier_level,
+      familyInfo?.family_level, familyInfo?.family_current_level, familyInfo?.family_tier_level,
+      roomRecord.family_level, roomRecord.family_current_level, roomRecord.family_tier_level
+    );
+    const tierName = firstValue(familyRecord?.tier, familyInfo?.tier, roomRecord.family_tier);
+    const sublevel = firstValue(familyRecord?.sublevel, familyRecord?.family_sublevel, familyInfo?.sublevel, familyInfo?.family_sublevel, roomRecord.family_sublevel);
+    const familyTier = String(familyLevelRaw || (tierName && sublevel ? tierName + ' ' + sublevel : '') || '');
+    const roleRaw = firstValue(
+      familyInfo?.family_member_role, familyInfo?.family_role, familyInfo?.membership_role, familyInfo?.member_role, familyInfo?.my_role,
+      roomRecord.family_member_role, roomRecord.family_role, roomRecord.membership_role, roomRecord.member_role, roomRecord.my_family_role,
+      familyRecord?.family_member_role, familyRecord?.member_role, familyRecord?.my_role, familyRecord?.role
+    );
+    const familyRole = String(roleRaw || '').trim().toLowerCase();
+    const membershipFlag = firstValue(familyInfo?.is_family_member, familyInfo?.family_member, roomRecord.is_family_member, roomRecord.family_member);
+    const eligibleFamilyMember = !tourist && (
+      ['owner', 'family_owner', 'admin', 'family_admin', 'member', 'family_member'].includes(familyRole) ||
+      membershipFlag === true
+    );
+    const hasFamily = Boolean(family && (familyTag || family));
+    const validFamilyLevel = /^(Bronze|Silver|Amethyst|Gold|Obsidian)\\s+(I|II|III|IV|V)$/i.test(familyTier);
+    const tierMarkup = hasFamily && eligibleFamilyMember && validFamilyLevel
+      ? familyTierTagSvg(familyTier, familyTag || family)
+      : '';
     const name = room?.room_name || room?.roomName || room?.name || 'Room';
     const roomId = room?.room_talkzy_id || room?.roomTalkzyId || room?.talkzy_id || room?.room_number || '—';
     const roomLevel = getSafeRoomLevel(room?.room_level ?? room?.level ?? 0);
