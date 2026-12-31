@@ -1573,7 +1573,7 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
       // Keep the room owner's family badge independent from the room-level
       // payload shape. The endpoint returns { family } only for a verified
       // owner/admin/member relationship; visitors' own family is never used.
-      if (!levelState.family && selectedRoom.owner_id) {
+      if (selectedRoom.owner_id) {
         try {
           const badgeState = await api('/api/families/room-owner/' + encodeURIComponent(selectedRoom.owner_id));
           if (active && badgeState?.family) {
