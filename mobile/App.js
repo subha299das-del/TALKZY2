@@ -1576,24 +1576,6 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
   }, [selectedRoom?.id, screen]);
 
 
-  useEffect(() => {
-    const ownerId = selectedRoom?.owner_id;
-    if (!ownerId || screen !== 'roomInterior') {
-      setRoomOwnerFamilyTag(null);
-      return undefined;
-    }
-    let active = true;
-    setRoomOwnerFamilyTag(null);
-    api('/api/families/room-owner/' + encodeURIComponent(ownerId))
-      .then(result => { if (active) setRoomOwnerFamilyTag(result?.family || null); })
-      .catch(error => {
-        if (active) {
-          setRoomOwnerFamilyTag(null);
-          console.log('Room owner family tag lookup:', error.message);
-        }
-      });
-    return () => { active = false; };
-  }, [selectedRoom?.id, selectedRoom?.owner_id, screen]);
 
   useEffect(() => {
     if (!showRoomTrophyPopup || !selectedRoom?.id) return undefined;
