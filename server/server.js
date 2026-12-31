@@ -1601,7 +1601,7 @@ async function isRoomMicSeat(roomId, userId) {
 
 const ROOM_GAME_NAMES = new Set([
   '29', 'Ludo', 'Carrom', 'Playcards – Breez', 'UNO', 'Monster Crush',
-  'Snakes and Ladders', 'Jackaroo'
+  'Truth and Dare', 'Snakes and Ladders', 'Jackaroo', 'Brainstorm'
 ]);
 
 async function canStartRoomGame(room, userId, gameName) {
@@ -1874,7 +1874,28 @@ app.get('/api/rooms/:roomId/level', userAuth, async (req, res) => {
     const { data, error } = await db.rpc('talkzy_room_level_process_expiry', { p_room_id: room.id });
     if (error) throw error;
     const state = Array.isArray(data) ? data[0] : data;
-    res.set('Cache-Control', 'no-store').json(state || {});
+
+    // Include the room owner's verified family badge in this existing room-level
+    // response. This avoids a separate network request during room entry.
+    const familyResult = await pool.query(`
+      SELECT f.family_id, f.name AS family_name, f.tag AS family_tag,
+        COALESCE((
+          SELECT level_name FROM public.talkzy_family_level_config
+           WHERE required_total_gold <= COALESCE(fp.total_gold_coins, 0)
+           ORDER BY required_total_gold DESC, level_order DESC LIMIT 1
+        ), 'Bronze I') AS family_level,
+        m.role
+      FROM public.talkzy_family_members m
+      JOIN public.talkzy_families f ON f.family_id = m.family_id
+      LEFT JOIN public.talkzy_family_progress fp ON fp.family_id = f.family_id
+      WHERE m.user_id = $1 AND m.role IN ('owner','admin','member')
+      LIMIT 1
+    `, [room.owner_id]);
+
+    res.set('Cache-Control', 'no-store').json({
+      ...(state || {}),
+      family: familyResult.rows[0] || null
+    });
   } catch (error) {
     console.error('Could not process room level:', error.message);
     res.status(500).json({ error: 'Could not load this room level.' });
@@ -2994,7 +3015,7 @@ app.put('/api/config', ownerAuth, async (req, res) => {
   }
 });
 
-// List active public rooms. Locked rooms are never listed here.
+// List all active rooms. Public and locked rooms remain visible in discovery.
 // Official TALKZY events are published by the platform owner and read by signed-in users.
 // Live Founder-managed gift catalogue. Prices remain governed by the existing transactional RPC rules.
 app.get('/api/gifts/catalog', userAuth, async (req, res) => {
@@ -3060,6 +3081,32 @@ app.put('/api/owner/gifts/catalog', userAuth, founderAuth, async (req, res) => {
 
 
 const familyProfileFields = 'id,display_name,talkzy_id,avatar_url';
+// Public room-header family badge: expose only the family linked to the room owner,
+// and only while that owner has an active owner/admin/member membership.
+app.get('/api/families/room-owner/:userId', userAuth, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT f.family_id, f.name AS family_name, f.tag AS family_tag,
+        COALESCE((
+          SELECT level_name FROM public.talkzy_family_level_config
+           WHERE required_total_gold <= COALESCE(fp.total_gold_coins, 0)
+           ORDER BY required_total_gold DESC, level_order DESC LIMIT 1
+        ), 'Bronze I') AS family_level,
+        m.role
+      FROM public.talkzy_family_members m
+      JOIN public.talkzy_families f ON f.family_id = m.family_id
+      LEFT JOIN public.talkzy_family_progress fp ON fp.family_id = f.family_id
+      WHERE m.user_id = $1 AND m.role IN ('owner','admin','member')
+      LIMIT 1
+    `, [req.params.userId]);
+    const family = result.rows[0] || null;
+    res.set('Cache-Control', 'no-store').json({ family });
+  } catch (error) {
+    console.error('Room owner family badge lookup failed:', error.message);
+    res.status(500).json({ error: 'Could not load the room owner family badge.' });
+  }
+});
+
 app.get('/api/families', userAuth, async (req, res) => {
   try {
     const userId=req.talkzyUser.id;
@@ -3762,7 +3809,7 @@ app.get('/api/rooms/hourly-top', userAuth, async (req, res) => {
     const grouped = new Map();
     for (const visit of data || []) {
       const room = visit.room;
-      if (!room || room.status !== 'active' || room.room_type !== 'public') continue;
+      if (!room || room.status !== 'active') continue;
       if (!grouped.has(room.id)) grouped.set(room.id, { ...room, hourly_visitors: 0, hourly_visits: 0, _users: new Set() });
       const item = grouped.get(room.id);
       item.hourly_visits += 1;
@@ -3789,7 +3836,6 @@ app.get('/api/rooms', async (req, res) => {
       .from('talkzy_rooms')
       .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name, room_level')
       .eq('status', 'active')
-      .eq('room_type', 'public')
       .order('created_at', { ascending: false })
       .range(0, 9999);
 

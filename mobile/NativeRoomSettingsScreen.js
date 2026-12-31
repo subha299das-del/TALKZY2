@@ -4,7 +4,7 @@ import { View, Text, TextInput, ScrollView, TouchableOpacity, Image, Switch, Act
 const C={bg:'#090D18',panel:'#141B2B',panel2:'#1B2540',line:'#303B58',text:'#F5F6FC',muted:'#AAB4CC',gold:'#F5D477',purple:'#7C5CFC',green:'#55D6A0'};
 const games=['29','Ludo','Carrom','Playcards – Breez','UNO','Monster Crush','Truth and Dare','Snakes and Ladders','Jackaroo','Brainstorm'];
 function Section({title,subtitle,children}){return <View style={{backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:16,padding:14,marginBottom:13}}><Text style={{color:C.text,fontSize:15,fontWeight:'900'}}>{title}</Text>{!!subtitle&&<Text style={{color:C.muted,fontSize:11,lineHeight:16,marginTop:4,marginBottom:8}}>{subtitle}</Text>}{children}</View>}
-function Row({title,description,onPress,right}){return <TouchableOpacity disabled={!onPress} onPress={onPress} activeOpacity={0.75} style={{minHeight:54,flexDirection:'row',alignItems:'center',paddingVertical:9,borderTopWidth:1,borderTopColor:C.line,gap:10}}><View style={{flex:1}}><Text style={{color:C.text,fontSize:13,fontWeight:'800'}}>{title}</Text>{!!description&&<Text style={{color:C.muted,fontSize:10,marginTop:3}}>{description}</Text>}</View>{right||<Text style={{color:C.gold,fontSize:22}}>›</Text>}</TouchableOpacity>}
+function Row({title,description,onPress,right}){const Wrapper=onPress?TouchableOpacity:View;return <Wrapper {...(onPress?{onPress,activeOpacity:0.75}: {})} style={{minHeight:54,flexDirection:'row',alignItems:'center',paddingVertical:9,borderTopWidth:1,borderTopColor:C.line,gap:10}}><View style={{flex:1}}><Text style={{color:C.text,fontSize:13,fontWeight:'800'}}>{title}</Text>{!!description&&<Text style={{color:C.muted,fontSize:10,marginTop:3}}>{description}</Text>}</View>{right||<Text style={{color:C.gold,fontSize:22}}>›</Text>}</Wrapper>}
 export default function NativeRoomSettingsScreen(p){
  const [name,setName]=useState(p.name||'');
  const [announcement,setAnnouncement]=useState(p.announcement||'');
@@ -52,9 +52,9 @@ export default function NativeRoomSettingsScreen(p){
      <TextInput value={announcement} onChangeText={setAnnouncement} multiline numberOfLines={3} placeholder="Write an announcement" placeholderTextColor="#71809A" style={[field,{minHeight:84,textAlignVertical:'top'}]}/>
      <Row title="Password" description={locked?'🔒 Room is locked':'🔓 Room is public'} onPress={p.onPassword}/>
     </Section>
-    <Section title="🔒 Room Privacy" subtitle="Choose whether anyone can enter or a password is required">
-     <Row title="Public room" description="Anyone can enter without a password" right={<Switch value={!locked} onValueChange={value=>value?p.onPrivacyChange?.('public'):p.onPassword?.()} trackColor={{false:'#39445B',true:'#386B5B'}} thumbColor={!locked?C.green:'#B9C2D1'}/>}/>
-     <Row title="Password protected" description="Visitors and members need the room password" onPress={p.onPassword} right={<Text style={{color:locked?C.green:C.muted,fontWeight:'900'}}>{locked?'ON':'SET'}</Text>}/>
+    <Section title="🔒 Room Privacy" subtitle="Choose one room mode. The room stays visible in both modes.">
+     <Row title="Public Room" description="Room is visible and the normal present-user count is shown." right={<Switch value={!locked} onValueChange={value=>{if(value)p.onPrivacyChange?.('public');}} trackColor={{false:'#39445B',true:'#386B5B'}} thumbColor={!locked?C.green:'#B9C2D1'}/>}/>
+     <Row title="Lock Room" description="Room remains visible, but the present-user display is replaced by a lock. Password required to enter." right={<Switch value={locked} onValueChange={value=>{if(value)p.onPrivacyChange?.('locked');}} trackColor={{false:'#39445B',true:'#386B5B'}} thumbColor={locked?C.green:'#B9C2D1'}/>}/>
     </Section>
    </>}
    <Section title={'🛡️ '+(admin?'Room Chat Moderation':'Room Management')} subtitle="Manage trusted people and room access">

@@ -92,26 +92,40 @@ export default function RoomRewards({ api, roomId, page, onBack }) {
     return () => animation.stop();
   }, [giftMotion]);
 
+  // Keep the latest API function without restarting the screen load whenever
+  // the parent recreates its api callback during unrelated room renders.
+  const apiRef = React.useRef(api);
+  apiRef.current = api;
+  const loadRequestRef = React.useRef(0);
   const load = useCallback(async (quiet = false) => {
     if (!roomId) {
       setLoading(false);
       return;
     }
+    const requestId = ++loadRequestRef.current;
     if (!quiet) setLoading(true);
     try {
-      const result = await api(isCoins
+      const result = await apiRef.current(isCoins
         ? `/api/rooms/${roomId}/coins`
         : `/api/rooms/${roomId}/support`);
-      setData(result || {});
+      if (requestId === loadRequestRef.current) setData(result || {});
     } catch (error) {
-      Alert.alert('Could not load', error?.message || `Unable to load ${title.toLowerCase()}.`);
+      if (requestId === loadRequestRef.current) {
+        setData(current => current || {});
+        Alert.alert('Could not load', error?.message || `Unable to load ${title.toLowerCase()}.`);
+      }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (requestId === loadRequestRef.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  }, [api, roomId, isCoins, title]);
+  }, [roomId, isCoins, title]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+    return () => { loadRequestRef.current += 1; };
+  }, [load]);
 
   const runAction = useCallback(async (path, successTitle, successMessage) => {
     if (busy) return;

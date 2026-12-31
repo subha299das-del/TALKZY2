@@ -43,6 +43,7 @@ import UniqueIdScreen from './UniqueIdScreen';
 import CoinSellerPanel from './CoinSellerPanel';
 import HtmlCoinSellerPanel from './HtmlCoinSellerPanel';
 import RoomRewards from './RoomRewards';
+import FamilySpaceBanner from './FamilySpaceBanner';
 import RoomLevelPanel from './RoomLevelPanel'; // Shared live room EXP and level progression
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
@@ -1574,6 +1575,8 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
     return () => { active = false; talkzyData.removeChannel(channel); };
   }, [selectedRoom?.id, screen]);
 
+
+
   useEffect(() => {
     if (!showRoomTrophyPopup || !selectedRoom?.id) return undefined;
     let active = true;
@@ -1726,6 +1729,14 @@ const [micRowWidths, setMicRowWidths] = useState({});
 const [micControls, setMicControls] = useState([]);
 const [showMicControlPopup, setShowMicControlPopup] = useState(false);
 const [micControlSeat, setMicControlSeat] = useState(null);
+
+// Never carry an open seat-action dialog into settings or another room.
+useEffect(() => {
+  if (screen !== 'roomInterior') {
+    setShowMicControlPopup(false);
+    setMicControlSeat(null);
+  }
+}, [screen, selectedRoom?.id]);
 const [roomPresence, setRoomPresence] = useState([]);
 const [roomPresenceLoading, setRoomPresenceLoading] = useState(false);
 const [showRoomUsers, setShowRoomUsers] = useState(false);
@@ -2107,7 +2118,7 @@ useEffect(() => {
     if (showRoomGamePanel) { setShowRoomGamePanel(false); return true; }
     if (showRocketPanel) { setShowRocketPanel(false); return true; }
     if (showRoomThemeMenu) { setShowRoomThemeMenu(false); return true; }
-    if (showLuckyBagOpenPopup) { setShowLuckyBagOpenPopup(false); return true; }
+    if (showLuckyBagOpenPopup) { dismissLuckyBagPopup(); return true; }
     if (showLuckyBagPopup) { setShowLuckyBagPopup(false); return true; }
     if (showHotEventsPopup) { setShowHotEventsPopup(false); return true; }
     if (showJoinPassword) { setShowJoinPassword(false); return true; }
@@ -2339,10 +2350,33 @@ useEffect(() => {
   const channel = talkzyData.channel(`room-chat-sync-${roomId}`)
     .on('postgres_changes', {
       event: 'INSERT', schema: 'public', table: 'talkzy_room_messages', filter: `room_id=eq.${roomId}`
-    }, () => loadRoomMessages(roomId))
+    }, payload => {
+      const inserted = payload?.new;
+      const isClearNotice = String(inserted?.message_text || '').includes('Cleared the room message');
+      if (isClearNotice && inserted?.created_at) {
+        // A room-wide clear must invalidate any history request already in flight
+        // on every participant's device, not only on the device that initiated it.
+        const clearAt = new Date(inserted.created_at).getTime();
+        if (Number.isFinite(clearAt)) {
+          roomChatLocalCutoffRef.current[roomId] = Math.max(
+            roomChatLocalCutoffRef.current[roomId] || 0, clearAt
+          );
+          ++roomChatLoadVersionRef.current;
+          setRoomChatMessages([]);
+          AsyncStorage.setItem(
+            `talkzy-room-chat-cutoff:${session?.user?.id || 'unknown'}:${roomId}`,
+            String(roomChatLocalCutoffRef.current[roomId])
+          ).catch(() => {});
+        }
+      }
+      loadRoomMessages(roomId);
+    })
     .on('postgres_changes', {
       event: 'DELETE', schema: 'public', table: 'talkzy_room_messages', filter: `room_id=eq.${roomId}`
     }, payload => {
+      // Deletion events can arrive while a previous history fetch is pending.
+      // Invalidate it so it cannot restore messages removed by the clear.
+      ++roomChatLoadVersionRef.current;
       const deletedId = payload?.old?.id;
       if (deletedId) setRoomChatMessages(prev => prev.filter(item => item.id !== deletedId));
     })
@@ -2419,7 +2453,7 @@ useEffect(() => {
   };
   const refreshYoutubeOnce = createSingleFlightTask(refreshYoutube);
   refreshYoutubeOnce();
-  const interval = setInterval(refreshYoutubeOnce, 5000);
+  const interval = setInterval(refreshYoutubeOnce, 15000);
   return () => { active = false; clearInterval(interval); };
 }, [selectedRoom?.id]);
 
@@ -2587,6 +2621,11 @@ async function refreshActiveLuckyBags() {
   }
 }
 
+function dismissLuckyBagPopup() {
+  if (selectedLuckyBag?.id) luckyBagAutoOpenedRef.current.add(selectedLuckyBag.id);
+  setShowLuckyBagOpenPopup(false);
+}
+
 async function claimLuckyBag(bag) {
   if (!bag?.id || claimingLuckyBagId) return;
   if (bag.alreadyClaimed) return Alert.alert('Lucky Bag', 'You already opened this bag.');
@@ -2698,7 +2737,7 @@ useEffect(() => {
   const channel=talkzyData.channel('lucky-bag-room-feed-' + selectedRoom.id)
     .on('postgres_changes',{event:'*',schema:'public',table:'talkzy_lucky_bags'},refreshActiveLuckyBagsOnce)
     .subscribe();
-  const interval=setInterval(refreshActiveLuckyBagsOnce,5000);
+  const interval=setInterval(refreshActiveLuckyBagsOnce,15000);
   return () => { clearInterval(interval); talkzyData.removeChannel(channel); };
 }, [screen,selectedRoom?.id,session?.user?.id]);
 
@@ -4123,13 +4162,13 @@ setActivityPosterTemplate(null);
           };
         }
       }
-      // Popular → Hot Rooms / New Rooms must contain public room entries only.
-      // Ignore inactive or explicitly non-public records returned by older API variants.
+      // Popular → Hot Rooms / New Rooms show active rooms in both Public and Lock modes.
+      // Lock mode changes the card's presence display, not room visibility.
       const incoming = (Array.isArray(result.rooms) ? result.rooms : [])
-        .filter(room => room?.id && (room.status == null || room.status === 'active') && (room.room_type == null || room.room_type === 'public'));
-      const ownPublicRooms = (Array.isArray(ownedResult.rooms) ? ownedResult.rooms : [])
-        .filter(room => room?.id && room.status === 'active' && room.room_type === 'public');
-      const mergedIncoming = Array.from(new Map([...incoming, ...ownPublicRooms].map(room => [String(room.id), room])).values());
+        .filter(room => room?.id && (room.status == null || room.status === 'active'));
+      const ownActiveRooms = (Array.isArray(ownedResult.rooms) ? ownedResult.rooms : [])
+        .filter(room => room?.id && room.status === 'active');
+      const mergedIncoming = Array.from(new Map([...incoming, ...ownActiveRooms].map(room => [String(room.id), room])).values());
       setPopularRooms(current => {
         if (!append) return mergedIncoming;
         const combined = [...current, ...mergedIncoming];
@@ -4792,6 +4831,7 @@ async function toggleFollowRoom(room) {
 
   async function submitRoomVisit(room, password) {
     if (!room || !session?.access_token) return Alert.alert('Error', 'Please sign in again.');
+    if (joiningRoom) return;
     const requestUserId = session.user.id;
     const requestAccessToken = session.access_token;
     const isCurrentUserRequest = () => activeAuthUserIdRef.current === requestUserId;
@@ -4810,6 +4850,10 @@ async function toggleFollowRoom(room) {
       if (pendingLeave) await pendingLeave;
       if (!isCurrentUserRequest()) return;
       setJoiningRoom(true);
+
+      // The visit endpoint is the only request that must complete before entry.
+      // Render the room immediately after it succeeds; do not hold the user on
+      // the room list while presence, chat-session, seat cleanup and history save run.
       const result = await api(`/api/rooms/${room.id}/visit`, {
         method: 'POST',
         body: JSON.stringify({ password })
@@ -4818,50 +4862,56 @@ async function toggleFollowRoom(room) {
         await cleanUpStaleVisit();
         return;
       }
-      try {
-        await api(`/api/rooms/${room.id}/presence/ping`, { method: 'POST' });
-      } catch (presenceError) {
-        await cleanUpStaleVisit();
-        throw presenceError;
-      }
-      if (!isCurrentUserRequest()) {
-        await cleanUpStaleVisit();
-        return;
-      }
-      await api(`/api/rooms/${room.id}/chat-session/start`, { method: 'POST' });
-      if (!isCurrentUserRequest()) {
-        await cleanUpStaleVisit();
-        return;
-      }
-      setShowJoinPassword(false); setJoinPassword(''); setJoinTargetRoom(null);
-      // A room entry never restores a previous microphone seat. Clear any stale
-      // seat for this user before loading the room state, so sitting is manual.
-      try { await api(`/api/rooms/${room.id}/mic-seats`, { method: 'DELETE' }); } catch (seatCleanupError) {
-        console.log('Stale mic seat cleanup on entry:', seatCleanupError.message);
-      }
-      if (!isCurrentUserRequest()) {
-        await cleanUpStaleVisit();
-        return;
-      }
+
       roomChatActiveRoomIdRef.current = room.id;
       ++roomChatLoadVersionRef.current;
       ++micSeatActionVersionRef.current;
+      ++micSeatLoadVersionRef.current;
+      setShowJoinPassword(false);
+      setJoinPassword('');
+      setJoinTargetRoom(null);
       setShowRoomChatComposer(false);
       setRoomChatText('');
-      await saveRecentRoom(room, requestUserId);
       setSelectedRoom(room);
       setIsRoomTourist(result.mode === 'tourist');
-      setIsRoomMinimized(false); setShowRoomMenu(false);
-      setMicCount(8); setMicSeats([]); setIsOnMic(false); setMyMicSeat(null); setIsMicMuted(false);
+      setIsRoomMinimized(false);
+      setShowRoomMenu(false);
+      setMicCount(8);
+      setMicSeats([]);
+      setIsOnMic(false);
+      setMyMicSeat(null);
+      setIsMicMuted(false);
       setRoomChatMessages(createRoomEntryNotices(room));
-      setTouristsOnMic(true); setTouristsSendText(true); setTouristsSendPic(false);
+      setTouristsOnMic(true);
+      setTouristsSendText(true);
+      setTouristsSendPic(false);
       setScreen('roomInterior');
-      loadRoomAccessSettings(room.id);
-      loadRoomMicSeats(room.id);
-      loadRoomMessages(room.id);
+
+      // Non-critical startup requests now run after the room is visible.
+      // Seat cleanup must finish before fetching seats to avoid restoring a stale seat.
+      void (async () => {
+        const seatCleanup = api(`/api/rooms/${room.id}/mic-seats`, { method: 'DELETE' })
+          .catch(error => console.log('Stale mic seat cleanup on entry:', error.message));
+        const startupTasks = [
+          api(`/api/rooms/${room.id}/presence/ping`, { method: 'POST' })
+            .catch(error => console.log('Room presence ping error:', error.message)),
+          api(`/api/rooms/${room.id}/chat-session/start`, { method: 'POST' })
+            .catch(error => console.log('Room chat session start error:', error.message)),
+          saveRecentRoom(room, requestUserId)
+            .catch(error => console.log('Recent room save error:', error.message)),
+          loadRoomAccessSettings(room.id),
+          loadRoomMessages(room.id)
+        ];
+        await Promise.allSettled([seatCleanup, ...startupTasks]);
+        if (isCurrentUserRequest() && roomChatActiveRoomIdRef.current === room.id) {
+          await loadRoomMicSeats(room.id);
+        }
+      })();
     } catch (error) {
       if (isCurrentUserRequest()) Alert.alert('Unable to visit', error.message || 'Could not enter this room as a tourist.');
-    } finally { if (isCurrentUserRequest()) setJoiningRoom(false); }
+    } finally {
+      if (isCurrentUserRequest()) setJoiningRoom(false);
+    }
   }
 
   async function openWorldLuckyBagRoom(notification) {
@@ -5236,9 +5286,10 @@ function renderRoomCard(room, showJoin = true, isMineHeader = false) {
       </TouchableOpacity>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 7 }}>
         {isOwner && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Room settings" onPress={() => openRoomSettings(room)} style={{ paddingHorizontal: 8, paddingVertical: 6, borderRadius: 8, backgroundColor: '#F7F2E8', marginRight: 5 }}><Text style={{ color: '#9E7B3E', fontSize: 15, fontWeight: '900' }}>⚙</Text></TouchableOpacity>}
-        <View style={{ alignItems: 'center', minWidth: 27 }}>
-          <Text style={{ color: '#20C99A', fontSize: 15, fontWeight: '900', letterSpacing: -2 }}>▂▄▆</Text>
-          <Text style={{ color: '#77818A', fontSize: 10, fontWeight: '800' }}>{activeUsers}</Text>
+        <View style={{ alignItems: 'center', justifyContent: 'center', minWidth: 27, minHeight: 30 }}>
+          {locked
+            ? <Text accessibilityLabel="Locked room" style={{ fontSize: 19 }}>🔒</Text>
+            : <><Text style={{ color: '#20C99A', fontSize: 15, fontWeight: '900', letterSpacing: -2 }}>▂▄▆</Text><Text style={{ color: '#77818A', fontSize: 10, fontWeight: '800' }}>{activeUsers}</Text></>}
         </View>
       </View>
     </View>
@@ -5639,8 +5690,11 @@ if(d.occupiedByOther){
 }
 document.getElementById('options').innerHTML=html;
 document.addEventListener('click',function(e){
- const b=e.target.closest('button[data-action]');if(!b||b.disabled)return;
- if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'ROOM_MIC_POPUP_ACTION',action:b.dataset.action}));
+ const b=e.target.closest('button[data-action]');
+ let action=null;
+ if(b && !b.disabled) action=b.dataset.action;
+ else if(e.target===document.body) action='CLOSE_POPUP';
+ if(action && window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({type:'ROOM_MIC_POPUP_ACTION',action}));
 });
 </script></body></html>`;
 
@@ -5812,6 +5866,7 @@ function renderRoomInterior() {
       {/* HTML ROOM HEADER — DP, family tier, room level and top action icons */}
       <HtmlRoomHeader
         room={selectedRoom}
+        familyInfo={selectedRoom?.family || null}
         levelImage={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(1, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 1) || 1))]}
         people={roomPresence}
         userCount={roomPresence.length}
@@ -7076,10 +7131,10 @@ function renderRoomInterior() {
       )}
 
       {showLuckyBagOpenPopup && selectedLuckyBag && (
-        <Modal visible={showLuckyBagOpenPopup} transparent animationType="fade" onRequestClose={() => setShowLuckyBagOpenPopup(false)}>
+        <Modal visible={showLuckyBagOpenPopup} transparent animationType="fade" onRequestClose={dismissLuckyBagPopup}>
           <View style={{ flex: 1, backgroundColor: 'rgba(10,3,18,0.78)', justifyContent: 'center', paddingHorizontal: 22 }}>
             <View style={{ backgroundColor: '#241044', borderRadius: 26, borderWidth: 2, borderColor: '#E7B84F', padding: 20, alignItems: 'center', overflow: 'hidden' }}>
-              <TouchableOpacity onPress={() => setShowLuckyBagOpenPopup(false)} style={{ position: 'absolute', top: 10, right: 12, zIndex: 2, width: 32, height: 32, borderRadius: 16, backgroundColor: '#4B286D', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '900' }}>×</Text></TouchableOpacity>
+              <TouchableOpacity onPress={dismissLuckyBagPopup} style={{ position: 'absolute', top: 10, right: 12, zIndex: 2, width: 32, height: 32, borderRadius: 16, backgroundColor: '#4B286D', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '900' }}>×</Text></TouchableOpacity>
               <Animated.View style={{ width: 190, height: 190, alignItems: 'center', justifyContent: 'center', transform: [{ scale: luckyBagPulse }] }}>
                 <View style={{ width: 112, height: 126, marginTop: 17, borderRadius: 24, backgroundColor: '#D99A20', borderWidth: 3, borderColor: '#FFF0A6', alignItems: 'center', justifyContent: 'center', shadowColor: '#F5C451', shadowOpacity: 0.65, shadowRadius: 18, elevation: 12 }}>
                   <View style={{ position: 'absolute', top: -13, width: 66, height: 27, borderRadius: 12, backgroundColor: '#F5D36C', borderWidth: 2, borderColor: '#FFF1B4' }} />
@@ -7502,7 +7557,7 @@ function renderRoomInterior() {
                           </View>
                           <Text style={{ color: '#E6E7EC', fontSize: 13, lineHeight: 17, fontWeight: '800', flex: 1 }}>Official{"\n"}Notification</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity onPress={() => Alert.alert('Help and Support', 'Help and Support')} activeOpacity={0.82} style={{ flex: 1, minHeight: 82, borderRadius: 14, backgroundColor: '#292315', padding: 12, flexDirection: 'row', alignItems: 'center' }}>
+                        <TouchableOpacity onPress={() => { setRoomSettingsReturnScreen('roomInterior'); setShowRoomMessageMenu(false); setScreen('roomSupport'); }} activeOpacity={0.82} style={{ flex: 1, minHeight: 82, borderRadius: 14, backgroundColor: '#292315', padding: 12, flexDirection: 'row', alignItems: 'center' }}>
                           <View style={{ width: 48, height: 48, borderRadius: 15, backgroundColor: '#FFA51E', alignItems: 'center', justifyContent: 'center', marginRight: 9 }}>
                             <Text style={{ color: '#FFFFFF', fontSize: 25, fontWeight: '900' }}>?</Text>
                           </View>
@@ -7546,7 +7601,7 @@ function renderRoomInterior() {
                     </>
                   ) : (
                     <>
-                      <TouchableOpacity onPress={() => Alert.alert('New Friend', 'Friend requests')} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, marginBottom: 6 }}>
+                      <TouchableOpacity onPress={() => { setShowRoomMessageMenu(false); setActiveTab('Message'); setScreen('main'); setMessageTab('Friends'); setShowFriendRequestsPage(true); }} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, marginBottom: 6 }}>
                         <Text style={{ color: '#F2F2F2', fontSize: 16, fontWeight: '700', flex: 1 }}>New Friend</Text>
                         <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
                       </TouchableOpacity>
@@ -7732,7 +7787,13 @@ function renderRoomInterior() {
           onBack={returnFromRoomSettings}
           onChooseDp={chooseRoomDp}
           onPassword={() => { setRoomSettingsPassword(''); setShowRoomSettingsPasswordPopup(true); }}
-          onPrivacyChange={(type) => { if (type === 'public') updateRoomPasswordSetting('public'); }}
+          onPrivacyChange={(type) => {
+            if (type === 'public') updateRoomPasswordSetting('public');
+            else if (type === 'locked') {
+              setRoomSettingsPassword('');
+              setShowRoomSettingsPasswordPopup(true);
+            }
+          }}
           onSubpage={loadRoomSettingsSubpage}
           onCoins={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('coins'); setScreen('roomCoins'); }}
           onSupport={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('support'); setScreen('roomSupport'); }}
@@ -7796,17 +7857,12 @@ function renderRoomInterior() {
         <Modal visible={showRoomSettingsPasswordPopup} transparent animationType="fade" onRequestClose={() => { setShowRoomSettingsPasswordPopup(false); setRoomSettingsPassword(''); }}>
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.78)', justifyContent: 'center', padding: 22 }}>
             <View style={{ backgroundColor: C.panel, padding: 20, borderRadius: 18, borderWidth: 1, borderColor: C.gold }}>
-              <Text style={{ color: C.text, fontSize: 20, fontWeight: '900', textAlign: 'center', marginBottom: 8 }}>Set Password</Text>
-              <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginBottom: 16 }}>Set a password to make this room private.</Text>
+              <Text style={{ color: C.text, fontSize: 20, fontWeight: '900', textAlign: 'center', marginBottom: 8 }}>Lock Room</Text>
+              <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginBottom: 16 }}>Create a password. The room will remain visible, but its present-user display will show a lock.</Text>
               <TextInput value={roomSettingsPassword} onChangeText={setRoomSettingsPassword} placeholder="Enter room password" placeholderTextColor={C.muted} secureTextEntry autoCapitalize="none" autoCorrect={false} style={{ color: C.text, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 14, marginBottom: 18 }} />
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <TouchableOpacity activeOpacity={0.85} disabled={roomSettingSaving} onPress={() => updateRoomPasswordSetting('public')} style={{ flex: 1, minHeight: 46, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, opacity: roomSettingSaving ? 0.5 : 1 }}>
-                  <Text style={{ color: C.text, fontSize: 13, fontWeight: '900' }}>Unlock</Text>
-                </TouchableOpacity>
-                <TouchableOpacity activeOpacity={0.85} disabled={roomSettingSaving} onPress={() => updateRoomPasswordSetting('locked')} style={{ flex: 1, minHeight: 46, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent, borderWidth: 1, borderColor: C.gold, opacity: roomSettingSaving ? 0.5 : 1 }}>
-                  <Text style={{ color: '#17120A', fontSize: 13, fontWeight: '900' }}>{roomSettingSaving ? 'Saving...' : 'Lock'}</Text>
-                </TouchableOpacity>
-              </View>
+              <TouchableOpacity activeOpacity={0.85} disabled={roomSettingSaving} onPress={() => updateRoomPasswordSetting('locked')} style={{ minHeight: 46, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent, borderWidth: 1, borderColor: C.gold, opacity: roomSettingSaving ? 0.5 : 1 }}>
+                <Text style={{ color: '#17120A', fontSize: 13, fontWeight: '900' }}>{roomSettingSaving ? 'Saving...' : 'Confirm Lock'}</Text>
+              </TouchableOpacity>
               <TouchableOpacity onPress={() => { setShowRoomSettingsPasswordPopup(false); setRoomSettingsPassword(''); }} disabled={roomSettingSaving} style={{ padding: 12, alignItems: 'center', marginTop: 4 }}>
                 <Text style={{ color: C.muted, fontWeight: '800' }}>Cancel</Text>
               </TouchableOpacity>
@@ -11502,7 +11558,7 @@ function renderMainContent() {
     return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
       <StatusBar barStyle="light-content" />
 
-      <RoomRewards api={api} roomId={selectedRoom?.id} page={screen === 'roomCoins' ? 'coins' : 'support'} onBack={() => setScreen('roomSettings')} />
+      <RoomRewards api={api} roomId={selectedRoom?.id} page={screen === 'roomCoins' ? 'coins' : 'support'} onBack={() => setScreen(roomSettingsReturnScreen || 'roomSettings')} />
     </SafeAreaView>;
   }
 
@@ -12177,6 +12233,22 @@ if (screen === 'profile' || profileIncomplete) {
                   </View>
                 </View>
 
+                {!!(roomDetails.family_name || roomDetails.family?.name) && (
+                  <FamilySpaceBanner
+                    tier={String(roomDetails.family_level || roomDetails.family_current_level || roomDetails.family_tier_level || roomDetails.family?.level || 'Bronze I').split(' ')[0]}
+                    style={{ marginBottom: 12, borderRadius: 12 }}
+                  >
+                    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, backgroundColor: 'rgba(0,0,0,0.18)' }}>
+                      <Text numberOfLines={1} style={{ color: '#FFF4CE', fontSize: 16, fontWeight: '900', textShadowColor: '#000', textShadowRadius: 4 }}>
+                        {roomDetails.family_name || roomDetails.family?.name}
+                      </Text>
+                      <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800', marginTop: 4, textShadowColor: '#000', textShadowRadius: 3 }}>
+                        ID: {roomDetails.family_id || roomDetails.family?.family_id || '—'}  ·  Members: {roomDetails.family_member_count ?? roomDetails.family?.member_count ?? 0}/{roomDetails.family_member_limit ?? roomDetails.family?.member_limit ?? 300}  ·  {roomDetails.family_level || roomDetails.family_current_level || roomDetails.family_tier_level || roomDetails.family?.level || 'Bronze I'}
+                      </Text>
+                    </View>
+                  </FamilySpaceBanner>
+                )}
+
                 <View
                   style={{
                     backgroundColor: C.panel2,
@@ -12677,31 +12749,20 @@ if (screen === 'profile' || profileIncomplete) {
 
   async function openRoomSettings(room, returnToRoomInfo = false) {
     if (!room?.id || !session?.user?.id) return;
-    // Capture the navigation origin before any asynchronous permission lookup.
-    // The Room Information action must always return to its modal in the room.
-    setRoomSettingsReturnScreen(returnToRoomInfo ? 'roomInterior' : (screen === 'roomInterior' ? 'roomInterior' : 'main'));
-    setRoomSettingsReturnToRoomInfo(returnToRoomInfo === true);
-    const isOwner = room.owner_id === session.user.id;
-    let isAdmin = false;
-    if (!isOwner) {
-      try {
-        const relationship = await api(`/api/rooms/${room.id}/relationship`);
-        isAdmin = relationship?.isAdmin === true;
-      } catch {}
-    }
-    if (!isOwner && !isAdmin) {
-      return Alert.alert('Room Management', 'Only this room’s owner or current administrators can open room management.');
-    }
-    setRoomSettingsAdminMode(!isOwner);
     const requestVersion = ++roomSettingsLoadVersionRef.current;
     const requestUserId = session.user.id;
+    const isOwner = room.owner_id === requestUserId;
     const isCurrentRequest = () =>
       roomSettingsLoadVersionRef.current === requestVersion &&
       activeUserIdRef.current === requestUserId &&
       selectedRoomIdRef.current === room.id;
 
-    // Open immediately with the room card data so the settings screen never
-    // appears blank while the latest settings are being fetched.
+    // Switch screens synchronously. For administrators, verify access in the
+    // background while showing a restricted loading state; never block the tap
+    // on a relationship round-trip.
+    setRoomSettingsReturnScreen(returnToRoomInfo ? 'roomInterior' : (screen === 'roomInterior' ? 'roomInterior' : 'main'));
+    setRoomSettingsReturnToRoomInfo(returnToRoomInfo === true);
+    setRoomSettingsAdminMode(!isOwner);
     const initialRoom = {
       ...room,
       room_name: room.room_name || room.name || '',
@@ -12721,14 +12782,25 @@ if (screen === 'profile' || profileIncomplete) {
     setRoomGameStartPermissions({"29":"owner_admins_only","Ludo":"owner_admins_only","Carrom":"owner_admins_only","Playcards – Breez":"owner_admins_only","UNO":"owner_admins_only","Monster Crush":"owner_admins_only","Truth and Dare":"owner_admins_only","Snakes and Ladders":"owner_admins_only","Jackaroo":"owner_admins_only","Brainstorm":"owner_admins_only"});
     setRoomGamePermissionPopup(null);
     setScreen('roomSettings');
+
     if (!isOwner) {
       try {
+        const relationship = await api(`/api/rooms/${room.id}/relationship`);
+        if (!isCurrentRequest()) return;
+        if (relationship?.isAdmin !== true) {
+          setScreen(returnToRoomInfo ? 'roomInterior' : 'main');
+          return Alert.alert('Room Management', 'Only this room’s owner or current administrators can open room management.');
+        }
+        setRoomSettingsAdminMode(true);
         const result = await api(`/api/rooms/${room.id}/members`);
-        if (roomSettingsLoadVersionRef.current !== requestVersion) return;
+        if (!isCurrentRequest()) return;
         setRoomSettingMembers(result.members || []);
         setRoomSettingsSubpage('members');
       } catch (e) {
-        Alert.alert('Room Management', e.message || 'Could not load room members.');
+        if (isCurrentRequest()) {
+          setScreen(returnToRoomInfo ? 'roomInterior' : 'main');
+          Alert.alert('Room Management', e.message || 'Could not load room members.');
+        }
       }
       return;
     }
@@ -12758,6 +12830,13 @@ if (screen === 'profile' || profileIncomplete) {
   }
 
   async function updateRoomPasswordSetting(nextType) {
+    // Public rooms are already unlocked; close the dialog without issuing a
+    // redundant PATCH or showing a misleading "Room unlocked" alert.
+    if (nextType === 'public' && roomSettingsType !== 'locked') {
+      setRoomSettingsPassword('');
+      setShowRoomSettingsPasswordPopup(false);
+      return;
+    }
     if (!selectedRoom?.id || selectedRoom.owner_id !== session?.user?.id) return;
     const password = roomSettingsPassword.trim();
     if (nextType === 'locked' && (password.length < 4 || password.length > 64)) {
