@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, View, Text, TouchableOpacity, ScrollView, StatusBar, Dimensions, Image } from 'react-native';
 import HtmlCssIcon from './HtmlCssIcon';
-import { DynamicAssetImage } from './DynamicAssets';
+import HtmlRoomLevelTag from './HtmlRoomLevelTag';
 
 const LEVELS = [
   { level: 0, name: 'Room Level 0', color: '#777777', glow: '#D0D0D0', mark: '0' },
@@ -34,22 +34,11 @@ const CREST_PALETTES = {
   6: { dark: '#75120F', mid: '#FFD86C', light: '#FFFFFF', gem: '#F12632', core: '#C82020' }
 };
 
-const ROOM_LEVEL_BADGES = {
-  0: require('./assets/lv 0.png'),
-  1: require('./assets/room-level-1-bronze.png'),
-  2: require('./assets/room-level-2-silver.png'),
-  3: require('./assets/room-level-3-green.png'),
-  4: require('./assets/room-level-4-blue.png'),
-  5: require('./assets/room-level-5-purple.png'),
-  6: require('./assets/room-level-6-red.png')
-};
-
 function RoomLevelCrest({ level }) {
   const safeLevel = Math.max(0, Math.min(6, Number(level ?? 0) || 0));
-  const badge = ROOM_LEVEL_BADGES[safeLevel];
   return (
-    <View style={{ width: 116, height: 116 }} accessibilityLabel={`Room Level ${safeLevel} badge`} accessible>
-      <DynamicAssetImage assetKey={"room.badge.level" + safeLevel} fallback={badge} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+    <View style={{ width: 150, height: 52, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={`Room Level ${safeLevel} tag`} accessible>
+      <HtmlRoomLevelTag level={safeLevel} width={150} height={52} />
     </View>
   );
 }
