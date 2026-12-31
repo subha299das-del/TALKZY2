@@ -242,10 +242,11 @@ async function getTalkzySecurityDeviceId() {
 }
 
 async function api(path, options = {}) {
-  // Reuse the short-lived Appwrite JWT cache; appwriteCreateJwt refreshes it
-  // only when its safe reuse window expires.
+  // Prepare independent request credentials concurrently. The JWT helper
+  // already shares in-flight refreshes and caches valid tokens.
   const suppliedAuthorization =
     options.headers?.Authorization || options.headers?.authorization;
+  const securityDeviceIdPromise = getTalkzySecurityDeviceId();
   let accessToken = null;
   try {
     accessToken = await appwriteCreateJwt();
@@ -257,7 +258,7 @@ async function api(path, options = {}) {
   const timeout = setTimeout(() => controller.abort(), 90000);
 
   try {
-    const securityDeviceId = await getTalkzySecurityDeviceId();
+    const securityDeviceId = await securityDeviceIdPromise;
     const response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
       signal: controller.signal,
