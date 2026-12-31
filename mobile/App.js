@@ -3990,10 +3990,10 @@ setActivityPosterTemplate(null);
   async function completeProfile(values = {}) {
     const submitted = {
       displayName: String(values.displayName ?? displayName).trim(),
-      gender: String(values.gender ?? gender),
-      dateOfBirth: String(values.dateOfBirth ?? dateOfBirth).trim(),
-      country: String(values.country ?? country).trim(),
-      language: String(values.language ?? language).trim(),
+      gender: String(values.gender ?? gender).trim() || 'Male',
+      dateOfBirth: (String(values.dateOfBirth ?? dateOfBirth).trim().match(/^\d{4}-\d{2}-\d{2}/)?.[0] || String(values.dateOfBirth ?? dateOfBirth).trim()),
+      country: String(values.country ?? country).trim() || 'India',
+      language: String(values.language ?? language).trim() || 'English',
       bio: String(values.bio ?? bio).trim()
     };
     if (!session?.user?.id) {
@@ -4019,7 +4019,14 @@ setActivityPosterTemplate(null);
     const isCurrentUserRequest = () => activeAuthUserIdRef.current === userId;
     try {
       setSaving(true);
-      const uploadedAvatar = await uploadAvatar(userId);
+      let uploadedAvatar = null;
+      let avatarUploadError = '';
+      try {
+        uploadedAvatar = await uploadAvatar(userId);
+      } catch (uploadError) {
+        avatarUploadError = uploadError?.message || 'Profile photo upload failed.';
+        console.log('Profile photo upload skipped:', avatarUploadError);
+      }
       if (!isCurrentUserRequest()) return;
       const publicProfileData = {
         display_name: submitted.displayName,
@@ -4042,7 +4049,11 @@ setActivityPosterTemplate(null);
       loadMyRooms(session);
       loadJoinedRooms(session);
       loadFollowedRooms(session);
-      Alert.alert('Welcome to TALKZY!', `Your TALKZY ID is ${data.talkzy_id || 'being assigned'}.`);
+      if (avatarUploadError) {
+        Alert.alert('Profile saved', `Your details were saved. The profile photo could not be uploaded: ${avatarUploadError}`);
+      } else {
+        Alert.alert('Welcome to TALKZY!', `Your TALKZY ID is ${data.talkzy_id || 'being assigned'}.`);
+      }
     } catch (error) {
       if (!isCurrentUserRequest()) return;
       const errorDetails = {

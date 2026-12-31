@@ -33,7 +33,7 @@ export default function HtmlProfileSetupScreen({ profile, avatarUri, onPickAvata
   const initial=useMemo(()=>({
     displayName:profile?.display_name||'',
     gender:profile?.gender||'Male',
-    dateOfBirth:profile?.date_of_birth||'',
+    dateOfBirth:String(profile?.date_of_birth||'').trim().slice(0,10),
     country:profile?.country||'India',
     language:profile?.language||'English',
     bio:profile?.bio||'',
