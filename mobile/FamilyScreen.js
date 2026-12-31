@@ -181,7 +181,7 @@ function FamilyLevelEmblem({ tier, active }) {
 const getFamilyLevelName = (family, fallback='Bronze I') =>
   family?.current_level || family?.level_name || family?.level || fallback;
 
-export default function FamilyScreen({ onClose, api, profile, onOpenRoom, onOpenFamilyChat, countries = [] }) {
+export default function FamilyScreen({ onClose, api, profile, onOpenRoom, onOpenFamilyChat, countries = [], initialFamilyId = null }) {
   const [data,setData]=useState({families:[],my_family:null,permission:'none',permission_request:null,management:false});
   const [loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[busy,setBusy]=useState(false);
   const [creating,setCreating]=useState(false),[name,setName]=useState(''),[tag,setTag]=useState(''),[announcement,setAnnouncement]=useState(''),[dp,setDp]=useState(null),[search,setSearch]=useState('');
@@ -205,6 +205,11 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, onOpen
     try {
       const result=await api('/api/families');
       setData(result);
+      if (initialFamilyId != null) {
+        const target = (result.families || []).find(item => String(item.family_id) === String(initialFamilyId));
+        if (target) { setPublicFamily(target); setFamilyPage('public-detail'); }
+        else { setPublicFamily(null); setFamilyPage('home'); Alert.alert('Family', 'This family page is not available.'); }
+      }
       // Render the family immediately; secondary panels must never block the page.
       setLoading(false);
       setRefreshing(false);
@@ -234,7 +239,7 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, onOpen
     } finally {
       setLoading(false);setRefreshing(false);
     }
-  },[api]);
+  },[api, initialFamilyId]);
   useEffect(()=>{load();},[load]);
   const openFamilyOptions=()=>{if(data.my_family?.role==='owner'){setSettingsName(data.my_family.name||'');setSettingsTag(data.my_family.tag||'');setSettingsAnnouncement(data.my_family.announcement||'');setSettingsDp(data.my_family.dp_url||null);setSettingsOpen(true);return;}Alert.alert('Family','Do you want to quit this family?',[{text:'Cancel',style:'cancel'},{text:'Quit Family',style:'destructive',onPress:leaveFamily}]);};
   const leaveFamily=async()=>{try{setBusy(true);await api('/api/families/'+data.my_family.family_id+'/leave',{method:'POST',body:JSON.stringify({})});Alert.alert('Family','You have left the family.');await load();}catch(e){Alert.alert('Family',e.message||'Could not leave this family.');}finally{setBusy(false);}};
