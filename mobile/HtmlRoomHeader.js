@@ -71,7 +71,9 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
       roomRecord.is_family_member, roomRecord.family_member,
       familyRecord?.is_family_member, familyRecord?.family_member
     );
-    const eligibleFamilyMember = !tourist && (
+    // Badge eligibility belongs to the ROOM OWNER, not the person viewing
+    // the room. A visitor must still see the owner's verified family badge.
+    const eligibleFamilyMember = (
       ['owner', 'family_owner', 'admin', 'family_admin', 'member', 'family_member'].includes(familyRole) ||
       membershipFlag === true || String(membershipFlag).toLowerCase() === 'true' ||
       String(membershipFlag) === '1'
