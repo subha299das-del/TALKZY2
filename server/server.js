@@ -1601,7 +1601,7 @@ async function isRoomMicSeat(roomId, userId) {
 
 const ROOM_GAME_NAMES = new Set([
   '29', 'Ludo', 'Carrom', 'Playcards – Breez', 'UNO', 'Monster Crush',
-  'Snakes and Ladders', 'Jackaroo'
+  'Truth and Dare', 'Snakes and Ladders', 'Jackaroo', 'Brainstorm'
 ]);
 
 async function canStartRoomGame(room, userId, gameName) {
