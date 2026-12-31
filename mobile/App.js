@@ -4953,9 +4953,9 @@ async function toggleFollowRoom(room) {
           // Room-list payloads do not include this relation, so relying only on
           // selectedRoom.family leaves the HTML tier tag permanently empty.
           (async () => {
-            if (!room.owner_id) return;
+            if (!room.id) return;
             try {
-              const badgeResult = await api(`/api/families/room-owner/${encodeURIComponent(room.owner_id)}`);
+              const badgeResult = await api(`/api/families/room/${encodeURIComponent(room.id)}`);
               if (!isCurrentUserRequest() || roomChatActiveRoomIdRef.current !== room.id) return;
               if (badgeResult?.family) {
                 setSelectedRoom(current => current?.id === room.id
