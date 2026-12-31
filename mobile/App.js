@@ -1567,33 +1567,47 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
   useEffect(() => {
     if (!selectedRoom?.id || screen !== 'roomInterior') return undefined;
     let active = true;
-    api('/api/rooms/' + selectedRoom.id + '/level').then(async levelState => {
-      if (!active || !levelState) return;
-      setSelectedRoom(previous => previous?.id === selectedRoom.id ? { ...previous, ...levelState } : previous);
+    const roomId = selectedRoom.id;
+    const ownerId = selectedRoom.owner_id;
 
-      // Keep the room owner's family badge independent from the room-level
-      // payload shape. The endpoint returns { family } only for a verified
-      // owner/admin/member relationship; visitors' own family is never used.
-      if (selectedRoom.owner_id) {
-        try {
-          const badgeState = await api('/api/families/room-owner/' + encodeURIComponent(selectedRoom.owner_id));
-          if (active && badgeState?.family) {
-            setSelectedRoom(previous => previous?.id === selectedRoom.id
-              ? { ...previous, family: badgeState.family }
+    // Fetch the room owner's family membership independently of room-level
+    // loading. A slow/failing level request must never suppress the family tag.
+    if (ownerId) {
+      api('/api/families/room-owner/' + encodeURIComponent(ownerId))
+        .then(badgeState => {
+          if (!active) return;
+          const family = badgeState?.family || null;
+          setSelectedRoom(previous => previous?.id === roomId
+            ? { ...previous, family }
+            : previous);
+        })
+        .catch(badgeError => {
+          if (active) {
+            console.log('Room owner family badge:', badgeError.message);
+            setSelectedRoom(previous => previous?.id === roomId
+              ? { ...previous, family: null }
               : previous);
           }
-        } catch (badgeError) {
-          console.log('Room owner family badge:', badgeError.message);
-        }
-      }
+        });
+    } else {
+      setSelectedRoom(previous => previous?.id === roomId
+        ? { ...previous, family: null }
+        : previous);
+    }
+
+    api('/api/rooms/' + roomId + '/level').then(levelState => {
+      if (!active || !levelState) return;
+      setSelectedRoom(previous => previous?.id === roomId
+        ? { ...previous, ...levelState }
+        : previous);
     }).catch(error => console.log('Room level expiry:', error.message));
-    const channel = talkzyData.channel('room-level-header-' + selectedRoom.id)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'talkzy_rooms', filter: 'id=eq.' + selectedRoom.id }, payload => {
+
+    const channel = talkzyData.channel('room-level-header-' + roomId)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'talkzy_rooms', filter: 'id=eq.' + roomId }, payload => {
         if (active && payload.new) setSelectedRoom(previous => previous?.id === payload.new.id ? { ...previous, ...payload.new } : previous);
       }).subscribe();
     return () => { active = false; talkzyData.removeChannel(channel); };
   }, [selectedRoom?.id, screen]);
-
 
 
   useEffect(() => {
