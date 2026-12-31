@@ -3193,7 +3193,8 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
 
   useEffect(() => {
     const familyId = selectedFamilyGroup?.family_id;
-    if (!familyId) return undefined;
+    // Do not keep polling a conversation after the user leaves Message.
+    if (activeTab !== 'Message' || !familyId) return undefined;
     let active = true;
     const loadMessages = async () => {
       try {
@@ -3205,7 +3206,7 @@ const [isRoomTourist, setIsRoomTourist] = useState(false);
     loadMessagesOnce();
     const timer = setInterval(loadMessagesOnce, 4000);
     return () => { active = false; clearInterval(timer); };
-  }, [selectedFamilyGroup?.family_id]);
+  }, [activeTab, selectedFamilyGroup?.family_id]);
 
   async function sendFamilyGroupMessage(bodyOverride) {
     const text = String(bodyOverride ?? familyGroupDraft).trim(), familyId = selectedFamilyGroup?.family_id;
