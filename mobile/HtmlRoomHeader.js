@@ -6,12 +6,14 @@ import { familyTierTagSvg } from './HtmlFamilyTierTag';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = value => /^(https?:|file:|content:|data:image\/)/i.test(String(value || '')) ? String(value) : '';
 
-export default function HtmlRoomHeader({ room, levelImage, people = [], userCount = 0, tourist = false, onDetails, onLevel, onMicLayout, onShare, onMenu, onUsers }) {
+export default function HtmlRoomHeader({ room, familyInfo = null, levelImage, people = [], userCount = 0, tourist = false, onDetails, onLevel, onMicLayout, onShare, onMenu, onUsers }) {
   const html = useMemo(() => {
-    const family = room?.family_name || room?.familyName || room?.family?.family_name || room?.family?.name || room?.family_tag || room?.family_short_tag || room?.familyTag || room?.family?.family_tag || '';
-    const familyTag = room?.family_tag || room?.family_short_tag || room?.familyTag || room?.family?.family_tag || family;
-    const familyTier = room?.family_level || room?.family_current_level || room?.family_tier_level || room?.familyLevel || room?.family?.level || 'Bronze I';
-    const tierMarkup = family ? familyTierTagSvg(familyTier, familyTag) : '';
+    // Never infer family membership from room metadata. Only the server-verified
+    // room-owner membership response is allowed to render the family tier tag.
+    const family = familyInfo?.family_name || '';
+    const familyTag = familyInfo?.family_tag || '';
+    const familyTier = familyInfo?.family_level || 'Bronze I';
+    const tierMarkup = family && familyTag ? familyTierTagSvg(familyTier, familyTag) : '';
     const name = room?.room_name || room?.roomName || room?.name || 'Room';
     const roomId = room?.room_talkzy_id || room?.roomTalkzyId || room?.talkzy_id || room?.room_number || '—';
     const dpUrl = safeUrl(room?.room_dp_url || room?.roomDpUrl || room?.room_dp || room?.dp_url || room?.dpUrl || room?.dp || room?.avatar_url);
@@ -37,7 +39,7 @@ export default function HtmlRoomHeader({ room, levelImage, people = [], userCoun
       const send=type=>{if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(type)};
       [['details','ROOM_DETAILS'],['details2','ROOM_DETAILS'],['level','ROOM_LEVEL'],['mic','ROOM_MIC_LAYOUT'],['share','ROOM_SHARE'],['menu','ROOM_MENU'],['users','ROOM_USERS']].forEach(([id,type])=>{const el=document.getElementById(id);if(el)el.addEventListener('click',()=>send(type))});
     </script></body></html>`;
-  }, [room, levelImage, people, userCount, tourist]);
+  }, [room, familyInfo, levelImage, people, userCount, tourist]);
 
   return <View style={{ height: 76, backgroundColor: 'transparent' }}>
     <WebView key={room?.id || room?.room_talkzy_id || room?.room_name || 'room-header'} source={{ html }} originWhitelist={['*']} javaScriptEnabled androidLayerType="software" scrollEnabled={false} onMessage={event => {
