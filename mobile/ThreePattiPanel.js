@@ -97,7 +97,7 @@ export default function ThreePattiPanel({ visible, onClose, onOpenWallet, balanc
     }
     loadState(true);
     const poll = setInterval(() => loadState(false), 900);
-    const clock = setInterval(() => setNow(Date.now()), 500);
+    const clock = setInterval(() => setNow(Date.now()), 200);
     return () => {
       mountedRef.current = false;
       clearInterval(poll);
