@@ -43,6 +43,7 @@ import UniqueIdScreen from './UniqueIdScreen';
 import CoinSellerPanel from './CoinSellerPanel';
 import HtmlCoinSellerPanel from './HtmlCoinSellerPanel';
 import RoomRewards from './RoomRewards';
+import FamilySpaceBanner from './FamilySpaceBanner';
 import RoomLevelPanel from './RoomLevelPanel'; // Shared live room EXP and level progression
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
@@ -2115,7 +2116,7 @@ useEffect(() => {
     if (showRoomGamePanel) { setShowRoomGamePanel(false); return true; }
     if (showRocketPanel) { setShowRocketPanel(false); return true; }
     if (showRoomThemeMenu) { setShowRoomThemeMenu(false); return true; }
-    if (showLuckyBagOpenPopup) { setShowLuckyBagOpenPopup(false); return true; }
+    if (showLuckyBagOpenPopup) { dismissLuckyBagPopup(); return true; }
     if (showLuckyBagPopup) { setShowLuckyBagPopup(false); return true; }
     if (showHotEventsPopup) { setShowHotEventsPopup(false); return true; }
     if (showJoinPassword) { setShowJoinPassword(false); return true; }
@@ -2427,7 +2428,7 @@ useEffect(() => {
   };
   const refreshYoutubeOnce = createSingleFlightTask(refreshYoutube);
   refreshYoutubeOnce();
-  const interval = setInterval(refreshYoutubeOnce, 5000);
+  const interval = setInterval(refreshYoutubeOnce, 15000);
   return () => { active = false; clearInterval(interval); };
 }, [selectedRoom?.id]);
 
@@ -2595,6 +2596,11 @@ async function refreshActiveLuckyBags() {
   }
 }
 
+function dismissLuckyBagPopup() {
+  if (selectedLuckyBag?.id) luckyBagAutoOpenedRef.current.add(selectedLuckyBag.id);
+  setShowLuckyBagOpenPopup(false);
+}
+
 async function claimLuckyBag(bag) {
   if (!bag?.id || claimingLuckyBagId) return;
   if (bag.alreadyClaimed) return Alert.alert('Lucky Bag', 'You already opened this bag.');
@@ -2706,7 +2712,7 @@ useEffect(() => {
   const channel=talkzyData.channel('lucky-bag-room-feed-' + selectedRoom.id)
     .on('postgres_changes',{event:'*',schema:'public',table:'talkzy_lucky_bags'},refreshActiveLuckyBagsOnce)
     .subscribe();
-  const interval=setInterval(refreshActiveLuckyBagsOnce,5000);
+  const interval=setInterval(refreshActiveLuckyBagsOnce,15000);
   return () => { clearInterval(interval); talkzyData.removeChannel(channel); };
 }, [screen,selectedRoom?.id,session?.user?.id]);
 
@@ -7098,10 +7104,10 @@ function renderRoomInterior() {
       )}
 
       {showLuckyBagOpenPopup && selectedLuckyBag && (
-        <Modal visible={showLuckyBagOpenPopup} transparent animationType="fade" onRequestClose={() => setShowLuckyBagOpenPopup(false)}>
+        <Modal visible={showLuckyBagOpenPopup} transparent animationType="fade" onRequestClose={dismissLuckyBagPopup}>
           <View style={{ flex: 1, backgroundColor: 'rgba(10,3,18,0.78)', justifyContent: 'center', paddingHorizontal: 22 }}>
             <View style={{ backgroundColor: '#241044', borderRadius: 26, borderWidth: 2, borderColor: '#E7B84F', padding: 20, alignItems: 'center', overflow: 'hidden' }}>
-              <TouchableOpacity onPress={() => setShowLuckyBagOpenPopup(false)} style={{ position: 'absolute', top: 10, right: 12, zIndex: 2, width: 32, height: 32, borderRadius: 16, backgroundColor: '#4B286D', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '900' }}>×</Text></TouchableOpacity>
+              <TouchableOpacity onPress={dismissLuckyBagPopup} style={{ position: 'absolute', top: 10, right: 12, zIndex: 2, width: 32, height: 32, borderRadius: 16, backgroundColor: '#4B286D', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '900' }}>×</Text></TouchableOpacity>
               <Animated.View style={{ width: 190, height: 190, alignItems: 'center', justifyContent: 'center', transform: [{ scale: luckyBagPulse }] }}>
                 <View style={{ width: 112, height: 126, marginTop: 17, borderRadius: 24, backgroundColor: '#D99A20', borderWidth: 3, borderColor: '#FFF0A6', alignItems: 'center', justifyContent: 'center', shadowColor: '#F5C451', shadowOpacity: 0.65, shadowRadius: 18, elevation: 12 }}>
                   <View style={{ position: 'absolute', top: -13, width: 66, height: 27, borderRadius: 12, backgroundColor: '#F5D36C', borderWidth: 2, borderColor: '#FFF1B4' }} />
@@ -12198,6 +12204,22 @@ if (screen === 'profile' || profileIncomplete) {
                     </Text>
                   </View>
                 </View>
+
+                {!!(roomDetails.family_name || roomDetails.family?.name) && (
+                  <FamilySpaceBanner
+                    tier={String(roomDetails.family_level || roomDetails.family_current_level || roomDetails.family_tier_level || roomDetails.family?.level || 'Bronze I').split(' ')[0]}
+                    style={{ marginBottom: 12, borderRadius: 12 }}
+                  >
+                    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, backgroundColor: 'rgba(0,0,0,0.18)' }}>
+                      <Text numberOfLines={1} style={{ color: '#FFF4CE', fontSize: 16, fontWeight: '900', textShadowColor: '#000', textShadowRadius: 4 }}>
+                        {roomDetails.family_name || roomDetails.family?.name}
+                      </Text>
+                      <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800', marginTop: 4, textShadowColor: '#000', textShadowRadius: 3 }}>
+                        ID: {roomDetails.family_id || roomDetails.family?.family_id || '—'}  ·  Members: {roomDetails.family_member_count ?? roomDetails.family?.member_count ?? 0}/{roomDetails.family_member_limit ?? roomDetails.family?.member_limit ?? 300}  ·  {roomDetails.family_level || roomDetails.family_current_level || roomDetails.family_tier_level || roomDetails.family?.level || 'Bronze I'}
+                      </Text>
+                    </View>
+                  </FamilySpaceBanner>
+                )}
 
                 <View
                   style={{
