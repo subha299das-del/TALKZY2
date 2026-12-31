@@ -12769,6 +12769,13 @@ if (screen === 'profile' || profileIncomplete) {
   }
 
   async function updateRoomPasswordSetting(nextType) {
+    // Public rooms are already unlocked; close the dialog without issuing a
+    // redundant PATCH or showing a misleading "Room unlocked" alert.
+    if (nextType === 'public' && roomSettingsType !== 'locked') {
+      setRoomSettingsPassword('');
+      setShowRoomSettingsPasswordPopup(false);
+      return;
+    }
     if (!selectedRoom?.id || selectedRoom.owner_id !== session?.user?.id) return;
     const password = roomSettingsPassword.trim();
     if (nextType === 'locked' && (password.length < 4 || password.length > 64)) {
