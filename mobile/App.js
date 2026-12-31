@@ -1724,6 +1724,7 @@ const rocketLaunchSeenRef = useRef(new Set());
  const roomReactionChannelRef = useRef(null);
  const [micGame, setMicGame] = useState(null);
  const [micCount, setMicCount] = useState(8);
+const [micLayoutReady, setMicLayoutReady] = useState(false);
 const [micSeats, setMicSeats] = useState([]);
 const [cpMicPairEffects, setCpMicPairEffects] = useState([]);
 const [micRowWidths, setMicRowWidths] = useState({});
@@ -1824,9 +1825,11 @@ async function loadRoomMicSeats(roomId) {
     // Ignore responses from an exited room, an old account, or an older seat request.
     if (!isCurrentRequest()) return;
 
-    setMicCount(result.micCount || 8);
-    setMicLayout(result.micLayout || 'eight');
-    setMicSeats(result.seats || []);
+    const resolvedMicCount = Number(result?.micCount);
+    const resolvedMicLayout = MIC_LAYOUTS[result?.micLayout] ? result.micLayout : (Object.keys(MIC_LAYOUTS).find(key => MIC_LAYOUTS[key].count === resolvedMicCount) || 'eight');
+    setMicCount(resolvedMicCount > 0 ? resolvedMicCount : (MIC_LAYOUTS[resolvedMicLayout]?.count || 8));
+    setMicLayout(resolvedMicLayout);
+    setMicSeats(Array.isArray(result?.seats) ? result.seats : []);
     setMicControls(result.micControls || []);
 
     const myUserId = requestUserId;
@@ -1850,7 +1853,13 @@ async function loadRoomMicSeats(roomId) {
         'Microphone seats loading error:',
         error.message
       );
+      // Keep a valid standard layout if the server is temporarily unavailable.
+      setMicCount(current => Number(current) > 0 ? current : 8);
+      setMicLayout(current => MIC_LAYOUTS[current] ? current : 'eight');
+      setMicLayoutReady(true);
     }
+  } finally {
+    if (isCurrentRequest()) setMicLayoutReady(true);
   }
 }
 
@@ -4884,6 +4893,8 @@ async function toggleFollowRoom(room) {
       setIsRoomMinimized(false);
       setShowRoomMenu(false);
       setMicCount(8);
+      setMicLayoutReady(false);
+      setMicLayoutReady(false);
       setMicSeats([]);
       setIsOnMic(false);
       setMyMicSeat(null);
@@ -6079,7 +6090,7 @@ function renderRoomInterior() {
 <View
   style={{ height: micSeatAreaHeight, flexGrow: 0, flexShrink: 0, alignSelf: 'stretch', paddingHorizontal: 12, paddingTop: youtubeScreenVisible ? 3 : 4, paddingBottom: 2 }}
 >
-  {visibleMicRows.map((rowSeats, rowIndex) => {
+  {micLayoutReady ? visibleMicRows.map((rowSeats, rowIndex) => {
     const layoutRows = configuredMicRows;
     const maxSeatsPerRow = Math.max(...layoutRows.map(row => row.length));
     const isTopCoupleRow = !youtubeScreenVisible && rowIndex === 0 && rowSeats.length === 2;
@@ -6190,7 +6201,7 @@ function renderRoomInterior() {
       })}
     </View>
     );
-  })}
+  }) : null}
   {musicMinimized && screen === 'roomInterior' && selectedRoom && !showRoomTools && !showRoomGiftPanel && !showRoomThemeMenu && !showYoutubePanel && (
     <View style={{ width: '100%', alignItems: 'flex-end', paddingRight: 2, paddingTop: 2, paddingBottom: 4 }}>
       <TouchableOpacity
