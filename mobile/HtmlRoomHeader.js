@@ -147,7 +147,7 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
   );
 
   return <View style={{ height: 76, backgroundColor: 'transparent', position: 'relative' }}>
-    <WebView key={room?.id || room?.room_talkzy_id || room?.room_name || 'room-header'} source={{ html }} originWhitelist={['*']} javaScriptEnabled androidLayerType="software" scrollEnabled={false} onMessage={event => {
+    <WebView key={[room?.id || room?.room_talkzy_id || room?.room_name || 'room-header', room?.family?.family_id || '', room?.family?.family_level || '', room?.family?.role || ''].join(':')} source={{ html }} originWhitelist={['*']} javaScriptEnabled androidLayerType="software" scrollEnabled={false} onMessage={event => {
       const type = event.nativeEvent.data;
       if (type === 'ROOM_DETAILS') onDetails?.();
       else if (type === 'ROOM_LEVEL') onLevel?.();
