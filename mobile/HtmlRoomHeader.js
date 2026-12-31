@@ -13,7 +13,7 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
     // Keep the room record and nested family record together: the API may
     // return the family's name/tag in one object and its current sublevel in the other.
     const roomRecord = room || {};
-    const familyRecord = roomRecord.family || familyInfo?.family || familyInfo || roomRecord;
+    const familyRecord = familyInfo?.family || roomRecord.family || familyInfo || roomRecord;
     const firstValue = (...values) => values.find(value => value !== undefined && value !== null && String(value).trim() !== '');
     const normalizeTier = (raw, tier, sub) => {
       const value = String(firstValue(raw, '') || '').trim();
@@ -38,48 +38,26 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
       firstValue(
         familyRecord?.family_level, familyRecord?.family_current_level, familyRecord?.family_tier_level,
         familyRecord?.current_level, familyRecord?.level, familyRecord?.tier_level,
+        familyRecord?.level_name, familyRecord?.tier_level_name,
         familyInfo?.family_level, familyInfo?.family_current_level, familyInfo?.family_tier_level,
         roomRecord.family_level, roomRecord.family_current_level, roomRecord.family_tier_level,
-        roomRecord.family?.family_level, roomRecord.family?.family_current_level, roomRecord.family?.level
+        roomRecord.family?.family_level, roomRecord.family?.family_current_level,
+        roomRecord.family?.level, roomRecord.family?.level_name
       ),
-      firstValue(familyRecord?.tier, familyInfo?.tier, roomRecord.family_tier, roomRecord.family?.tier),
+      firstValue(familyRecord?.tier, familyRecord?.tier_name, familyInfo?.tier, roomRecord.family_tier, roomRecord.family?.tier),
       firstValue(
-        familyRecord?.sublevel, familyRecord?.family_sublevel, familyInfo?.sublevel,
-        familyInfo?.family_sublevel, roomRecord.family_sublevel, roomRecord.family?.sublevel
+        familyRecord?.sublevel, familyRecord?.family_sublevel, familyRecord?.level_sublevel,
+        familyInfo?.sublevel, familyInfo?.family_sublevel, roomRecord.family_sublevel,
+        roomRecord.family?.sublevel, roomRecord.family?.family_sublevel
       )
     );
-    const roleRaw = firstValue(
-      familyInfo?.room_owner_family_role, familyInfo?.owner_family_role,
-      familyInfo?.family_owner_role, familyInfo?.family_member_role,
-      familyInfo?.family_membership_role, familyInfo?.family_role,
-      familyInfo?.membership_role, familyInfo?.member_role, familyInfo?.my_family_role,
-      familyInfo?.my_role,
-      roomRecord.room_owner_family_role, roomRecord.owner_family_role,
-      roomRecord.family_owner_role, roomRecord.family_member_role,
-      roomRecord.family_membership_role, roomRecord.family_role,
-      roomRecord.membership_role, roomRecord.member_role, roomRecord.my_family_role,
-      familyRecord?.room_owner_family_role, familyRecord?.owner_family_role,
-      familyRecord?.family_owner_role, familyRecord?.family_member_role,
-      familyRecord?.family_membership_role, familyRecord?.member_role,
-      familyRecord?.my_role, familyRecord?.role
-    );
-    const familyRole = String(roleRaw || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
-    const membershipFlag = firstValue(
-      familyInfo?.room_owner_is_family_member, familyInfo?.owner_is_family_member,
-      familyInfo?.is_family_member, familyInfo?.family_member,
-      roomRecord.room_owner_is_family_member, roomRecord.owner_is_family_member,
-      roomRecord.is_family_member, roomRecord.family_member,
-      familyRecord?.is_family_member, familyRecord?.family_member
-    );
-    // Badge eligibility belongs to the ROOM OWNER, not the person viewing
-    // the room. A visitor must still see the owner's verified family badge.
-    const eligibleFamilyMember = (
-      ['owner', 'family_owner', 'admin', 'family_admin', 'member', 'family_member'].includes(familyRole) ||
-      membershipFlag === true || String(membershipFlag).toLowerCase() === 'true' ||
-      String(membershipFlag) === '1'
-    );
-    const hasFamily = Boolean(family || familyTag);
-    const tierMarkup = hasFamily && eligibleFamilyMember && familyTier
+    // The /level endpoint already filters by the ROOM OWNER's verified
+    // family role (owner/admin/member). If it returned a family object, trust
+    // that server-side eligibility decision instead of rechecking viewer roles.
+    const hasVerifiedFamily = Boolean(familyRecord && (
+      familyRecord.family_id || familyRecord.family_name || familyRecord.name
+    ));
+    const tierMarkup = hasVerifiedFamily && familyTier
       ? familyTierTagSvg(familyTier, familyTag || family)
       : '';
     const name = room?.room_name || room?.roomName || room?.name || 'Room';
@@ -102,7 +80,7 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
       .room-name-track.scrolling{animation:roomNameLoop 22s linear infinite}
       .room-name-copy{flex:none;padding-right:24px;font-size:14px;font-weight:900;line-height:18px;color:#fff;white-space:nowrap}
       @keyframes roomNameLoop{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-      .family-tier{display:inline-flex;width:76px;height:17px;flex:0 0 76px;filter:drop-shadow(0 1px 2px rgba(174,255,190,.35))}
+      .family-tier{display:inline-flex;width:92px;height:19px;flex:0 0 92px;filter:drop-shadow(0 1px 2px rgba(174,255,190,.35))}
       .family-tier svg{width:100%;height:100%;display:block}
       .meta{display:flex;align-items:center;gap:7px;margin-top:4px;color:#c4b89f;font-size:10px}
       .room-level-button{width:52px;height:19px;display:flex;align-items:center;justify-content:center;flex:0 0 52px;overflow:hidden}
@@ -147,7 +125,7 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
   );
 
   return <View style={{ height: 76, backgroundColor: 'transparent', position: 'relative' }}>
-    <WebView key={[room?.id || room?.room_talkzy_id || room?.room_name || 'room-header', room?.family?.family_id || '', room?.family?.family_level || '', room?.family?.role || ''].join(':')} source={{ html }} originWhitelist={['*']} javaScriptEnabled androidLayerType="software" scrollEnabled={false} onMessage={event => {
+    <WebView key={[room?.id || room?.room_talkzy_id || room?.room_name || 'room-header', room?.family?.family_id || '', room?.family?.family_level || '', room?.family?.family_tag || room?.family?.tag || ''].join(':')} source={{ html }} originWhitelist={['*']} javaScriptEnabled androidLayerType="software" scrollEnabled={false} onMessage={event => {
       const type = event.nativeEvent.data;
       if (type === 'ROOM_DETAILS') onDetails?.();
       else if (type === 'ROOM_LEVEL') onLevel?.();
