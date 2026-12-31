@@ -3068,6 +3068,56 @@ app.get('/api/families', userAuth, async (req, res) => {
     res.set('Cache-Control','no-store').json({families:families.rows,my_family:my.rows[0]||null,permission:permission.rows[0]?.granted||founder.rowCount?'approved':myRequest.rows[0]?.status||'none',management,permission_requests:requests.rows});
   } catch(e){console.error('Family list failed:',e.message);res.status(500).json({error:'Could not load families.'});}
 });
+// Public room-header badge data: resolve the FAMILY OF THE ROOM OWNER,
+ // never the currently signed-in viewer. Only an actual family owner/admin/member
+ // receives a badge payload; unrelated users receive { family: null }.
+app.get('/api/families/room-owner/:userId', userAuth, async (req, res) => {
+  const ownerId = String(req.params.userId || '');
+  if (!/^[0-9a-f-]{36}$/i.test(ownerId)) {
+    return res.status(400).json({ error: 'Invalid room owner.' });
+  }
+  try {
+    const result = await pool.query(`
+      SELECT
+        f.family_id,
+        f.name AS family_name,
+        f.tag AS family_tag,
+        COALESCE((
+          SELECT cfg.level_name
+            FROM public.talkzy_family_level_config cfg
+           WHERE cfg.required_total_gold <= COALESCE(fp.total_gold_coins, 0)
+           ORDER BY cfg.required_total_gold DESC, cfg.level_order DESC
+           LIMIT 1
+        ), 'Bronze I') AS family_level,
+        CASE WHEN f.owner_id = $1 THEN 'owner' ELSE m.role END AS role
+      FROM public.talkzy_families f
+      LEFT JOIN public.talkzy_family_members m
+        ON m.family_id = f.family_id AND m.user_id = $1
+      LEFT JOIN public.talkzy_family_progress fp
+        ON fp.family_id = f.family_id
+      WHERE f.owner_id = $1 OR m.user_id = $1
+      ORDER BY CASE WHEN f.owner_id = $1 THEN 0 ELSE 1 END
+      LIMIT 1
+    `, [ownerId]);
+    const row = result.rows[0];
+    if (!row || !['owner', 'admin', 'member'].includes(String(row.role || '').toLowerCase())) {
+      return res.set('Cache-Control', 'no-store').json({ family: null });
+    }
+    return res.set('Cache-Control', 'no-store').json({
+      family: {
+        family_id: Number(row.family_id),
+        family_name: row.family_name || '',
+        family_tag: row.family_tag || '',
+        family_level: row.family_level || 'Bronze I',
+        role: String(row.role).toLowerCase()
+      }
+    });
+  } catch (error) {
+    console.error('Room owner family badge lookup failed:', error.message);
+    return res.status(503).json({ error: 'Could not load the room owner family badge.' });
+  }
+});
+
 app.post('/api/families/permission-request', userAuth, async(req,res)=>{
  try { const id=req.talkzyUser.id; const granted=await pool.query('SELECT granted FROM public.talkzy_family_permissions WHERE user_id=$1',[id]); if(granted.rows[0]?.granted)return res.json({status:'approved'}); await pool.query("INSERT INTO public.talkzy_family_permission_requests(user_id,status) VALUES($1,'pending') ON CONFLICT (user_id) WHERE status='pending' DO NOTHING",[id]); res.status(201).json({status:'pending'}); }
  catch(e){console.error('Family permission request failed:',e.message);res.status(500).json({error:'Could not submit permission request.'});}
