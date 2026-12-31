@@ -31,17 +31,21 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
     const familyTag = firstValue(
       familyRecord?.family_tag, familyRecord?.tag, familyRecord?.family_short_tag,
       familyRecord?.short_tag, familyInfo?.family_tag, familyInfo?.family_short_tag,
-      roomRecord.family_tag, roomRecord.family_short_tag,
-      roomRecord.family?.family_tag, roomRecord.family?.family_short_tag, ''
+      familyInfo?.tag, roomRecord.family_tag, roomRecord.family_short_tag,
+      roomRecord.family?.family_tag, roomRecord.family?.family_short_tag,
+      roomRecord.family?.tag, ''
     ) || '';
     const familyTier = normalizeTier(
       firstValue(
         familyRecord?.family_level, familyRecord?.family_current_level, familyRecord?.family_tier_level,
-        familyRecord?.current_level, familyRecord?.level, familyRecord?.tier_level,
-        familyRecord?.level_name, familyRecord?.tier_level_name,
+        familyRecord?.current_level, familyRecord?.currentLevel, familyRecord?.level, familyRecord?.tier_level,
+        familyRecord?.level_name, familyRecord?.tier_level_name, familyRecord?.family_level_name,
         familyInfo?.family_level, familyInfo?.family_current_level, familyInfo?.family_tier_level,
+        familyInfo?.current_level, familyInfo?.currentLevel, familyInfo?.level_name,
         roomRecord.family_level, roomRecord.family_current_level, roomRecord.family_tier_level,
+        roomRecord.current_family_level, roomRecord.familyLevel,
         roomRecord.family?.family_level, roomRecord.family?.family_current_level,
+        roomRecord.family?.current_level, roomRecord.family?.currentLevel,
         roomRecord.family?.level, roomRecord.family?.level_name
       ),
       firstValue(familyRecord?.tier, familyRecord?.tier_name, familyInfo?.tier, roomRecord.family_tier, roomRecord.family?.tier),
