@@ -13,33 +13,71 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
     // Keep the room record and nested family record together: the API may
     // return the family's name/tag in one object and its current sublevel in the other.
     const roomRecord = room || {};
-    const familyRecord = familyInfo?.family || roomRecord.family || familyInfo || roomRecord;
+    const familyRecord = roomRecord.family || familyInfo?.family || familyInfo || roomRecord;
     const firstValue = (...values) => values.find(value => value !== undefined && value !== null && String(value).trim() !== '');
-    const family = firstValue(familyRecord?.family_name, familyRecord?.name, familyInfo?.family_name, roomRecord.family_name, '') || '';
-    const familyTag = firstValue(familyRecord?.family_tag, familyRecord?.tag, familyRecord?.family_short_tag, familyRecord?.short_tag, familyInfo?.family_tag, familyInfo?.family_short_tag, roomRecord.family_tag, roomRecord.family_short_tag, '') || '';
-    const familyLevelRaw = firstValue(
-      familyRecord?.family_level, familyRecord?.family_current_level, familyRecord?.family_tier_level,
-      familyRecord?.current_level, familyRecord?.level, familyRecord?.tier_level,
-      familyInfo?.family_level, familyInfo?.family_current_level, familyInfo?.family_tier_level,
-      roomRecord.family_level, roomRecord.family_current_level, roomRecord.family_tier_level
+    const normalizeTier = (raw, tier, sub) => {
+      const value = String(firstValue(raw, '') || '').trim();
+      const combined = value || (tier && sub ? String(tier).trim() + ' ' + String(sub).trim() : '');
+      const match = combined.match(/^(Bronze|Silver|Amethyst|Gold|Obsidian)[\\s_-]*(I{1,3}|IV|V|[1-5])$/i);
+      if (!match) return '';
+      const roman = ({'1':'I','2':'II','3':'III','4':'IV','5':'V'})[match[2]] || match[2].toUpperCase();
+      const name = ['Bronze','Silver','Amethyst','Gold','Obsidian'].find(item => item.toLowerCase() === match[1].toLowerCase());
+      return name + ' ' + roman;
+    };
+    const family = firstValue(
+      familyRecord?.family_name, familyRecord?.name, familyInfo?.family_name,
+      roomRecord.family_name, roomRecord.family?.name, roomRecord.family?.family_name, ''
+    ) || '';
+    const familyTag = firstValue(
+      familyRecord?.family_tag, familyRecord?.tag, familyRecord?.family_short_tag,
+      familyRecord?.short_tag, familyInfo?.family_tag, familyInfo?.family_short_tag,
+      roomRecord.family_tag, roomRecord.family_short_tag,
+      roomRecord.family?.family_tag, roomRecord.family?.family_short_tag, ''
+    ) || '';
+    const familyTier = normalizeTier(
+      firstValue(
+        familyRecord?.family_level, familyRecord?.family_current_level, familyRecord?.family_tier_level,
+        familyRecord?.current_level, familyRecord?.level, familyRecord?.tier_level,
+        familyInfo?.family_level, familyInfo?.family_current_level, familyInfo?.family_tier_level,
+        roomRecord.family_level, roomRecord.family_current_level, roomRecord.family_tier_level,
+        roomRecord.family?.family_level, roomRecord.family?.family_current_level, roomRecord.family?.level
+      ),
+      firstValue(familyRecord?.tier, familyInfo?.tier, roomRecord.family_tier, roomRecord.family?.tier),
+      firstValue(
+        familyRecord?.sublevel, familyRecord?.family_sublevel, familyInfo?.sublevel,
+        familyInfo?.family_sublevel, roomRecord.family_sublevel, roomRecord.family?.sublevel
+      )
     );
-    const tierName = firstValue(familyRecord?.tier, familyInfo?.tier, roomRecord.family_tier);
-    const sublevel = firstValue(familyRecord?.sublevel, familyRecord?.family_sublevel, familyInfo?.sublevel, familyInfo?.family_sublevel, roomRecord.family_sublevel);
-    const familyTier = String(familyLevelRaw || (tierName && sublevel ? tierName + ' ' + sublevel : '') || '');
     const roleRaw = firstValue(
-      familyInfo?.family_member_role, familyInfo?.family_role, familyInfo?.membership_role, familyInfo?.member_role, familyInfo?.my_role,
-      roomRecord.family_member_role, roomRecord.family_role, roomRecord.membership_role, roomRecord.member_role, roomRecord.my_family_role,
-      familyRecord?.family_member_role, familyRecord?.member_role, familyRecord?.my_role, familyRecord?.role
+      familyInfo?.room_owner_family_role, familyInfo?.owner_family_role,
+      familyInfo?.family_owner_role, familyInfo?.family_member_role,
+      familyInfo?.family_membership_role, familyInfo?.family_role,
+      familyInfo?.membership_role, familyInfo?.member_role, familyInfo?.my_family_role,
+      familyInfo?.my_role,
+      roomRecord.room_owner_family_role, roomRecord.owner_family_role,
+      roomRecord.family_owner_role, roomRecord.family_member_role,
+      roomRecord.family_membership_role, roomRecord.family_role,
+      roomRecord.membership_role, roomRecord.member_role, roomRecord.my_family_role,
+      familyRecord?.room_owner_family_role, familyRecord?.owner_family_role,
+      familyRecord?.family_owner_role, familyRecord?.family_member_role,
+      familyRecord?.family_membership_role, familyRecord?.member_role,
+      familyRecord?.my_role, familyRecord?.role
     );
-    const familyRole = String(roleRaw || '').trim().toLowerCase();
-    const membershipFlag = firstValue(familyInfo?.is_family_member, familyInfo?.family_member, roomRecord.is_family_member, roomRecord.family_member);
+    const familyRole = String(roleRaw || '').trim().toLowerCase().replace(/[\\s-]+/g, '_');
+    const membershipFlag = firstValue(
+      familyInfo?.room_owner_is_family_member, familyInfo?.owner_is_family_member,
+      familyInfo?.is_family_member, familyInfo?.family_member,
+      roomRecord.room_owner_is_family_member, roomRecord.owner_is_family_member,
+      roomRecord.is_family_member, roomRecord.family_member,
+      familyRecord?.is_family_member, familyRecord?.family_member
+    );
     const eligibleFamilyMember = !tourist && (
       ['owner', 'family_owner', 'admin', 'family_admin', 'member', 'family_member'].includes(familyRole) ||
-      membershipFlag === true
+      membershipFlag === true || String(membershipFlag).toLowerCase() === 'true' ||
+      String(membershipFlag) === '1'
     );
-    const hasFamily = Boolean(family && (familyTag || family));
-    const validFamilyLevel = /^(Bronze|Silver|Amethyst|Gold|Obsidian)\s+(I|II|III|IV|V)$/i.test(familyTier);
-    const tierMarkup = hasFamily && eligibleFamilyMember && validFamilyLevel
+    const hasFamily = Boolean(family || familyTag);
+    const tierMarkup = hasFamily && eligibleFamilyMember && familyTier
       ? familyTierTagSvg(familyTier, familyTag || family)
       : '';
     const name = room?.room_name || room?.roomName || room?.name || 'Room';
