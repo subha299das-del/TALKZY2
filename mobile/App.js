@@ -1552,6 +1552,7 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
   const [popularRoomsHasMore, setPopularRoomsHasMore] = useState(false);
   const [popularRoomsLoadingMore, setPopularRoomsLoadingMore] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState(null);
+  const [roomOwnerFamilyTag, setRoomOwnerFamilyTag] = useState(null);
   const selectedRoomIdRef = useRef(null);
   const [roomTrophyDisplay, setRoomTrophyDisplay] = useState(0);
   const [showRoomTrophyPopup, setShowRoomTrophyPopup] = useState(false);
@@ -1574,6 +1575,27 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
       }).subscribe();
     return () => { active = false; talkzyData.removeChannel(channel); };
   }, [selectedRoom?.id, screen]);
+
+  // Resolve the room owner's actual family membership. The server returns a
+  // badge only for owner/admin/member roles; unrelated room owners get null.
+  useEffect(() => {
+    const ownerId = selectedRoom?.owner_id;
+    if (!ownerId || screen !== 'roomInterior') {
+      setRoomOwnerFamilyTag(null);
+      return undefined;
+    }
+    let active = true;
+    setRoomOwnerFamilyTag(null);
+    api('/api/families/room-owner/' + encodeURIComponent(ownerId))
+      .then(result => { if (active) setRoomOwnerFamilyTag(result?.family || null); })
+      .catch(error => {
+        if (active) {
+          setRoomOwnerFamilyTag(null);
+          console.log('Room owner family tag lookup:', error.message);
+        }
+      });
+    return () => { active = false; };
+  }, [selectedRoom?.id, selectedRoom?.owner_id, screen]);
 
   useEffect(() => {
     if (!showRoomTrophyPopup || !selectedRoom?.id) return undefined;
@@ -5840,6 +5862,7 @@ function renderRoomInterior() {
       {/* HTML ROOM HEADER — DP, family tier, room level and top action icons */}
       <HtmlRoomHeader
         room={selectedRoom}
+        familyInfo={roomOwnerFamilyTag}
         levelImage={[require('./assets/lv 0.png'), require('./assets/lv 1.png'), require('./assets/lv 2.png'), require('./assets/lv 3.png'), require('./assets/lv 4.png'), require('./assets/lv 5.png'), require('./assets/lv 6.png')][Math.max(1, Math.min(6, Number(selectedRoom.room_level ?? selectedRoom.level ?? 1) || 1))]}
         people={roomPresence}
         userCount={roomPresence.length}
