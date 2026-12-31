@@ -3060,6 +3060,32 @@ app.put('/api/owner/gifts/catalog', userAuth, founderAuth, async (req, res) => {
 
 
 const familyProfileFields = 'id,display_name,talkzy_id,avatar_url';
+// Public room-header family badge: expose only the family linked to the room owner,
+// and only while that owner has an active owner/admin/member membership.
+app.get('/api/families/room-owner/:userId', userAuth, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT f.family_id, f.name AS family_name, f.tag AS family_tag,
+        COALESCE((
+          SELECT level_name FROM public.talkzy_family_level_config
+           WHERE required_total_gold <= COALESCE(fp.total_gold_coins, 0)
+           ORDER BY required_total_gold DESC, level_order DESC LIMIT 1
+        ), 'Bronze I') AS family_level,
+        m.role
+      FROM public.talkzy_family_members m
+      JOIN public.talkzy_families f ON f.family_id = m.family_id
+      LEFT JOIN public.talkzy_family_progress fp ON fp.family_id = f.family_id
+      WHERE m.user_id = $1 AND m.role IN ('owner','admin','member')
+      LIMIT 1
+    `, [req.params.userId]);
+    const family = result.rows[0] || null;
+    res.set('Cache-Control', 'no-store').json({ family });
+  } catch (error) {
+    console.error('Room owner family badge lookup failed:', error.message);
+    res.status(500).json({ error: 'Could not load the room owner family badge.' });
+  }
+});
+
 app.get('/api/families', userAuth, async (req, res) => {
   try {
     const userId=req.talkzyUser.id;
