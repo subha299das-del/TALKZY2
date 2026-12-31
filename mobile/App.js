@@ -5286,9 +5286,10 @@ function renderRoomCard(room, showJoin = true, isMineHeader = false) {
       </TouchableOpacity>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 7 }}>
         {isOwner && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Room settings" onPress={() => openRoomSettings(room)} style={{ paddingHorizontal: 8, paddingVertical: 6, borderRadius: 8, backgroundColor: '#F7F2E8', marginRight: 5 }}><Text style={{ color: '#9E7B3E', fontSize: 15, fontWeight: '900' }}>⚙</Text></TouchableOpacity>}
-        <View style={{ alignItems: 'center', minWidth: 27 }}>
-          <Text style={{ color: '#20C99A', fontSize: 15, fontWeight: '900', letterSpacing: -2 }}>▂▄▆</Text>
-          <Text style={{ color: '#77818A', fontSize: 10, fontWeight: '800' }}>{activeUsers}</Text>
+        <View style={{ alignItems: 'center', justifyContent: 'center', minWidth: 27, minHeight: 30 }}>
+          {locked
+            ? <Text accessibilityLabel="Locked room" style={{ fontSize: 19 }}>🔒</Text>
+            : <><Text style={{ color: '#20C99A', fontSize: 15, fontWeight: '900', letterSpacing: -2 }}>▂▄▆</Text><Text style={{ color: '#77818A', fontSize: 10, fontWeight: '800' }}>{activeUsers}</Text></>}
         </View>
       </View>
     </View>
@@ -7786,7 +7787,13 @@ function renderRoomInterior() {
           onBack={returnFromRoomSettings}
           onChooseDp={chooseRoomDp}
           onPassword={() => { setRoomSettingsPassword(''); setShowRoomSettingsPasswordPopup(true); }}
-          onPrivacyChange={(type) => { if (type === 'public') updateRoomPasswordSetting('public'); }}
+          onPrivacyChange={(type) => {
+            if (type === 'public') updateRoomPasswordSetting('public');
+            else if (type === 'locked') {
+              setRoomSettingsPassword('');
+              setShowRoomSettingsPasswordPopup(true);
+            }
+          }}
           onSubpage={loadRoomSettingsSubpage}
           onCoins={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('coins'); setScreen('roomCoins'); }}
           onSupport={() => { setRoomSettingsReturnScreen('roomSettings'); setRoomRewardsPage('support'); setScreen('roomSupport'); }}
@@ -7850,17 +7857,12 @@ function renderRoomInterior() {
         <Modal visible={showRoomSettingsPasswordPopup} transparent animationType="fade" onRequestClose={() => { setShowRoomSettingsPasswordPopup(false); setRoomSettingsPassword(''); }}>
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.78)', justifyContent: 'center', padding: 22 }}>
             <View style={{ backgroundColor: C.panel, padding: 20, borderRadius: 18, borderWidth: 1, borderColor: C.gold }}>
-              <Text style={{ color: C.text, fontSize: 20, fontWeight: '900', textAlign: 'center', marginBottom: 8 }}>Set Password</Text>
-              <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginBottom: 16 }}>Set a password to make this room private.</Text>
+              <Text style={{ color: C.text, fontSize: 20, fontWeight: '900', textAlign: 'center', marginBottom: 8 }}>Lock Room</Text>
+              <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginBottom: 16 }}>Create a password. The room will remain visible, but its present-user display will show a lock.</Text>
               <TextInput value={roomSettingsPassword} onChangeText={setRoomSettingsPassword} placeholder="Enter room password" placeholderTextColor={C.muted} secureTextEntry autoCapitalize="none" autoCorrect={false} style={{ color: C.text, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 14, marginBottom: 18 }} />
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <TouchableOpacity activeOpacity={0.85} disabled={roomSettingSaving} onPress={() => updateRoomPasswordSetting('public')} style={{ flex: 1, minHeight: 46, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, opacity: roomSettingSaving ? 0.5 : 1 }}>
-                  <Text style={{ color: C.text, fontSize: 13, fontWeight: '900' }}>Unlock</Text>
-                </TouchableOpacity>
-                <TouchableOpacity activeOpacity={0.85} disabled={roomSettingSaving} onPress={() => updateRoomPasswordSetting('locked')} style={{ flex: 1, minHeight: 46, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent, borderWidth: 1, borderColor: C.gold, opacity: roomSettingSaving ? 0.5 : 1 }}>
-                  <Text style={{ color: '#17120A', fontSize: 13, fontWeight: '900' }}>{roomSettingSaving ? 'Saving...' : 'Lock'}</Text>
-                </TouchableOpacity>
-              </View>
+              <TouchableOpacity activeOpacity={0.85} disabled={roomSettingSaving} onPress={() => updateRoomPasswordSetting('locked')} style={{ minHeight: 46, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent, borderWidth: 1, borderColor: C.gold, opacity: roomSettingSaving ? 0.5 : 1 }}>
+                <Text style={{ color: '#17120A', fontSize: 13, fontWeight: '900' }}>{roomSettingSaving ? 'Saving...' : 'Confirm Lock'}</Text>
+              </TouchableOpacity>
               <TouchableOpacity onPress={() => { setShowRoomSettingsPasswordPopup(false); setRoomSettingsPassword(''); }} disabled={roomSettingSaving} style={{ padding: 12, alignItems: 'center', marginTop: 4 }}>
                 <Text style={{ color: C.muted, fontWeight: '800' }}>Cancel</Text>
               </TouchableOpacity>
