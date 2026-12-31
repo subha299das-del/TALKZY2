@@ -3074,36 +3074,31 @@ app.get('/api/families', userAuth, async (req, res) => {
 // Resolve the family badge directly from a room ID. The mobile room header
 // calls this endpoint with room.id, so resolve the room owner server-side.
 app.get('/api/families/room/:roomId', userAuth, async (req, res) => {
-  const roomId = String(req.params.roomId || '');
-  if (!/^[0-9a-f-]{36}$/i.test(roomId)) {
-    return res.status(400).json({ error: 'Invalid room.' });
-  }
   try {
+    // Resolve the canonical room first; the room owner, not the viewer,
+    // determines which family badge belongs in this room header.
+    const room = await getRoom(req.params.roomId);
+    if (!room) return res.status(404).json({ error: 'Room not found.' });
+    const ownerId = room.owner_id;
     const result = await pool.query(`
-      SELECT
-        f.family_id,
-        f.name AS family_name,
-        f.tag AS family_tag,
+      SELECT f.family_id, f.name AS family_name, f.tag AS family_tag,
         COALESCE((
           SELECT cfg.level_name
-            FROM public.talkzy_family_level_config cfg
-           WHERE cfg.required_total_gold <= COALESCE(fp.total_gold_coins, 0)
-           ORDER BY cfg.required_total_gold DESC, cfg.level_order DESC
-           LIMIT 1
+          FROM public.talkzy_family_level_config cfg
+          WHERE cfg.required_total_gold <= COALESCE(fp.total_gold_coins, 0)
+          ORDER BY cfg.required_total_gold DESC, cfg.level_order DESC
+          LIMIT 1
         ), 'Bronze I') AS family_level,
-        CASE WHEN f.owner_id = r.owner_id THEN 'owner' ELSE m.role END AS role
-      FROM public.talkzy_rooms r
-      JOIN public.talkzy_families f
-        ON f.owner_id = r.owner_id
+        CASE WHEN f.owner_id = $1 THEN 'owner' ELSE m.role END AS role
+      FROM public.talkzy_families f
       LEFT JOIN public.talkzy_family_members m
-        ON m.family_id = f.family_id AND m.user_id = r.owner_id
+        ON m.family_id = f.family_id AND m.user_id = $1
       LEFT JOIN public.talkzy_family_progress fp
         ON fp.family_id = f.family_id
-      WHERE r.id = $1
-        AND (f.owner_id = r.owner_id OR m.user_id = r.owner_id)
-      ORDER BY CASE WHEN f.owner_id = r.owner_id THEN 0 ELSE 1 END
+      WHERE f.owner_id = $1 OR m.user_id = $1
+      ORDER BY CASE WHEN f.owner_id = $1 THEN 0 ELSE 1 END
       LIMIT 1
-    `, [roomId]);
+    `, [ownerId]);
     const row = result.rows[0];
     if (!row || !['owner', 'admin', 'member'].includes(String(row.role || '').toLowerCase())) {
       return res.set('Cache-Control', 'no-store').json({ family: null });
