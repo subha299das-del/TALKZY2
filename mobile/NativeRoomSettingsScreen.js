@@ -52,9 +52,9 @@ export default function NativeRoomSettingsScreen(p){
      <TextInput value={announcement} onChangeText={setAnnouncement} multiline numberOfLines={3} placeholder="Write an announcement" placeholderTextColor="#71809A" style={[field,{minHeight:84,textAlignVertical:'top'}]}/>
      <Row title="Password" description={locked?'🔒 Room is locked':'🔓 Room is public'} onPress={p.onPassword}/>
     </Section>
-    <Section title="🔒 Room Privacy" subtitle="Choose whether anyone can enter or a password is required">
-     <Row title="Public room" description="Anyone can enter without a password" right={<Switch value={!locked} onValueChange={value=>value?p.onPrivacyChange?.('public'):p.onPassword?.()} trackColor={{false:'#39445B',true:'#386B5B'}} thumbColor={!locked?C.green:'#B9C2D1'}/>}/>
-     <Row title="Password protected" description="Visitors and members need the room password" onPress={p.onPassword} right={<Text style={{color:locked?C.green:C.muted,fontWeight:'900'}}>{locked?'ON':'SET'}</Text>}/>
+    <Section title="🔒 Room Privacy" subtitle="Choose one room mode. The room stays visible in both modes.">
+     <Row title="Public Room" description="Room is visible and the normal present-user count is shown." right={<Switch value={!locked} onValueChange={value=>{if(value)p.onPrivacyChange?.('public');}} trackColor={{false:'#39445B',true:'#386B5B'}} thumbColor={!locked?C.green:'#B9C2D1'}/>}/>
+     <Row title="Lock Room" description="Room remains visible, but the present-user display is replaced by a lock. Password required to enter." right={<Switch value={locked} onValueChange={value=>{if(value)p.onPrivacyChange?.('locked');}} trackColor={{false:'#39445B',true:'#386B5B'}} thumbColor={locked?C.green:'#B9C2D1'}/>}/>
     </Section>
    </>}
    <Section title={'🛡️ '+(admin?'Room Chat Moderation':'Room Management')} subtitle="Manage trusted people and room access">
