@@ -4949,6 +4949,23 @@ async function toggleFollowRoom(room) {
           saveRecentRoom(room, requestUserId)
             .catch(error => console.log('Recent room save error:', error.message)),
           loadRoomAccessSettings(room.id),
+          // Fetch the room OWNER's family badge after the room is visible.
+          // Room-list payloads do not include this relation, so relying only on
+          // selectedRoom.family leaves the HTML tier tag permanently empty.
+          (async () => {
+            if (!room.owner_id) return;
+            try {
+              const badgeResult = await api(`/api/families/room-owner/${encodeURIComponent(room.owner_id)}`);
+              if (!isCurrentUserRequest() || roomChatActiveRoomIdRef.current !== room.id) return;
+              if (badgeResult?.family) {
+                setSelectedRoom(current => current?.id === room.id
+                  ? { ...current, family: badgeResult.family }
+                  : current);
+              }
+            } catch (badgeError) {
+              console.log('Room owner family badge lookup:', badgeError.message);
+            }
+          })(),
           loadRoomMessages(room.id)
         ];
         await Promise.allSettled([seatCleanup, ...startupTasks]);
