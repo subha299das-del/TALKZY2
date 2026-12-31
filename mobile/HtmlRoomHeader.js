@@ -38,7 +38,7 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
       membershipFlag === true
     );
     const hasFamily = Boolean(family && (familyTag || family));
-    const validFamilyLevel = /^(Bronze|Silver|Amethyst|Gold|Obsidian)\\s+(I|II|III|IV|V)$/i.test(familyTier);
+    const validFamilyLevel = /^(Bronze|Silver|Amethyst|Gold|Obsidian)\s+(I|II|III|IV|V)$/i.test(familyTier);
     const tierMarkup = hasFamily && eligibleFamilyMember && validFamilyLevel
       ? familyTierTagSvg(familyTier, familyTag || family)
       : '';
