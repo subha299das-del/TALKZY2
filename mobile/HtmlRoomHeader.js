@@ -56,7 +56,7 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
       .right{position:absolute;right:11px;bottom:4px;display:flex;flex-direction:column;align-items:flex-end;width:109px;min-width:109px;overflow:visible}.tourist{font-size:8px;color:#f2c56b;font-weight:900;margin-top:2px}
     </style></head><body><div class="bar">
       <button id="details" aria-label="Room information">${dpUrl ? '<img class="dp" src="' + esc(dpUrl) + '" onerror="this.outerHTML=\'<div class=&quot;dp fallback&quot;>♫</div>\'" />' : '<div class="dp fallback">♫</div>'}</button>
-      <div class="identity"><div id="details2" class="identity"><div class="name">
+      <div class="identity"><div id="details2"><div class="name">
         <div class="room-name-window"><div class="room-name-track" id="roomNameTrack"><span class="room-name-copy" id="roomNameCopy">${safeName}</span><span class="room-name-copy" aria-hidden="true">${safeName}</span></div></div>
         ${tierMarkup ? '<button id="familyTier" class="family-tier" aria-label="Open family page">' + tierMarkup + '</button>' : ''}
       </div><div class="meta"><span>ID: ${esc(roomId)}</span><button id="level" class="room-level-button" aria-label="Room level">${levelMarkup}</button></div><div class="tourist">${tourist ? 'TOURIST VISIT · NOT A MEMBER' : ''}</div></div></div>
