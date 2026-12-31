@@ -206,9 +206,14 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, onOpen
       const result=await api('/api/families');
       setData(result);
       if (initialFamilyId != null) {
-        const target = (result.families || []).find(item => String(item.family_id) === String(initialFamilyId));
-        if (target) { setPublicFamily(target); setFamilyPage('public-detail'); }
-        else { setPublicFamily(null); setFamilyPage('home'); Alert.alert('Family', 'This family page is not available.'); }
+        try {
+          const targetResult = await api('/api/families/' + encodeURIComponent(String(initialFamilyId)) + '/public');
+          if (targetResult?.family) { setPublicFamily(targetResult.family); setFamilyPage('public-detail'); }
+          else { setPublicFamily(null); setFamilyPage('home'); Alert.alert('Family', 'This family page is not available.'); }
+        } catch (familyError) {
+          setPublicFamily(null); setFamilyPage('home');
+          Alert.alert('Family', familyError?.message || 'Could not open this family page.');
+        }
       }
       // Render the family immediately; secondary panels must never block the page.
       setLoading(false);
