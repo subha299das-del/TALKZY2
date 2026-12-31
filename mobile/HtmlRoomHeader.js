@@ -30,7 +30,7 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
     ).trim();
     const roleValue = familyRecord?.role || familyRecord?.member_role || familyRecord?.owner_role;
     const eligibleRole = !roleValue || ['owner', 'admin', 'member'].includes(String(roleValue).trim().toLowerCase());
-    const validTier = /^(Bronze|Silver|Amethyst|Gold|Obsidian)\\s+(I|II|III|IV|V)$/i.test(familyTier);
+    const validTier = /^(Bronze|Silver|Amethyst|Gold|Obsidian)\s+(I|II|III|IV|V)$/i.test(familyTier);
     const hasVerifiedFamily = Boolean(familyId && eligibleRole && familyTag);
     const tierMarkup = hasVerifiedFamily && validTier
       ? familyTierTagSvg(familyTier, familyTag)
