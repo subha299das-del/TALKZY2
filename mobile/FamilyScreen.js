@@ -203,16 +203,25 @@ export default function FamilyScreen({ onClose, api, profile, onOpenRoom, onOpen
   const familyExpProgress = familyExpNeeded > 0 ? Math.max(0,Math.min(1,familyExpGained/familyExpNeeded)) : 0;
   const load=useCallback(async()=>{
     try {
-      const result=await api('/api/families');
+      // The signed-in family dashboard and a requested public family are
+      // independent reads. Start both together instead of adding a network
+      // round-trip to the initial Family screen load.
+      const familyRequest = api('/api/families');
+      const publicFamilyRequest = initialFamilyId != null
+        ? api('/api/families/' + encodeURIComponent(String(initialFamilyId)) + '/public')
+            .then(targetResult => ({ targetResult }))
+            .catch(familyError => ({ familyError }))
+        : Promise.resolve(null);
+      const [result, publicResult] = await Promise.all([familyRequest, publicFamilyRequest]);
       setData(result);
       if (initialFamilyId != null) {
-        try {
-          const targetResult = await api('/api/families/' + encodeURIComponent(String(initialFamilyId)) + '/public');
-          if (targetResult?.family) { setPublicFamily(targetResult.family); setFamilyPage('public-detail'); }
-          else { setPublicFamily(null); setFamilyPage('home'); Alert.alert('Family', 'This family page is not available.'); }
-        } catch (familyError) {
-          setPublicFamily(null); setFamilyPage('home');
-          Alert.alert('Family', familyError?.message || 'Could not open this family page.');
+        if (publicResult?.targetResult?.family) {
+          setPublicFamily(publicResult.targetResult.family);
+          setFamilyPage('public-detail');
+        } else {
+          setPublicFamily(null);
+          setFamilyPage('home');
+          Alert.alert('Family', publicResult?.familyError?.message || 'This family page is not available.');
         }
       }
       // Render the family immediately; secondary panels must never block the page.
