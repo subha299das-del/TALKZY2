@@ -7556,7 +7556,7 @@ function renderRoomInterior() {
                           </View>
                           <Text style={{ color: '#E6E7EC', fontSize: 13, lineHeight: 17, fontWeight: '800', flex: 1 }}>Official{"\n"}Notification</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity onPress={() => Alert.alert('Help and Support', 'Help and Support')} activeOpacity={0.82} style={{ flex: 1, minHeight: 82, borderRadius: 14, backgroundColor: '#292315', padding: 12, flexDirection: 'row', alignItems: 'center' }}>
+                        <TouchableOpacity onPress={() => { setRoomSettingsReturnScreen('roomInterior'); setShowRoomMessageMenu(false); setScreen('roomSupport'); }} activeOpacity={0.82} style={{ flex: 1, minHeight: 82, borderRadius: 14, backgroundColor: '#292315', padding: 12, flexDirection: 'row', alignItems: 'center' }}>
                           <View style={{ width: 48, height: 48, borderRadius: 15, backgroundColor: '#FFA51E', alignItems: 'center', justifyContent: 'center', marginRight: 9 }}>
                             <Text style={{ color: '#FFFFFF', fontSize: 25, fontWeight: '900' }}>?</Text>
                           </View>
@@ -7600,7 +7600,7 @@ function renderRoomInterior() {
                     </>
                   ) : (
                     <>
-                      <TouchableOpacity onPress={() => Alert.alert('New Friend', 'Friend requests')} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, marginBottom: 6 }}>
+                      <TouchableOpacity onPress={() => { setShowRoomMessageMenu(false); setActiveTab('Message'); setScreen('main'); setMessageTab('Friends'); setShowFriendRequestsPage(true); }} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, marginBottom: 6 }}>
                         <Text style={{ color: '#F2F2F2', fontSize: 16, fontWeight: '700', flex: 1 }}>New Friend</Text>
                         <HtmlCssIcon name="arrowRight" size={22} color="#F7D98B" />
                       </TouchableOpacity>
@@ -11556,7 +11556,7 @@ function renderMainContent() {
     return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingBottom: Platform.OS === 'android' ? 24 : 0 }}>
       <StatusBar barStyle="light-content" />
 
-      <RoomRewards api={api} roomId={selectedRoom?.id} page={screen === 'roomCoins' ? 'coins' : 'support'} onBack={() => setScreen('roomSettings')} />
+      <RoomRewards api={api} roomId={selectedRoom?.id} page={screen === 'roomCoins' ? 'coins' : 'support'} onBack={() => setScreen(roomSettingsReturnScreen || 'roomSettings')} />
     </SafeAreaView>;
   }
 
