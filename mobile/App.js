@@ -4800,6 +4800,7 @@ async function toggleFollowRoom(room) {
 
   async function submitRoomVisit(room, password) {
     if (!room || !session?.access_token) return Alert.alert('Error', 'Please sign in again.');
+    if (joiningRoom) return;
     const requestUserId = session.user.id;
     const requestAccessToken = session.access_token;
     const isCurrentUserRequest = () => activeAuthUserIdRef.current === requestUserId;
@@ -4818,6 +4819,10 @@ async function toggleFollowRoom(room) {
       if (pendingLeave) await pendingLeave;
       if (!isCurrentUserRequest()) return;
       setJoiningRoom(true);
+
+      // The visit endpoint is the only request that must complete before entry.
+      // Render the room immediately after it succeeds; do not hold the user on
+      // the room list while presence, chat-session, seat cleanup and history save run.
       const result = await api(`/api/rooms/${room.id}/visit`, {
         method: 'POST',
         body: JSON.stringify({ password })
@@ -4826,50 +4831,56 @@ async function toggleFollowRoom(room) {
         await cleanUpStaleVisit();
         return;
       }
-      try {
-        await api(`/api/rooms/${room.id}/presence/ping`, { method: 'POST' });
-      } catch (presenceError) {
-        await cleanUpStaleVisit();
-        throw presenceError;
-      }
-      if (!isCurrentUserRequest()) {
-        await cleanUpStaleVisit();
-        return;
-      }
-      await api(`/api/rooms/${room.id}/chat-session/start`, { method: 'POST' });
-      if (!isCurrentUserRequest()) {
-        await cleanUpStaleVisit();
-        return;
-      }
-      setShowJoinPassword(false); setJoinPassword(''); setJoinTargetRoom(null);
-      // A room entry never restores a previous microphone seat. Clear any stale
-      // seat for this user before loading the room state, so sitting is manual.
-      try { await api(`/api/rooms/${room.id}/mic-seats`, { method: 'DELETE' }); } catch (seatCleanupError) {
-        console.log('Stale mic seat cleanup on entry:', seatCleanupError.message);
-      }
-      if (!isCurrentUserRequest()) {
-        await cleanUpStaleVisit();
-        return;
-      }
+
       roomChatActiveRoomIdRef.current = room.id;
       ++roomChatLoadVersionRef.current;
       ++micSeatActionVersionRef.current;
+      ++micSeatLoadVersionRef.current;
+      setShowJoinPassword(false);
+      setJoinPassword('');
+      setJoinTargetRoom(null);
       setShowRoomChatComposer(false);
       setRoomChatText('');
-      await saveRecentRoom(room, requestUserId);
       setSelectedRoom(room);
       setIsRoomTourist(result.mode === 'tourist');
-      setIsRoomMinimized(false); setShowRoomMenu(false);
-      setMicCount(8); setMicSeats([]); setIsOnMic(false); setMyMicSeat(null); setIsMicMuted(false);
+      setIsRoomMinimized(false);
+      setShowRoomMenu(false);
+      setMicCount(8);
+      setMicSeats([]);
+      setIsOnMic(false);
+      setMyMicSeat(null);
+      setIsMicMuted(false);
       setRoomChatMessages(createRoomEntryNotices(room));
-      setTouristsOnMic(true); setTouristsSendText(true); setTouristsSendPic(false);
+      setTouristsOnMic(true);
+      setTouristsSendText(true);
+      setTouristsSendPic(false);
       setScreen('roomInterior');
-      loadRoomAccessSettings(room.id);
-      loadRoomMicSeats(room.id);
-      loadRoomMessages(room.id);
+
+      // Non-critical startup requests now run after the room is visible.
+      // Seat cleanup must finish before fetching seats to avoid restoring a stale seat.
+      void (async () => {
+        const seatCleanup = api(`/api/rooms/${room.id}/mic-seats`, { method: 'DELETE' })
+          .catch(error => console.log('Stale mic seat cleanup on entry:', error.message));
+        const startupTasks = [
+          api(`/api/rooms/${room.id}/presence/ping`, { method: 'POST' })
+            .catch(error => console.log('Room presence ping error:', error.message)),
+          api(`/api/rooms/${room.id}/chat-session/start`, { method: 'POST' })
+            .catch(error => console.log('Room chat session start error:', error.message)),
+          saveRecentRoom(room, requestUserId)
+            .catch(error => console.log('Recent room save error:', error.message)),
+          loadRoomAccessSettings(room.id),
+          loadRoomMessages(room.id)
+        ];
+        await Promise.allSettled([seatCleanup, ...startupTasks]);
+        if (isCurrentUserRequest() && roomChatActiveRoomIdRef.current === room.id) {
+          await loadRoomMicSeats(room.id);
+        }
+      })();
     } catch (error) {
       if (isCurrentUserRequest()) Alert.alert('Unable to visit', error.message || 'Could not enter this room as a tourist.');
-    } finally { if (isCurrentUserRequest()) setJoiningRoom(false); }
+    } finally {
+      if (isCurrentUserRequest()) setJoiningRoom(false);
+    }
   }
 
   async function openWorldLuckyBagRoom(notification) {
