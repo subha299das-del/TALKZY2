@@ -1566,8 +1566,25 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
   useEffect(() => {
     if (!selectedRoom?.id || screen !== 'roomInterior') return undefined;
     let active = true;
-    api('/api/rooms/' + selectedRoom.id + '/level').then(levelState => {
-      if (active && levelState) setSelectedRoom(previous => previous?.id === selectedRoom.id ? { ...previous, ...levelState } : previous);
+    api('/api/rooms/' + selectedRoom.id + '/level').then(async levelState => {
+      if (!active || !levelState) return;
+      setSelectedRoom(previous => previous?.id === selectedRoom.id ? { ...previous, ...levelState } : previous);
+
+      // Keep the room owner's family badge independent from the room-level
+      // payload shape. The endpoint returns { family } only for a verified
+      // owner/admin/member relationship; visitors' own family is never used.
+      if (!levelState.family && selectedRoom.owner_id) {
+        try {
+          const badgeState = await api('/api/families/room-owner/' + encodeURIComponent(selectedRoom.owner_id));
+          if (active && badgeState?.family) {
+            setSelectedRoom(previous => previous?.id === selectedRoom.id
+              ? { ...previous, family: badgeState.family }
+              : previous);
+          }
+        } catch (badgeError) {
+          console.log('Room owner family badge:', badgeError.message);
+        }
+      }
     }).catch(error => console.log('Room level expiry:', error.message));
     const channel = talkzyData.channel('room-level-header-' + selectedRoom.id)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'talkzy_rooms', filter: 'id=eq.' + selectedRoom.id }, payload => {
