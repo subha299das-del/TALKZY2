@@ -22,9 +22,11 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
       roomRecord?.family_id ?? roomRecord?.family?.family_id ?? null;
     const family = String(familyRecord?.family_name || familyRecord?.name ||
       roomRecord?.family_name || roomRecord?.family?.family_name || '').trim();
-    const familyTag = String(familyRecord?.family_tag || familyRecord?.family_short_tag ||
-      familyRecord?.tag || roomRecord?.family_tag || roomRecord?.family_short_tag ||
-      roomRecord?.family?.family_tag || family || '').trim();
+    // Match the Family page's exact tag rendering: family.tag, with a
+    // leading # removed and the displayed tag uppercased. Never substitute
+    // the family name or room name when the actual tag is missing.
+    const familyTag = String(familyRecord?.family_tag ?? familyRecord?.tag ?? '')
+      .trim().replace(/^#/, '').toUpperCase();
     const familyTier = String(familyRecord?.family_level || familyRecord?.family_current_level ||
       familyRecord?.family_tier_level || familyRecord?.level_name || familyRecord?.level ||
       roomRecord?.family_level || roomRecord?.family_current_level ||
@@ -32,9 +34,9 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
     const roleValue = familyRecord?.role || familyRecord?.member_role || familyRecord?.owner_role;
     const eligibleRole = !roleValue || ['owner', 'admin', 'member'].includes(String(roleValue).trim().toLowerCase());
     const validTier = /^(Bronze|Silver|Amethyst|Gold|Obsidian)\s+(I|II|III|IV|V)$/i.test(familyTier);
-    const hasFamily = Boolean((familyId !== null && familyId !== undefined && String(familyId).trim()) || family || familyTag);
+    const hasFamily = Boolean((familyId !== null && familyId !== undefined && String(familyId).trim()) || familyTag);
     const tierMarkup = hasFamily && eligibleRole && validTier
-      ? familyTierTagSvg(familyTier, familyTag || family || 'FAMILY')
+      ? familyTierTagSvg(familyTier, familyTag)
       : '';
     const name = room?.room_name || room?.roomName || room?.name || 'Room';
     const roomId = room?.room_talkzy_id || room?.roomTalkzyId || room?.talkzy_id || room?.room_number || '—';
