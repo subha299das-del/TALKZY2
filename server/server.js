@@ -1203,17 +1203,17 @@ async function getFamilyProfileSummary(userId) {
 
 app.get('/api/profile', userAuth, async (req, res) => {
   try {
-    const [{ data: profile, error }, { data: privateProfile, error: privateError }, { data: experience, error: experienceError }] = await Promise.all([
+    const [{ data: profile, error }, { data: privateProfile, error: privateError }, { data: experience, error: experienceError }, family] = await Promise.all([
       db.from('talkzy_profiles').select('*').eq('id', req.talkzyUser.id).maybeSingle(),
       db.from('talkzy_profile_private').select('date_of_birth').eq('user_id', req.talkzyUser.id).maybeSingle(),
-      db.from('talkzy_user_experience').select('wealth_exp,charm_exp,active_exp,wealth_coin_remainder,charm_coin_remainder').eq('user_id', req.talkzyUser.id).maybeSingle()
+      db.from('talkzy_user_experience').select('wealth_exp,charm_exp,active_exp,wealth_coin_remainder,charm_coin_remainder').eq('user_id', req.talkzyUser.id).maybeSingle(),
+      getFamilyProfileSummary(req.talkzyUser.id)
     ]);
     if (error) throw error;
     if (privateError) throw privateError;
     if (experienceError) throw experienceError;
     const experienceStats = experience || { wealth_exp: 0, charm_exp: 0, active_exp: 0 };
     const activityLevel = talkzyActivityLevel(experienceStats.active_exp);
-    const family = await getFamilyProfileSummary(req.talkzyUser.id);
     return res.json({ profile: profile ? { ...profile, family } : profile, privateProfile, experience: {
       ...experienceStats,
       wealth_level: talkzyExperienceLevel(experienceStats.wealth_exp, 'wealth'),
@@ -3136,32 +3136,37 @@ app.get('/api/families/room-owner/:userId', userAuth, async (req, res) => {
 app.get('/api/families', userAuth, async (req, res) => {
   try {
     const userId=req.talkzyUser.id;
-    const profile=await pool.query('SELECT id,display_name,talkzy_id FROM public.talkzy_profiles WHERE id=$1',[userId]);
-    const permission=await pool.query("SELECT granted FROM public.talkzy_family_permissions WHERE user_id=$1",[userId]);
-    const founder=await pool.query("SELECT 1 FROM public.talkzy_profiles WHERE id=$1 AND talkzy_id='1357935' LIMIT 1",[userId]);
-    const my=await pool.query("SELECT f.*,m.role,(SELECT count(*)::int FROM public.talkzy_family_members x WHERE x.family_id=f.family_id) AS member_count,(SELECT p.country FROM public.talkzy_profiles p WHERE p.id=f.owner_id) AS owner_country FROM public.talkzy_family_members m JOIN public.talkzy_families f USING(family_id) WHERE m.user_id=$1 LIMIT 1",[userId]);
-    const families=await pool.query(`
-      SELECT f.family_id,f.name,f.tag,f.dp_url,f.announcement,
-        (SELECT count(*)::int FROM public.talkzy_family_members m WHERE m.family_id=f.family_id) AS member_count,
-        (SELECT p.country FROM public.talkzy_profiles p WHERE p.id=f.owner_id) AS owner_country,
-        COALESCE((
-          SELECT (cfg.privileges->>'member_limit')::int
-            FROM public.talkzy_family_progress fp
-            CROSS JOIN LATERAL (
-              SELECT c.privileges
-                FROM public.talkzy_family_level_config c
-               WHERE c.required_total_gold <= fp.total_gold_coins
-               ORDER BY c.level_order DESC
-               LIMIT 1
-            ) cfg
-           WHERE fp.family_id=f.family_id
-        ),300) AS member_limit,
-        EXISTS(SELECT 1 FROM public.talkzy_family_join_requests jr WHERE jr.family_id=f.family_id AND jr.user_id=$1 AND jr.status='pending') AS join_request_pending
-      FROM public.talkzy_families f ORDER BY f.created_at DESC LIMIT 100
-    `,[userId]);
     const management=String(req.talkzyUser.email||'').trim().toLowerCase()===OWNER_EMAIL;
-    const requests=management?await pool.query("SELECT r.id,r.user_id,r.created_at,p.display_name,p.talkzy_id,u.email FROM public.talkzy_family_permission_requests r LEFT JOIN public.talkzy_profiles p ON p.id=r.user_id LEFT JOIN auth.users u ON u.id=r.user_id WHERE r.status='pending' ORDER BY r.created_at ASC LIMIT 100"): {rows:[]};
-    const myRequest=await pool.query("SELECT status FROM public.talkzy_family_permission_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",[userId]);
+    // These family-list reads are independent. Run them together instead of
+    // making the user wait through several database round-trips in sequence.
+    const [permission,founder,my,families,requests,myRequest]=await Promise.all([
+      pool.query("SELECT granted FROM public.talkzy_family_permissions WHERE user_id=$1",[userId]),
+      pool.query("SELECT 1 FROM public.talkzy_profiles WHERE id=$1 AND talkzy_id='1357935' LIMIT 1",[userId]),
+      pool.query("SELECT f.*,m.role,(SELECT count(*)::int FROM public.talkzy_family_members x WHERE x.family_id=f.family_id) AS member_count,(SELECT p.country FROM public.talkzy_profiles p WHERE p.id=f.owner_id) AS owner_country FROM public.talkzy_family_members m JOIN public.talkzy_families f USING(family_id) WHERE m.user_id=$1 LIMIT 1",[userId]),
+      pool.query(`
+        SELECT f.family_id,f.name,f.tag,f.dp_url,f.announcement,
+          (SELECT count(*)::int FROM public.talkzy_family_members m WHERE m.family_id=f.family_id) AS member_count,
+          (SELECT p.country FROM public.talkzy_profiles p WHERE p.id=f.owner_id) AS owner_country,
+          COALESCE((
+            SELECT (cfg.privileges->>'member_limit')::int
+              FROM public.talkzy_family_progress fp
+              CROSS JOIN LATERAL (
+                SELECT c.privileges
+                  FROM public.talkzy_family_level_config c
+                 WHERE c.required_total_gold <= fp.total_gold_coins
+                 ORDER BY c.level_order DESC
+                 LIMIT 1
+              ) cfg
+             WHERE fp.family_id=f.family_id
+          ),300) AS member_limit,
+          EXISTS(SELECT 1 FROM public.talkzy_family_join_requests jr WHERE jr.family_id=f.family_id AND jr.user_id=$1 AND jr.status='pending') AS join_request_pending
+        FROM public.talkzy_families f ORDER BY f.created_at DESC LIMIT 100
+      `,[userId]),
+      management
+        ? pool.query("SELECT r.id,r.user_id,r.created_at,p.display_name,p.talkzy_id,u.email FROM public.talkzy_family_permission_requests r LEFT JOIN public.talkzy_profiles p ON p.id=r.user_id LEFT JOIN auth.users u ON u.id=r.user_id WHERE r.status='pending' ORDER BY r.created_at ASC LIMIT 100")
+        : Promise.resolve({rows:[]}),
+      pool.query("SELECT status FROM public.talkzy_family_permission_requests WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",[userId])
+    ]);
     res.set('Cache-Control','no-store').json({families:families.rows,my_family:my.rows[0]||null,permission:permission.rows[0]?.granted||founder.rowCount?'approved':myRequest.rows[0]?.status||'none',management,permission_requests:requests.rows});
   } catch(e){console.error('Family list failed:',e.message);res.status(500).json({error:'Could not load families.'});}
 });
@@ -3989,7 +3994,11 @@ app.post('/api/rooms/:roomId/visit', userAuth, roomEntryLimiter, async (req, res
     if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
     const userId = req.talkzyUser.id;
     let verifiedPasswordHash = null;
-    const isPrivilegedMember = room.owner_id === userId || await isRoomAdmin(room.id, userId) || await isRoomMember(room.id, userId);
+    // Admin and member checks are independent; avoid serial database waits.
+    const isPrivilegedMember = room.owner_id === userId || (await Promise.all([
+      isRoomAdmin(room.id, userId),
+      isRoomMember(room.id, userId)
+    ])).some(Boolean);
     if (room.room_type === 'locked' && !isPrivilegedMember) {
       const password = String(req.body?.password || '');
       const { data, error } = await db.from('talkzy_room_passwords')
