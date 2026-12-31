@@ -1788,6 +1788,7 @@ function waitForMicSeatActions() {
   return new Promise(resolve => micSeatActionWaitersRef.current.push(resolve));
 }
 const roomLeaveCleanupRef = useRef({});
+const roomEntryInFlightRef = useRef(false);
 const roomExitInProgressRef = useRef({});
 const roomChatLocalCutoffRef = useRef({});
 const roomChatActiveRoomIdRef = useRef(null);
@@ -4831,7 +4832,11 @@ async function toggleFollowRoom(room) {
 
   async function submitRoomVisit(room, password) {
     if (!room || !session?.access_token) return Alert.alert('Error', 'Please sign in again.');
-    if (joiningRoom) return;
+    if (joiningRoom || roomEntryInFlightRef.current) return;
+    // Lock synchronously on the first tap; React state alone can allow rapid
+    // repeat taps before the next render. Show the pending state immediately.
+    roomEntryInFlightRef.current = true;
+    setJoiningRoom(true);
     const requestUserId = session.user.id;
     const requestAccessToken = session.access_token;
     const isCurrentUserRequest = () => activeAuthUserIdRef.current === requestUserId;
@@ -4849,7 +4854,6 @@ async function toggleFollowRoom(room) {
       const pendingLeave = roomLeaveCleanupRef.current[room.id];
       if (pendingLeave) await pendingLeave;
       if (!isCurrentUserRequest()) return;
-      setJoiningRoom(true);
 
       // The visit endpoint is the only request that must complete before entry.
       // Render the room immediately after it succeeds; do not hold the user on
@@ -4910,6 +4914,7 @@ async function toggleFollowRoom(room) {
     } catch (error) {
       if (isCurrentUserRequest()) Alert.alert('Unable to visit', error.message || 'Could not enter this room as a tourist.');
     } finally {
+      roomEntryInFlightRef.current = false;
       if (isCurrentUserRequest()) setJoiningRoom(false);
     }
   }
