@@ -11,9 +11,10 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
   const html = useMemo(() => {
     // Never infer family membership from room metadata. Only the server-verified
     // room-owner membership response is allowed to render the family tier tag.
-    const family = familyInfo?.family_name || familyInfo?.name || familyInfo?.family?.family_name || familyInfo?.family?.name || '';
-    const familyTag = familyInfo?.family_tag || familyInfo?.tag || familyInfo?.family_short_tag || familyInfo?.family?.family_tag || familyInfo?.family?.tag || '';
-    const familyTier = familyInfo?.family_level || familyInfo?.family_current_level || familyInfo?.family_tier_level || familyInfo?.level || familyInfo?.family?.family_level || 'Bronze I';
+    const familyRecord = familyInfo?.family || (familyInfo?.family_name || familyInfo?.family_tag || familyInfo?.family_short_tag ? familyInfo : null);
+    const family = familyRecord?.family_name || familyRecord?.name || '';
+    const familyTag = familyRecord?.family_tag || familyRecord?.tag || familyRecord?.family_short_tag || familyRecord?.short_tag || '';
+    const familyTier = familyRecord?.family_level || familyRecord?.family_current_level || familyRecord?.family_tier_level || familyRecord?.current_level || familyRecord?.level || 'Bronze I';
     const hasFamily = Boolean(family || familyTag);
     const tierMarkup = hasFamily ? familyTierTagSvg(familyTier, familyTag || family) : '';
     const name = room?.room_name || room?.roomName || room?.name || 'Room';
