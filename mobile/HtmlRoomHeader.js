@@ -14,26 +14,27 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
     // { family_id, family_name, family_tag, family_level, role }.
     // Never infer family information from room labels or the current viewer.
     const roomRecord = room || {};
-    const familyRecord = familyInfo?.family || familyInfo || roomRecord.family || roomRecord;
-    // Normalize nested API results and legacy flattened room fields.
-    const familyId = familyRecord?.family_id || familyRecord?.id || roomRecord?.family_id;
-    const family = String(familyRecord?.family_name || familyRecord?.name || roomRecord?.family_name || '').trim();
-    const familyTag = String(
-      familyRecord?.family_tag || familyRecord?.family_short_tag || familyRecord?.tag ||
-      roomRecord?.family_tag || roomRecord?.family_short_tag || family || ''
-    ).trim();
-    const familyTier = String(
-      familyRecord?.family_level || familyRecord?.family_current_level ||
-      familyRecord?.family_tier_level || familyRecord?.level_name ||
-      familyRecord?.level || roomRecord?.family_level ||
-      roomRecord?.family_current_level || roomRecord?.family_tier_level || 'Bronze I'
-    ).trim();
+    // Accept the API response, nested family objects, and normalized room payloads.
+    // The room-family API has already verified the room owner's membership role.
+    const familyRecord = familyInfo?.family || familyInfo?.data?.family ||
+      familyInfo?.data || familyInfo || roomRecord.family || roomRecord;
+    const familyId = familyRecord?.family_id ?? familyRecord?.id ??
+      roomRecord?.family_id ?? roomRecord?.family?.family_id ?? null;
+    const family = String(familyRecord?.family_name || familyRecord?.name ||
+      roomRecord?.family_name || roomRecord?.family?.family_name || '').trim();
+    const familyTag = String(familyRecord?.family_tag || familyRecord?.family_short_tag ||
+      familyRecord?.tag || roomRecord?.family_tag || roomRecord?.family_short_tag ||
+      roomRecord?.family?.family_tag || family || '').trim();
+    const familyTier = String(familyRecord?.family_level || familyRecord?.family_current_level ||
+      familyRecord?.family_tier_level || familyRecord?.level_name || familyRecord?.level ||
+      roomRecord?.family_level || roomRecord?.family_current_level ||
+      roomRecord?.family_tier_level || roomRecord?.family?.family_level || 'Bronze I').trim();
     const roleValue = familyRecord?.role || familyRecord?.member_role || familyRecord?.owner_role;
     const eligibleRole = !roleValue || ['owner', 'admin', 'member'].includes(String(roleValue).trim().toLowerCase());
-    const validTier = /^(Bronze|Silver|Amethyst|Gold|Obsidian)\s+(I|II|III|IV|V)$/i.test(familyTier);
-    const hasVerifiedFamily = Boolean(familyId && eligibleRole && familyTag);
-    const tierMarkup = hasVerifiedFamily && validTier
-      ? familyTierTagSvg(familyTier, familyTag)
+    const validTier = /^(Bronze|Silver|Amethyst|Gold|Obsidian)\\s+(I|II|III|IV|V)$/i.test(familyTier);
+    const hasFamily = Boolean((familyId !== null && familyId !== undefined && String(familyId).trim()) || family || familyTag);
+    const tierMarkup = hasFamily && eligibleRole && validTier
+      ? familyTierTagSvg(familyTier, familyTag || family || 'FAMILY')
       : '';
     const name = room?.room_name || room?.roomName || room?.name || 'Room';
     const roomId = room?.room_talkzy_id || room?.roomTalkzyId || room?.talkzy_id || room?.room_number || '—';
