@@ -81,7 +81,9 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
       const viewport=document.querySelector('.room-name-window');
       const updateRoomName=()=>{if(track&&copy&&viewport){track.classList.toggle('scrolling',copy.scrollWidth>viewport.clientWidth+1)}};
       updateRoomName();window.addEventListener('resize',updateRoomName);
-      [['details','ROOM_DETAILS'],['details2','ROOM_DETAILS'],['familyTier','FAMILY_PAGE'],['level','ROOM_LEVEL'],['mic','ROOM_MIC_LAYOUT'],['share','ROOM_SHARE'],['menu','ROOM_MENU'],['users','ROOM_USERS']].forEach(([id,type])=>{const el=document.getElementById(id);if(el)el.addEventListener('click',()=>send(type))});
+      // Nested controls must not trigger the room-details parent click.
+      [['details','ROOM_DETAILS'],['details2','ROOM_DETAILS'],['mic','ROOM_MIC_LAYOUT'],['share','ROOM_SHARE'],['menu','ROOM_MENU'],['users','ROOM_USERS']].forEach(([id,type])=>{const el=document.getElementById(id);if(el)el.addEventListener('click',()=>send(type))});
+      [['familyTier','FAMILY_PAGE'],['level','ROOM_LEVEL']].forEach(([id,type])=>{const el=document.getElementById(id);if(el)el.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();send(type)})});
     </script></body></html>`;
   }, [room, familyInfo, people, userCount, tourist]);
 
