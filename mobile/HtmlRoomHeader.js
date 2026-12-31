@@ -14,17 +14,24 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
     // { family_id, family_name, family_tag, family_level, role }.
     // Never infer family information from room labels or the current viewer.
     const roomRecord = room || {};
-    const familyRecord = familyInfo?.family || familyInfo || roomRecord.family || null;
-    // The authenticated room-family endpoint already restricts results to
-    // owner/admin/member. Accept legacy field aliases to avoid hiding a valid tag.
-    const family = String(familyRecord?.family_name || familyRecord?.name || '').trim();
-    const familyTag = String(familyRecord?.family_tag || familyRecord?.tag || family || '').trim();
-    const familyTier = String(familyRecord?.family_level || familyRecord?.level_name || 'Bronze I').trim();
-    const eligibleRole = ['owner', 'admin', 'member'].includes(
-      String(familyRecord?.role || 'member').trim().toLowerCase()
-    );
-    const validTier = /^(Bronze|Silver|Amethyst|Gold|Obsidian)\s+(I|II|III|IV|V)$/i.test(familyTier);
-    const hasVerifiedFamily = Boolean(familyRecord?.family_id && eligibleRole && familyTag);
+    const familyRecord = familyInfo?.family || familyInfo || roomRecord.family || roomRecord;
+    // Normalize nested API results and legacy flattened room fields.
+    const familyId = familyRecord?.family_id || familyRecord?.id || roomRecord?.family_id;
+    const family = String(familyRecord?.family_name || familyRecord?.name || roomRecord?.family_name || '').trim();
+    const familyTag = String(
+      familyRecord?.family_tag || familyRecord?.family_short_tag || familyRecord?.tag ||
+      roomRecord?.family_tag || roomRecord?.family_short_tag || family || ''
+    ).trim();
+    const familyTier = String(
+      familyRecord?.family_level || familyRecord?.family_current_level ||
+      familyRecord?.family_tier_level || familyRecord?.level_name ||
+      familyRecord?.level || roomRecord?.family_level ||
+      roomRecord?.family_current_level || roomRecord?.family_tier_level || 'Bronze I'
+    ).trim();
+    const roleValue = familyRecord?.role || familyRecord?.member_role || familyRecord?.owner_role;
+    const eligibleRole = !roleValue || ['owner', 'admin', 'member'].includes(String(roleValue).trim().toLowerCase());
+    const validTier = /^(Bronze|Silver|Amethyst|Gold|Obsidian)\\s+(I|II|III|IV|V)$/i.test(familyTier);
+    const hasVerifiedFamily = Boolean(familyId && eligibleRole && familyTag);
     const tierMarkup = hasVerifiedFamily && validTier
       ? familyTierTagSvg(familyTier, familyTag)
       : '';
@@ -93,10 +100,10 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
   );
 
   return <View style={{ height: 76, backgroundColor: 'transparent', position: 'relative' }}>
-    <WebView key={[room?.id || room?.room_talkzy_id || room?.room_name || 'room-header', room?.family?.family_id || '', room?.family?.family_level || '', room?.family?.family_tag || room?.family?.tag || ''].join(':')} source={{ html }} originWhitelist={['*']} javaScriptEnabled androidLayerType="software" scrollEnabled={false} onMessage={event => {
+    <WebView key={[room?.id || room?.room_talkzy_id || room?.room_name || 'room-header', familyInfo?.family?.family_id || familyInfo?.family?.id || familyInfo?.family_id || room?.family?.family_id || room?.family_id || '', familyInfo?.family?.family_level || familyInfo?.family?.family_current_level || familyInfo?.family?.family_tier_level || familyInfo?.family_level || room?.family?.family_level || room?.family?.family_current_level || '', familyInfo?.family?.family_tag || familyInfo?.family?.family_short_tag || familyInfo?.family_tag || room?.family?.family_tag || room?.family?.family_short_tag || ''].join(':')} source={{ html }} originWhitelist={['*']} javaScriptEnabled androidLayerType="software" scrollEnabled={false} onMessage={event => {
       const type = event.nativeEvent.data;
       if (type === 'ROOM_DETAILS') onDetails?.();
-      else if (type === 'FAMILY_PAGE') onFamilyPage?.(familyInfo?.family?.family_id || familyInfo?.family_id || room?.family?.family_id);
+      else if (type === 'FAMILY_PAGE') onFamilyPage?.(familyInfo?.family?.family_id || familyInfo?.family?.id || familyInfo?.family_id || familyInfo?.id || room?.family?.family_id || room?.family_id);
       else if (type === 'ROOM_LEVEL') onLevel?.();
       else if (type === 'ROOM_MIC_LAYOUT') onMicLayout?.();
       else if (type === 'ROOM_SHARE') onShare?.();
