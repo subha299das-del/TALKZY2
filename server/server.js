@@ -3015,7 +3015,7 @@ app.put('/api/config', ownerAuth, async (req, res) => {
   }
 });
 
-// List active public rooms. Locked rooms are never listed here.
+// List all active rooms. Public and locked rooms remain visible in discovery.
 // Official TALKZY events are published by the platform owner and read by signed-in users.
 // Live Founder-managed gift catalogue. Prices remain governed by the existing transactional RPC rules.
 app.get('/api/gifts/catalog', userAuth, async (req, res) => {
@@ -3809,7 +3809,7 @@ app.get('/api/rooms/hourly-top', userAuth, async (req, res) => {
     const grouped = new Map();
     for (const visit of data || []) {
       const room = visit.room;
-      if (!room || room.status !== 'active' || room.room_type !== 'public') continue;
+      if (!room || room.status !== 'active') continue;
       if (!grouped.has(room.id)) grouped.set(room.id, { ...room, hourly_visitors: 0, hourly_visits: 0, _users: new Set() });
       const item = grouped.get(room.id);
       item.hourly_visits += 1;
@@ -3836,7 +3836,6 @@ app.get('/api/rooms', async (req, res) => {
       .from('talkzy_rooms')
       .select('id, owner_id, room_name, description, room_dp_url, room_type, status, created_at, room_talkzy_id, country_name, room_level')
       .eq('status', 'active')
-      .eq('room_type', 'public')
       .order('created_at', { ascending: false })
       .range(0, 9999);
 
