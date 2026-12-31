@@ -1203,24 +1203,37 @@ async function getFamilyProfileSummary(userId) {
 
 app.get('/api/profile', userAuth, async (req, res) => {
   try {
-    const [{ data: profile, error }, { data: privateProfile, error: privateError }, { data: experience, error: experienceError }] = await Promise.all([
-      db.from('talkzy_profiles').select('*').eq('id', req.talkzyUser.id).maybeSingle(),
-      db.from('talkzy_profile_private').select('date_of_birth').eq('user_id', req.talkzyUser.id).maybeSingle(),
-      db.from('talkzy_user_experience').select('wealth_exp,charm_exp,active_exp,wealth_coin_remainder,charm_coin_remainder').eq('user_id', req.talkzyUser.id).maybeSingle()
+    // Profile writes and recovery use the Neon pool. Read from the same
+    // database so a valid Appwrite identity can see the profile row created
+    // for that exact Appwrite user ID (rather than querying the legacy client).
+    const userId = req.talkzyUser.id;
+    const [profileResult, privateResult, experienceResult] = await Promise.all([
+      pool.query('SELECT * FROM public.talkzy_profiles WHERE id=$1 LIMIT 1', [userId]),
+      pool.query('SELECT date_of_birth FROM public.talkzy_profile_private WHERE user_id=$1 LIMIT 1', [userId]),
+      pool.query(
+        'SELECT wealth_exp,charm_exp,active_exp,wealth_coin_remainder,charm_coin_remainder FROM public.talkzy_user_experience WHERE user_id=$1 LIMIT 1',
+        [userId]
+      )
     ]);
-    if (error) throw error;
-    if (privateError) throw privateError;
-    if (experienceError) throw experienceError;
-    const experienceStats = experience || { wealth_exp: 0, charm_exp: 0, active_exp: 0 };
+    const profile = profileResult.rows[0] || null;
+    const privateProfile = privateResult.rows[0] || null;
+    const experienceStats = experienceResult.rows[0] || {
+      wealth_exp: 0, charm_exp: 0, active_exp: 0,
+      wealth_coin_remainder: 0, charm_coin_remainder: 0
+    };
     const activityLevel = talkzyActivityLevel(experienceStats.active_exp);
-    const family = await getFamilyProfileSummary(req.talkzyUser.id);
-    return res.json({ profile: profile ? { ...profile, family } : profile, privateProfile, experience: {
-      ...experienceStats,
-      wealth_level: talkzyExperienceLevel(experienceStats.wealth_exp, 'wealth'),
-      charm_level: talkzyExperienceLevel(experienceStats.charm_exp, 'charm'),
-      activity_level: activityLevel,
-      activity_next_level_exp: activityLevel >= 270 ? 0 : talkzyActivityNextLevelExp(activityLevel)
-    } });
+    const family = await getFamilyProfileSummary(userId);
+    return res.set('Cache-Control', 'no-store').json({
+      profile: profile ? { ...profile, family } : null,
+      privateProfile,
+      experience: {
+        ...experienceStats,
+        wealth_level: talkzyExperienceLevel(experienceStats.wealth_exp, 'wealth'),
+        charm_level: talkzyExperienceLevel(experienceStats.charm_exp, 'charm'),
+        activity_level: activityLevel,
+        activity_next_level_exp: activityLevel >= 270 ? 0 : talkzyActivityNextLevelExp(activityLevel)
+      }
+    });
   } catch (error) {
     console.error('Profile read failed:', error.message);
     return res.status(500).json({ error: 'Could not load profile.' });
