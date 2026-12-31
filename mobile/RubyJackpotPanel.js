@@ -424,7 +424,7 @@ export default function RubyJackpotPanel({ visible, onClose, onOpenWallet, api }
       }
     };
     tick();
-    const timer = setInterval(tick, 250);
+    const timer = setInterval(tick, 100);
     return () => clearInterval(timer);
   }, [visible, page, phase]);
 
