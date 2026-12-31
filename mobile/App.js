@@ -5622,98 +5622,49 @@ function NativeRoomChatFeed({ messages = [], giftActivities = [], textColor = '#
   );
 }
 function HtmlRoomMicControlPopup({ seat, ownSeat = false, occupiedByOther = false, occupantName = '', seatClosed = false, micClosed = false, currentSeat = null, onAction }) {
-  const data = JSON.stringify({
-    seat: Number(seat) || 0,
-    ownSeat: !!ownSeat,
-    occupiedByOther: !!occupiedByOther,
-    occupantName: String(occupantName || ''),
-    currentSeat: currentSeat == null ? null : Number(currentSeat),
-    seatClosed: !!seatClosed,
-    micClosed: !!micClosed
-  }).replace(/</g, '\\u003c');
-
-  const html = `<!doctype html>
-<html><head>
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<style>
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Arial,sans-serif}
-body{display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.72)}
-.popup{width:100%;max-width:330px;padding:17px;border:1px solid #a98548;border-radius:19px;background:linear-gradient(150deg,#1b2b43,#0b1425);box-shadow:0 12px 35px #0009;color:#fff}
-.header{display:flex;align-items:center;justify-content:space-between;padding-bottom:13px;margin-bottom:10px;border-bottom:1px solid #ffffff18}
-.heading{font-size:14px;font-weight:900;letter-spacing:1px;color:#f3d18e}
-.seat-info{font-size:10px;color:#a4b5ca;margin-top:5px}
-.close{width:29px;height:29px;border:1px solid #ffffff25;border-radius:50%;background:#ffffff0b;color:white;font-size:19px}
-.option{width:100%;min-height:59px;margin:8px 0;padding:9px 11px;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid #ffffff18;border-radius:13px;background:linear-gradient(110deg,#20334d,#142239);color:white}
-.option:active{transform:scale(.985)}
-.option:disabled{opacity:.42}
-.iconbox{width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:11px;background:#ffffff0d}
-.iconbox svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.copy{flex:1}.title{font-size:13px;font-weight:bold}.sub{font-size:10px;color:#9eafc5;margin-top:4px}
-.arrow{font-size:19px;color:#8295ae}.green{color:#5ce0a1}.red{color:#ff7881}.gold{color:#f3cc7e}
-</style></head><body>
-<section class="popup">
- <header class="header">
-  <div><div class="heading">MIC CONTROLS</div><div class="seat-info">MICROPHONE SEAT ${Number(seat) || 0}</div></div>
-  <button class="close" data-action="CLOSE_POPUP" aria-label="Close">×</button>
- </header>
- <div id="options"></div>
-</section>
-<script>
-const d=${data};
-const icons={
- join:'<svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="4"/><path d="M5 11v2a7 7 0 0 0 14 0v-2M12 20v3M8 23h8M19 4v6M16 7h6"/></svg>',
- leave:'<svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="4"/><path d="M5 11v2a7 7 0 0 0 14 0v-2M12 20v3M8 23h8M16 5l5 5M21 5l-5 5"/></svg>',
- onMic:'<svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="4"/><path d="M5 11v2a7 7 0 0 0 14 0v-2M12 20v3M8 23h8M17 4l2 2 4-4"/></svg>',
- closeSeat:'<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1"/><path d="M12 16v2"/></svg>',
- openSeat:'<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7-2"/><circle cx="12" cy="15" r="1"/><path d="M12 16v2"/></svg>',
- mute:'<svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="4"/><path d="M5 11v2a7 7 0 0 0 14 0v-2M12 20v3M8 23h8M3 3l18 18"/></svg>',
- unmute:'<svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="4"/><path d="M5 11v2a7 7 0 0 0 14 0v-2M12 20v3M8 23h8M19 7l2-2M20 10h3"/></svg>'
-};
-function item(action,title,sub,icon,color,disabled){
- return '<button class="option" data-action="'+action+'" '+(disabled?'disabled':'')+'>'+
- '<span class="iconbox '+color+'">'+icon+'</span><span class="copy"><div class="title">'+title+'</div><div class="sub">'+sub+'</div></span><span class="arrow">›</span></button>';
-}
-let html='';
-if(d.occupiedByOther){
- html=item('REMOVE_USER','Remove from Mic',d.occupantName ? 'Remove '+d.occupantName+' from this seat' : 'Remove this member from the microphone',icons.leave,'red',false);
-}else if(d.ownSeat){
- html=item('LEAVE_MIC','Leave the Mic','Leave your current microphone',icons.leave,'gold',false);
-}else{
- html=item(d.currentSeat?'SWITCH_MIC_SEAT':'JOIN_MIC',d.currentSeat?'On Mic':'Join the Mic',d.currentSeat?'Move to this empty microphone seat':'Join this microphone seat',d.currentSeat?icons.onMic:icons.join,'green',d.seatClosed);
- html+=d.seatClosed
-  ?item('OPEN_SEAT','Open Seat','Allow members to use this seat',icons.openSeat,'green',false)
-  :item('CLOSE_SEAT','Close Seat','Prevent members from using this seat',icons.closeSeat,'red',false);
- html+=d.micClosed
-  ?item('UNMUTE_MIC','Unmute the Mic','Enable microphone audio for this seat',icons.unmute,'green',false)
-  :item('MUTE_MIC','Mute the Mic','Disable microphone audio for this seat',icons.mute,'red',false);
-}
-document.getElementById('options').innerHTML=html;
-document.addEventListener('click',function(e){
- const b=e.target.closest('button[data-action]');
- let action=null;
- if(b && !b.disabled) action=b.dataset.action;
- else if(e.target===document.body) action='CLOSE_POPUP';
- if(action && window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({type:'ROOM_MIC_POPUP_ACTION',action}));
-});
-</script></body></html>`;
+  const options = occupiedByOther
+    ? [{ action: 'REMOVE_USER', title: 'Remove from Mic', detail: occupantName ? 'Remove ' + occupantName + ' from this seat' : 'Remove this member from the microphone', icon: '−', tone: '#ff7881' }]
+    : ownSeat
+      ? [{ action: 'LEAVE_MIC', title: 'Leave the Mic', detail: 'Leave your current microphone', icon: '↗', tone: '#f3cc7e' }]
+      : [
+          { action: currentSeat ? 'SWITCH_MIC_SEAT' : 'JOIN_MIC', title: currentSeat ? 'On Mic' : 'Join the Mic', detail: currentSeat ? 'Move to this empty microphone seat' : 'Join this microphone seat', icon: '♫', tone: '#5ce0a1', disabled: !!seatClosed },
+          { action: seatClosed ? 'OPEN_SEAT' : 'CLOSE_SEAT', title: seatClosed ? 'Open Seat' : 'Close Seat', detail: seatClosed ? 'Allow members to use this seat' : 'Prevent members from using this seat', icon: seatClosed ? '↗' : '▣', tone: seatClosed ? '#5ce0a1' : '#ff7881' },
+          { action: micClosed ? 'UNMUTE_MIC' : 'MUTE_MIC', title: micClosed ? 'Unmute the Mic' : 'Mute the Mic', detail: micClosed ? 'Enable microphone audio for this seat' : 'Disable microphone audio for this seat', icon: '♫', tone: micClosed ? '#5ce0a1' : '#ff7881' }
+        ];
 
   return (
-    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-      <WebView
-        source={{ html }}
-        originWhitelist={['*']}
-        javaScriptEnabled
-        androidLayerType="software"
-        scrollEnabled={false}
-        onMessage={event => {
-          try {
-            const message = JSON.parse(event.nativeEvent.data);
-            if (message.type === 'ROOM_MIC_POPUP_ACTION') onAction?.(message.action);
-          } catch {}
-        }}
-        style={{ flex: 1, backgroundColor: 'transparent' }}
-      />
+    <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+      <View style={{ width: '100%', maxWidth: 330, padding: 17, borderWidth: 1, borderColor: '#a98548', borderRadius: 19, backgroundColor: '#122139', elevation: 18 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 13, marginBottom: 10, borderBottomWidth: 1, borderBottomColor: '#ffffff18' }}>
+          <View>
+            <Text style={{ fontSize: 14, fontWeight: '900', letterSpacing: 1, color: '#f3d18e' }}>MIC CONTROLS</Text>
+            <Text style={{ fontSize: 10, color: '#a4b5ca', marginTop: 5 }}>MICROPHONE SEAT {Number(seat) || 0}</Text>
+          </View>
+          <TouchableOpacity onPress={() => onAction?.('CLOSE_POPUP')} accessibilityRole="button" accessibilityLabel="Close mic controls" hitSlop={12} style={{ width: 36, height: 36, borderWidth: 1, borderColor: '#ffffff25', borderRadius: 18, backgroundColor: '#ffffff0b', alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: '#fff', fontSize: 22, lineHeight: 25 }}>×</Text>
+          </TouchableOpacity>
+        </View>
+        {options.map(option => (
+          <TouchableOpacity
+            key={option.action}
+            onPress={() => onAction?.(option.action)}
+            disabled={!!option.disabled}
+            activeOpacity={0.72}
+            accessibilityRole="button"
+            accessibilityLabel={option.title}
+            style={{ width: '100%', minHeight: 62, marginVertical: 6, paddingHorizontal: 11, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#ffffff18', borderRadius: 13, backgroundColor: '#1b304b', opacity: option.disabled ? 0.42 : 1 }}
+          >
+            <View style={{ width: 40, height: 40, marginRight: 12, borderRadius: 11, backgroundColor: '#ffffff0d', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: option.tone, fontSize: 24, fontWeight: '800' }}>{option.icon}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: '#fff', fontSize: 13, fontWeight: '800' }}>{option.title}</Text>
+              <Text style={{ color: '#9eafc5', fontSize: 10, marginTop: 4 }}>{option.detail}</Text>
+            </View>
+            <Text style={{ color: '#8295ae', fontSize: 21, marginLeft: 8 }}>›</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
     </View>
   );
 }
