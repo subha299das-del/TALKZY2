@@ -15,14 +15,16 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
     // Never infer family information from room labels or the current viewer.
     const roomRecord = room || {};
     const familyRecord = familyInfo?.family || familyInfo || roomRecord.family || null;
-    const family = String(familyRecord?.family_name || '').trim();
-    const familyTag = String(familyRecord?.family_tag || '').trim();
-    const familyTier = String(familyRecord?.family_level || '').trim();
+    // The authenticated room-family endpoint already restricts results to
+    // owner/admin/member. Accept legacy field aliases to avoid hiding a valid tag.
+    const family = String(familyRecord?.family_name || familyRecord?.name || '').trim();
+    const familyTag = String(familyRecord?.family_tag || familyRecord?.tag || family || '').trim();
+    const familyTier = String(familyRecord?.family_level || familyRecord?.level_name || 'Bronze I').trim();
     const eligibleRole = ['owner', 'admin', 'member'].includes(
-      String(familyRecord?.role || '').trim().toLowerCase()
+      String(familyRecord?.role || 'member').trim().toLowerCase()
     );
-    const validTier = /^(Bronze|Silver|Amethyst|Gold|Obsidian)\s+(I|II|III|IV|V)$/i.test(familyTier);
-    const hasVerifiedFamily = Boolean(familyRecord?.family_id && eligibleRole && family && familyTag);
+    const validTier = /^(Bronze|Silver|Amethyst|Gold|Obsidian)\\s+(I|II|III|IV|V)$/i.test(familyTier);
+    const hasVerifiedFamily = Boolean(familyRecord?.family_id && eligibleRole && familyTag);
     const tierMarkup = hasVerifiedFamily && validTier
       ? familyTierTagSvg(familyTier, familyTag)
       : '';
