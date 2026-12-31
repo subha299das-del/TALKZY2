@@ -5823,7 +5823,7 @@ function renderRoomInterior() {
       {/* HTML ROOM HEADER — DP, family tier, room level and top action icons */}
       <HtmlRoomHeader
         room={selectedRoom}
-        familyInfo={selectedRoom?.family || selectedRoom || null}
+        familyInfo={selectedRoom || null}
         people={roomPresence}
         userCount={roomPresence.length}
         tourist={isRoomTourist}
