@@ -4162,13 +4162,13 @@ setActivityPosterTemplate(null);
           };
         }
       }
-      // Popular → Hot Rooms / New Rooms must contain public room entries only.
-      // Ignore inactive or explicitly non-public records returned by older API variants.
+      // Popular → Hot Rooms / New Rooms show active rooms in both Public and Lock modes.
+      // Lock mode changes the card's presence display, not room visibility.
       const incoming = (Array.isArray(result.rooms) ? result.rooms : [])
-        .filter(room => room?.id && (room.status == null || room.status === 'active') && (room.room_type == null || room.room_type === 'public'));
-      const ownPublicRooms = (Array.isArray(ownedResult.rooms) ? ownedResult.rooms : [])
-        .filter(room => room?.id && room.status === 'active' && room.room_type === 'public');
-      const mergedIncoming = Array.from(new Map([...incoming, ...ownPublicRooms].map(room => [String(room.id), room])).values());
+        .filter(room => room?.id && (room.status == null || room.status === 'active'));
+      const ownActiveRooms = (Array.isArray(ownedResult.rooms) ? ownedResult.rooms : [])
+        .filter(room => room?.id && room.status === 'active');
+      const mergedIncoming = Array.from(new Map([...incoming, ...ownActiveRooms].map(room => [String(room.id), room])).values());
       setPopularRooms(current => {
         if (!append) return mergedIncoming;
         const combined = [...current, ...mergedIncoming];
