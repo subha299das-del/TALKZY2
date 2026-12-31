@@ -1568,43 +1568,26 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
     if (!selectedRoom?.id || screen !== 'roomInterior') return undefined;
     let active = true;
     const roomId = selectedRoom.id;
-    const ownerId = selectedRoom.owner_id;
 
-    // Fetch the room owner's family membership independently of room-level
-    // loading. A slow/failing level request must never suppress the family tag.
-    if (ownerId) {
-      api('/api/families/room-owner/' + encodeURIComponent(ownerId))
-        .then(badgeState => {
-          if (!active) return;
-          const family = badgeState?.family || null;
-          setSelectedRoom(previous => previous?.id === roomId
-            ? { ...previous, family }
-            : previous);
-        })
-        .catch(badgeError => {
-          if (active) {
-            console.log('Room owner family badge:', badgeError.message);
-            setSelectedRoom(previous => previous?.id === roomId
-              ? { ...previous, family: null }
-              : previous);
-          }
-        });
-    } else {
-      setSelectedRoom(previous => previous?.id === roomId
-        ? { ...previous, family: null }
-        : previous);
-    }
-
-    api('/api/rooms/' + roomId + '/level').then(levelState => {
-      if (!active || !levelState) return;
-      setSelectedRoom(previous => previous?.id === roomId
-        ? { ...previous, ...levelState }
-        : previous);
-    }).catch(error => console.log('Room level expiry:', error.message));
+    // Resolve the owner's family from the canonical room record. Do not depend
+    // on owner_id being present in the mobile room-list object.
+    api('/api/families/room/' + encodeURIComponent(roomId))
+      .then(result => {
+        if (!active) return;
+        const family = result?.family || null;
+        setSelectedRoom(previous => previous?.id === roomId
+          ? { ...previous, family }
+          : previous);
+      })
+      .catch(error => {
+        if (active) console.log('Room family badge lookup:', error.message);
+      });
 
     const channel = talkzyData.channel('room-level-header-' + roomId)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'talkzy_rooms', filter: 'id=eq.' + roomId }, payload => {
-        if (active && payload.new) setSelectedRoom(previous => previous?.id === payload.new.id ? { ...previous, ...payload.new } : previous);
+        if (active && payload.new) setSelectedRoom(previous => previous?.id === payload.new.id
+          ? { ...previous, ...payload.new }
+          : previous);
       }).subscribe();
     return () => { active = false; talkzyData.removeChannel(channel); };
   }, [selectedRoom?.id, screen]);
