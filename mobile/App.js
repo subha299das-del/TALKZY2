@@ -206,28 +206,44 @@ const ROOM_C = {
 
 
 const SECURITY_DEVICE_STORAGE_KEY = 'talkzy-security-device-id-v1';
+let cachedTalkzySecurityDeviceId = null;
+let pendingTalkzySecurityDeviceId = null;
 
 // This random install-scoped ID is only a correlation signal, never proof of identity.
 // Server-side authorization must use the verified Appwrite identity.
+// Read persistent storage once per app process, then reuse the value for every API call.
 async function getTalkzySecurityDeviceId() {
-  try {
-    let value = await AsyncStorage.getItem(SECURITY_DEVICE_STORAGE_KEY);
-    if (!value || !/^[A-Za-z0-9._:-]{20,128}$/.test(value)) {
-      const randomPart = Array.from({ length: 6 }, () =>
-        Math.random().toString(36).slice(2, 10)
-      ).join('');
-      value = 'tz-' + Date.now().toString(36) + '-' + randomPart;
-      await AsyncStorage.setItem(SECURITY_DEVICE_STORAGE_KEY, value);
+  if (cachedTalkzySecurityDeviceId) return cachedTalkzySecurityDeviceId;
+  if (pendingTalkzySecurityDeviceId) return pendingTalkzySecurityDeviceId;
+
+  pendingTalkzySecurityDeviceId = (async () => {
+    try {
+      let value = await AsyncStorage.getItem(SECURITY_DEVICE_STORAGE_KEY);
+      if (!value || !/^[A-Za-z0-9._:-]{20,128}$/.test(value)) {
+        const randomPart = Array.from({ length: 6 }, () =>
+          Math.random().toString(36).slice(2, 10)
+        ).join('');
+        value = 'tz-' + Date.now().toString(36) + '-' + randomPart;
+        await AsyncStorage.setItem(SECURITY_DEVICE_STORAGE_KEY, value);
+      }
+      cachedTalkzySecurityDeviceId = value;
+      return value;
+    } catch {
+      // Keep a process-local fallback so storage failures do not add latency
+      // or generate a different correlation ID on every request.
+      cachedTalkzySecurityDeviceId = 'tz-session-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+      return cachedTalkzySecurityDeviceId;
+    } finally {
+      pendingTalkzySecurityDeviceId = null;
     }
-    return value;
-  } catch {
-    return 'tz-session-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
-  }
+  })();
+
+  return pendingTalkzySecurityDeviceId;
 }
 
 async function api(path, options = {}) {
-  // Appwrite JWTs are short-lived, so always obtain a fresh token when a
-  // session exists. This also replaces old cached tokens passed by callers.
+  // Reuse the short-lived Appwrite JWT cache; appwriteCreateJwt refreshes it
+  // only when its safe reuse window expires.
   const suppliedAuthorization =
     options.headers?.Authorization || options.headers?.authorization;
   let accessToken = null;
