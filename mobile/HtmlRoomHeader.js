@@ -10,59 +10,21 @@ const safeUrl = value => /^(https?:|file:|content:|data:image\/)/i.test(String(v
 
 export default function HtmlRoomHeader({ room, familyInfo = null, people = [], userCount = 0, tourist = false, onDetails, onLevel, onMicLayout, onShare, onMenu, onUsers }) {
   const html = useMemo(() => {
-    // Keep the room record and nested family record together: the API may
-    // return the family's name/tag in one object and its current sublevel in the other.
+    // The backend returns one authoritative family object for the ROOM OWNER:
+    // { family_id, family_name, family_tag, family_level, role }.
+    // Never infer family information from room labels or the current viewer.
     const roomRecord = room || {};
-    const familyRecord = familyInfo?.family || roomRecord.family || familyInfo || roomRecord;
-    const firstValue = (...values) => values.find(value => value !== undefined && value !== null && String(value).trim() !== '');
-    const normalizeTier = (raw, tier, sub) => {
-      const value = String(firstValue(raw, '') || '').trim();
-      const combined = value || (tier && sub ? String(tier).trim() + ' ' + String(sub).trim() : '');
-      const match = combined.match(/^(Bronze|Silver|Amethyst|Gold|Obsidian)[\s_-]*(I{1,3}|IV|V|[1-5])$/i);
-      if (!match) return '';
-      const roman = ({'1':'I','2':'II','3':'III','4':'IV','5':'V'})[match[2]] || match[2].toUpperCase();
-      const name = ['Bronze','Silver','Amethyst','Gold','Obsidian'].find(item => item.toLowerCase() === match[1].toLowerCase());
-      return name + ' ' + roman;
-    };
-    const family = firstValue(
-      familyRecord?.family_name, familyRecord?.name, familyInfo?.family_name,
-      roomRecord.family_name, roomRecord.family?.name, roomRecord.family?.family_name, ''
-    ) || '';
-    const familyTag = firstValue(
-      familyRecord?.family_tag, familyRecord?.tag, familyRecord?.family_short_tag,
-      familyRecord?.short_tag, familyInfo?.family_tag, familyInfo?.family_short_tag,
-      familyInfo?.tag, roomRecord.family_tag, roomRecord.family_short_tag,
-      roomRecord.family?.family_tag, roomRecord.family?.family_short_tag,
-      roomRecord.family?.tag, ''
-    ) || '';
-    const familyTier = normalizeTier(
-      firstValue(
-        familyRecord?.family_level, familyRecord?.family_current_level, familyRecord?.family_tier_level,
-        familyRecord?.current_level, familyRecord?.currentLevel, familyRecord?.level, familyRecord?.tier_level,
-        familyRecord?.level_name, familyRecord?.tier_level_name, familyRecord?.family_level_name,
-        familyInfo?.family_level, familyInfo?.family_current_level, familyInfo?.family_tier_level,
-        familyInfo?.current_level, familyInfo?.currentLevel, familyInfo?.level_name,
-        roomRecord.family_level, roomRecord.family_current_level, roomRecord.family_tier_level,
-        roomRecord.current_family_level, roomRecord.familyLevel,
-        roomRecord.family?.family_level, roomRecord.family?.family_current_level,
-        roomRecord.family?.current_level, roomRecord.family?.currentLevel,
-        roomRecord.family?.level, roomRecord.family?.level_name
-      ),
-      firstValue(familyRecord?.tier, familyRecord?.tier_name, familyInfo?.tier, roomRecord.family_tier, roomRecord.family?.tier),
-      firstValue(
-        familyRecord?.sublevel, familyRecord?.family_sublevel, familyRecord?.level_sublevel,
-        familyInfo?.sublevel, familyInfo?.family_sublevel, roomRecord.family_sublevel,
-        roomRecord.family?.sublevel, roomRecord.family?.family_sublevel
-      )
+    const familyRecord = familyInfo?.family || familyInfo || roomRecord.family || null;
+    const family = String(familyRecord?.family_name || '').trim();
+    const familyTag = String(familyRecord?.family_tag || '').trim();
+    const familyTier = String(familyRecord?.family_level || '').trim();
+    const eligibleRole = ['owner', 'admin', 'member'].includes(
+      String(familyRecord?.role || '').trim().toLowerCase()
     );
-    // The /level endpoint already filters by the ROOM OWNER's verified
-    // family role (owner/admin/member). If it returned a family object, trust
-    // that server-side eligibility decision instead of rechecking viewer roles.
-    const hasVerifiedFamily = Boolean(familyRecord && (
-      familyRecord.family_id || familyRecord.family_name || familyRecord.name
-    ));
-    const tierMarkup = hasVerifiedFamily && familyTier
-      ? familyTierTagSvg(familyTier, familyTag || family)
+    const validTier = /^(Bronze|Silver|Amethyst|Gold|Obsidian)\\s+(I|II|III|IV|V)$/i.test(familyTier);
+    const hasVerifiedFamily = Boolean(familyRecord?.family_id && eligibleRole && family && familyTag);
+    const tierMarkup = hasVerifiedFamily && validTier
+      ? familyTierTagSvg(familyTier, familyTag)
       : '';
     const name = room?.room_name || room?.roomName || room?.name || 'Room';
     const roomId = room?.room_talkzy_id || room?.roomTalkzyId || room?.talkzy_id || room?.room_number || '—';
