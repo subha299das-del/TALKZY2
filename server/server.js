@@ -1874,7 +1874,28 @@ app.get('/api/rooms/:roomId/level', userAuth, async (req, res) => {
     const { data, error } = await db.rpc('talkzy_room_level_process_expiry', { p_room_id: room.id });
     if (error) throw error;
     const state = Array.isArray(data) ? data[0] : data;
-    res.set('Cache-Control', 'no-store').json(state || {});
+
+    // Include the room owner's verified family badge in this existing room-level
+    // response. This avoids a separate network request during room entry.
+    const familyResult = await pool.query(`
+      SELECT f.family_id, f.name AS family_name, f.tag AS family_tag,
+        COALESCE((
+          SELECT level_name FROM public.talkzy_family_level_config
+           WHERE required_total_gold <= COALESCE(fp.total_gold_coins, 0)
+           ORDER BY required_total_gold DESC, level_order DESC LIMIT 1
+        ), 'Bronze I') AS family_level,
+        m.role
+      FROM public.talkzy_family_members m
+      JOIN public.talkzy_families f ON f.family_id = m.family_id
+      LEFT JOIN public.talkzy_family_progress fp ON fp.family_id = f.family_id
+      WHERE m.user_id = $1 AND m.role IN ('owner','admin','member')
+      LIMIT 1
+    `, [room.owner_id]);
+
+    res.set('Cache-Control', 'no-store').json({
+      ...(state || {}),
+      family: familyResult.rows[0] || null
+    });
   } catch (error) {
     console.error('Could not process room level:', error.message);
     res.status(500).json({ error: 'Could not load this room level.' });
