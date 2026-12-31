@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { View, Image } from 'react-native';
+import { View, Image, TouchableOpacity } from 'react-native';
+import Svg, { Path, Circle } from 'react-native-svg';
 import { WebView } from 'react-native-webview';
 import { familyTierTagSvg } from './HtmlFamilyTierTag';
 
@@ -27,7 +28,7 @@ export default function HtmlRoomHeader({ room, familyInfo = null, levelImage, pe
       .bar{height:76px;padding:8px 11px;display:flex;align-items:center;gap:8px;background:linear-gradient(110deg,rgba(12,26,42,.98),rgba(18,31,51,.96));border-bottom:1px solid rgba(215,183,116,.35)}
       button{border:0;font:inherit;color:inherit;background:none;padding:0;cursor:pointer}.dp{width:48px;height:48px;flex:0 0 48px;border-radius:10px;border:1px solid #d8b66d;padding:2px;background:#17120a;object-fit:cover}
       .fallback{display:flex;align-items:center;justify-content:center;font-size:24px;color:#d8b66d}.identity{min-width:0;flex:1;text-align:left}.name{display:flex;align-items:center;gap:5px;min-width:0;font-size:14px;font-weight:900;white-space:nowrap;overflow:hidden}.room-name{overflow:hidden;text-overflow:ellipsis;min-width:0}.family-tier{display:inline-flex;width:76px;height:17px;flex:0 0 76px;filter:drop-shadow(0 1px 2px rgba(174,255,190,.45))}.family-tier svg{width:100%;height:100%;display:block}.meta{display:flex;align-items:center;gap:7px;margin-top:4px;color:#c4b89f;font-size:10px}.level{width:39px;height:25px;object-fit:contain}
-      .actions{display:flex;flex:0 0 auto;gap:5px;align-items:center;white-space:nowrap;overflow:visible}.act{width:33px;min-width:33px;flex:0 0 33px;height:33px;border-radius:10px;border:1px solid rgba(214,184,122,.48);background:linear-gradient(145deg,#20334a,#111e30);display:flex;align-items:center;justify-content:center}.act svg{width:19px;height:19px;display:block;fill:none;stroke:#e8c982;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.power{border-color:rgba(220,115,112,.58);background:linear-gradient(145deg,#482b35,#251c2b)}.power svg{stroke:#ffaaa0}
+      .actions{display:none}.act{width:33px;min-width:33px;flex:0 0 33px;height:33px;border-radius:10px;border:1px solid rgba(214,184,122,.48);background:linear-gradient(145deg,#20334a,#111e30);display:flex;align-items:center;justify-content:center}.act svg{width:19px;height:19px;display:block;fill:none;stroke:#e8c982;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.power{border-color:rgba(220,115,112,.58);background:linear-gradient(145deg,#482b35,#251c2b)}.power svg{stroke:#ffaaa0}
       .users{height:24px;margin-top:5px;display:flex;align-items:center;gap:4px;justify-content:flex-end;color:#d8dce5;font-size:10px}.faces{display:flex;align-items:center}.face{width:18px;height:18px;border-radius:50%;border:1px solid #24344a;margin-left:-4px;object-fit:cover;background:#34445b}.face:first-child{margin-left:0}.initial{display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:900}
       .right{display:flex;flex-direction:column;align-items:flex-end;flex:0 0 109px;min-width:109px;overflow:visible}.tourist{font-size:8px;color:#f2c56b;font-weight:900;margin-top:2px}
     </style></head><body><div class="bar">
@@ -41,7 +42,24 @@ export default function HtmlRoomHeader({ room, familyInfo = null, levelImage, pe
     </script></body></html>`;
   }, [room, familyInfo, levelImage, people, userCount, tourist]);
 
-  return <View style={{ height: 76, backgroundColor: 'transparent' }}>
+  const actionButton = (kind, onPress) => (
+    <TouchableOpacity activeOpacity={0.72} onPress={onPress} accessibilityRole="button"
+      accessibilityLabel={kind === 'layout' ? 'Microphone layout' : kind === 'share' ? 'Share room' : 'Room menu'}
+      style={{ width: 33, height: 33, borderRadius: 10, borderWidth: 1,
+        borderColor: kind === 'menu' ? 'rgba(220,115,112,.7)' : 'rgba(214,184,122,.65)',
+        backgroundColor: kind === 'menu' ? '#482b35' : '#20334a',
+        alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={19} height={19} viewBox="0 0 24 24" fill="none"
+        stroke={kind === 'menu' ? '#ffaaa0' : '#e8c982'} strokeWidth={1.8}
+        strokeLinecap="round" strokeLinejoin="round">
+        {kind === 'layout' ? <><Path d="m3 10.75 9-7.75 9 7.75"/><Path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/><Path d="M9 21v-6h6v6"/></>
+          : kind === 'share' ? <><Circle cx="18" cy="5" r="3"/><Circle cx="6" cy="12" r="3"/><Circle cx="18" cy="19" r="3"/><Path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></>
+          : <><Path d="M12 2v10"/><Path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></>}
+      </Svg>
+    </TouchableOpacity>
+  );
+
+  return <View style={{ height: 76, backgroundColor: 'transparent', position: 'relative' }}>
     <WebView key={room?.id || room?.room_talkzy_id || room?.room_name || 'room-header'} source={{ html }} originWhitelist={['*']} javaScriptEnabled androidLayerType="software" scrollEnabled={false} onMessage={event => {
       const type = event.nativeEvent.data;
       if (type === 'ROOM_DETAILS') onDetails?.();
@@ -51,5 +69,10 @@ export default function HtmlRoomHeader({ room, familyInfo = null, levelImage, pe
       else if (type === 'ROOM_MENU') onMenu?.();
       else if (type === 'ROOM_USERS') onUsers?.();
     }} style={{ flex: 1, backgroundColor: 'transparent' }} />
+    <View pointerEvents="box-none" style={{ position: 'absolute', top: 8, right: 11, flexDirection: 'row', alignItems: 'center', gap: 5, zIndex: 20, elevation: 20 }}>
+      {actionButton('layout', onMicLayout)}
+      {actionButton('share', onShare)}
+      {actionButton('menu', onMenu)}
+    </View>
   </View>;
 }
