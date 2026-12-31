@@ -13,7 +13,7 @@ export default function HtmlRoomHeader({ room, levelImage, people = [], userCoun
     const familyTier = room?.family_level || room?.family_current_level || room?.family_tier_level || room?.familyLevel || room?.family?.level || 'Bronze I';
     const tierMarkup = family ? familyTierTagSvg(familyTier, familyTag) : '';
     const name = room?.room_name || room?.roomName || room?.name || 'Room';
-    const roomId = room?.room_talkzy_id || room?.roomTalkzyId || room?.talkzy_id || room?.room_number || room?.id || '—';
+    const roomId = room?.room_talkzy_id || room?.roomTalkzyId || room?.talkzy_id || room?.room_number || '—';
     const dpUrl = safeUrl(room?.room_dp_url || room?.roomDpUrl || room?.room_dp || room?.dp_url || room?.dpUrl || room?.dp || room?.avatar_url);
     const resolvedLevelImage = typeof levelImage === 'string' ? safeUrl(levelImage) : (Image.resolveAssetSource(levelImage)?.uri || '');
     const level = Math.max(0, Math.min(6, Number(room?.room_level ?? room?.roomLevel ?? room?.level ?? 1) || 1));
@@ -30,7 +30,7 @@ export default function HtmlRoomHeader({ room, levelImage, people = [], userCoun
       .right{display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto}.tourist{font-size:8px;color:#f2c56b;font-weight:900;margin-top:2px}
     </style></head><body><div class="bar">
       <button id="details" aria-label="Room information">${dpUrl ? '<img class="dp" src="' + esc(dpUrl) + '" onerror="this.outerHTML=\'<div class=&quot;dp fallback&quot;>♫</div>\'" />' : '<div class="dp fallback">♫</div>'}</button>
-      <div class="identity"><button id="details2" class="identity"><div class="name"><span class="room-name">${esc(name)}</span>${tierMarkup ? '<span class="family-tier">' + tierMarkup + '</span>' : ''}</div><div class="meta"><span>ID: ${esc(roomId)}</span>${resolvedLevelImage ? '<img class="level" src="' + esc(resolvedLevelImage) + '" />' : '<span class="level">LV.${level}</span>'}</div><div class="tourist">${tourist ? 'TOURIST VISIT · NOT A MEMBER' : ''}</div></button></div>
+      <div class="identity"><button id="details2" class="identity"><div class="name"><span class="room-name">${esc(name)}</span>${tierMarkup ? '<span class="family-tier">' + tierMarkup + '</span>' : ''}</div><div class="meta"><span>ID: ${esc(roomId)}</span><button id="level" aria-label="Room level" style="display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0">${resolvedLevelImage ? '<img class="level" src="' + esc(resolvedLevelImage) + '" />' : '<span class="level">LV.${level}</span>'}</button></div><div class="tourist">${tourist ? 'TOURIST VISIT · NOT A MEMBER' : ''}</div></button></div>
       <div class="right"><div class="actions"><button class="act" id="mic" aria-label="Microphone layout"><svg viewBox="0 0 24 24"><path d="m3 10.75 9-7.75 9 7.75"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/><path d="M9 21v-6h6v6"/></svg></button><button class="act" id="share" aria-label="Share room"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg></button><button class="act power" id="menu" aria-label="Room menu"><svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></div>
       <button class="users" id="users"><span>👥</span><span class="faces">${faces}</span><b>${Number(userCount) || 0}</b></button></div>
     </div><script>
