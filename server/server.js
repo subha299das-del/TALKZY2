@@ -5005,8 +5005,11 @@ app.get('/api/rooms/:roomId/presence', userAuth, async (req, res) => {
     const room = await requireRoom(req, res);
     if (!room) return;
     const userId = req.talkzyUser.id;
-    const allowed = room.owner_id === userId || await isRoomAdmin(room.id, userId) ||
-      await isRoomMember(room.id, userId) || await isRoomVisitor(room.id, userId);
+    const allowed = room.owner_id === userId || (await Promise.all([
+      isRoomAdmin(room.id, userId),
+      isRoomMember(room.id, userId),
+      isRoomVisitor(room.id, userId)
+    ])).some(Boolean);
     if (!allowed) return res.status(403).json({ error: 'Enter the room to view its live users.' });
     const cutoff = new Date(Date.now() - 75000).toISOString();
     const { error: staleCleanupError } = await db.from('talkzy_room_presence')
@@ -5094,9 +5097,13 @@ app.get('/api/rooms/:roomId/members', userAuth, async (req, res) => {
     if (error) throw error;
 
     const userIds = (data || []).map(member => member.user_id);
-    const { data: adminRows, error: adminRowsError } = await db.from('talkzy_room_admins')
-      .select('user_id').eq('room_id', room.id);
+    // Admin and chat-ban lists are independent reads; fetch them together.
+    const [{ data: adminRows, error: adminRowsError }, { data: chatBans, error: chatBanError }] = await Promise.all([
+      db.from('talkzy_room_admins').select('user_id').eq('room_id', room.id),
+      db.from('talkzy_room_chat_bans').select('user_id').eq('room_id', room.id)
+    ]);
     if (adminRowsError) throw adminRowsError;
+    if (chatBanError) throw chatBanError;
     const adminIds = new Set((adminRows || []).map(item => item.user_id));
     // The public directory contains only the owner, admins, and joined members.
     // Current visitors are deliberately excluded from this endpoint.
@@ -5105,9 +5112,6 @@ app.get('/api/rooms/:roomId/members', userAuth, async (req, res) => {
       ? await db.from('talkzy_profiles').select('id,talkzy_id,display_name,avatar_url,country').in('id', allIds)
       : { data: [], error: null };
     if (allProfileError) throw allProfileError;
-    const { data: chatBans, error: chatBanError } = await db.from('talkzy_room_chat_bans')
-      .select('user_id').eq('room_id', room.id);
-    if (chatBanError) throw chatBanError;
     const bannedIds = new Set((chatBans || []).map(row => row.user_id));
     const membershipRows = (data || []).map(member => ({ ...member, is_visitor: false }));
     for (const adminId of adminIds) {
@@ -6072,45 +6076,32 @@ app.get('/api/rooms/:roomId/mic-seats', userAuth, async (req, res) => {
     const allowed = await canEnterRoom(room, userId);
     if (!allowed) return res.status(403).json({ error: 'Enter the room first.' });
 
-    const { data: roomSettings, error: settingsError } = await db
-  .from('talkzy_rooms')
-  .select('mic_count, mic_layout')
-  .eq('id', room.id)
-  .single();
+    // Room layout, occupied seats and seat controls do not depend on one
+    // another. Load all three together; occupant profiles follow the seat list.
+    const [
+      { data: roomSettings, error: settingsError },
+      { data, error },
+      { data: micControls, error: controlsError }
+    ] = await Promise.all([
+      db.from('talkzy_rooms').select('mic_count, mic_layout').eq('id', room.id).single(),
+      db.from('talkzy_room_mic_seats').select('room_id, seat_number, user_id, is_muted, updated_at')
+        .eq('room_id', room.id).order('seat_number'),
+      db.from('talkzy_room_mic_controls')
+        .select('seat_number, seat_closed, mic_closed, updated_by, updated_at').eq('room_id', room.id)
+    ]);
+    if (settingsError) throw settingsError;
+    if (error) throw error;
+    if (controlsError) throw controlsError;
 
-if (settingsError) throw settingsError;
-
-const { data, error } = await db
-  .from('talkzy_room_mic_seats')
-  .select('room_id, seat_number, user_id, is_muted, updated_at')
-  .eq('room_id', room.id)
-  .order('seat_number');
-
-
-if (error) throw error;
-
-// LOAD PROFILES OF MICROPHONE SEAT OCCUPANTS
-const userIds = (data || []).map(seat => seat.user_id);
-
-let profiles = [];
-
-if (userIds.length > 0) {
-  const { data: profileData, error: profileError } = await db
-    .from('talkzy_profiles')
-    .select('id, display_name, avatar_url')
-    .in('id', userIds);
-
-  if (profileError) throw profileError;
-
-  profiles = profileData || [];
-}
-
-// ATTACH PROFILE DETAILS TO EACH SEAT
-const { data: micControls, error: controlsError } = await db
-  .from('talkzy_room_mic_controls')
-  .select('seat_number, seat_closed, mic_closed, updated_by, updated_at')
-  .eq('room_id', room.id);
-if (controlsError) throw controlsError;
+    // LOAD PROFILES OF MICROPHONE SEAT OCCUPANTS
+    const userIds = (data || []).map(seat => seat.user_id);
+    let profiles = [];
+    if (userIds.length > 0) {
+      const { data: profileData, error: profileError } = await db
+        .from('talkzy_profiles').select('id, display_name, avatar_url').in('id', userIds);
+      if (profileError) throw profileError;
+      profiles = profileData || [];
+    }
 
 const seatsWithProfiles = (data || []).map(seat => {
   const profile = profiles.find(
