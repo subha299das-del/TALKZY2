@@ -6238,7 +6238,11 @@ function renderRoomInterior() {
   );
 })()}
 
-<Modal visible={showMicControlPopup} transparent animationType="none" onRequestClose={() => setShowMicControlPopup(false)}>
+{showMicControlPopup && screen === 'roomInterior' && Boolean(selectedRoom) ? (
+  <View
+    pointerEvents="box-none"
+    style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, elevation: 1000 }}
+  >
   <HtmlRoomMicControlPopup
     seat={micControlSeat}
     ownSeat={micSeats.some(item => Number(item.seat_number) === Number(micControlSeat) && item.user_id === session?.user?.id)}
@@ -6337,7 +6341,8 @@ function renderRoomInterior() {
       })();
     }}
   />
-</Modal>
+  </View>
+) : null}
 
     {/* The chat feed below the microphone seats owns the flexible remaining room height. */}
 
