@@ -46,7 +46,7 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
       .room-name-track.scrolling{animation:roomNameLoop 22s linear infinite}
       .room-name-copy{flex:none;padding-right:24px;font-size:14px;font-weight:900;line-height:18px;color:#fff;white-space:nowrap}
       @keyframes roomNameLoop{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-      .family-tier{display:inline-flex;width:92px;height:19px;flex:0 0 92px;filter:drop-shadow(0 1px 2px rgba(174,255,190,.35))}
+      .family-tier{display:inline-flex;width:76px;height:16px;flex:0 0 76px;filter:drop-shadow(0 1px 2px rgba(174,255,190,.35))}
       .family-tier svg{width:100%;height:100%;display:block}
       .meta{display:flex;align-items:center;gap:7px;margin-top:4px;color:#c4b89f;font-size:10px}
       .room-level-button{width:52px;height:19px;display:flex;align-items:center;justify-content:center;flex:0 0 52px;overflow:hidden}
