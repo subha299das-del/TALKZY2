@@ -1567,7 +1567,7 @@ const [roomDpUploading, setRoomDpUploading] = useState(false);
   useEffect(() => {
     if (!selectedRoom?.id || screen !== 'roomInterior') return undefined;
     let active = true;
-    const roomId = selectedRoom.id;
+    const roomId = String(selectedRoom.id);
 
     // Resolve the owner's family from the canonical room record. Do not depend
     // on owner_id being present in the mobile room-list object.
