@@ -18,7 +18,7 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
     const normalizeTier = (raw, tier, sub) => {
       const value = String(firstValue(raw, '') || '').trim();
       const combined = value || (tier && sub ? String(tier).trim() + ' ' + String(sub).trim() : '');
-      const match = combined.match(/^(Bronze|Silver|Amethyst|Gold|Obsidian)[\\s_-]*(I{1,3}|IV|V|[1-5])$/i);
+      const match = combined.match(/^(Bronze|Silver|Amethyst|Gold|Obsidian)[\s_-]*(I{1,3}|IV|V|[1-5])$/i);
       if (!match) return '';
       const roman = ({'1':'I','2':'II','3':'III','4':'IV','5':'V'})[match[2]] || match[2].toUpperCase();
       const name = ['Bronze','Silver','Amethyst','Gold','Obsidian'].find(item => item.toLowerCase() === match[1].toLowerCase());
@@ -63,7 +63,7 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
       familyRecord?.family_membership_role, familyRecord?.member_role,
       familyRecord?.my_role, familyRecord?.role
     );
-    const familyRole = String(roleRaw || '').trim().toLowerCase().replace(/[\\s-]+/g, '_');
+    const familyRole = String(roleRaw || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
     const membershipFlag = firstValue(
       familyInfo?.room_owner_is_family_member, familyInfo?.owner_is_family_member,
       familyInfo?.is_family_member, familyInfo?.family_member,
