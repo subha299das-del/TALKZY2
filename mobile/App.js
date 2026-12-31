@@ -6365,17 +6365,42 @@ function renderRoomInterior() {
             const apiAction = controlActions[action];
             if (!apiAction) return;
             if (selectedOccupant && !isOwnSelectedSeat) throw new Error('This microphone is occupied. Controls are unavailable.');
-            await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}/control`, {
-              method: 'PATCH',
-              body: JSON.stringify({ action: apiAction })
+            // Reflect seat controls immediately; the server remains authoritative.
+            const previousControls = micControls;
+            setMicControls(current => {
+              const next = Array.isArray(current) ? [...current] : [];
+              const index = next.findIndex(item => Number(item.seat_number) === actionSeat);
+              const previous = index >= 0 ? next[index] : { seat_number: actionSeat, seat_closed: false, mic_closed: false };
+              const updated = {
+                ...previous,
+                seat_number: actionSeat,
+                seat_closed: action === 'CLOSE_SEAT' ? true : action === 'OPEN_SEAT' ? false : !!previous.seat_closed,
+                mic_closed: action === 'MUTE_MIC' ? true : action === 'UNMUTE_MIC' ? false : !!previous.mic_closed
+              };
+              if (index >= 0) next[index] = updated; else next.push(updated);
+              return next;
             });
+            try {
+              await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}/control`, {
+                method: 'PATCH',
+                body: JSON.stringify({ action: apiAction })
+              });
+            } catch (error) {
+              if (isCurrentAction()) {
+                setMicControls(previousControls);
+                void loadRoomMicSeats(actionRoomId);
+              }
+              throw error;
+            }
           }
 
           if (!isCurrentAction()) return;
           // Close first; updating micSeats/micControls while the modal is visible
           // was causing the action popup to redraw and visibly blink.
           setShowMicControlPopup(false);
-          await loadRoomMicSeats(actionRoomId);
+          // Do not hold the tap/action lock while a second authenticated GET runs.
+          // Refresh authoritative state in the background after the action succeeds.
+          void loadRoomMicSeats(actionRoomId);
         } catch (error) {
           if (isCurrentAction()) Alert.alert('Microphone control', error.message || 'Could not update this microphone.');
         } finally {
