@@ -6255,6 +6255,9 @@ function renderRoomInterior() {
       // The HTML popup can emit multiple taps before React re-renders.
       if (micSeatActionInFlightRef.current > 0) return;
       beginMicSeatAction();
+      // Dismiss the controls on the first tap. Keep the network operation outside
+      // the modal so slow API responses cannot leave the options tappable/blinking.
+      setShowMicControlPopup(false);
       const actionVersion = ++micSeatActionVersionRef.current;
       const isCurrentAction = () =>
         actionVersion === micSeatActionVersionRef.current &&
