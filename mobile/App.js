@@ -6236,7 +6236,7 @@ function renderRoomInterior() {
   );
 })()}
 
-<Modal visible={showMicControlPopup} transparent animationType="fade" onRequestClose={() => setShowMicControlPopup(false)}>
+<Modal visible={showMicControlPopup} transparent animationType="none" onRequestClose={() => setShowMicControlPopup(false)}>
   <HtmlRoomMicControlPopup
     seat={micControlSeat}
     ownSeat={micSeats.some(item => Number(item.seat_number) === Number(micControlSeat) && item.user_id === session?.user?.id)}
@@ -6282,8 +6282,10 @@ function renderRoomInterior() {
                   try {
                     await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}/control`, { method: 'PATCH', body: JSON.stringify({ action: 'remove_occupant' }) });
                     if (isCurrentAction()) {
-                      await loadRoomMicSeats(actionRoomId);
+                      // Dismiss the native modal before refreshing seat state to prevent
+                      // the options changing underneath the visible popup.
                       setShowMicControlPopup(false);
+                      await loadRoomMicSeats(actionRoomId);
                     }
                   } catch (error) {
                     if (isCurrentAction()) Alert.alert('Microphone control', error.message || 'Could not remove this member from the mic.');
@@ -6318,8 +6320,10 @@ function renderRoomInterior() {
           }
 
           if (!isCurrentAction()) return;
+          // Close first; updating micSeats/micControls while the modal is visible
+          // was causing the action popup to redraw and visibly blink.
+          setShowMicControlPopup(false);
           await loadRoomMicSeats(actionRoomId);
-          if (isCurrentAction()) setShowMicControlPopup(false);
         } catch (error) {
           if (isCurrentAction()) Alert.alert('Microphone control', error.message || 'Could not update this microphone.');
         } finally {
