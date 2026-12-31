@@ -80,3 +80,8 @@ The migration `20261229240000_three_patti_phase_guard.sql` advances each round b
 ## Lucky Elephant pending Founder-funded payouts
 
 The migration `20261230100000_lucky_elephant_pending_payouts.sql` prevents a low Founder wallet balance from rolling back the Lucky Elephant round transition. Any winning payouts that cannot be funded immediately are recorded in `talkzy_lucky_elephant_pending_payouts` and retried by the server-authoritative round function on subsequent ticks. Each queued payout is credited exactly once in the same transaction as its Founder debit and paired ledger entries. Apply only after checking the target Neon schema and migration status; this repository change does not apply the migration to production.
+
+
+## Family progress follows the gift sender
+
+The migration `20270101010000_family_progress_follows_gift_sender.sql` changes room-gift family progression so the sender's own family receives the family points, regardless of which room the gift is sent in or the sender's role inside that room. The room still receives its normal room-level EXP for every gift. A sender with no family contributes no family points. The gift API still requires the sender to be present in the room. This migration must be reviewed and applied to the intended Neon database with `npm run migrate`; deploying the API alone does not apply it.
