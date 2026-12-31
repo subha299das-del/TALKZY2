@@ -94,7 +94,7 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
     <WebView key={[room?.id || room?.room_talkzy_id || room?.room_name || 'room-header', room?.family?.family_id || '', room?.family?.family_level || '', room?.family?.family_tag || room?.family?.tag || ''].join(':')} source={{ html }} originWhitelist={['*']} javaScriptEnabled androidLayerType="software" scrollEnabled={false} onMessage={event => {
       const type = event.nativeEvent.data;
       if (type === 'ROOM_DETAILS') onDetails?.();
-      else if (type === 'FAMILY_PAGE') onFamilyPage?.(familyRecord?.family_id);
+      else if (type === 'FAMILY_PAGE') onFamilyPage?.(familyInfo?.family?.family_id || familyInfo?.family_id || room?.family?.family_id);
       else if (type === 'ROOM_LEVEL') onLevel?.();
       else if (type === 'ROOM_MIC_LAYOUT') onMicLayout?.();
       else if (type === 'ROOM_SHARE') onShare?.();
