@@ -3118,6 +3118,39 @@ app.get('/api/families/room-owner/:userId', userAuth, async (req, res) => {
   }
 });
 
+app.get('/api/families/:id/public', userAuth, async (req, res) => {
+  const familyId = Number(req.params.id);
+  if (!Number.isSafeInteger(familyId) || familyId <= 0) return res.status(400).json({ error: 'Invalid family ID.' });
+  try {
+    const result = await pool.query(`
+      SELECT f.family_id, f.name, f.tag, f.dp_url, f.announcement,
+        (SELECT count(*)::int FROM public.talkzy_family_members m WHERE m.family_id=f.family_id) AS member_count,
+        (SELECT p.country FROM public.talkzy_profiles p WHERE p.id=f.owner_id) AS owner_country,
+        COALESCE((
+          SELECT cfg.level_name
+            FROM public.talkzy_family_progress fp
+            JOIN public.talkzy_family_level_config cfg
+              ON cfg.required_total_gold <= fp.total_gold_coins
+           WHERE fp.family_id=f.family_id
+           ORDER BY cfg.required_total_gold DESC, cfg.level_order DESC
+           LIMIT 1
+        ), 'Bronze I') AS current_level,
+        EXISTS(
+          SELECT 1 FROM public.talkzy_family_join_requests jr
+           WHERE jr.family_id=f.family_id AND jr.user_id=$2 AND jr.status='pending'
+        ) AS join_request_pending
+      FROM public.talkzy_families f
+      WHERE f.family_id=$1
+      LIMIT 1
+    `, [familyId, req.talkzyUser.id]);
+    if (!result.rows[0]) return res.status(404).json({ error: 'Family not found.' });
+    return res.set('Cache-Control', 'no-store').json({ family: result.rows[0] });
+  } catch (error) {
+    console.error('Public family shortcut lookup failed:', error.message);
+    return res.status(503).json({ error: 'Could not load this family page.' });
+  }
+});
+
 app.post('/api/families/permission-request', userAuth, async(req,res)=>{
  try { const id=req.talkzyUser.id; const granted=await pool.query('SELECT granted FROM public.talkzy_family_permissions WHERE user_id=$1',[id]); if(granted.rows[0]?.granted)return res.json({status:'approved'}); await pool.query("INSERT INTO public.talkzy_family_permission_requests(user_id,status) VALUES($1,'pending') ON CONFLICT (user_id) WHERE status='pending' DO NOTHING",[id]); res.status(201).json({status:'pending'}); }
  catch(e){console.error('Family permission request failed:',e.message);res.status(500).json({error:'Could not submit permission request.'});}
