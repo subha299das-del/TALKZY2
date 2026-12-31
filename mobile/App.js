@@ -1726,6 +1726,14 @@ const [micRowWidths, setMicRowWidths] = useState({});
 const [micControls, setMicControls] = useState([]);
 const [showMicControlPopup, setShowMicControlPopup] = useState(false);
 const [micControlSeat, setMicControlSeat] = useState(null);
+
+// Never carry an open seat-action dialog into settings or another room.
+useEffect(() => {
+  if (screen !== 'roomInterior') {
+    setShowMicControlPopup(false);
+    setMicControlSeat(null);
+  }
+}, [screen, selectedRoom?.id]);
 const [roomPresence, setRoomPresence] = useState([]);
 const [roomPresenceLoading, setRoomPresenceLoading] = useState(false);
 const [showRoomUsers, setShowRoomUsers] = useState(false);
@@ -5639,8 +5647,11 @@ if(d.occupiedByOther){
 }
 document.getElementById('options').innerHTML=html;
 document.addEventListener('click',function(e){
- const b=e.target.closest('button[data-action]');if(!b||b.disabled)return;
- if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'ROOM_MIC_POPUP_ACTION',action:b.dataset.action}));
+ const b=e.target.closest('button[data-action]');
+ let action=null;
+ if(b && !b.disabled) action=b.dataset.action;
+ else if(e.target===document.body) action='CLOSE_POPUP';
+ if(action && window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({type:'ROOM_MIC_POPUP_ACTION',action}));
 });
 </script></body></html>`;
 
