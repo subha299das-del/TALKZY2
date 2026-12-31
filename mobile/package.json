@@ -37,7 +37,7 @@
   "overrides": {
     "image-size": "npm:image-size-next@1.2.2",
     "postcss": "^8.5.23",
-    "glob": "^14.0.7",
+    "glob": "15.0.20",
     "minimatch": "^11.0.25",
     "cross-spawn": "^7.1.0",
     "css-select": "^7.0.0",
