@@ -8,7 +8,7 @@ import { roomLevelTagSvg, getSafeRoomLevel } from './HtmlRoomLevelTag';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = value => /^(https?:|file:|content:|data:image\/)/i.test(String(value || '')) ? String(value) : '';
 
-export default function HtmlRoomHeader({ room, familyInfo = null, people = [], userCount = 0, tourist = false, onDetails, onLevel, onMicLayout, onShare, onMenu, onUsers }) {
+export default function HtmlRoomHeader({ room, familyInfo = null, people = [], userCount = 0, tourist = false, onDetails, onLevel, onFamilyPage, onMicLayout, onShare, onMenu, onUsers }) {
   const html = useMemo(() => {
     // The backend returns one authoritative family object for the ROOM OWNER:
     // { family_id, family_name, family_tag, family_level, role }.
@@ -58,7 +58,7 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
       <button id="details" aria-label="Room information">${dpUrl ? '<img class="dp" src="' + esc(dpUrl) + '" onerror="this.outerHTML=\'<div class=&quot;dp fallback&quot;>♫</div>\'" />' : '<div class="dp fallback">♫</div>'}</button>
       <div class="identity"><div id="details2" class="identity"><div class="name">
         <div class="room-name-window"><div class="room-name-track" id="roomNameTrack"><span class="room-name-copy" id="roomNameCopy">${safeName}</span><span class="room-name-copy" aria-hidden="true">${safeName}</span></div></div>
-        ${tierMarkup ? '<span class="family-tier">' + tierMarkup + '</span>' : ''}
+        ${tierMarkup ? '<button id="familyTier" class="family-tier" aria-label="Open family page">' + tierMarkup + '</button>' : ''}
       </div><div class="meta"><span>ID: ${esc(roomId)}</span><button id="level" class="room-level-button" aria-label="Room level">${levelMarkup}</button></div><div class="tourist">${tourist ? 'TOURIST VISIT · NOT A MEMBER' : ''}</div></div></div>
       <div class="right"><div class="actions"><button class="act" id="mic" aria-label="Microphone layout"><svg viewBox="0 0 24 24"><path d="m3 10.75 9-7.75 9 7.75"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/><path d="M9 21v-6h6v6"/></svg></button><button class="act" id="share" aria-label="Share room"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg></button><button class="act power" id="menu" aria-label="Room menu"><svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></div>
       <button class="users" id="users"><span>👥</span><span class="faces">${faces}</span><b>${Number(userCount) || 0}</b></button></div>
@@ -69,7 +69,7 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
       const viewport=document.querySelector('.room-name-window');
       const updateRoomName=()=>{if(track&&copy&&viewport){track.classList.toggle('scrolling',copy.scrollWidth>viewport.clientWidth+1)}};
       updateRoomName();window.addEventListener('resize',updateRoomName);
-      [['details','ROOM_DETAILS'],['details2','ROOM_DETAILS'],['level','ROOM_LEVEL'],['mic','ROOM_MIC_LAYOUT'],['share','ROOM_SHARE'],['menu','ROOM_MENU'],['users','ROOM_USERS']].forEach(([id,type])=>{const el=document.getElementById(id);if(el)el.addEventListener('click',()=>send(type))});
+      [['details','ROOM_DETAILS'],['details2','ROOM_DETAILS'],['familyTier','FAMILY_PAGE'],['level','ROOM_LEVEL'],['mic','ROOM_MIC_LAYOUT'],['share','ROOM_SHARE'],['menu','ROOM_MENU'],['users','ROOM_USERS']].forEach(([id,type])=>{const el=document.getElementById(id);if(el)el.addEventListener('click',()=>send(type))});
     </script></body></html>`;
   }, [room, familyInfo, people, userCount, tourist]);
 
@@ -94,6 +94,7 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
     <WebView key={[room?.id || room?.room_talkzy_id || room?.room_name || 'room-header', room?.family?.family_id || '', room?.family?.family_level || '', room?.family?.family_tag || room?.family?.tag || ''].join(':')} source={{ html }} originWhitelist={['*']} javaScriptEnabled androidLayerType="software" scrollEnabled={false} onMessage={event => {
       const type = event.nativeEvent.data;
       if (type === 'ROOM_DETAILS') onDetails?.();
+      else if (type === 'FAMILY_PAGE') onFamilyPage?.(familyRecord?.family_id);
       else if (type === 'ROOM_LEVEL') onLevel?.();
       else if (type === 'ROOM_MIC_LAYOUT') onMicLayout?.();
       else if (type === 'ROOM_SHARE') onShare?.();
