@@ -120,16 +120,26 @@ jobs:
           } else {
             throw new Error('Application element missing from app manifest');
           }
+          app = app.replace(/<(provider|activity)\b[^>]*>/gs, tag => {
+            if (/android:name="expo\.modules\.filesystem\.FileSystemFileProvider"/.test(tag) ||
+                /android:name="expo\.modules\.imagepicker\.ExpoCropImageActivity"/.test(tag)) {
+              return tag.replace(/\s+tools:replace="[^"]*"/g, '');
+            }
+            return tag;
+          });
           fs.writeFileSync(appManifest, app);
           if (!app.includes('tools:replace="android:value"')) throw new Error('SoLoader override verification failed');
-          console.log('Inserted and verified SoLoader override in app manifest.');
+          console.log('Inserted SoLoader override and removed unused app-manifest replacement markers.');
           if (fs.existsSync(coreManifest)) {
             let core = fs.readFileSync(coreManifest, 'utf8');
             core = core.replace(/<(provider|activity)\b[^>]*>/gs, tag =>
               tag.replace(/\s+tools:replace="[^"]*"/g, '')
             );
+            core = core.replace(/<meta-data\b(?=[^>]*android:name="com\.facebook\.soloader\.enabled")[^>]*\/>/s, tag =>
+              tag.replace(/\s+tools:replace="[^"]*"/g, '')
+            );
             fs.writeFileSync(coreManifest, core);
-            console.log('Removed redundant provider/activity replacement markers from Expo modules core.');
+            console.log('Removed unused replacement markers from Expo modules core manifest.');
           }
           NODE
           cd android
