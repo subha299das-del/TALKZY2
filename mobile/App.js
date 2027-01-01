@@ -6332,6 +6332,7 @@ function renderRoomInterior() {
         roomChatActiveRoomIdRef.current === actionRoomId;
 
       (async () => {
+        let optimisticMicSnapshot = null;
         try {
           if (!isCurrentAction()) return;
 
@@ -6368,10 +6369,29 @@ function renderRoomInterior() {
             return;
           } else if (action === 'LEAVE_MIC') {
             if (!isOwnSelectedSeat) throw new Error('You are no longer sitting on this microphone.');
+            // Update the room immediately; restore the snapshot only if the server rejects it.
+            optimisticMicSnapshot = { seats: micSeats, isOnMic, myMicSeat, isMicMuted };
+            setMicSeats(current => current.filter(item => item.user_id !== actionUserId));
+            setIsOnMic(false);
+            setMyMicSeat(null);
+            setIsMicMuted(false);
             await api(`/api/rooms/${actionRoomId}/mic-seats`, { method: 'DELETE' });
           } else if (action === 'JOIN_MIC' || action === 'SWITCH_MIC_SEAT') {
             if (selectedOccupant && !isOwnSelectedSeat) throw new Error('This microphone is already occupied.');
             if (selectedControl.seat_closed) throw new Error('This seat is closed. Open it before joining.');
+            // Move the local seat before waiting for network round-trip.
+            optimisticMicSnapshot = { seats: micSeats, isOnMic, myMicSeat, isMicMuted };
+            const optimisticSeat = {
+              room_id: actionRoomId,
+              seat_number: actionSeat,
+              user_id: actionUserId,
+              display_name: profile?.display_name || displayName || 'You',
+              avatar_url: profile?.avatar_url || avatarUri || null,
+              is_muted: !!isMicMuted
+            };
+            setMicSeats(current => [...current.filter(item => item.user_id !== actionUserId), optimisticSeat]);
+            setIsOnMic(true);
+            setMyMicSeat(actionSeat);
             await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}`, { method: 'POST' });
           } else {
             const controlActions = {
@@ -6420,7 +6440,16 @@ function renderRoomInterior() {
           // Refresh authoritative state in the background after the action succeeds.
           void loadRoomMicSeats(actionRoomId);
         } catch (error) {
-          if (isCurrentAction()) Alert.alert('Microphone control', error.message || 'Could not update this microphone.');
+          if (isCurrentAction()) {
+            if (optimisticMicSnapshot) {
+              setMicSeats(optimisticMicSnapshot.seats);
+              setIsOnMic(optimisticMicSnapshot.isOnMic);
+              setMyMicSeat(optimisticMicSnapshot.myMicSeat);
+              setIsMicMuted(optimisticMicSnapshot.isMicMuted);
+              void loadRoomMicSeats(actionRoomId);
+            }
+            Alert.alert('Microphone control', error.message || 'Could not update this microphone.');
+          }
         } finally {
           endMicSeatAction();
         }
