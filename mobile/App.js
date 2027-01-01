@@ -6393,12 +6393,9 @@ function renderRoomInterior() {
           activeAuthUserIdRef.current === actionUserId &&
           roomChatActiveRoomIdRef.current === actionRoomId;
         try {
-          releaseMicActionQueue = await acquireMicSeatActionQueue();
-          if (activeAuthUserIdRef.current !== actionUserId || roomChatActiveRoomIdRef.current !== actionRoomId) {
-            releaseMicActionQueue();
-            releaseMicActionQueue = null;
-            return;
-          }
+          if (activeAuthUserIdRef.current !== actionUserId || roomChatActiveRoomIdRef.current !== actionRoomId) return;
+          // Seat selection is presentation/state only. Never wait for the server
+          // before updating the visible seat; voice transport is independent.
           beginMicSeatAction();
           actionVersion = ++micSeatActionVersionRef.current;
           // Invalidate any seat refresh started before this queued command.
@@ -6417,9 +6414,11 @@ function renderRoomInterior() {
               [
                 { text: 'Cancel', style: 'cancel' },
                 { text: 'Remove', style: 'destructive', onPress: async () => {
-                  if (micSeatActionInFlightRef.current > 0) return;
+                  let removeQueueRelease = null;
                   beginMicSeatAction();
                   try {
+                    removeQueueRelease = await acquireMicSeatActionQueue();
+                    if (!isCurrentAction()) return;
                     await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}/control`, { method: 'PATCH', body: JSON.stringify({ action: 'remove_occupant' }) });
                     if (isCurrentAction()) {
                       // Dismiss the native modal before refreshing seat state to prevent
@@ -6433,6 +6432,7 @@ function renderRoomInterior() {
                     if (isCurrentAction()) Alert.alert('Microphone control', error.message || 'Could not remove this member from the mic.');
                   } finally {
                     endMicSeatAction();
+                    if (removeQueueRelease) removeQueueRelease();
                   }
                 }}
               ]
@@ -6448,6 +6448,8 @@ function renderRoomInterior() {
             setIsOnMic(false);
             setMyMicSeat(null);
             setIsMicMuted(false);
+            releaseMicActionQueue = await acquireMicSeatActionQueue();
+            if (!isCurrentAction()) return;
             await api(`/api/rooms/${actionRoomId}/mic-seats`, { method: 'DELETE' });
           } else if (action === 'JOIN_MIC' || action === 'SWITCH_MIC_SEAT') {
             if (selectedOccupant && !isOwnSelectedSeat) throw new Error('This microphone is already occupied.');
@@ -6467,6 +6469,8 @@ function renderRoomInterior() {
             setMicSeats(nextSeats);
             setIsOnMic(true);
             setMyMicSeat(actionSeat);
+            releaseMicActionQueue = await acquireMicSeatActionQueue();
+            if (!isCurrentAction()) return;
             await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}`, { method: 'POST' });
           } else {
             const controlActions = {
@@ -6480,20 +6484,21 @@ function renderRoomInterior() {
             if (selectedOccupant && !isOwnSelectedSeat) throw new Error('This microphone is occupied. Controls are unavailable.');
             // Reflect seat controls immediately; the server remains authoritative.
             const previousControls = micControlsRef.current;
-            setMicControls(current => {
-              const next = Array.isArray(current) ? [...current] : [];
-              const index = next.findIndex(item => Number(item.seat_number) === actionSeat);
-              const previous = index >= 0 ? next[index] : { seat_number: actionSeat, seat_closed: false, mic_closed: false };
-              const updated = {
-                ...previous,
-                seat_number: actionSeat,
-                seat_closed: action === 'CLOSE_SEAT' ? true : action === 'OPEN_SEAT' ? false : !!previous.seat_closed,
-                mic_closed: action === 'MUTE_MIC' ? true : action === 'UNMUTE_MIC' ? false : !!previous.mic_closed
-              };
-              if (index >= 0) next[index] = updated; else next.push(updated);
-              return next;
-            });
+            const nextControls = Array.isArray(previousControls) ? [...previousControls] : [];
+            const controlIndex = nextControls.findIndex(item => Number(item.seat_number) === actionSeat);
+            const previousControl = controlIndex >= 0 ? nextControls[controlIndex] : { seat_number: actionSeat, seat_closed: false, mic_closed: false };
+            const updatedControl = {
+              ...previousControl,
+              seat_number: actionSeat,
+              seat_closed: action === 'CLOSE_SEAT' ? true : action === 'OPEN_SEAT' ? false : !!previousControl.seat_closed,
+              mic_closed: action === 'MUTE_MIC' ? true : action === 'UNMUTE_MIC' ? false : !!previousControl.mic_closed
+            };
+            if (controlIndex >= 0) nextControls[controlIndex] = updatedControl; else nextControls.push(updatedControl);
+            micControlsRef.current = nextControls;
+            setMicControls(nextControls);
             try {
+              releaseMicActionQueue = await acquireMicSeatActionQueue();
+              if (!isCurrentAction()) return;
               await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}/control`, {
                 method: 'PATCH',
                 body: JSON.stringify({ action: apiAction })
