@@ -6198,25 +6198,9 @@ app.post('/api/rooms/:roomId/mic-seats/:seatNumber', userAuth, async (req, res) 
     return res.status(400).json({ error: 'Invalid microphone seat.' });
   }
   try {
-    // Refresh live presence immediately before the atomic seat operation.
-    // The app heartbeat can be throttled while Android is backgrounded or under
-    // load; the mic RPC rejects presence older than 75 seconds. A fresh ping
-    // here prevents a visible room from intermittently losing mic permission.
-    const { error: presenceError } = await db.rpc('talkzy_room_presence_ping_atomic', {
-      p_room_id: roomId,
-      p_user_id: userId
-    });
-    if (presenceError) {
-      const message = presenceError.message || '';
-      if (/NOT_IN_ROOM|USER_KICKED/i.test(message)) return res.status(403).json({ error: 'Your live room connection has expired. Please re-enter the room and try again.' });
-      if (/ROOM_CLOSED/i.test(message)) return res.status(409).json({ error: 'This room is no longer active.' });
-      if (/ROOM_NOT_FOUND/i.test(message)) return res.status(409).json({ error: 'This room is no longer active.' });
-      throw presenceError;
-    }
-
-    // The database RPC performs seat-lock, seat-count and occupancy checks
-    // atomically under one lock.
-    const { data, error } = await db.rpc('talkzy_take_mic_seat', {
+    // Presence refresh and seat acquisition are one atomic database RPC.
+    // This removes the extra sequential database round trip on every Join/Switch.
+    const { data, error } = await db.rpc('talkzy_take_mic_seat_with_presence', {
       p_room_id: roomId,
       p_seat_number: seatNumber,
       p_user_id: userId
