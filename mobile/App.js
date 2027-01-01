@@ -1321,6 +1321,7 @@ const [bio, setBio] = useState('');
   const [backgroundUri, setBackgroundUri] = useState(null);
   const [mePage, setMePage] = useState('home');
   const [familyShortcutId, setFamilyShortcutId] = useState(null);
+  const [returnToRoomAfterFamily, setReturnToRoomAfterFamily] = useState(false);
    const [isCoinSeller, setIsCoinSeller] = useState(false);
    const isFounderAccount = String(profile?.talkzy_id || '') === '1357935';
    useEffect(() => {
@@ -1822,12 +1823,17 @@ const micSeatActionInFlightRef = useRef(0);
 const micSeatActionWaitersRef = useRef([]);
 const micSeatActionQueueRef = useRef(Promise.resolve());
 async function acquireMicSeatActionQueue() {
-  let release;
-  const next = new Promise(resolve => { release = resolve; });
-  const previous = micSeatActionQueueRef.current;
-  micSeatActionQueueRef.current = previous.then(() => next);
-  await previous;
-  return release;
+  // Pace command dispatches by 2 ms, but never wait for the previous network
+  // response. Server-side atomic seat operations remain authoritative.
+  let releaseDispatchSlot;
+  const nextDispatchSlot = new Promise(resolve => { releaseDispatchSlot = resolve; });
+  const previousDispatchSlot = micSeatActionQueueRef.current;
+  micSeatActionQueueRef.current = nextDispatchSlot;
+  await previousDispatchSlot;
+  setTimeout(releaseDispatchSlot, 2);
+  // Keep the existing call sites' finally blocks compatible. Releasing the
+  // dispatch slot is timer-controlled so slow HTTP requests cannot block taps.
+  return () => {};
 }
 const micSeatsRef = useRef(micSeats);
 const micControlsRef = useRef(micControls);
@@ -3043,6 +3049,7 @@ useEffect(() => {
 }, [roomTreasureLaunch?.sequence, roomTreasureFlight]);
 
 async function sendRoomGift() {
+  if (joiningRoom || roomEntryInFlightRef.current) return;
   if (roomGiftSending) return;
   if (!selectedRoom?.id || !session?.user?.id) return Alert.alert('Room required', 'Enter a room before sending a gift.');
   const quantity = Number(roomGiftQuantity);
@@ -4910,7 +4917,7 @@ async function toggleFollowRoom(room) {
 
   async function submitRoomVisit(room, password) {
     if (!room || !session?.access_token) return Alert.alert('Error', 'Please sign in again.');
-    if (joiningRoom || roomEntryInFlightRef.current) return;
+    if (roomEntryInFlightRef.current) return;
     // Lock synchronously on the first tap; React state alone can allow rapid
     // repeat taps before the next render. Show the pending state immediately.
     roomEntryInFlightRef.current = true;
@@ -4928,14 +4935,42 @@ async function toggleFollowRoom(room) {
         console.log('Stale tourist visit cleanup:', cleanupError.message);
       }
     };
+    // Render the complete room shell immediately from the room-card payload.
+    // The authenticated visit is still required before server-backed actions/data
+    // are started; a rejected visit rolls the optimistic screen back.
+    roomChatActiveRoomIdRef.current = room.id;
+    ++roomChatLoadVersionRef.current;
+    ++micSeatActionVersionRef.current;
+    ++micSeatLoadVersionRef.current;
+    setShowJoinPassword(false);
+    setJoinPassword('');
+    setJoinTargetRoom(null);
+    setShowRoomChatComposer(false);
+    setRoomChatText('');
+    setSelectedRoom(room);
+    setIsRoomTourist(false);
+    setIsRoomMinimized(false);
+    setShowRoomMenu(false);
+    setMicCount(8);
+    setMicLayoutReady(true);
+    setMicSeats([]);
+    micSeatsRef.current = [];
+    setIsOnMic(false);
+    setMyMicSeat(null);
+    setIsMicMuted(false);
+    setRoomChatMessages(createRoomEntryNotices(room));
+    setTouristsOnMic(true);
+    setTouristsSendText(true);
+    setTouristsSendPic(false);
+    setScreen('roomInterior');
+
     try {
       const pendingLeave = roomLeaveCleanupRef.current[room.id];
       if (pendingLeave) await pendingLeave;
       if (!isCurrentUserRequest()) return;
 
-      // The visit endpoint is the only request that must complete before entry.
-      // Render the room immediately after it succeeds; do not hold the user on
-      // the room list while presence, chat-session, seat cleanup and history save run.
+      // Confirm membership/visitor access in the background while the room UI
+      // is already visible. No secondary data request blocks the first render.
       const result = await api(`/api/rooms/${room.id}/visit`, {
         method: 'POST',
         body: JSON.stringify({ password })
@@ -4945,31 +4980,7 @@ async function toggleFollowRoom(room) {
         return;
       }
 
-      roomChatActiveRoomIdRef.current = room.id;
-      ++roomChatLoadVersionRef.current;
-      ++micSeatActionVersionRef.current;
-      ++micSeatLoadVersionRef.current;
-      setShowJoinPassword(false);
-      setJoinPassword('');
-      setJoinTargetRoom(null);
-      setShowRoomChatComposer(false);
-      setRoomChatText('');
-      setSelectedRoom(room);
       setIsRoomTourist(result.mode === 'tourist');
-      setIsRoomMinimized(false);
-      setShowRoomMenu(false);
-      setMicCount(8);
-      setMicLayoutReady(true);
-      setMicSeats([]);
-      micSeatsRef.current = [];
-      setIsOnMic(false);
-      setMyMicSeat(null);
-      setIsMicMuted(false);
-      setRoomChatMessages(createRoomEntryNotices(room));
-      setTouristsOnMic(true);
-      setTouristsSendText(true);
-      setTouristsSendPic(false);
-      setScreen('roomInterior');
       // Fetch microphone state immediately; do not wait for chat, presence or badge requests.
       void loadRoomMicSeats(room.id);
 
@@ -5008,7 +5019,12 @@ async function toggleFollowRoom(room) {
         await Promise.allSettled(startupTasks);
       })();
     } catch (error) {
-      if (isCurrentUserRequest()) Alert.alert('Unable to visit', error.message || 'Could not enter this room as a tourist.');
+      if (isCurrentUserRequest()) {
+        // Access was not confirmed: leave the optimistic room shell and return
+        // to the room list without issuing a leave request for a failed visit.
+        exitCurrentRoom(true);
+        Alert.alert('Unable to visit', error.message || 'Could not enter this room.');
+      }
     } finally {
       roomEntryInFlightRef.current = false;
       if (isCurrentUserRequest()) setJoiningRoom(false);
@@ -5032,7 +5048,7 @@ async function toggleFollowRoom(room) {
       if (!room) {
         return Alert.alert('Room unavailable', 'This room could not be found or may have closed.');
       }
-    if (room.room_type === 'locked') {
+    if (room.room_type === 'locked' && room.owner_id !== session?.user?.id && !joinedRooms.some(item => item?.id === room.id) && !myRooms.some(item => item?.id === room.id)) {
       setJoinTargetRoom(room);
       setJoinMode('tourist');
       setJoinPassword('');
@@ -5067,6 +5083,7 @@ async function toggleFollowRoom(room) {
   }
 
   async function sendRoomImage() {
+    if (joiningRoom || roomEntryInFlightRef.current) return;
     if (!selectedRoom?.id) return;
     const roomId = selectedRoom.id;
     if (isRoomTourist && !touristsSendPic) {
@@ -5332,8 +5349,9 @@ function renderCreateRoom() {
 function handleRoomCardPress(room) {
   if (!room?.id) return;
   const isOwner = String(room.owner_id || '') === String(session?.user?.id || '');
-  // Locked rooms require a password for everyone except their owner.
-  if (room.room_type === 'locked' && !isOwner) {
+  const isMember = joinedRooms.some(item => item?.id === room.id) || myRooms.some(item => item?.id === room.id);
+  // Existing members and the owner can re-enter a locked room without re-entering its password.
+  if (room.room_type === 'locked' && !isOwner && !isMember) {
     setJoinTargetRoom(room);
     setJoinMode('tourist');
     setJoinPassword('');
@@ -5634,6 +5652,9 @@ useEffect(() => {
 }, [micGame?.phase, micGame?.roomId]);
 
 async function sendRoomChatMessage() {
+  // The room shell is shown optimistically; do not send chat until the visit
+  // endpoint confirms access and the entry request releases its pending lock.
+  if (joiningRoom) return;
   const message = roomChatText.trim();
   if (!message || !selectedRoom?.id) return;
   if (isRoomTourist && !touristsSendText) {
@@ -5924,7 +5945,7 @@ function renderRoomInterior() {
         tourist={isRoomTourist}
         onDetails={() => openRoomDetails(selectedRoom)}
         onLevel={() => setShowRoomLevel(true)}
-        onFamilyPage={familyId => { if (!familyId) return; setFamilyShortcutId(familyId); setActiveTab('Me'); setMePage('family'); }}
+        onFamilyPage={familyId => { if (!familyId) return; setFamilyShortcutId(String(familyId)); setReturnToRoomAfterFamily(true); setMePage('family'); setActiveTab('Me'); setScreen('main'); }}
         canManageMicLayout={selectedRoom?.owner_id === session?.user?.id}
         onMicLayout={() => {
           if (selectedRoom?.owner_id !== session?.user?.id || micLayoutSaveInFlightRef.current) return;
@@ -6196,6 +6217,8 @@ function renderRoomInterior() {
         game={micGame?.roomId === selectedRoom?.id ? micGame : null}
         reactions={roomReactions}
         onSeatPress={async seat => {
+          // Keep the instant room shell read-only until server access is confirmed.
+          if (joiningRoom) return;
           let occupiedSeat = micSeatsRef.current.find(item => Number(item.seat_number) === Number(seat));
           let isMySeat = occupiedSeat?.user_id === session?.user?.id;
           let isOccupied = !!occupiedSeat;
@@ -6220,30 +6243,25 @@ function renderRoomInterior() {
           }
           const roomId = selectedRoom.id;
           const userId = session?.user?.id;
-          let previousSeats = micSeatsRef.current;
-          // Queue rapid taps instead of silently dropping them. Refresh authoritative
-          // seat state after the previous operation so the next tap acts on current data.
-          const releaseMicActionQueue = await acquireMicSeatActionQueue();
-          if (roomChatActiveRoomIdRef.current !== roomId || activeAuthUserIdRef.current !== userId) {
-            releaseMicActionQueue();
-            return;
-          }
-          previousSeats = micSeatsRef.current;
-          occupiedSeat = micSeatsRef.current.find(item => Number(item.seat_number) === Number(seat));
+          const previousSeats = micSeatsRef.current;
+          // Validate against the latest locally displayed state, then update the
+          // seat immediately. Network dispatch is paced separately below.
+          occupiedSeat = previousSeats.find(item => Number(item.seat_number) === Number(seat));
           isMySeat = occupiedSeat?.user_id === userId;
           isOccupied = !!occupiedSeat;
           seatControl = micControlsRef.current.find(item => Number(item.seat_number) === Number(seat)) || {};
           seatIsClosed = !!seatControl.seat_closed;
-          if (seatIsClosed && !isMySeat) { releaseMicActionQueue(); Alert.alert('Seat closed', 'The room owner or admin has closed this seat.'); return; }
-          if (isOccupied && !isMySeat) { releaseMicActionQueue(); Alert.alert('Seat occupied', `${occupiedSeat.display_name || 'Someone'} is already on this microphone.`); return; }
+          if (seatIsClosed && !isMySeat) { Alert.alert('Seat closed', 'The room owner or admin has closed this seat.'); return; }
+          if (isOccupied && !isMySeat) { Alert.alert('Seat occupied', `${occupiedSeat.display_name || 'Someone'} is already on this microphone.`); return; }
           const actionVersion = ++micSeatActionVersionRef.current;
           const isCurrentRoomAction = () =>
             actionVersion === micSeatActionVersionRef.current &&
             activeAuthUserIdRef.current === userId &&
             roomChatActiveRoomIdRef.current === roomId;
           ++micSeatLoadVersionRef.current;
-          if (roomChatActiveRoomIdRef.current !== roomId) { releaseMicActionQueue(); return; }
+          if (roomChatActiveRoomIdRef.current !== roomId) return;
           beginMicSeatAction();
+          let releaseMicActionQueue = null;
           try {
             if (isMySeat) {
               const nextSeats = micSeatsRef.current.filter(item => item.user_id !== userId);
@@ -6252,6 +6270,8 @@ function renderRoomInterior() {
               setIsOnMic(false);
               setMyMicSeat(null);
               setIsMicMuted(false);
+              releaseMicActionQueue = await acquireMicSeatActionQueue();
+              if (!isCurrentRoomAction()) return;
               await api(`/api/rooms/${roomId}/mic-seats`, { method: 'DELETE' });
               return;
             }
@@ -6268,6 +6288,8 @@ function renderRoomInterior() {
             setIsOnMic(true);
             setMyMicSeat(seat);
             setIsMicMuted(preservedMute);
+            releaseMicActionQueue = await acquireMicSeatActionQueue();
+            if (!isCurrentRoomAction()) return;
             await api(`/api/rooms/${roomId}/mic-seats/${seat}`, { method: 'POST' });
           } catch (error) {
             if (!isCurrentRoomAction()) return;
@@ -6277,7 +6299,7 @@ function renderRoomInterior() {
             if (isCurrentRoomAction()) Alert.alert('Microphone error', error.message || 'Could not change microphone seat.');
           } finally {
             endMicSeatAction();
-            releaseMicActionQueue();
+            if (releaseMicActionQueue) releaseMicActionQueue();
           }
         }}
       />
@@ -6371,13 +6393,15 @@ function renderRoomInterior() {
     currentSeat={myMicSeat}
     onAction={action => {
       if (action === 'CLOSE_POPUP') { setShowMicControlPopup(false); return; }
+      // Prevent optimistic seat changes while the room visit is still pending.
+      if (joiningRoom) return;
       const actionRoomId = selectedRoom?.id;
       const actionUserId = session?.user?.id;
       const actionSeat = Number(micControlSeat);
       if (!actionRoomId || !actionUserId || !Number.isInteger(actionSeat)) return;
 
-      // Dismiss immediately, then serialize the command behind any active seat
-      // operation. Never discard a valid rapid tap from the popup.
+      // Dismiss immediately. Seat position is presentation state and is kept
+      // independent from any future LiveKit voice connection.
       setShowMicControlPopup(false);
 
       (async () => {
@@ -6389,12 +6413,9 @@ function renderRoomInterior() {
           activeAuthUserIdRef.current === actionUserId &&
           roomChatActiveRoomIdRef.current === actionRoomId;
         try {
-          releaseMicActionQueue = await acquireMicSeatActionQueue();
-          if (activeAuthUserIdRef.current !== actionUserId || roomChatActiveRoomIdRef.current !== actionRoomId) {
-            releaseMicActionQueue();
-            releaseMicActionQueue = null;
-            return;
-          }
+          if (activeAuthUserIdRef.current !== actionUserId || roomChatActiveRoomIdRef.current !== actionRoomId) return;
+          // Seat selection is presentation/state only. Never wait for the server
+          // before updating the visible seat; voice transport is independent.
           beginMicSeatAction();
           actionVersion = ++micSeatActionVersionRef.current;
           // Invalidate any seat refresh started before this queued command.
@@ -6413,9 +6434,11 @@ function renderRoomInterior() {
               [
                 { text: 'Cancel', style: 'cancel' },
                 { text: 'Remove', style: 'destructive', onPress: async () => {
-                  if (micSeatActionInFlightRef.current > 0) return;
+                  let removeQueueRelease = null;
                   beginMicSeatAction();
                   try {
+                    removeQueueRelease = await acquireMicSeatActionQueue();
+                    if (!isCurrentAction()) return;
                     await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}/control`, { method: 'PATCH', body: JSON.stringify({ action: 'remove_occupant' }) });
                     if (isCurrentAction()) {
                       // Dismiss the native modal before refreshing seat state to prevent
@@ -6429,6 +6452,7 @@ function renderRoomInterior() {
                     if (isCurrentAction()) Alert.alert('Microphone control', error.message || 'Could not remove this member from the mic.');
                   } finally {
                     endMicSeatAction();
+                    if (removeQueueRelease) removeQueueRelease();
                   }
                 }}
               ]
@@ -6444,6 +6468,8 @@ function renderRoomInterior() {
             setIsOnMic(false);
             setMyMicSeat(null);
             setIsMicMuted(false);
+            releaseMicActionQueue = await acquireMicSeatActionQueue();
+            if (!isCurrentAction()) return;
             await api(`/api/rooms/${actionRoomId}/mic-seats`, { method: 'DELETE' });
           } else if (action === 'JOIN_MIC' || action === 'SWITCH_MIC_SEAT') {
             if (selectedOccupant && !isOwnSelectedSeat) throw new Error('This microphone is already occupied.');
@@ -6463,6 +6489,8 @@ function renderRoomInterior() {
             setMicSeats(nextSeats);
             setIsOnMic(true);
             setMyMicSeat(actionSeat);
+            releaseMicActionQueue = await acquireMicSeatActionQueue();
+            if (!isCurrentAction()) return;
             await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}`, { method: 'POST' });
           } else {
             const controlActions = {
@@ -6476,26 +6504,28 @@ function renderRoomInterior() {
             if (selectedOccupant && !isOwnSelectedSeat) throw new Error('This microphone is occupied. Controls are unavailable.');
             // Reflect seat controls immediately; the server remains authoritative.
             const previousControls = micControlsRef.current;
-            setMicControls(current => {
-              const next = Array.isArray(current) ? [...current] : [];
-              const index = next.findIndex(item => Number(item.seat_number) === actionSeat);
-              const previous = index >= 0 ? next[index] : { seat_number: actionSeat, seat_closed: false, mic_closed: false };
-              const updated = {
-                ...previous,
-                seat_number: actionSeat,
-                seat_closed: action === 'CLOSE_SEAT' ? true : action === 'OPEN_SEAT' ? false : !!previous.seat_closed,
-                mic_closed: action === 'MUTE_MIC' ? true : action === 'UNMUTE_MIC' ? false : !!previous.mic_closed
-              };
-              if (index >= 0) next[index] = updated; else next.push(updated);
-              return next;
-            });
+            const nextControls = Array.isArray(previousControls) ? [...previousControls] : [];
+            const controlIndex = nextControls.findIndex(item => Number(item.seat_number) === actionSeat);
+            const previousControl = controlIndex >= 0 ? nextControls[controlIndex] : { seat_number: actionSeat, seat_closed: false, mic_closed: false };
+            const updatedControl = {
+              ...previousControl,
+              seat_number: actionSeat,
+              seat_closed: action === 'CLOSE_SEAT' ? true : action === 'OPEN_SEAT' ? false : !!previousControl.seat_closed,
+              mic_closed: action === 'MUTE_MIC' ? true : action === 'UNMUTE_MIC' ? false : !!previousControl.mic_closed
+            };
+            if (controlIndex >= 0) nextControls[controlIndex] = updatedControl; else nextControls.push(updatedControl);
+            micControlsRef.current = nextControls;
+            setMicControls(nextControls);
             try {
+              releaseMicActionQueue = await acquireMicSeatActionQueue();
+              if (!isCurrentAction()) return;
               await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}/control`, {
                 method: 'PATCH',
                 body: JSON.stringify({ action: apiAction })
               });
             } catch (error) {
               if (isCurrentAction()) {
+                micControlsRef.current = previousControls;
                 setMicControls(previousControls);
                 void loadRoomMicSeats(actionRoomId);
               }
@@ -7553,7 +7583,10 @@ function renderRoomInterior() {
       ++micSeatLoadVersionRef.current;
       setIsMicMuted(nextMuted);
       setMicSeats(current => current.map(item => item.user_id === userId ? { ...item, is_muted: nextMuted } : item));
+      let releaseMicActionQueue = null;
       try {
+        releaseMicActionQueue = await acquireMicSeatActionQueue();
+        if (!isCurrentRoomAction()) return;
         const result = await api(`/api/rooms/${roomId}/mic-seats/mute`, {
           method: 'PATCH', body: JSON.stringify({ isMuted: nextMuted })
         });
@@ -7570,6 +7603,7 @@ function renderRoomInterior() {
         if (isCurrentRoomAction()) Alert.alert('Microphone', error.message || 'Could not change mute status.');
       } finally {
         endMicSeatAction();
+        if (releaseMicActionQueue) releaseMicActionQueue();
       }
       return;
     }
@@ -7677,10 +7711,17 @@ function renderRoomInterior() {
                         if (selectedRoom.owner_id !== session?.user?.id) {
                           throw new Error('Only the room owner can change microphone layout.');
                         }
-                        const result = await api(`/api/rooms/${roomId}/mic-count`, {
-                          method: 'PATCH',
-                          body: JSON.stringify({ micCount: layout.count, micLayout: layoutKey })
-                        });
+                        const releaseMicActionQueue = await acquireMicSeatActionQueue();
+                        let result;
+                        try {
+                          if (roomChatActiveRoomIdRef.current !== roomId) return;
+                          result = await api(`/api/rooms/${roomId}/mic-count`, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ micCount: layout.count, micLayout: layoutKey })
+                          });
+                        } finally {
+                          releaseMicActionQueue();
+                        }
                         if (selectedRoomIdRef.current !== roomId || roomChatActiveRoomIdRef.current !== roomId) return;
                         // The layout RPC already removes seats above the new limit.
                         // Update both local lists immediately instead of issuing a
@@ -8149,70 +8190,9 @@ function renderRoomInterior() {
 
   
 function renderHourlyRoomEntry(room) {
-  if (!room?.id || !session?.user?.id || roomEntryInFlightRef.current) return;
-  const isOwner = room.owner_id === session.user.id;
-  const isMember = isOwner || joinedRooms.some(item => item.id === room.id);
-  if (room.room_type === 'locked' && !isMember) {
-    setJoinTargetRoom(room);
-    setJoinMode('tourist');
-    setJoinPassword('');
-    setShowJoinPassword(true);
-    return;
-  }
-
-  const requestUserId = session.user.id;
-  const roomId = room.id;
-  roomEntryInFlightRef.current = true;
-  roomChatActiveRoomIdRef.current = roomId;
-  ++roomChatLoadVersionRef.current;
-  ++micSeatActionVersionRef.current;
-  ++micSeatLoadVersionRef.current;
-
-  // Show the room immediately. Presence, chat setup, history and stale-seat
-  // cleanup are background work and must not block navigation.
-  setShowRoomChatComposer(false);
-  setRoomChatText('');
-  setSelectedRoom(room);
-  setIsRoomTourist(false);
-  setIsRoomMinimized(false);
-  setMicCount(8);
-  setMicLayoutReady(true);
-  setMicSeats([]);
-  micSeatsRef.current = [];
-  setMicControls([]);
-  micControlsRef.current = [];
-  setIsOnMic(false);
-  setMyMicSeat(null);
-  setIsMicMuted(false);
-  setRoomChatMessages(createRoomEntryNotices(room));
-  setScreen('roomInterior');
-  // Load mic seats in parallel with room presence, chat and history startup.
-  void loadRoomMicSeats(roomId);
-
-  void (async () => {
-    try {
-      const pendingLeave = roomLeaveCleanupRef.current[roomId];
-      if (pendingLeave) await pendingLeave;
-      if (activeAuthUserIdRef.current !== requestUserId || roomChatActiveRoomIdRef.current !== roomId) return;
-
-      // The room exit flow already clears this user's mic seat atomically.
-      // Never issue a delayed LEAVE request after the room is interactive:
-      // it can arrive after JOIN_MIC and immediately remove the newly joined seat.
-      await Promise.allSettled([
-        api(`/api/rooms/${roomId}/presence/ping`, { method: 'POST' }),
-        api(`/api/rooms/${roomId}/chat-session/start`, { method: 'POST' }),
-        saveRecentRoom(room, requestUserId),
-        loadRoomMessages(roomId),
-        loadRoomPresence(roomId)
-      ]);
-
-      // Mic state is already loading independently; do not serialize it behind startup work.
-    } catch (error) {
-      console.log('Room background startup:', error.message);
-    } finally {
-      roomEntryInFlightRef.current = false;
-    }
-  })();
+  // Keep event/hourly room entry on the same access-confirmed path as every
+  // other room card. This avoids bypassing /visit and its pending-action guards.
+  handleRoomCardPress(room);
 }
 
 function renderPopularRoomCard(room) {
@@ -8617,7 +8597,11 @@ function renderEvents() {
       const pendingLeave = roomLeaveCleanupRef.current[room.id];
       if (pendingLeave) await pendingLeave;
       if (!isCurrentUserRequest()) return;
-      try { await api(`/api/rooms/${room.id}/mic-seats`, { method: 'DELETE' }); } catch (e) {
+      try {
+        const releaseMicActionQueue = await acquireMicSeatActionQueue();
+        try { await api(`/api/rooms/${room.id}/mic-seats`, { method: 'DELETE' }); }
+        finally { releaseMicActionQueue(); }
+      } catch (e) {
         console.log('Previous mic seat cleanup:', e.message);
       }
       if (!isCurrentUserRequest()) return;
@@ -9865,7 +9849,7 @@ function renderEvents() {
     if (mePage === 'coinSeller') return <HtmlCoinSellerPanel onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'vip') return <VipScreen onClose={() => setMePage('home')} profile={profile} api={api} />;
     if (mePage === 'svip') return <SVIPScreen onClose={() => setMePage('home')} profile={profile} />;
-  if (mePage === 'family') return <FamilyScreen initialFamilyId={familyShortcutId} onClose={() => { setMePage('home'); setFamilyShortcutId(null); }} onOpenFamilyChat={async () => { try { const result = await api('/api/family-group'); if (!result.group) { Alert.alert('Family Chat', 'Your family group chat is not available.'); return; } setFamilyGroup(result.group); setSelectedFamilyGroup(result.group); setFamilyGroupDraft(''); setMePage('home'); setActiveTab('Message'); } catch (error) { Alert.alert('Family Chat', error.message || 'Could not open family group chat.'); } }} api={api} profile={profile} countries={countries} onOpenRoom={room => { const isOwner = room?.owner_id === session?.user?.id; if (room?.room_type === 'locked' && !isOwner) { setJoinTargetRoom(room); setJoinMode('tourist'); setJoinPassword(''); setShowJoinPassword(true); return; } submitRoomVisit(room, ''); }} />
+  if (mePage === 'family') return <FamilyScreen initialFamilyId={familyShortcutId} onClose={() => { setMePage('home'); setFamilyShortcutId(null); if (returnToRoomAfterFamily && selectedRoom?.id) { setReturnToRoomAfterFamily(false); setScreen('roomInterior'); setActiveTab('Room'); } else { setReturnToRoomAfterFamily(false); } }} onOpenFamilyChat={async () => { try { const result = await api('/api/family-group'); if (!result.group) { Alert.alert('Family Chat', 'Your family group chat is not available.'); return; } setFamilyGroup(result.group); setSelectedFamilyGroup(result.group); setFamilyGroupDraft(''); setMePage('home'); setActiveTab('Message'); } catch (error) { Alert.alert('Family Chat', error.message || 'Could not open family group chat.'); } }} api={api} profile={profile} countries={countries} onOpenRoom={room => { const isOwner = room?.owner_id === session?.user?.id; if (room?.room_type === 'locked' && !isOwner) { setJoinTargetRoom(room); setJoinMode('tourist'); setJoinPassword(''); setShowJoinPassword(true); return; } submitRoomVisit(room, ''); }} />
   if (mePage === 'assetStudio' && isFounderAccount) return <FounderControlCenter api={api} onBack={() => setMePage('home')} />;
     if (mePage === 'level') {
       const experience = profile?.experience || profile || {};
@@ -12994,6 +12978,7 @@ if (screen === 'profile' || profileIncomplete) {
   }
 
   async function openRoomSettings(room, returnToRoomInfo = false) {
+    if (joiningRoom || roomEntryInFlightRef.current) return;
     if (!room?.id || !session?.user?.id) return;
     const requestVersion = ++roomSettingsLoadVersionRef.current;
     const requestUserId = session.user.id;
@@ -13079,6 +13064,7 @@ if (screen === 'profile' || profileIncomplete) {
   }
 
   async function updateRoomPasswordSetting(nextType) {
+    if (joiningRoom || roomEntryInFlightRef.current) return;
     // Public rooms are already unlocked; close the dialog without issuing a
     // redundant PATCH or showing a misleading "Room unlocked" alert.
     if (nextType === 'public' && roomSettingsType !== 'locked') {
