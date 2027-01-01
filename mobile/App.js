@@ -1822,12 +1822,17 @@ const micSeatActionInFlightRef = useRef(0);
 const micSeatActionWaitersRef = useRef([]);
 const micSeatActionQueueRef = useRef(Promise.resolve());
 async function acquireMicSeatActionQueue() {
-  let release;
-  const next = new Promise(resolve => { release = resolve; });
-  const previous = micSeatActionQueueRef.current;
-  micSeatActionQueueRef.current = previous.then(() => next);
-  await previous;
-  return release;
+  // Pace command dispatches by 2 ms, but never wait for the previous network
+  // response. Server-side atomic seat operations remain authoritative.
+  let releaseDispatchSlot;
+  const nextDispatchSlot = new Promise(resolve => { releaseDispatchSlot = resolve; });
+  const previousDispatchSlot = micSeatActionQueueRef.current;
+  micSeatActionQueueRef.current = nextDispatchSlot;
+  await previousDispatchSlot;
+  setTimeout(releaseDispatchSlot, 2);
+  // Keep the existing call sites' finally blocks compatible. Releasing the
+  // dispatch slot is timer-controlled so slow HTTP requests cannot block taps.
+  return () => {};
 }
 const micSeatsRef = useRef(micSeats);
 const micControlsRef = useRef(micControls);
