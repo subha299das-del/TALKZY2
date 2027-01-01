@@ -7563,7 +7563,10 @@ function renderRoomInterior() {
       ++micSeatLoadVersionRef.current;
       setIsMicMuted(nextMuted);
       setMicSeats(current => current.map(item => item.user_id === userId ? { ...item, is_muted: nextMuted } : item));
+      let releaseMicActionQueue = null;
       try {
+        releaseMicActionQueue = await acquireMicSeatActionQueue();
+        if (!isCurrentRoomAction()) return;
         const result = await api(`/api/rooms/${roomId}/mic-seats/mute`, {
           method: 'PATCH', body: JSON.stringify({ isMuted: nextMuted })
         });
@@ -7580,6 +7583,7 @@ function renderRoomInterior() {
         if (isCurrentRoomAction()) Alert.alert('Microphone', error.message || 'Could not change mute status.');
       } finally {
         endMicSeatAction();
+        if (releaseMicActionQueue) releaseMicActionQueue();
       }
       return;
     }
@@ -7687,10 +7691,17 @@ function renderRoomInterior() {
                         if (selectedRoom.owner_id !== session?.user?.id) {
                           throw new Error('Only the room owner can change microphone layout.');
                         }
-                        const result = await api(`/api/rooms/${roomId}/mic-count`, {
-                          method: 'PATCH',
-                          body: JSON.stringify({ micCount: layout.count, micLayout: layoutKey })
-                        });
+                        const releaseMicActionQueue = await acquireMicSeatActionQueue();
+                        let result;
+                        try {
+                          if (roomChatActiveRoomIdRef.current !== roomId) return;
+                          result = await api(`/api/rooms/${roomId}/mic-count`, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ micCount: layout.count, micLayout: layoutKey })
+                          });
+                        } finally {
+                          releaseMicActionQueue();
+                        }
                         if (selectedRoomIdRef.current !== roomId || roomChatActiveRoomIdRef.current !== roomId) return;
                         // The layout RPC already removes seats above the new limit.
                         // Update both local lists immediately instead of issuing a
@@ -8627,7 +8638,11 @@ function renderEvents() {
       const pendingLeave = roomLeaveCleanupRef.current[room.id];
       if (pendingLeave) await pendingLeave;
       if (!isCurrentUserRequest()) return;
-      try { await api(`/api/rooms/${room.id}/mic-seats`, { method: 'DELETE' }); } catch (e) {
+      try {
+        const releaseMicActionQueue = await acquireMicSeatActionQueue();
+        try { await api(`/api/rooms/${room.id}/mic-seats`, { method: 'DELETE' }); }
+        finally { releaseMicActionQueue(); }
+      } catch (e) {
         console.log('Previous mic seat cleanup:', e.message);
       }
       if (!isCurrentUserRequest()) return;
