@@ -6219,15 +6219,15 @@ function renderRoomInterior() {
           isOccupied = !!occupiedSeat;
           seatControl = micControlsRef.current.find(item => Number(item.seat_number) === Number(seat)) || {};
           seatIsClosed = !!seatControl.seat_closed;
-          if (seatIsClosed && !isMySeat) { Alert.alert('Seat closed', 'The room owner or admin has closed this seat.'); return; }
-          if (isOccupied && !isMySeat) { Alert.alert('Seat occupied', `${occupiedSeat.display_name || 'Someone'} is already on this microphone.`); return; }
+          if (seatIsClosed && !isMySeat) { releaseMicActionQueue(); Alert.alert('Seat closed', 'The room owner or admin has closed this seat.'); return; }
+          if (isOccupied && !isMySeat) { releaseMicActionQueue(); Alert.alert('Seat occupied', `${occupiedSeat.display_name || 'Someone'} is already on this microphone.`); return; }
           const actionVersion = ++micSeatActionVersionRef.current;
           const isCurrentRoomAction = () =>
             actionVersion === micSeatActionVersionRef.current &&
             activeAuthUserIdRef.current === userId &&
             roomChatActiveRoomIdRef.current === roomId;
           ++micSeatLoadVersionRef.current;
-          if (roomChatActiveRoomIdRef.current !== roomId) return;
+          if (roomChatActiveRoomIdRef.current !== roomId) { releaseMicActionQueue(); return; }
           beginMicSeatAction();
           try {
             if (isMySeat) {
@@ -6363,14 +6363,16 @@ function renderRoomInterior() {
       (async () => {
         let optimisticMicSnapshot = null;
         let actionVersion = 0;
+        let releaseMicActionQueue = null;
         const isCurrentAction = () =>
           actionVersion === micSeatActionVersionRef.current &&
           activeAuthUserIdRef.current === actionUserId &&
           roomChatActiveRoomIdRef.current === actionRoomId;
         try {
-          const releaseMicActionQueue = await acquireMicSeatActionQueue();
+          releaseMicActionQueue = await acquireMicSeatActionQueue();
           if (activeAuthUserIdRef.current !== actionUserId || roomChatActiveRoomIdRef.current !== actionRoomId) {
             releaseMicActionQueue();
+            releaseMicActionQueue = null;
             return;
           }
           beginMicSeatAction();
@@ -6496,7 +6498,7 @@ function renderRoomInterior() {
           }
         } finally {
           endMicSeatAction();
-          if (typeof releaseMicActionQueue === 'function') releaseMicActionQueue();
+          if (releaseMicActionQueue) { releaseMicActionQueue(); releaseMicActionQueue = null; }
         }
       })();
     }}
