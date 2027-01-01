@@ -1860,6 +1860,10 @@ async function loadRoomMicSeats(roomId) {
 
     // Ignore responses from an exited room, an old account, or an older seat request.
     if (!isCurrentRequest()) return;
+    const resolvedSeats = Array.isArray(result?.seats) ? result.seats : [];
+    const resolvedControls = result.micControls || [];
+    micSeatsRef.current = resolvedSeats;
+    micControlsRef.current = resolvedControls;
 
     const resolvedMicCount = Number(result?.micCount);
     const resolvedMicLayout = MIC_LAYOUTS[result?.micLayout] ? result.micLayout : (Object.keys(MIC_LAYOUTS).find(key => MIC_LAYOUTS[key].count === resolvedMicCount) || 'eight');
@@ -6339,28 +6343,29 @@ function renderRoomInterior() {
       const actionSeat = Number(micControlSeat);
       if (!actionRoomId || !actionUserId || !Number.isInteger(actionSeat)) return;
 
-      // The HTML popup can emit multiple taps before React re-renders.
-      if (micSeatActionInFlightRef.current > 0) return;
-      beginMicSeatAction();
-      // Invalidate any earlier seat refresh before applying this action.
-      // Otherwise a slow stale GET can overwrite the new optimistic state.
-      ++micSeatLoadVersionRef.current;
-      // Dismiss the controls on the first tap. Keep the network operation outside
-      // the modal so slow API responses cannot leave the options tappable/blinking.
+      // Dismiss immediately, then serialize the command behind any active seat
+      // operation. Never discard a valid rapid tap from the popup.
       setShowMicControlPopup(false);
-      const actionVersion = ++micSeatActionVersionRef.current;
-      const isCurrentAction = () =>
-        actionVersion === micSeatActionVersionRef.current &&
-        activeAuthUserIdRef.current === actionUserId &&
-        roomChatActiveRoomIdRef.current === actionRoomId;
 
       (async () => {
         let optimisticMicSnapshot = null;
+        let actionVersion = 0;
+        const isCurrentAction = () =>
+          actionVersion === micSeatActionVersionRef.current &&
+          activeAuthUserIdRef.current === actionUserId &&
+          roomChatActiveRoomIdRef.current === actionRoomId;
         try {
+          await waitForMicSeatActions();
+          if (activeAuthUserIdRef.current !== actionUserId || roomChatActiveRoomIdRef.current !== actionRoomId) return;
+          beginMicSeatAction();
+          await loadRoomMicSeats(actionRoomId);
+          actionVersion = ++micSeatActionVersionRef.current;
+          // Invalidate any seat refresh started before this queued command.
+          ++micSeatLoadVersionRef.current;
           if (!isCurrentAction()) return;
 
-          const selectedOccupant = micSeats.find(item => Number(item.seat_number) === actionSeat);
-          const selectedControl = micControls.find(item => Number(item.seat_number) === actionSeat) || {};
+          const selectedOccupant = micSeatsRef.current.find(item => Number(item.seat_number) === actionSeat);
+          const selectedControl = micControlsRef.current.find(item => Number(item.seat_number) === actionSeat) || {};
           const isOwnSelectedSeat = selectedOccupant?.user_id === actionUserId;
 
           if (action === 'REMOVE_USER') {
@@ -6393,7 +6398,7 @@ function renderRoomInterior() {
           } else if (action === 'LEAVE_MIC') {
             if (!isOwnSelectedSeat) throw new Error('You are no longer sitting on this microphone.');
             // Update the room immediately; restore the snapshot only if the server rejects it.
-            optimisticMicSnapshot = { seats: micSeats, isOnMic, myMicSeat, isMicMuted };
+            optimisticMicSnapshot = { seats: micSeatsRef.current, isOnMic, myMicSeat, isMicMuted };
             setMicSeats(current => current.filter(item => item.user_id !== actionUserId));
             setIsOnMic(false);
             setMyMicSeat(null);
@@ -6427,7 +6432,7 @@ function renderRoomInterior() {
             if (!apiAction) return;
             if (selectedOccupant && !isOwnSelectedSeat) throw new Error('This microphone is occupied. Controls are unavailable.');
             // Reflect seat controls immediately; the server remains authoritative.
-            const previousControls = micControls;
+            const previousControls = micControlsRef.current;
             setMicControls(current => {
               const next = Array.isArray(current) ? [...current] : [];
               const index = next.findIndex(item => Number(item.seat_number) === actionSeat);
