@@ -8069,21 +8069,69 @@ function renderRoomInterior() {
 
   
 function renderHourlyRoomEntry(room) {
-  if (!room?.id) return;
-  const isOwner=room.owner_id===session?.user?.id;
-  const isMember=isOwner||joinedRooms.some(item=>item.id===room.id);
-  if(room.room_type==='locked'&&!isMember){setJoinTargetRoom(room);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);return;}
-  const requestUserId=session?.user?.id;
-  if(!requestUserId)return;
-  (async()=>{try{
-    const pendingLeave=roomLeaveCleanupRef.current[room.id];if(pendingLeave)await pendingLeave;
-    await api(`/api/rooms/${room.id}/mic-seats`,{method:'DELETE'});
-    await api(`/api/rooms/${room.id}/presence/ping`,{method:'POST'});
-    await api(`/api/rooms/${room.id}/chat-session/start`,{method:'POST'});
-    await saveRecentRoom(room,requestUserId);roomChatActiveRoomIdRef.current=room.id;++roomChatLoadVersionRef.current;++micSeatActionVersionRef.current;
-    setShowRoomChatComposer(false);setRoomChatText('');setSelectedRoom(room);setIsRoomTourist(false);setIsRoomMinimized(false);
-    setMicCount(8);setMicSeats([]);setIsOnMic(false);setMyMicSeat(null);setIsMicMuted(false);setRoomChatMessages(createRoomEntryNotices(room));loadRoomMicSeats(room.id);loadRoomMessages(room.id);setScreen('roomInterior');
-  }catch(error){Alert.alert('Unable to enter room',error.message||'Please try again.');}})();
+  if (!room?.id || !session?.user?.id || roomEntryInFlightRef.current) return;
+  const isOwner = room.owner_id === session.user.id;
+  const isMember = isOwner || joinedRooms.some(item => item.id === room.id);
+  if (room.room_type === 'locked' && !isMember) {
+    setJoinTargetRoom(room);
+    setJoinMode('tourist');
+    setJoinPassword('');
+    setShowJoinPassword(true);
+    return;
+  }
+
+  const requestUserId = session.user.id;
+  const roomId = room.id;
+  roomEntryInFlightRef.current = true;
+  roomChatActiveRoomIdRef.current = roomId;
+  ++roomChatLoadVersionRef.current;
+  ++micSeatActionVersionRef.current;
+  ++micSeatLoadVersionRef.current;
+
+  // Show the room immediately. Presence, chat setup, history and stale-seat
+  // cleanup are background work and must not block navigation.
+  setShowRoomChatComposer(false);
+  setRoomChatText('');
+  setSelectedRoom(room);
+  setIsRoomTourist(false);
+  setIsRoomMinimized(false);
+  setMicCount(8);
+  setMicLayoutReady(false);
+  setMicSeats([]);
+  setMicControls([]);
+  setIsOnMic(false);
+  setMyMicSeat(null);
+  setIsMicMuted(false);
+  setRoomChatMessages(createRoomEntryNotices(room));
+  setScreen('roomInterior');
+
+  void (async () => {
+    try {
+      const pendingLeave = roomLeaveCleanupRef.current[roomId];
+      if (pendingLeave) await pendingLeave;
+      if (activeAuthUserIdRef.current !== requestUserId || roomChatActiveRoomIdRef.current !== roomId) return;
+
+      await api(`/api/rooms/${roomId}/mic-seats`, { method: 'DELETE' }).catch(error =>
+        console.log('Stale mic seat cleanup on entry:', error.message)
+      );
+
+      await Promise.allSettled([
+        api(`/api/rooms/${roomId}/presence/ping`, { method: 'POST' }),
+        api(`/api/rooms/${roomId}/chat-session/start`, { method: 'POST' }),
+        saveRecentRoom(room, requestUserId),
+        loadRoomMessages(roomId),
+        loadRoomPresence(roomId)
+      ]);
+
+      if (activeAuthUserIdRef.current === requestUserId && roomChatActiveRoomIdRef.current === roomId) {
+        await loadRoomMicSeats(roomId);
+      }
+    } catch (error) {
+      console.log('Room background startup:', error.message);
+    } finally {
+      roomEntryInFlightRef.current = false;
+    }
+  })();
 }
 
 function renderPopularRoomCard(room) {
