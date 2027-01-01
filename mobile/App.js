@@ -6380,8 +6380,8 @@ function renderRoomInterior() {
       const actionSeat = Number(micControlSeat);
       if (!actionRoomId || !actionUserId || !Number.isInteger(actionSeat)) return;
 
-      // Dismiss immediately, then serialize the command behind any active seat
-      // operation. Never discard a valid rapid tap from the popup.
+      // Dismiss immediately. Seat position is presentation state and is kept
+      // independent from any future LiveKit voice connection.
       setShowMicControlPopup(false);
 
       (async () => {
@@ -6505,6 +6505,7 @@ function renderRoomInterior() {
               });
             } catch (error) {
               if (isCurrentAction()) {
+                micControlsRef.current = previousControls;
                 setMicControls(previousControls);
                 void loadRoomMicSeats(actionRoomId);
               }
