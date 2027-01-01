@@ -105,33 +105,24 @@ jobs:
           npx expo prebuild --clean --platform android --no-install
           node <<'NODE'
           const fs = require('fs');
-          const path = require('path');
           const files = [
             'android/app/src/main/AndroidManifest.xml',
             'node_modules/expo-modules-core/android/src/main/AndroidManifest.xml',
           ];
-          const replacements = [
-            ['com.facebook.soloader.enabled', 'android:value'],
-            ['expo.modules.filesystem.FileSystemFileProvider', 'android:authorities'],
-            ['expo.modules.imagepicker.ExpoCropImageActivity', 'android:exported'],
+          const targets = [
+            'com.facebook.soloader.enabled',
+            'expo.modules.filesystem.FileSystemFileProvider',
+            'expo.modules.imagepicker.ExpoCropImageActivity',
           ];
           for (const file of files) {
             if (!fs.existsSync(file)) continue;
             let xml = fs.readFileSync(file, 'utf8');
-            for (const [name, attribute] of replacements) {
-              const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\          npx expo prebuild --clean --platform android --no-install
-');
-              const tagRe = new RegExp('<(provider|activity|meta-data)\\b(?=[^>]*' + escaped + ')[^>]*>', 'gs');
-              xml = xml.replace(tagRe, tag => {
-                const attrRe = new RegExp('\\s+tools:replace\\s*=\\s*(["\\'])(.*?)\\1', 's');
-                return tag.replace(attrRe, (whole, quote, value) => {
-                  const kept = value.split(',').map(x => x.trim()).filter(x => x !== attribute);
-                  return kept.length ? ' tools:replace=' + quote + kept.join(',') + quote : '';
-                });
-              });
-            }
+            xml = xml.replace(/<(provider|activity|meta-data)\\b[^>]*>/gs, tag => {
+              if (!targets.some(name => tag.includes(name))) return tag;
+              return tag.replace(/\\s+tools:replace="[^"]*"/g, '');
+            });
             fs.writeFileSync(file, xml);
-            console.log('Cleaned redundant manifest replacement markers:', file);
+            console.log('Checked manifest replacement markers:', file);
           }
           NODE
           cd android
