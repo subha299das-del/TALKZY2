@@ -248,8 +248,12 @@ async function api(path, options = {}) {
   const suppliedAuthorization =
     options.headers?.Authorization || options.headers?.authorization;
   const securityDeviceIdPromise = getTalkzySecurityDeviceId();
+  const isMicRequest = /^\/api\/rooms\/[^/]+\/mic-seats(?:\/|$)/.test(path);
+  const requestTimeoutMs = isMicRequest ? 12000 : 20000;
+  const fetchOptions = { ...options };
+  delete fetchOptions.timeoutMs;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 20000);
+  const timeout = setTimeout(() => controller.abort(), requestTimeoutMs);
   let accessToken = null;
 
   try {
@@ -271,7 +275,7 @@ async function api(path, options = {}) {
 
     const securityDeviceId = await securityDeviceIdPromise;
     const response = await fetch(`${API_BASE_URL}${path}`, {
-      ...options,
+      ...fetchOptions,
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
@@ -6417,7 +6421,9 @@ function renderRoomInterior() {
                       // Dismiss the native modal before refreshing seat state to prevent
                       // the options changing underneath the visible popup.
                       setShowMicControlPopup(false);
-                      await loadRoomMicSeats(actionRoomId);
+                      // Refresh in the background; never hold the mic-action lock
+                      // while a second authenticated request is loading the seat list.
+                      void loadRoomMicSeats(actionRoomId);
                     }
                   } catch (error) {
                     if (isCurrentAction()) Alert.alert('Microphone control', error.message || 'Could not remove this member from the mic.');
