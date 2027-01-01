@@ -4944,8 +4944,9 @@ async function toggleFollowRoom(room) {
       setIsRoomMinimized(false);
       setShowRoomMenu(false);
       setMicCount(8);
-      setMicLayoutReady(false);
+      setMicLayoutReady(true);
       setMicSeats([]);
+      micSeatsRef.current = [];
       setIsOnMic(false);
       setMyMicSeat(null);
       setIsMicMuted(false);
@@ -4954,6 +4955,8 @@ async function toggleFollowRoom(room) {
       setTouristsSendText(true);
       setTouristsSendPic(false);
       setScreen('roomInterior');
+      // Fetch microphone state immediately; do not wait for chat, presence or badge requests.
+      void loadRoomMicSeats(room.id);
 
       // Non-critical startup requests now run after the room is visible.
       // Do not DELETE the user's mic seat here: the room is already interactive,
@@ -4988,9 +4991,6 @@ async function toggleFollowRoom(room) {
           loadRoomMessages(room.id)
         ];
         await Promise.allSettled(startupTasks);
-        if (isCurrentUserRequest() && roomChatActiveRoomIdRef.current === room.id) {
-          await loadRoomMicSeats(room.id);
-        }
       })();
     } catch (error) {
       if (isCurrentUserRequest()) Alert.alert('Unable to visit', error.message || 'Could not enter this room as a tourist.');
@@ -6213,7 +6213,6 @@ function renderRoomInterior() {
             releaseMicActionQueue();
             return;
           }
-          await loadRoomMicSeats(roomId);
           previousSeats = micSeatsRef.current;
           occupiedSeat = micSeatsRef.current.find(item => Number(item.seat_number) === Number(seat));
           isMySeat = occupiedSeat?.user_id === userId;
@@ -6377,7 +6376,6 @@ function renderRoomInterior() {
             return;
           }
           beginMicSeatAction();
-          await loadRoomMicSeats(actionRoomId);
           actionVersion = ++micSeatActionVersionRef.current;
           // Invalidate any seat refresh started before this queued command.
           ++micSeatLoadVersionRef.current;
@@ -8151,14 +8149,18 @@ function renderHourlyRoomEntry(room) {
   setIsRoomTourist(false);
   setIsRoomMinimized(false);
   setMicCount(8);
-  setMicLayoutReady(false);
+  setMicLayoutReady(true);
   setMicSeats([]);
+  micSeatsRef.current = [];
   setMicControls([]);
+  micControlsRef.current = [];
   setIsOnMic(false);
   setMyMicSeat(null);
   setIsMicMuted(false);
   setRoomChatMessages(createRoomEntryNotices(room));
   setScreen('roomInterior');
+  // Load mic seats in parallel with room presence, chat and history startup.
+  void loadRoomMicSeats(roomId);
 
   void (async () => {
     try {
@@ -8177,9 +8179,7 @@ function renderHourlyRoomEntry(room) {
         loadRoomPresence(roomId)
       ]);
 
-      if (activeAuthUserIdRef.current === requestUserId && roomChatActiveRoomIdRef.current === roomId) {
-        await loadRoomMicSeats(roomId);
-      }
+      // Mic state is already loading independently; do not serialize it behind startup work.
     } catch (error) {
       console.log('Room background startup:', error.message);
     } finally {
@@ -8608,8 +8608,9 @@ function renderEvents() {
       setSelectedRoom(room);
       setIsRoomTourist(false);
       setIsRoomMinimized(false);
-      setMicLayoutReady(false);
+      setMicLayoutReady(true);
       setMicSeats([]);
+      micSeatsRef.current = [];
       setIsOnMic(false);
       setMyMicSeat(null);
       setIsMicMuted(false);
