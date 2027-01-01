@@ -6190,100 +6190,47 @@ app.patch('/api/rooms/:roomId/mic-count', userAuth, async (req, res) => {
 
 // TAKE OR SWITCH MICROPHONE SEAT
 app.post('/api/rooms/:roomId/mic-seats/:seatNumber', userAuth, async (req, res) => {
+  const roomId = String(req.params.roomId || '');
+  const userId = req.talkzyUser.id;
+  const seatNumber = Number(req.params.seatNumber);
+  if (!/^[0-9a-f-]{36}$/i.test(roomId)) return res.status(400).json({ error: 'Invalid room.' });
+  if (!Number.isInteger(seatNumber) || seatNumber < 1 || seatNumber > 17) {
+    return res.status(400).json({ error: 'Invalid microphone seat.' });
+  }
   try {
-    const room = await requireRoom(req, res);
-    if (!room) return;
-
-    if (room.status !== 'active') {
-      return res.status(409).json({ error: 'This room is closed.' });
-    }
-
-    const userId = req.talkzyUser.id;
-    const member = await canManageRoom(room, userId) || await isRoomMember(room.id, userId);
-    const tourist = !member && await isRoomVisitor(room.id, userId);
-    if (!member && !tourist) return res.status(403).json({ error: 'Enter the room first.' });
-    if (tourist) {
-      const permissions = await getRoomTouristPermissions(room.id);
-      if (!permissions.tourists_on_mic) return res.status(403).json({ error: 'The room owner has disabled microphone access for tourists.' });
-    }
-
-    const seatNumber = Number(req.params.seatNumber);
-    if (!Number.isInteger(seatNumber) || seatNumber < 1 || seatNumber > 17) {
-      return res.status(400).json({ error: 'Invalid microphone seat.' });
-    }
-
-    const { data: roomSettings, error: settingsError } = await db
-  .from('talkzy_rooms')
-  .select('mic_count')
-  .eq('id', room.id)
-  .single();
-
-if (settingsError) throw settingsError;
-
-const { data: seatControl } = await db
-  .from('talkzy_room_mic_controls')
-  .select('seat_closed')
-  .eq('room_id', room.id)
-  .eq('seat_number', seatNumber)
-  .maybeSingle();
-if (seatControl?.seat_closed) {
-  return res.status(403).json({ error: 'This microphone seat is closed by the room owner or admin.' });
-}
-
-if (
-  !Number.isInteger(seatNumber) ||
-  seatNumber < 1 ||
-  seatNumber > roomSettings.mic_count
-) {
-  return res.status(400).json({
-    error: `Choose a seat from 1 to ${roomSettings.mic_count}.`
-  });
-}
-
-    // The RPC atomically checks the seat, moves the user, and preserves mute state.
+    // The database RPC performs room, live-presence, member/tourist,
+    // seat-lock, seat-count and occupancy checks atomically under one lock.
+    // Avoid separate preflight queries: they added latency and could go stale.
     const { data, error } = await db.rpc('talkzy_take_mic_seat', {
-      p_room_id: room.id,
+      p_room_id: roomId,
       p_seat_number: seatNumber,
       p_user_id: userId
     });
-
     if (error) {
-      if (/NOT_IN_ROOM|USER_KICKED/i.test(error.message || '')) {
-        return res.status(403).json({ error: 'Your live room connection has expired. Please re-enter the room and try again.' });
-      }
-      if (error.message.includes('TOURIST_MIC_DISABLED')) {
-        return res.status(403).json({ error: 'The room owner has disabled tourist microphone access.' });
-      }
-      if (error.message.includes('SEAT_TAKEN')) {
-        return res.status(409).json({ error: 'This microphone is already occupied.' });
-      }
-      if (error.message.includes('SEAT_CLOSED')) {
-        return res.status(403).json({ error: 'This microphone seat is closed by the room owner or admin.' });
-      }
-      if (error.message.includes('INVALID_SEAT')) {
-        return res.status(400).json({ error: 'Invalid microphone seat.' });
-      }
-      if (error.message.includes('ROOM_NOT_FOUND')) {
-        return res.status(409).json({ error: 'This room is no longer active.' });
-      }
+      const message = error.message || '';
+      if (/NOT_IN_ROOM|USER_KICKED/i.test(message)) return res.status(403).json({ error: 'Your live room connection has expired. Please re-enter the room and try again.' });
+      if (message.includes('TOURIST_MIC_DISABLED')) return res.status(403).json({ error: 'The room owner has disabled tourist microphone access.' });
+      if (message.includes('SEAT_TAKEN')) return res.status(409).json({ error: 'This microphone is already occupied.' });
+      if (message.includes('SEAT_CLOSED')) return res.status(403).json({ error: 'This microphone seat is closed by the room owner or admin.' });
+      if (message.includes('INVALID_SEAT')) return res.status(400).json({ error: 'Invalid microphone seat.' });
+      if (message.includes('ROOM_NOT_FOUND') || message.includes('ROOM_CLOSED')) return res.status(409).json({ error: 'This room is no longer active.' });
       throw error;
     }
-
-    res.set('Cache-Control', 'no-store').json({ success: true, seat: data });
+    return res.set('Cache-Control', 'no-store').json({ success: true, seat: data });
   } catch (error) {
     console.error('Could not take microphone seat:', error.message);
-    res.status(500).json({ error: 'Could not take microphone seat.' });
+    return res.status(500).json({ error: 'Could not take microphone seat.' });
   }
 });
 
 
 // LEAVE MICROPHONE SEAT
 app.delete('/api/rooms/:roomId/mic-seats', userAuth, async (req, res) => {
+  const roomId = String(req.params.roomId || '');
+  if (!/^[0-9a-f-]{36}$/i.test(roomId)) return res.status(400).json({ error: 'Invalid room.' });
   try {
-    const room = await requireRoom(req, res);
-    if (!room) return;
     const { data, error } = await db.rpc('talkzy_leave_mic_seat_atomic', {
-      p_room_id: room.id,
+      p_room_id: roomId,
       p_user_id: req.talkzyUser.id,
       p_expected_seat_number: null
     });
@@ -6292,49 +6239,50 @@ app.delete('/api/rooms/:roomId/mic-seats', userAuth, async (req, res) => {
       if (/ROOM_NOT_FOUND/i.test(error.message || '')) return res.status(404).json({ error: 'Room not found.' });
       throw error;
     }
-    res.set('Cache-Control', 'no-store').json(data || { success: true });
+    return res.set('Cache-Control', 'no-store').json(data || { success: true });
   } catch (error) {
     console.error('Could not leave microphone seat:', error.message);
-    res.status(500).json({ error: 'Could not leave microphone seat.' });
+    return res.status(500).json({ error: 'Could not leave microphone seat.' });
   }
 });
 
+
 // ROOM OWNER / ADMIN MIC CONTROL: lock seat or force-close mic.
 app.patch('/api/rooms/:roomId/mic-seats/:seatNumber/control', userAuth, async (req, res) => {
+  const roomId = String(req.params.roomId || '');
+  const userId = req.talkzyUser.id;
+  const seatNumber = Number(req.params.seatNumber);
+  if (!/^[0-9a-f-]{36}$/i.test(roomId)) return res.status(400).json({ error: 'Invalid room.' });
+  if (!Number.isInteger(seatNumber) || seatNumber < 1 || seatNumber > 17) {
+    return res.status(400).json({ error: 'Invalid microphone seat.' });
+  }
+  const action = req.body?.action;
+  if (!['close_seat', 'open_seat', 'close_mic', 'open_mic', 'remove_occupant'].includes(action)) {
+    return res.status(400).json({ error: 'Invalid microphone control action.' });
+  }
   try {
-    const room = await requireRoom(req, res);
-    if (!room) return;
-    if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
-    const userId = req.talkzyUser.id;
-    if (!(await canManageRoom(room, userId))) {
-      return res.status(403).json({ error: 'Only the room owner or room admin can control microphone seats.' });
-    }
-    const seatNumber = Number(req.params.seatNumber);
-    if (!Number.isInteger(seatNumber) || seatNumber < 1 || seatNumber > 17) {
-      return res.status(400).json({ error: 'Invalid microphone seat.' });
-    }
-    const action = req.body?.action;
-    if (!['close_seat', 'open_seat', 'close_mic', 'open_mic', 'remove_occupant'].includes(action)) {
-      return res.status(400).json({ error: 'Invalid microphone control action.' });
-    }
+    // Authorization, active-room validation and the seat update are handled
+    // together by the atomic RPC, avoiding duplicate room/admin lookups.
     const { data, error } = await db.rpc('talkzy_control_mic_seat_atomic', {
-      p_room_id: room.id,
+      p_room_id: roomId,
       p_actor_id: userId,
       p_seat_number: seatNumber,
       p_action: action
     });
     if (error) {
-      if (error.message.includes('FORBIDDEN')) return res.status(403).json({ error: 'Only the room owner or room admin can control microphone seats.' });
-      if (error.message.includes('INVALID_SEAT')) return res.status(400).json({ error: 'Invalid microphone seat.' });
-      if (error.message.includes('ROOM_CLOSED') || error.message.includes('ROOM_NOT_FOUND')) return res.status(409).json({ error: 'This room is closed.' });
+      const message = error.message || '';
+      if (message.includes('FORBIDDEN')) return res.status(403).json({ error: 'Only the room owner or room admin can control microphone seats.' });
+      if (message.includes('INVALID_SEAT')) return res.status(400).json({ error: 'Invalid microphone seat.' });
+      if (message.includes('ROOM_CLOSED') || message.includes('ROOM_NOT_FOUND')) return res.status(409).json({ error: 'This room is closed.' });
       throw error;
     }
-    res.set('Cache-Control', 'no-store').json({ success: true, control: data });
+    return res.set('Cache-Control', 'no-store').json({ success: true, control: data });
   } catch (error) {
     console.error('Could not update mic seat control:', error.message);
-    res.status(500).json({ error: 'Could not update microphone seat control.' });
+    return res.status(500).json({ error: 'Could not update microphone seat control.' });
   }
 });
+
 
 // MUTE OR UNMUTE MICROPHONE
 app.patch('/api/rooms/:roomId/mic-seats/mute', userAuth, async (req, res) => {
