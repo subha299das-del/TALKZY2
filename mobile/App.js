@@ -6205,7 +6205,7 @@ function renderRoomInterior() {
           }
           const roomId = selectedRoom.id;
           const userId = session?.user?.id;
-          const previousSeats = micSeats;
+          let previousSeats = micSeatsRef.current;
           // Queue rapid taps instead of silently dropping them. Refresh authoritative
           // seat state after the previous operation so the next tap acts on current data.
           const releaseMicActionQueue = await acquireMicSeatActionQueue();
@@ -6214,6 +6214,7 @@ function renderRoomInterior() {
             return;
           }
           await loadRoomMicSeats(roomId);
+          previousSeats = micSeatsRef.current;
           occupiedSeat = micSeatsRef.current.find(item => Number(item.seat_number) === Number(seat));
           isMySeat = occupiedSeat?.user_id === userId;
           isOccupied = !!occupiedSeat;
@@ -6238,7 +6239,7 @@ function renderRoomInterior() {
               await api(`/api/rooms/${roomId}/mic-seats`, { method: 'DELETE' });
               return;
             }
-            const preservedMute = isMicMuted;
+            const preservedMute = !!micSeatsRef.current.find(item => item.user_id === userId)?.is_muted;
             const optimisticSeat = {
               room_id: roomId, seat_number: seat, user_id: userId,
               display_name: profile?.display_name || displayName || 'You',
