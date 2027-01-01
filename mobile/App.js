@@ -3049,6 +3049,7 @@ useEffect(() => {
 }, [roomTreasureLaunch?.sequence, roomTreasureFlight]);
 
 async function sendRoomGift() {
+  if (joiningRoom || roomEntryInFlightRef.current) return;
   if (roomGiftSending) return;
   if (!selectedRoom?.id || !session?.user?.id) return Alert.alert('Room required', 'Enter a room before sending a gift.');
   const quantity = Number(roomGiftQuantity);
@@ -4916,7 +4917,7 @@ async function toggleFollowRoom(room) {
 
   async function submitRoomVisit(room, password) {
     if (!room || !session?.access_token) return Alert.alert('Error', 'Please sign in again.');
-    if (joiningRoom || roomEntryInFlightRef.current) return;
+    if (roomEntryInFlightRef.current) return;
     // Lock synchronously on the first tap; React state alone can allow rapid
     // repeat taps before the next render. Show the pending state immediately.
     roomEntryInFlightRef.current = true;
@@ -8187,70 +8188,9 @@ function renderRoomInterior() {
 
   
 function renderHourlyRoomEntry(room) {
-  if (!room?.id || !session?.user?.id || roomEntryInFlightRef.current) return;
-  const isOwner = room.owner_id === session.user.id;
-  const isMember = isOwner || joinedRooms.some(item => item.id === room.id);
-  if (room.room_type === 'locked' && !isMember) {
-    setJoinTargetRoom(room);
-    setJoinMode('tourist');
-    setJoinPassword('');
-    setShowJoinPassword(true);
-    return;
-  }
-
-  const requestUserId = session.user.id;
-  const roomId = room.id;
-  roomEntryInFlightRef.current = true;
-  roomChatActiveRoomIdRef.current = roomId;
-  ++roomChatLoadVersionRef.current;
-  ++micSeatActionVersionRef.current;
-  ++micSeatLoadVersionRef.current;
-
-  // Show the room immediately. Presence, chat setup, history and stale-seat
-  // cleanup are background work and must not block navigation.
-  setShowRoomChatComposer(false);
-  setRoomChatText('');
-  setSelectedRoom(room);
-  setIsRoomTourist(false);
-  setIsRoomMinimized(false);
-  setMicCount(8);
-  setMicLayoutReady(true);
-  setMicSeats([]);
-  micSeatsRef.current = [];
-  setMicControls([]);
-  micControlsRef.current = [];
-  setIsOnMic(false);
-  setMyMicSeat(null);
-  setIsMicMuted(false);
-  setRoomChatMessages(createRoomEntryNotices(room));
-  setScreen('roomInterior');
-  // Load mic seats in parallel with room presence, chat and history startup.
-  void loadRoomMicSeats(roomId);
-
-  void (async () => {
-    try {
-      const pendingLeave = roomLeaveCleanupRef.current[roomId];
-      if (pendingLeave) await pendingLeave;
-      if (activeAuthUserIdRef.current !== requestUserId || roomChatActiveRoomIdRef.current !== roomId) return;
-
-      // The room exit flow already clears this user's mic seat atomically.
-      // Never issue a delayed LEAVE request after the room is interactive:
-      // it can arrive after JOIN_MIC and immediately remove the newly joined seat.
-      await Promise.allSettled([
-        api(`/api/rooms/${roomId}/presence/ping`, { method: 'POST' }),
-        api(`/api/rooms/${roomId}/chat-session/start`, { method: 'POST' }),
-        saveRecentRoom(room, requestUserId),
-        loadRoomMessages(roomId),
-        loadRoomPresence(roomId)
-      ]);
-
-      // Mic state is already loading independently; do not serialize it behind startup work.
-    } catch (error) {
-      console.log('Room background startup:', error.message);
-    } finally {
-      roomEntryInFlightRef.current = false;
-    }
-  })();
+  // Keep event/hourly room entry on the same access-confirmed path as every
+  // other room card. This avoids bypassing /visit and its pending-action guards.
+  handleRoomCardPress(room);
 }
 
 function renderPopularRoomCard(room) {
@@ -13036,6 +12976,7 @@ if (screen === 'profile' || profileIncomplete) {
   }
 
   async function openRoomSettings(room, returnToRoomInfo = false) {
+    if (joiningRoom || roomEntryInFlightRef.current) return;
     if (!room?.id || !session?.user?.id) return;
     const requestVersion = ++roomSettingsLoadVersionRef.current;
     const requestUserId = session.user.id;
@@ -13121,6 +13062,7 @@ if (screen === 'profile' || profileIncomplete) {
   }
 
   async function updateRoomPasswordSetting(nextType) {
+    if (joiningRoom || roomEntryInFlightRef.current) return;
     // Public rooms are already unlocked; close the dialog without issuing a
     // redundant PATCH or showing a misleading "Room unlocked" alert.
     if (nextType === 'public' && roomSettingsType !== 'locked') {
