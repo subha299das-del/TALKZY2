@@ -1805,6 +1805,15 @@ const micSeatLoadVersionRef = useRef(0);
 const micSeatActionVersionRef = useRef(0);
 const micSeatActionInFlightRef = useRef(0);
 const micSeatActionWaitersRef = useRef([]);
+const micSeatActionQueueRef = useRef(Promise.resolve());
+async function acquireMicSeatActionQueue() {
+  let release;
+  const next = new Promise(resolve => { release = resolve; });
+  const previous = micSeatActionQueueRef.current;
+  micSeatActionQueueRef.current = previous.then(() => next);
+  await previous;
+  return release;
+}
 const micSeatsRef = useRef(micSeats);
 const micControlsRef = useRef(micControls);
 micSeatsRef.current = micSeats;
@@ -6199,8 +6208,11 @@ function renderRoomInterior() {
           const previousSeats = micSeats;
           // Queue rapid taps instead of silently dropping them. Refresh authoritative
           // seat state after the previous operation so the next tap acts on current data.
-          await waitForMicSeatActions();
-          if (roomChatActiveRoomIdRef.current !== roomId || activeAuthUserIdRef.current !== userId) return;
+          const releaseMicActionQueue = await acquireMicSeatActionQueue();
+          if (roomChatActiveRoomIdRef.current !== roomId || activeAuthUserIdRef.current !== userId) {
+            releaseMicActionQueue();
+            return;
+          }
           await loadRoomMicSeats(roomId);
           occupiedSeat = micSeatsRef.current.find(item => Number(item.seat_number) === Number(seat));
           isMySeat = occupiedSeat?.user_id === userId;
@@ -6245,6 +6257,7 @@ function renderRoomInterior() {
             if (isCurrentRoomAction()) Alert.alert('Microphone error', error.message || 'Could not change microphone seat.');
           } finally {
             endMicSeatAction();
+            releaseMicActionQueue();
           }
         }}
       />
@@ -6355,8 +6368,11 @@ function renderRoomInterior() {
           activeAuthUserIdRef.current === actionUserId &&
           roomChatActiveRoomIdRef.current === actionRoomId;
         try {
-          await waitForMicSeatActions();
-          if (activeAuthUserIdRef.current !== actionUserId || roomChatActiveRoomIdRef.current !== actionRoomId) return;
+          const releaseMicActionQueue = await acquireMicSeatActionQueue();
+          if (activeAuthUserIdRef.current !== actionUserId || roomChatActiveRoomIdRef.current !== actionRoomId) {
+            releaseMicActionQueue();
+            return;
+          }
           beginMicSeatAction();
           await loadRoomMicSeats(actionRoomId);
           actionVersion = ++micSeatActionVersionRef.current;
@@ -6480,6 +6496,7 @@ function renderRoomInterior() {
           }
         } finally {
           endMicSeatAction();
+          if (typeof releaseMicActionQueue === 'function') releaseMicActionQueue();
         }
       })();
     }}
