@@ -143,8 +143,9 @@ jobs:
           ]) {
             if (!fs.existsSync(relative)) continue;
             let manifest = fs.readFileSync(relative, 'utf8');
-            manifest = manifest.replace(/<(provider|activity)\\b[^>]*>/gs, tag =>
-              tag.replace(/\\s+tools:replace="[^"]*"/g, '')
+            manifest = manifest.replace(/<(provider|activity)\b[^>]*>/gs, tag =>
+              tag.replace(/\s+tools:replace="[^"]*"/g, '')
+            );
             );
             fs.writeFileSync(relative, manifest);
             console.log('Removed unused provider/activity replacement markers from ' + relative);
