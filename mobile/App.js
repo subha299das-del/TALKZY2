@@ -5649,6 +5649,9 @@ useEffect(() => {
 }, [micGame?.phase, micGame?.roomId]);
 
 async function sendRoomChatMessage() {
+  // The room shell is shown optimistically; do not send chat until the visit
+  // endpoint confirms access and the entry request releases its pending lock.
+  if (joiningRoom) return;
   const message = roomChatText.trim();
   if (!message || !selectedRoom?.id) return;
   if (isRoomTourist && !touristsSendText) {
@@ -6211,6 +6214,8 @@ function renderRoomInterior() {
         game={micGame?.roomId === selectedRoom?.id ? micGame : null}
         reactions={roomReactions}
         onSeatPress={async seat => {
+          // Keep the instant room shell read-only until server access is confirmed.
+          if (joiningRoom) return;
           let occupiedSeat = micSeatsRef.current.find(item => Number(item.seat_number) === Number(seat));
           let isMySeat = occupiedSeat?.user_id === session?.user?.id;
           let isOccupied = !!occupiedSeat;
@@ -6385,6 +6390,8 @@ function renderRoomInterior() {
     currentSeat={myMicSeat}
     onAction={action => {
       if (action === 'CLOSE_POPUP') { setShowMicControlPopup(false); return; }
+      // Prevent optimistic seat changes while the room visit is still pending.
+      if (joiningRoom) return;
       const actionRoomId = selectedRoom?.id;
       const actionUserId = session?.user?.id;
       const actionSeat = Number(micControlSeat);
