@@ -8,7 +8,7 @@ import { roomLevelTagSvg, getSafeRoomLevel } from './HtmlRoomLevelTag';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = value => /^(https?:|file:|content:|data:image\/)/i.test(String(value || '')) ? String(value) : '';
 
-export default function HtmlRoomHeader({ room, familyInfo = null, people = [], userCount = 0, tourist = false, onDetails, onLevel, onFamilyPage, onMicLayout, onShare, onMenu, onUsers }) {
+export default function HtmlRoomHeader({ room, familyInfo = null, people = [], userCount = 0, tourist = false, canManageMicLayout = false, onDetails, onLevel, onFamilyPage, onMicLayout, onShare, onMenu, onUsers }) {
   const html = useMemo(() => {
     // The backend returns one authoritative family object for the ROOM OWNER:
     // { family_id, family_name, family_tag, family_level, role }.
@@ -116,7 +116,7 @@ export default function HtmlRoomHeader({ room, familyInfo = null, people = [], u
       else if (type === 'ROOM_USERS') onUsers?.();
     }} style={{ flex: 1, backgroundColor: 'transparent' }} />
     <View pointerEvents="box-none" style={{ position: 'absolute', top: 8, right: 11, flexDirection: 'row', alignItems: 'center', gap: 5, zIndex: 20, elevation: 20 }}>
-      {actionButton('layout', onMicLayout)}
+      {canManageMicLayout ? actionButton('layout', onMicLayout) : null}
       {actionButton('share', onShare)}
       {actionButton('menu', onMenu)}
     </View>
