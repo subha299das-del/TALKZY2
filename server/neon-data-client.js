@@ -9,6 +9,30 @@ const pool = new Pool({
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000
 });
+
+// Appwrite JWTs are short-lived. Cache successful identity verification briefly
+// to avoid an Appwrite network request plus Neon identity lookup on every room tap.
+// Security blocks and persistent rate limits are still checked by userAuth per request.
+const authUserCache = new Map();
+const AUTH_USER_CACHE_TTL_MS = 10000;
+const AUTH_USER_CACHE_MAX = 5000;
+function getCachedAuthUser(token) {
+  const key = crypto.createHash('sha256').update(String(token)).digest('hex');
+  const entry = authUserCache.get(key);
+  if (!entry) return { key, user: null };
+  if (entry.expiresAt <= Date.now()) {
+    authUserCache.delete(key);
+    return { key, user: null };
+  }
+  return { key, user: entry.user };
+}
+function cacheAuthUser(key, user) {
+  if (authUserCache.size >= AUTH_USER_CACHE_MAX) {
+    const oldestKey = authUserCache.keys().next().value;
+    if (oldestKey) authUserCache.delete(oldestKey);
+  }
+  authUserCache.set(key, { user, expiresAt: Date.now() + AUTH_USER_CACHE_TTL_MS });
+}
 function id(v) {
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(String(v))) throw new Error('Invalid SQL identifier');
   return '"' + String(v) + '"';
@@ -241,9 +265,14 @@ function createNeonDataClient() {
     },
     auth:{getUser:async(token)=>{
       try {
-        const user=await appwriteUser(token);if(!user)return {data:{user:null},error:{message:'Invalid Appwrite session'}};
+        const cached = getCachedAuthUser(token);
+        if (cached.user) return { data: { user: cached.user }, error: null };
+        const user=await appwriteUser(token);
+        if(!user)return {data:{user:null},error:{message:'Invalid Appwrite session'}};
         const idValue=await mapAppwriteIdentity(user);
-        return {data:{user:{id:idValue,appwrite_id:user.$id,email:user.email,user_metadata:{name:user.name}}},error:null};
+        const verifiedUser={id:idValue,appwrite_id:user.$id,email:user.email,user_metadata:{name:user.name}};
+        cacheAuthUser(cached.key, verifiedUser);
+        return {data:{user:verifiedUser},error:null};
       } catch(error) { return {data:{user:null},error}; }
     }},
     storage:{from:sourceBucket=>({
