@@ -6231,7 +6231,9 @@ function renderRoomInterior() {
           beginMicSeatAction();
           try {
             if (isMySeat) {
-              setMicSeats(current => current.filter(item => item.user_id !== userId));
+              const nextSeats = micSeatsRef.current.filter(item => item.user_id !== userId);
+              micSeatsRef.current = nextSeats;
+              setMicSeats(nextSeats);
               setIsOnMic(false);
               setMyMicSeat(null);
               setIsMicMuted(false);
@@ -6245,13 +6247,16 @@ function renderRoomInterior() {
               avatar_url: profile?.avatar_url || avatarUri || null,
               is_muted: preservedMute
             };
-            setMicSeats(current => [...current.filter(item => item.user_id !== userId), optimisticSeat]);
+            const nextSeats = [...micSeatsRef.current.filter(item => item.user_id !== userId), optimisticSeat];
+            micSeatsRef.current = nextSeats;
+            setMicSeats(nextSeats);
             setIsOnMic(true);
             setMyMicSeat(seat);
             setIsMicMuted(preservedMute);
             await api(`/api/rooms/${roomId}/mic-seats/${seat}`, { method: 'POST' });
           } catch (error) {
             if (!isCurrentRoomAction()) return;
+            micSeatsRef.current = previousSeats;
             setMicSeats(previousSeats);
             await loadRoomMicSeats(roomId);
             if (isCurrentRoomAction()) Alert.alert('Microphone error', error.message || 'Could not change microphone seat.');
@@ -6416,7 +6421,9 @@ function renderRoomInterior() {
             if (!isOwnSelectedSeat) throw new Error('You are no longer sitting on this microphone.');
             // Update the room immediately; restore the snapshot only if the server rejects it.
             optimisticMicSnapshot = { seats: micSeatsRef.current, isOnMic, myMicSeat, isMicMuted };
-            setMicSeats(current => current.filter(item => item.user_id !== actionUserId));
+            const nextSeats = micSeatsRef.current.filter(item => item.user_id !== actionUserId);
+            micSeatsRef.current = nextSeats;
+            setMicSeats(nextSeats);
             setIsOnMic(false);
             setMyMicSeat(null);
             setIsMicMuted(false);
@@ -6434,7 +6441,9 @@ function renderRoomInterior() {
               avatar_url: profile?.avatar_url || avatarUri || null,
               is_muted: !!isMicMuted
             };
-            setMicSeats(current => [...current.filter(item => item.user_id !== actionUserId), optimisticSeat]);
+            const nextSeats = [...micSeatsRef.current.filter(item => item.user_id !== actionUserId), optimisticSeat];
+            micSeatsRef.current = nextSeats;
+            setMicSeats(nextSeats);
             setIsOnMic(true);
             setMyMicSeat(actionSeat);
             await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}`, { method: 'POST' });
@@ -6487,6 +6496,7 @@ function renderRoomInterior() {
         } catch (error) {
           if (isCurrentAction()) {
             if (optimisticMicSnapshot) {
+              micSeatsRef.current = optimisticMicSnapshot.seats;
               setMicSeats(optimisticMicSnapshot.seats);
               setIsOnMic(optimisticMicSnapshot.isOnMic);
               setMyMicSeat(optimisticMicSnapshot.myMicSeat);
