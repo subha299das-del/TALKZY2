@@ -1321,6 +1321,7 @@ const [bio, setBio] = useState('');
   const [backgroundUri, setBackgroundUri] = useState(null);
   const [mePage, setMePage] = useState('home');
   const [familyShortcutId, setFamilyShortcutId] = useState(null);
+  const [returnToRoomAfterFamily, setReturnToRoomAfterFamily] = useState(false);
    const [isCoinSeller, setIsCoinSeller] = useState(false);
    const isFounderAccount = String(profile?.talkzy_id || '') === '1357935';
    useEffect(() => {
@@ -5929,7 +5930,7 @@ function renderRoomInterior() {
         tourist={isRoomTourist}
         onDetails={() => openRoomDetails(selectedRoom)}
         onLevel={() => setShowRoomLevel(true)}
-        onFamilyPage={familyId => { if (!familyId) return; setFamilyShortcutId(familyId); setActiveTab('Me'); setMePage('family'); }}
+        onFamilyPage={familyId => { if (!familyId) return; setFamilyShortcutId(String(familyId)); setReturnToRoomAfterFamily(true); setMePage('family'); setActiveTab('Me'); setScreen('main'); }}
         canManageMicLayout={selectedRoom?.owner_id === session?.user?.id}
         onMicLayout={() => {
           if (selectedRoom?.owner_id !== session?.user?.id || micLayoutSaveInFlightRef.current) return;
@@ -9890,7 +9891,7 @@ function renderEvents() {
     if (mePage === 'coinSeller') return <HtmlCoinSellerPanel onClose={() => setMePage('home')} api={api} />;
     if (mePage === 'vip') return <VipScreen onClose={() => setMePage('home')} profile={profile} api={api} />;
     if (mePage === 'svip') return <SVIPScreen onClose={() => setMePage('home')} profile={profile} />;
-  if (mePage === 'family') return <FamilyScreen initialFamilyId={familyShortcutId} onClose={() => { setMePage('home'); setFamilyShortcutId(null); }} onOpenFamilyChat={async () => { try { const result = await api('/api/family-group'); if (!result.group) { Alert.alert('Family Chat', 'Your family group chat is not available.'); return; } setFamilyGroup(result.group); setSelectedFamilyGroup(result.group); setFamilyGroupDraft(''); setMePage('home'); setActiveTab('Message'); } catch (error) { Alert.alert('Family Chat', error.message || 'Could not open family group chat.'); } }} api={api} profile={profile} countries={countries} onOpenRoom={room => { const isOwner = room?.owner_id === session?.user?.id; if (room?.room_type === 'locked' && !isOwner) { setJoinTargetRoom(room); setJoinMode('tourist'); setJoinPassword(''); setShowJoinPassword(true); return; } submitRoomVisit(room, ''); }} />
+  if (mePage === 'family') return <FamilyScreen initialFamilyId={familyShortcutId} onClose={() => { setMePage('home'); setFamilyShortcutId(null); if (returnToRoomAfterFamily && selectedRoom?.id) { setReturnToRoomAfterFamily(false); setScreen('roomInterior'); setActiveTab('Room'); } else { setReturnToRoomAfterFamily(false); } }} onOpenFamilyChat={async () => { try { const result = await api('/api/family-group'); if (!result.group) { Alert.alert('Family Chat', 'Your family group chat is not available.'); return; } setFamilyGroup(result.group); setSelectedFamilyGroup(result.group); setFamilyGroupDraft(''); setMePage('home'); setActiveTab('Message'); } catch (error) { Alert.alert('Family Chat', error.message || 'Could not open family group chat.'); } }} api={api} profile={profile} countries={countries} onOpenRoom={room => { const isOwner = room?.owner_id === session?.user?.id; if (room?.room_type === 'locked' && !isOwner) { setJoinTargetRoom(room); setJoinMode('tourist'); setJoinPassword(''); setShowJoinPassword(true); return; } submitRoomVisit(room, ''); }} />
   if (mePage === 'assetStudio' && isFounderAccount) return <FounderControlCenter api={api} onBack={() => setMePage('home')} />;
     if (mePage === 'level') {
       const experience = profile?.experience || profile || {};
