@@ -2,6 +2,15 @@ name: Build TALKZY Android APK # retry after Maven Central 429 mirror-order fix
 
 on:
   workflow_dispatch:
+    inputs:
+      api_target:
+        description: 'Backend for this APK build'
+        required: true
+        type: choice
+        options:
+          - production
+          - singapore-test
+        default: production
   push:
     branches: [main]
     paths:
@@ -13,7 +22,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: talkzy-main-apk
+  group: talkzy-${{ github.event.inputs.api_target || 'production' }}-apk
   cancel-in-progress: true
 
 jobs:
@@ -116,10 +125,25 @@ jobs:
         run: |
           node -e "const fs=require('fs'); const p='app.json'; const a=JSON.parse(fs.readFileSync(p,'utf8')); a.expo.android.versionCode=Math.max(a.expo.android.versionCode,Number(process.env.GITHUB_RUN_NUMBER)); fs.writeFileSync(p,JSON.stringify(a,null,2)+'\\n'); console.log('Android versionCode:',a.expo.android.versionCode);"
 
+      - name: Mark Singapore test build as a separate Android app
+        if: github.event.inputs.api_target == 'singapore-test'
+        working-directory: mobile
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const file = 'app.json';
+          const config = JSON.parse(fs.readFileSync(file, 'utf8'));
+          config.expo.name = 'TALKZY Singapore TEST';
+          config.expo.slug = 'talkzy-singapore-test';
+          config.expo.android.package = 'com.talkzy.app.singaporetest';
+          fs.writeFileSync(file, JSON.stringify(config, null, 2) + '\\n');
+          console.log('Isolated Singapore test package:', config.expo.android.package);
+          NODE
+
       - name: Generate Android native project
         working-directory: mobile
         env:
-          EXPO_PUBLIC_API_BASE_URL: https://talkzy-api.talkzy.workers.dev
+          EXPO_PUBLIC_API_BASE_URL: ${{ github.event.inputs.api_target == 'singapore-test' && 'https://talkzy2-singapore.onrender.com' || 'https://talkzy-api.talkzy.workers.dev' }}
         run: npx expo prebuild --platform android --clean --no-install
 
       - name: Configure global Maven Central mirror for Gradle
@@ -184,14 +208,14 @@ jobs:
       - name: Assemble standalone release APK
         working-directory: mobile/android
         env:
-          EXPO_PUBLIC_API_BASE_URL: https://talkzy-api.talkzy.workers.dev
+          EXPO_PUBLIC_API_BASE_URL: ${{ github.event.inputs.api_target == 'singapore-test' && 'https://talkzy2-singapore.onrender.com' || 'https://talkzy-api.talkzy.workers.dev' }}
         run: ./gradlew assembleRelease --no-daemon
 
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v6
         with:
-          name: TALKZY-Android-Release-APK
+          name: ${{ github.event.inputs.api_target == 'singapore-test' && 'TALKZY-Singapore-Test-APK' || 'TALKZY-Android-Release-APK' }}
           path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
