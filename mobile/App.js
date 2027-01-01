@@ -1805,6 +1805,10 @@ const micSeatLoadVersionRef = useRef(0);
 const micSeatActionVersionRef = useRef(0);
 const micSeatActionInFlightRef = useRef(0);
 const micSeatActionWaitersRef = useRef([]);
+const micSeatsRef = useRef(micSeats);
+const micControlsRef = useRef(micControls);
+micSeatsRef.current = micSeats;
+micControlsRef.current = micControls;
 
 function beginMicSeatAction() {
   micSeatActionInFlightRef.current += 1;
@@ -6164,11 +6168,11 @@ function renderRoomInterior() {
         game={micGame?.roomId === selectedRoom?.id ? micGame : null}
         reactions={roomReactions}
         onSeatPress={async seat => {
-          const occupiedSeat = micSeats.find(item => Number(item.seat_number) === Number(seat));
-          const isMySeat = occupiedSeat?.user_id === session?.user?.id;
-          const isOccupied = !!occupiedSeat;
-          const seatControl = micControls.find(item => Number(item.seat_number) === Number(seat)) || {};
-          const seatIsClosed = !!seatControl.seat_closed;
+          let occupiedSeat = micSeatsRef.current.find(item => Number(item.seat_number) === Number(seat));
+          let isMySeat = occupiedSeat?.user_id === session?.user?.id;
+          let isOccupied = !!occupiedSeat;
+          let seatControl = micControlsRef.current.find(item => Number(item.seat_number) === Number(seat)) || {};
+          let seatIsClosed = !!seatControl.seat_closed;
           const isRoomOwner = selectedRoom?.owner_id === session?.user?.id;
           const isRoomAdmin = roomPresence.some(person => person.user_id === session?.user?.id && person.presence_role === 'admin');
           const canControlMics = isRoomOwner || isRoomAdmin;
@@ -6189,8 +6193,18 @@ function renderRoomInterior() {
           const roomId = selectedRoom.id;
           const userId = session?.user?.id;
           const previousSeats = micSeats;
-          // Ignore rapid repeated taps while a seat request is still running.
-          if (micSeatActionInFlightRef.current > 0) return;
+          // Queue rapid taps instead of silently dropping them. Refresh authoritative
+          // seat state after the previous operation so the next tap acts on current data.
+          await waitForMicSeatActions();
+          if (roomChatActiveRoomIdRef.current !== roomId || activeAuthUserIdRef.current !== userId) return;
+          await loadRoomMicSeats(roomId);
+          occupiedSeat = micSeatsRef.current.find(item => Number(item.seat_number) === Number(seat));
+          isMySeat = occupiedSeat?.user_id === userId;
+          isOccupied = !!occupiedSeat;
+          seatControl = micControlsRef.current.find(item => Number(item.seat_number) === Number(seat)) || {};
+          seatIsClosed = !!seatControl.seat_closed;
+          if (seatIsClosed && !isMySeat) { Alert.alert('Seat closed', 'The room owner or admin has closed this seat.'); return; }
+          if (isOccupied && !isMySeat) { Alert.alert('Seat occupied', `${occupiedSeat.display_name || 'Someone'} is already on this microphone.`); return; }
           const actionVersion = ++micSeatActionVersionRef.current;
           const isCurrentRoomAction = () =>
             actionVersion === micSeatActionVersionRef.current &&
