@@ -117,9 +117,9 @@ jobs:
           for (const file of files) {
             if (!fs.existsSync(file)) continue;
             let xml = fs.readFileSync(file, 'utf8');
-            xml = xml.replace(/<(provider|activity|meta-data)\\b[^>]*>/gs, tag => {
+            xml = xml.replace(/<(provider|activity|meta-data)\b[^>]*>/gs, tag => {
               if (!targets.some(name => tag.includes(name))) return tag;
-              return tag.replace(/\\s+tools:replace="[^"]*"/g, '');
+              return tag.replace(/\s+tools:replace="[^"]*"/g, '');
             });
             fs.writeFileSync(file, xml);
             console.log('Checked manifest replacement markers:', file);
@@ -134,7 +134,7 @@ jobs:
           find mobile/android/app/build/outputs/apk -type f -name "*.apk" -print
 
       - name: Upload TALKZY APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: TALKZY-APK
           path: mobile/android/app/build/outputs/apk/**/*.apk
