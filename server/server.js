@@ -3996,18 +3996,23 @@ app.post('/api/rooms/:roomId/visit', userAuth, roomEntryLimiter, async (req, res
     if (room.status !== 'active') return res.status(409).json({ error: 'This room is closed.' });
     const userId = req.talkzyUser.id;
     let verifiedPasswordHash = null;
-    // Admin and member checks are independent; avoid serial database waits.
-    const isPrivilegedMember = room.owner_id === userId || (await Promise.all([
-      isRoomAdmin(room.id, userId),
-      isRoomMember(room.id, userId)
-    ])).some(Boolean);
-    if (room.room_type === 'locked' && !isPrivilegedMember) {
-      const password = String(req.body?.password || '');
-      const { data, error } = await db.from('talkzy_room_passwords')
-        .select('password_hash').eq('room_id', room.id).maybeSingle();
-      if (error) throw error;
-      if (!data || !await checkPassword(password, data.password_hash)) return res.status(403).json({ error: 'Incorrect room password.' });
-      verifiedPasswordHash = data.password_hash;
+    // Public-room entry does not need separate owner/admin/member lookups:
+    // talkzy_visit_room_atomic validates access and resolves member vs tourist
+    // in one database operation. Keep the extra membership check only for
+    // locked rooms, where existing members may enter without a password.
+    if (room.room_type === 'locked') {
+      const isPrivilegedMember = room.owner_id === userId || (await Promise.all([
+        isRoomAdmin(room.id, userId),
+        isRoomMember(room.id, userId)
+      ])).some(Boolean);
+      if (!isPrivilegedMember) {
+        const password = String(req.body?.password || '');
+        const { data, error } = await db.from('talkzy_room_passwords')
+          .select('password_hash').eq('room_id', room.id).maybeSingle();
+        if (error) throw error;
+        if (!data || !await checkPassword(password, data.password_hash)) return res.status(403).json({ error: 'Incorrect room password.' });
+        verifiedPasswordHash = data.password_hash;
+      }
     }
     const { data, error } = await db.rpc('talkzy_visit_room_atomic', {
       p_room_id: room.id,
