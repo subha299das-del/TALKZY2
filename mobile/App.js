@@ -5048,7 +5048,7 @@ async function toggleFollowRoom(room) {
       if (!room) {
         return Alert.alert('Room unavailable', 'This room could not be found or may have closed.');
       }
-    if (room.room_type === 'locked') {
+    if (room.room_type === 'locked' && room.owner_id !== session?.user?.id && !joinedRooms.some(item => item?.id === room.id) && !myRooms.some(item => item?.id === room.id)) {
       setJoinTargetRoom(room);
       setJoinMode('tourist');
       setJoinPassword('');
@@ -5083,6 +5083,7 @@ async function toggleFollowRoom(room) {
   }
 
   async function sendRoomImage() {
+    if (joiningRoom || roomEntryInFlightRef.current) return;
     if (!selectedRoom?.id) return;
     const roomId = selectedRoom.id;
     if (isRoomTourist && !touristsSendPic) {
@@ -5348,8 +5349,9 @@ function renderCreateRoom() {
 function handleRoomCardPress(room) {
   if (!room?.id) return;
   const isOwner = String(room.owner_id || '') === String(session?.user?.id || '');
-  // Locked rooms require a password for everyone except their owner.
-  if (room.room_type === 'locked' && !isOwner) {
+  const isMember = joinedRooms.some(item => item?.id === room.id) || myRooms.some(item => item?.id === room.id);
+  // Existing members and the owner can re-enter a locked room without re-entering its password.
+  if (room.room_type === 'locked' && !isOwner && !isMember) {
     setJoinTargetRoom(room);
     setJoinMode('tourist');
     setJoinPassword('');
