@@ -6332,6 +6332,7 @@ function renderRoomInterior() {
         roomChatActiveRoomIdRef.current === actionRoomId;
 
       (async () => {
+        let optimisticMicSnapshot = null;
         try {
           if (!isCurrentAction()) return;
 
@@ -6368,10 +6369,29 @@ function renderRoomInterior() {
             return;
           } else if (action === 'LEAVE_MIC') {
             if (!isOwnSelectedSeat) throw new Error('You are no longer sitting on this microphone.');
+            // Update the room immediately; restore the snapshot only if the server rejects it.
+            optimisticMicSnapshot = { seats: micSeats, isOnMic, myMicSeat, isMicMuted };
+            setMicSeats(current => current.filter(item => item.user_id !== actionUserId));
+            setIsOnMic(false);
+            setMyMicSeat(null);
+            setIsMicMuted(false);
             await api(`/api/rooms/${actionRoomId}/mic-seats`, { method: 'DELETE' });
           } else if (action === 'JOIN_MIC' || action === 'SWITCH_MIC_SEAT') {
             if (selectedOccupant && !isOwnSelectedSeat) throw new Error('This microphone is already occupied.');
             if (selectedControl.seat_closed) throw new Error('This seat is closed. Open it before joining.');
+            // Move the local seat before waiting for network round-trip.
+            optimisticMicSnapshot = { seats: micSeats, isOnMic, myMicSeat, isMicMuted };
+            const optimisticSeat = {
+              room_id: actionRoomId,
+              seat_number: actionSeat,
+              user_id: actionUserId,
+              display_name: profile?.display_name || displayName || 'You',
+              avatar_url: profile?.avatar_url || avatarUri || null,
+              is_muted: !!isMicMuted
+            };
+            setMicSeats(current => [...current.filter(item => item.user_id !== actionUserId), optimisticSeat]);
+            setIsOnMic(true);
+            setMyMicSeat(actionSeat);
             await api(`/api/rooms/${actionRoomId}/mic-seats/${actionSeat}`, { method: 'POST' });
           } else {
             const controlActions = {
@@ -6420,7 +6440,16 @@ function renderRoomInterior() {
           // Refresh authoritative state in the background after the action succeeds.
           void loadRoomMicSeats(actionRoomId);
         } catch (error) {
-          if (isCurrentAction()) Alert.alert('Microphone control', error.message || 'Could not update this microphone.');
+          if (isCurrentAction()) {
+            if (optimisticMicSnapshot) {
+              setMicSeats(optimisticMicSnapshot.seats);
+              setIsOnMic(optimisticMicSnapshot.isOnMic);
+              setMyMicSeat(optimisticMicSnapshot.myMicSeat);
+              setIsMicMuted(optimisticMicSnapshot.isMicMuted);
+              void loadRoomMicSeats(actionRoomId);
+            }
+            Alert.alert('Microphone control', error.message || 'Could not update this microphone.');
+          }
         } finally {
           endMicSeatAction();
         }
@@ -8040,21 +8069,69 @@ function renderRoomInterior() {
 
   
 function renderHourlyRoomEntry(room) {
-  if (!room?.id) return;
-  const isOwner=room.owner_id===session?.user?.id;
-  const isMember=isOwner||joinedRooms.some(item=>item.id===room.id);
-  if(room.room_type==='locked'&&!isMember){setJoinTargetRoom(room);setJoinMode('tourist');setJoinPassword('');setShowJoinPassword(true);return;}
-  const requestUserId=session?.user?.id;
-  if(!requestUserId)return;
-  (async()=>{try{
-    const pendingLeave=roomLeaveCleanupRef.current[room.id];if(pendingLeave)await pendingLeave;
-    await api(`/api/rooms/${room.id}/mic-seats`,{method:'DELETE'});
-    await api(`/api/rooms/${room.id}/presence/ping`,{method:'POST'});
-    await api(`/api/rooms/${room.id}/chat-session/start`,{method:'POST'});
-    await saveRecentRoom(room,requestUserId);roomChatActiveRoomIdRef.current=room.id;++roomChatLoadVersionRef.current;++micSeatActionVersionRef.current;
-    setShowRoomChatComposer(false);setRoomChatText('');setSelectedRoom(room);setIsRoomTourist(false);setIsRoomMinimized(false);
-    setMicCount(8);setMicSeats([]);setIsOnMic(false);setMyMicSeat(null);setIsMicMuted(false);setRoomChatMessages(createRoomEntryNotices(room));loadRoomMicSeats(room.id);loadRoomMessages(room.id);setScreen('roomInterior');
-  }catch(error){Alert.alert('Unable to enter room',error.message||'Please try again.');}})();
+  if (!room?.id || !session?.user?.id || roomEntryInFlightRef.current) return;
+  const isOwner = room.owner_id === session.user.id;
+  const isMember = isOwner || joinedRooms.some(item => item.id === room.id);
+  if (room.room_type === 'locked' && !isMember) {
+    setJoinTargetRoom(room);
+    setJoinMode('tourist');
+    setJoinPassword('');
+    setShowJoinPassword(true);
+    return;
+  }
+
+  const requestUserId = session.user.id;
+  const roomId = room.id;
+  roomEntryInFlightRef.current = true;
+  roomChatActiveRoomIdRef.current = roomId;
+  ++roomChatLoadVersionRef.current;
+  ++micSeatActionVersionRef.current;
+  ++micSeatLoadVersionRef.current;
+
+  // Show the room immediately. Presence, chat setup, history and stale-seat
+  // cleanup are background work and must not block navigation.
+  setShowRoomChatComposer(false);
+  setRoomChatText('');
+  setSelectedRoom(room);
+  setIsRoomTourist(false);
+  setIsRoomMinimized(false);
+  setMicCount(8);
+  setMicLayoutReady(false);
+  setMicSeats([]);
+  setMicControls([]);
+  setIsOnMic(false);
+  setMyMicSeat(null);
+  setIsMicMuted(false);
+  setRoomChatMessages(createRoomEntryNotices(room));
+  setScreen('roomInterior');
+
+  void (async () => {
+    try {
+      const pendingLeave = roomLeaveCleanupRef.current[roomId];
+      if (pendingLeave) await pendingLeave;
+      if (activeAuthUserIdRef.current !== requestUserId || roomChatActiveRoomIdRef.current !== roomId) return;
+
+      await api(`/api/rooms/${roomId}/mic-seats`, { method: 'DELETE' }).catch(error =>
+        console.log('Stale mic seat cleanup on entry:', error.message)
+      );
+
+      await Promise.allSettled([
+        api(`/api/rooms/${roomId}/presence/ping`, { method: 'POST' }),
+        api(`/api/rooms/${roomId}/chat-session/start`, { method: 'POST' }),
+        saveRecentRoom(room, requestUserId),
+        loadRoomMessages(roomId),
+        loadRoomPresence(roomId)
+      ]);
+
+      if (activeAuthUserIdRef.current === requestUserId && roomChatActiveRoomIdRef.current === roomId) {
+        await loadRoomMicSeats(roomId);
+      }
+    } catch (error) {
+      console.log('Room background startup:', error.message);
+    } finally {
+      roomEntryInFlightRef.current = false;
+    }
+  })();
 }
 
 function renderPopularRoomCard(room) {
