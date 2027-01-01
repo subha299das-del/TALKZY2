@@ -120,13 +120,10 @@ jobs:
           } else {
             throw new Error('Application element missing from app manifest');
           }
-          app = app.replace(/<(provider|activity)\b[^>]*>/gs, tag => {
-            if (/android:name="expo\.modules\.filesystem\.FileSystemFileProvider"/.test(tag) ||
-                /android:name="expo\.modules\.imagepicker\.ExpoCropImageActivity"/.test(tag)) {
-              return tag.replace(/\s+tools:replace="[^"]*"/g, '');
-            }
-            return tag;
-          });
+          app = app.replace(/<(provider|activity)\\b[^>]*>/gs, tag =>
+            tag.replace(/\\s+tools:replace="[^"]*"/g, '')
+          );
+          app = app.replace(/<meta-data\\b(?=[^>]*android:name="com\\.facebook\\.soloader\\.enabled")[^>]*\\/>/s, metadata);
           fs.writeFileSync(appManifest, app);
           if (!app.includes('tools:replace="android:value"')) throw new Error('SoLoader override verification failed');
           console.log('Inserted SoLoader override and removed unused app-manifest replacement markers.');
@@ -151,7 +148,7 @@ jobs:
           find mobile/android/app/build/outputs/apk -type f -name "*.apk" -print
 
       - name: Upload TALKZY APK
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: TALKZY-APK
           path: mobile/android/app/build/outputs/apk/**/*.apk
