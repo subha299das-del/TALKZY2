@@ -4934,14 +4934,42 @@ async function toggleFollowRoom(room) {
         console.log('Stale tourist visit cleanup:', cleanupError.message);
       }
     };
+    // Render the complete room shell immediately from the room-card payload.
+    // The authenticated visit is still required before server-backed actions/data
+    // are started; a rejected visit rolls the optimistic screen back.
+    roomChatActiveRoomIdRef.current = room.id;
+    ++roomChatLoadVersionRef.current;
+    ++micSeatActionVersionRef.current;
+    ++micSeatLoadVersionRef.current;
+    setShowJoinPassword(false);
+    setJoinPassword('');
+    setJoinTargetRoom(null);
+    setShowRoomChatComposer(false);
+    setRoomChatText('');
+    setSelectedRoom(room);
+    setIsRoomTourist(false);
+    setIsRoomMinimized(false);
+    setShowRoomMenu(false);
+    setMicCount(8);
+    setMicLayoutReady(true);
+    setMicSeats([]);
+    micSeatsRef.current = [];
+    setIsOnMic(false);
+    setMyMicSeat(null);
+    setIsMicMuted(false);
+    setRoomChatMessages(createRoomEntryNotices(room));
+    setTouristsOnMic(true);
+    setTouristsSendText(true);
+    setTouristsSendPic(false);
+    setScreen('roomInterior');
+
     try {
       const pendingLeave = roomLeaveCleanupRef.current[room.id];
       if (pendingLeave) await pendingLeave;
       if (!isCurrentUserRequest()) return;
 
-      // The visit endpoint is the only request that must complete before entry.
-      // Render the room immediately after it succeeds; do not hold the user on
-      // the room list while presence, chat-session, seat cleanup and history save run.
+      // Confirm membership/visitor access in the background while the room UI
+      // is already visible. No secondary data request blocks the first render.
       const result = await api(`/api/rooms/${room.id}/visit`, {
         method: 'POST',
         body: JSON.stringify({ password })
@@ -4951,31 +4979,7 @@ async function toggleFollowRoom(room) {
         return;
       }
 
-      roomChatActiveRoomIdRef.current = room.id;
-      ++roomChatLoadVersionRef.current;
-      ++micSeatActionVersionRef.current;
-      ++micSeatLoadVersionRef.current;
-      setShowJoinPassword(false);
-      setJoinPassword('');
-      setJoinTargetRoom(null);
-      setShowRoomChatComposer(false);
-      setRoomChatText('');
-      setSelectedRoom(room);
       setIsRoomTourist(result.mode === 'tourist');
-      setIsRoomMinimized(false);
-      setShowRoomMenu(false);
-      setMicCount(8);
-      setMicLayoutReady(true);
-      setMicSeats([]);
-      micSeatsRef.current = [];
-      setIsOnMic(false);
-      setMyMicSeat(null);
-      setIsMicMuted(false);
-      setRoomChatMessages(createRoomEntryNotices(room));
-      setTouristsOnMic(true);
-      setTouristsSendText(true);
-      setTouristsSendPic(false);
-      setScreen('roomInterior');
       // Fetch microphone state immediately; do not wait for chat, presence or badge requests.
       void loadRoomMicSeats(room.id);
 
@@ -5014,7 +5018,12 @@ async function toggleFollowRoom(room) {
         await Promise.allSettled(startupTasks);
       })();
     } catch (error) {
-      if (isCurrentUserRequest()) Alert.alert('Unable to visit', error.message || 'Could not enter this room as a tourist.');
+      if (isCurrentUserRequest()) {
+        // Access was not confirmed: leave the optimistic room shell and return
+        // to the room list without issuing a leave request for a failed visit.
+        exitCurrentRoom(true);
+        Alert.alert('Unable to visit', error.message || 'Could not enter this room.');
+      }
     } finally {
       roomEntryInFlightRef.current = false;
       if (isCurrentUserRequest()) setJoiningRoom(false);
