@@ -6198,9 +6198,24 @@ app.post('/api/rooms/:roomId/mic-seats/:seatNumber', userAuth, async (req, res) 
     return res.status(400).json({ error: 'Invalid microphone seat.' });
   }
   try {
-    // The database RPC performs room, live-presence, member/tourist,
-    // seat-lock, seat-count and occupancy checks atomically under one lock.
-    // Avoid separate preflight queries: they added latency and could go stale.
+    // Refresh live presence immediately before the atomic seat operation.
+    // The app heartbeat can be throttled while Android is backgrounded or under
+    // load; the mic RPC rejects presence older than 75 seconds. A fresh ping
+    // here prevents a visible room from intermittently losing mic permission.
+    const { error: presenceError } = await db.rpc('talkzy_room_presence_ping_atomic', {
+      p_room_id: roomId,
+      p_user_id: userId
+    });
+    if (presenceError) {
+      const message = presenceError.message || '';
+      if (/NOT_IN_ROOM|USER_KICKED/i.test(message)) return res.status(403).json({ error: 'Your live room connection has expired. Please re-enter the room and try again.' });
+      if (/ROOM_CLOSED/i.test(message)) return res.status(409).json({ error: 'This room is no longer active.' });
+      if (/ROOM_NOT_FOUND/i.test(message)) return res.status(409).json({ error: 'This room is no longer active.' });
+      throw presenceError;
+    }
+
+    // The database RPC performs seat-lock, seat-count and occupancy checks
+    // atomically under one lock.
     const { data, error } = await db.rpc('talkzy_take_mic_seat', {
       p_room_id: roomId,
       p_seat_number: seatNumber,
@@ -6303,6 +6318,20 @@ app.patch('/api/rooms/:roomId/mic-seats/mute', userAuth, async (req, res) => {
 
     if (typeof isMuted !== 'boolean') {
       return res.status(400).json({ error: 'Mute status must be true or false.' });
+    }
+
+    // As with joining a seat, refresh presence immediately before mute/unmute.
+    // This avoids false expiry when Android delays the periodic heartbeat.
+    const { error: presenceError } = await db.rpc('talkzy_room_presence_ping_atomic', {
+      p_room_id: room.id,
+      p_user_id: userId
+    });
+    if (presenceError) {
+      const message = presenceError.message || '';
+      if (/NOT_IN_ROOM|USER_KICKED/i.test(message)) return res.status(403).json({ error: 'Your live room connection has expired. Please re-enter the room and try again.' });
+      if (/ROOM_CLOSED/i.test(message)) return res.status(409).json({ error: 'This room is closed.' });
+      if (/ROOM_NOT_FOUND/i.test(message)) return res.status(404).json({ error: 'Room not found.' });
+      throw presenceError;
     }
 
     const { data, error } = await db.rpc('talkzy_set_mic_mute_atomic', {
