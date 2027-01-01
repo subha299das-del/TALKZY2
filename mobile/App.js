@@ -4855,19 +4855,20 @@ async function toggleFollowRoom(room) {
         body: JSON.stringify({ password })
       });
       if (!isCurrentUserRequest()) return false;
-      // Joining a room also places it in the user's Recent list.
-      await saveRecentRoom(room, requestUserId);
-      if (!isCurrentUserRequest()) return false;
-      await loadJoinedRooms();
-      if (!isCurrentUserRequest()) return false;
+      // Do not make room entry wait for list/detail refreshes. Membership is
+      // committed now; refresh secondary views in the background, then open
+      // the live room through the same fast visit path used by room visitors.
+      void loadJoinedRooms();
       if (roomDetailsIdRef.current === room.id) {
         setRoomRelationship(current => ({ ...current, isOwner: false, isMember: true, isAdmin: false }));
-        const members = await api(`/api/rooms/${room.id}/members`).catch(() => null);
-        if (members?.members && roomDetailsIdRef.current === room.id) setRoomDetailMembers(members.members);
+        void api(`/api/rooms/${room.id}/members`).then(members => {
+          if (members?.members && roomDetailsIdRef.current === room.id) setRoomDetailMembers(members.members);
+        }).catch(() => {});
       }
       setIsRoomTourist(false);
       setShowJoinPassword(false); setJoinPassword(''); setJoinTargetRoom(null);
-      Alert.alert('Success', `You have joined ${room.room_name} as a member.`);
+      setRoomDetailsVisible(false);
+      await submitRoomVisit(room, password);
       return true;
     } catch (error) {
       if (isCurrentUserRequest()) Alert.alert('Unable to join', error.message || 'Could not join this room.');
@@ -6169,8 +6170,9 @@ function renderRoomInterior() {
           const canControlMics = isRoomOwner || isRoomAdmin;
           if (isRoomTourist && !touristsOnMic && !canControlMics) return;
           if (canControlMics) {
-            // Owner/admin popup is only available on their own seat or an empty seat.
-            // Tapping another member's occupied seat must not open the controls.
+            // Owner/admin controls are available only on their own seat or an
+            // empty seat. An occupied seat belonging to someone else is inert.
+            if (isOccupied && !isMySeat) return;
             setMicControlSeat(seat);
             setShowMicControlPopup(true);
             return;
