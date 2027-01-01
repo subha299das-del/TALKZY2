@@ -242,22 +242,33 @@ async function getTalkzySecurityDeviceId() {
 }
 
 async function api(path, options = {}) {
-  // Prepare independent request credentials concurrently. The JWT helper
-  // already shares in-flight refreshes and caches valid tokens.
+  // Start the deadline before authentication. Previously a stalled Appwrite
+  // JWT refresh happened before the AbortController existed, leaving room
+  // microphone actions waiting indefinitely without reaching fetch().
   const suppliedAuthorization =
     options.headers?.Authorization || options.headers?.authorization;
   const securityDeviceIdPromise = getTalkzySecurityDeviceId();
-  let accessToken = null;
-  try {
-    accessToken = await appwriteCreateJwt();
-  } catch (error) {
-    if (!suppliedAuthorization && error?.code !== 401 && error?.code !== 404) throw error;
-  }
-
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 90000);
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  let accessToken = null;
 
   try {
+    const authPromise = appwriteCreateJwt();
+    const authTimeoutPromise = new Promise((_, reject) => {
+      if (controller.signal.aborted) {
+        reject(new Error('The request timed out. Please try again.'));
+        return;
+      }
+      controller.signal.addEventListener('abort', () => {
+        reject(new Error('The request timed out. Please try again.'));
+      }, { once: true });
+    });
+    try {
+      accessToken = await Promise.race([authPromise, authTimeoutPromise]);
+    } catch (error) {
+      if (!suppliedAuthorization && error?.code !== 401 && error?.code !== 404) throw error;
+    }
+
     const securityDeviceId = await securityDeviceIdPromise;
     const response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
