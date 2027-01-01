@@ -351,10 +351,12 @@ async function userAuth(req, res, next) {
       }
     }
     if (!['GET','HEAD','OPTIONS'].includes(req.method.toUpperCase())) {
-      const userAllowed = await checkPersistentRateLimit('user_write', userHash, 120, 60);
-      const deviceAllowed = deviceHash
-        ? await checkPersistentRateLimit('device_write', deviceHash, 180, 60)
-        : true;
+      // These independent counters share the same window; update them in
+      // parallel so every authenticated write avoids an extra DB round-trip.
+      const [userAllowed, deviceAllowed] = await Promise.all([
+        checkPersistentRateLimit('user_write', userHash, 120, 60),
+        deviceHash ? checkPersistentRateLimit('device_write', deviceHash, 180, 60) : Promise.resolve(true)
+      ]);
       if (!userAllowed || !deviceAllowed) {
         await recordSecurityEvent({
           type: 'persistent_write_rate_limit', severity: 'medium',
@@ -4019,10 +4021,15 @@ app.post('/api/rooms/:roomId/visit', userAuth, roomEntryLimiter, async (req, res
       if (/room_not_found/i.test(error.message || '')) return res.status(404).json({ error: 'Room not found.' });
       throw error;
     }
-    const { error: visitEventError } = await db.from('talkzy_room_visit_events')
-      .insert({ room_id: room.id, user_id: userId });
-    if (visitEventError) console.error('Could not record hourly room visit:', visitEventError.message);
+    // The event is analytics-only; do not make the room-entry response wait
+    // for this second database write after the atomic visit has succeeded.
     res.set('Cache-Control', 'no-store').json(data || { visited: true, mode: 'tourist', roomId: room.id });
+    void db.from('talkzy_room_visit_events')
+      .insert({ room_id: room.id, user_id: userId })
+      .then(({ error: visitEventError }) => {
+        if (visitEventError) console.error('Could not record hourly room visit:', visitEventError.message);
+      })
+      .catch(error => console.error('Could not record hourly room visit:', error.message));
   } catch (error) {
     console.error('Could not enter room as tourist:', error.message);
     res.status(500).json({ error: 'Could not enter this room as a tourist.' });
