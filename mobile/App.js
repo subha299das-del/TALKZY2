@@ -4939,10 +4939,10 @@ async function toggleFollowRoom(room) {
       setScreen('roomInterior');
 
       // Non-critical startup requests now run after the room is visible.
-      // Seat cleanup must finish before fetching seats to avoid restoring a stale seat.
+      // Do not DELETE the user's mic seat here: the room is already interactive,
+      // so that request can race with a new JOIN_MIC and erase the fresh seat.
+      // Normal room exit performs atomic seat cleanup.
       void (async () => {
-        const seatCleanup = api(`/api/rooms/${room.id}/mic-seats`, { method: 'DELETE' })
-          .catch(error => console.log('Stale mic seat cleanup on entry:', error.message));
         const startupTasks = [
           api(`/api/rooms/${room.id}/presence/ping`, { method: 'POST' })
             .catch(error => console.log('Room presence ping error:', error.message)),
@@ -4970,7 +4970,7 @@ async function toggleFollowRoom(room) {
           })(),
           loadRoomMessages(room.id)
         ];
-        await Promise.allSettled([seatCleanup, ...startupTasks]);
+        await Promise.allSettled(startupTasks);
         if (isCurrentUserRequest() && roomChatActiveRoomIdRef.current === room.id) {
           await loadRoomMicSeats(room.id);
         }
@@ -8127,10 +8127,9 @@ function renderHourlyRoomEntry(room) {
       if (pendingLeave) await pendingLeave;
       if (activeAuthUserIdRef.current !== requestUserId || roomChatActiveRoomIdRef.current !== roomId) return;
 
-      await api(`/api/rooms/${roomId}/mic-seats`, { method: 'DELETE' }).catch(error =>
-        console.log('Stale mic seat cleanup on entry:', error.message)
-      );
-
+      // The room exit flow already clears this user's mic seat atomically.
+      // Never issue a delayed LEAVE request after the room is interactive:
+      // it can arrive after JOIN_MIC and immediately remove the newly joined seat.
       await Promise.allSettled([
         api(`/api/rooms/${roomId}/presence/ping`, { method: 'POST' }),
         api(`/api/rooms/${roomId}/chat-session/start`, { method: 'POST' }),
