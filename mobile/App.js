@@ -6225,30 +6225,25 @@ function renderRoomInterior() {
           }
           const roomId = selectedRoom.id;
           const userId = session?.user?.id;
-          let previousSeats = micSeatsRef.current;
-          // Queue rapid taps instead of silently dropping them. Refresh authoritative
-          // seat state after the previous operation so the next tap acts on current data.
-          const releaseMicActionQueue = await acquireMicSeatActionQueue();
-          if (roomChatActiveRoomIdRef.current !== roomId || activeAuthUserIdRef.current !== userId) {
-            releaseMicActionQueue();
-            return;
-          }
-          previousSeats = micSeatsRef.current;
-          occupiedSeat = micSeatsRef.current.find(item => Number(item.seat_number) === Number(seat));
+          const previousSeats = micSeatsRef.current;
+          // Validate against the latest locally displayed state, then update the
+          // seat immediately. Network dispatch is paced separately below.
+          occupiedSeat = previousSeats.find(item => Number(item.seat_number) === Number(seat));
           isMySeat = occupiedSeat?.user_id === userId;
           isOccupied = !!occupiedSeat;
           seatControl = micControlsRef.current.find(item => Number(item.seat_number) === Number(seat)) || {};
           seatIsClosed = !!seatControl.seat_closed;
-          if (seatIsClosed && !isMySeat) { releaseMicActionQueue(); Alert.alert('Seat closed', 'The room owner or admin has closed this seat.'); return; }
-          if (isOccupied && !isMySeat) { releaseMicActionQueue(); Alert.alert('Seat occupied', `${occupiedSeat.display_name || 'Someone'} is already on this microphone.`); return; }
+          if (seatIsClosed && !isMySeat) { Alert.alert('Seat closed', 'The room owner or admin has closed this seat.'); return; }
+          if (isOccupied && !isMySeat) { Alert.alert('Seat occupied', `${occupiedSeat.display_name || 'Someone'} is already on this microphone.`); return; }
           const actionVersion = ++micSeatActionVersionRef.current;
           const isCurrentRoomAction = () =>
             actionVersion === micSeatActionVersionRef.current &&
             activeAuthUserIdRef.current === userId &&
             roomChatActiveRoomIdRef.current === roomId;
           ++micSeatLoadVersionRef.current;
-          if (roomChatActiveRoomIdRef.current !== roomId) { releaseMicActionQueue(); return; }
+          if (roomChatActiveRoomIdRef.current !== roomId) return;
           beginMicSeatAction();
+          let releaseMicActionQueue = null;
           try {
             if (isMySeat) {
               const nextSeats = micSeatsRef.current.filter(item => item.user_id !== userId);
@@ -6257,6 +6252,8 @@ function renderRoomInterior() {
               setIsOnMic(false);
               setMyMicSeat(null);
               setIsMicMuted(false);
+              releaseMicActionQueue = await acquireMicSeatActionQueue();
+              if (!isCurrentRoomAction()) return;
               await api(`/api/rooms/${roomId}/mic-seats`, { method: 'DELETE' });
               return;
             }
@@ -6273,6 +6270,8 @@ function renderRoomInterior() {
             setIsOnMic(true);
             setMyMicSeat(seat);
             setIsMicMuted(preservedMute);
+            releaseMicActionQueue = await acquireMicSeatActionQueue();
+            if (!isCurrentRoomAction()) return;
             await api(`/api/rooms/${roomId}/mic-seats/${seat}`, { method: 'POST' });
           } catch (error) {
             if (!isCurrentRoomAction()) return;
@@ -6282,7 +6281,7 @@ function renderRoomInterior() {
             if (isCurrentRoomAction()) Alert.alert('Microphone error', error.message || 'Could not change microphone seat.');
           } finally {
             endMicSeatAction();
-            releaseMicActionQueue();
+            if (releaseMicActionQueue) releaseMicActionQueue();
           }
         }}
       />
