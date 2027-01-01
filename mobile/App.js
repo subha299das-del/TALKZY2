@@ -5893,7 +5893,11 @@ function renderRoomInterior() {
         onDetails={() => openRoomDetails(selectedRoom)}
         onLevel={() => setShowRoomLevel(true)}
         onFamilyPage={familyId => { if (!familyId) return; setFamilyShortcutId(familyId); setActiveTab('Me'); setMePage('family'); }}
-        onMicLayout={() => setShowMicCountPicker(true)}
+        canManageMicLayout={selectedRoom?.owner_id === session?.user?.id}
+        onMicLayout={() => {
+          if (selectedRoom?.owner_id !== session?.user?.id || micLayoutSaveInFlightRef.current) return;
+          setShowMicCountPicker(true);
+        }}
         onShare={async () => {
           try { await Share.share({ message: `Join my room "${selectedRoom.room_name || selectedRoom.name || 'Room'}" on TALKZY!` }); }
           catch (error) { console.log('Room share error:', error.message); }
@@ -7576,7 +7580,7 @@ function renderRoomInterior() {
 
       {/* ROOM TYPE / MICROPHONE LAYOUT POPUP */}
       <Modal
-        visible={showMicCountPicker}
+        visible={showMicCountPicker && selectedRoom?.owner_id === session?.user?.id}
         transparent
         statusBarTranslucent
         animationType="none"
@@ -7603,15 +7607,22 @@ function renderRoomInterior() {
                       setMicLayoutSaving(true);
                       try {
                         const roomId = selectedRoom.id;
+                        if (selectedRoom.owner_id !== session?.user?.id) {
+                          throw new Error('Only the room owner can change microphone layout.');
+                        }
                         const result = await api(`/api/rooms/${roomId}/mic-count`, {
                           method: 'PATCH',
                           body: JSON.stringify({ micCount: layout.count, micLayout: layoutKey })
                         });
                         if (selectedRoomIdRef.current !== roomId || roomChatActiveRoomIdRef.current !== roomId) return;
+                        // The layout RPC already removes seats above the new limit.
+                        // Update both local lists immediately instead of issuing a
+                        // second GET that made the picker feel slow after selection.
                         setMicCount(Number(result?.micCount) || layout.count);
                         setMicLayout(result?.micLayout || layoutKey);
-                        if (Array.isArray(result?.seats)) setMicSeats(result.seats);
-                        else await loadRoomMicSeats(roomId);
+                        setMicSeats(current => current.filter(seat => Number(seat.seat_number) <= layout.count));
+                        setMicControls(current => current.filter(control => Number(control.seat_number) <= layout.count));
+                        setShowMicCountPicker(false);
                       } catch (error) {
                         Alert.alert('Room Layout', error.message || 'Could not change microphone layout.');
                       } finally {
