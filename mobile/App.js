@@ -9652,6 +9652,30 @@ function renderEvents() {
     } catch (error) { Alert.alert('Profile unavailable',error?.message || 'Could not load this profile.'); }
   }
 
+  async function sendProfileFriendRequest(person) {
+    const userId = session?.user?.id;
+    const targetId = person?.id;
+    if (!userId || !targetId || String(targetId) === String(userId)) return;
+    if (messageFriends.some(item => String(item.friend_id || '') === String(targetId))) {
+      return Alert.alert('Already friends', 'This person is already in your friend list.');
+    }
+    const existing = friendRequests.find(item =>
+      (String(item.sender_id) === String(userId) && String(item.recipient_id) === String(targetId)) ||
+      (String(item.sender_id) === String(targetId) && String(item.recipient_id) === String(userId))
+    );
+    if (existing?.status === 'pending') return Alert.alert('Request pending', 'A friend request already exists between you.');
+    try {
+      const { data, error } = await talkzyData.from('talkzy_friend_requests')
+        .insert({ sender_id: userId, recipient_id: targetId, status: 'pending' })
+        .select('id,sender_id,recipient_id,status,created_at').single();
+      if (error) throw error;
+      setFriendRequests(current => [...current, { ...data, otherUser: person, direction: 'sent' }]);
+      Alert.alert('Friend request sent', 'Your friend request has been sent.');
+    } catch (error) {
+      Alert.alert('Friend request', error?.message || 'Could not send the request.');
+    }
+  }
+
   const cpSpaceProfileBannerImages = [
     require('./assets/cp space banner 01.png'), require('./assets/cp space banner 02.png'),
     require('./assets/cp space banner 03.png'), require('./assets/cp space banner 04.png'),
@@ -9771,7 +9795,7 @@ function renderEvents() {
           {!isSelf && <View style={{position:'absolute',left:0,right:0,bottom:0,minHeight:62,paddingHorizontal:12,paddingVertical:9,backgroundColor:'#FFFFFF',borderTopWidth:1,borderTopColor:'#EDEFF1',flexDirection:'row',alignItems:'center',gap:8}}>
             <TouchableOpacity
               disabled={isFriend || hasPendingFriendRequest}
-              onPress={()=>sendMessageFriendRequest(u)}
+              onPress={()=>sendProfileFriendRequest(u)}
               style={{flex:1,height:38,borderRadius:22,backgroundColor:isFriend?'#E9ECEF':hasPendingFriendRequest?'#F1F2F4':'#20C99C',alignItems:'center',justifyContent:'center'}}>
               <Text style={{fontSize:12,fontWeight:'900',color:isFriend?'#727982':'#FFFFFF'}}>{isFriend?'✓ Friend':hasPendingFriendRequest?'Requested':'＋ Friend'}</Text>
             </TouchableOpacity>
