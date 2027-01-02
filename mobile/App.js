@@ -1333,6 +1333,7 @@ const [bio, setBio] = useState('');
   const [levelTab, setLevelTab] = useState('Wealth');
   const [publicProfileUser, setPublicProfileUser] = useState(null);
   const [publicProfileFriendState, setPublicProfileFriendState] = useState('unknown');
+  const [publicProfileFollowing, setPublicProfileFollowing] = useState(false);
   const [publicCpSpaceVisible, setPublicCpSpaceVisible] = useState(false);
   const [cpCertificateVisible, setCpCertificateVisible] = useState(false);
   const [publicCpRelationship, setPublicCpRelationship] = useState(null);
@@ -9661,6 +9662,11 @@ function renderEvents() {
       } else {
         setPublicProfileFriendState('not-friend');
       }
+      const { data: followRow, error: followError } = await talkzyData
+        .from('talkzy_moment_follows').select('follower_id')
+        .eq('follower_id', currentUserId).eq('followed_id', targetUserId).maybeSingle();
+      if (followError) throw followError;
+      setPublicProfileFollowing(!!followRow);
     } catch (error) {
       console.log('Public profile friendship lookup:', error?.message || error);
       setPublicProfileFriendState('unknown');
@@ -9690,6 +9696,21 @@ function renderEvents() {
       if (isOwnProfile) setPublicProfileFriendState('self');
       else await loadPublicProfileFriendState(result.profile.id);
     } catch (error) { Alert.alert('Profile unavailable',error?.message || 'Could not load this profile.'); }
+  }
+
+  async function followPublicProfile(person) {
+    const followerId = session?.user?.id;
+    const followedId = person?.id;
+    if (!followerId || !followedId || String(followerId) === String(followedId) || publicProfileFollowing) return;
+    try {
+      const { error } = await talkzyData.from('talkzy_moment_follows')
+        .insert({ follower_id: followerId, followed_id: followedId });
+      if (error && !String(error.message || '').toLowerCase().includes('duplicate')) throw error;
+      setPublicProfileFollowing(true);
+      Alert.alert('Following', 'You are now following this user.');
+    } catch (error) {
+      Alert.alert('Follow failed', error?.message || 'Could not follow this user.');
+    }
   }
 
   async function sendProfileFriendRequest(person) {
@@ -9853,7 +9874,7 @@ function renderEvents() {
             {isFriend ? <>
               <View style={{flex:1,height:40,borderRadius:22,backgroundColor:'#E5E7EB',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'900',color:'#7B8189'}}>✓ Friend</Text></View>
               <TouchableOpacity onPress={()=>{setSelectedRoomChatUser({...u,id:u.id});setActiveTab('Message');setScreen('main');}} style={{flex:1,height:40,borderRadius:22,backgroundColor:'#20C99C',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'900',color:'#FFFFFF'}}>☏ Message</Text></TouchableOpacity>
-              <TouchableOpacity onPress={()=>Alert.alert('Follow','Follow service is not available in the current backend yet.')} style={{flex:1,height:40,borderRadius:22,backgroundColor:'#20C99C',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'900',color:'#FFFFFF'}}>♡ Follow</Text></TouchableOpacity>
+              <TouchableOpacity disabled={publicProfileFollowing} onPress={()=>followPublicProfile(u)} style={{flex:1,height:40,borderRadius:22,backgroundColor:publicProfileFollowing?'#E5E7EB':'#20C99C',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'900',color:publicProfileFollowing?'#727982':'#FFFFFF'}}>{publicProfileFollowing?'✓ Following':'♡ Follow'}</Text></TouchableOpacity>
             </> : <>
               <TouchableOpacity disabled={isFriendRequestPending || publicProfileFriendState==='checking'} onPress={()=>sendProfileFriendRequest(u)} style={{width:112,height:40,borderRadius:22,backgroundColor:isFriendRequestPending?'#E5E7EB':'#20C99C',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:11,fontWeight:'900',color:isFriendRequestPending?'#7B8189':'#FFFFFF'}}>{publicProfileFriendState==='incoming'?'Request received':isFriendRequestPending?'Requested':publicProfileFriendState==='checking'?'Checking…':'＋ Friend'}</Text></TouchableOpacity>
               <View style={{flex:1,height:40,borderRadius:22,backgroundColor:'#20C99C',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'900',color:'#FFFFFF'}}>Chat after becoming friends</Text></View>
