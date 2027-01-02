@@ -9661,7 +9661,12 @@ function renderEvents() {
   function renderPublicProfile() {
     if (publicCpSpaceVisible && publicProfileUser?.id) return <CPSpaceScreen onClose={() => setPublicCpSpaceVisible(false)} api={api} profile={publicProfileUser} userId={session?.user?.id} targetUserId={publicProfileUser.id} readOnly />;
     const u = publicProfileUser || profile || {};
-    const isSelf = u.id === session?.user?.id;
+    const isSelf = String(u.id || '') === String(session?.user?.id || '');
+    const isFriend = !isSelf && messageFriends.some(item => String(item.friend_id || item.profile?.id || '') === String(u.id || ''));
+    const hasPendingFriendRequest = !isSelf && friendRequests.some(item =>
+      item.status === 'pending' &&
+      String(item.otherUser?.id || item.sender_id || item.recipient_id || '') === String(u.id || '')
+    );
     const avatar = u.avatar_url || u.photo_url || u.avatar || u.avatarUri;
     const displayNameValue = u.display_name || u.name || 'TALKZY User';
     const cpPartner = publicCpProfileRelationship?.partner || {};
@@ -9763,7 +9768,24 @@ function renderEvents() {
             {profileRow('Mount','('+count(u.mount_count)+')')}
             <View style={{padding:15}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Gift ({count(u.gift_count)})</Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:12}}>Gift collection</Text></View>
           </View>}
-          {!isSelf && <View style={{padding:14,backgroundColor:'#FFFFFF',marginTop:8}}><TouchableOpacity onPress={()=>Alert.alert('Follow','Follow feature is not connected yet.')} style={{backgroundColor:'#20C9A0',borderRadius:22,padding:12,alignItems:'center'}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>Follow</Text></TouchableOpacity></View>}
+          {!isSelf && <View style={{position:'absolute',left:0,right:0,bottom:0,minHeight:62,paddingHorizontal:12,paddingVertical:9,backgroundColor:'#FFFFFF',borderTopWidth:1,borderTopColor:'#EDEFF1',flexDirection:'row',alignItems:'center',gap:8}}>
+            <TouchableOpacity
+              disabled={isFriend || hasPendingFriendRequest}
+              onPress={()=>sendMessageFriendRequest(u)}
+              style={{flex:1,height:38,borderRadius:22,backgroundColor:isFriend?'#E9ECEF':hasPendingFriendRequest?'#F1F2F4':'#20C99C',alignItems:'center',justifyContent:'center'}}>
+              <Text style={{fontSize:12,fontWeight:'900',color:isFriend?'#727982':'#FFFFFF'}}>{isFriend?'✓ Friend':hasPendingFriendRequest?'Requested':'＋ Friend'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={()=>{setSelectedRoomChatUser({...u,id:u.id});setActiveTab('Message');setScreen('main');}}
+              style={{flex:1,height:38,borderRadius:22,backgroundColor:'#20C99C',alignItems:'center',justifyContent:'center'}}>
+              <Text style={{fontSize:12,fontWeight:'900',color:'#FFFFFF'}}>✉ Message</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={()=>Alert.alert('Follow','Follow action is not yet connected to the follow service.')}
+              style={{flex:1,height:38,borderRadius:22,backgroundColor:'#20C99C',alignItems:'center',justifyContent:'center'}}>
+              <Text style={{fontSize:12,fontWeight:'900',color:'#FFFFFF'}}>♡ Follow</Text>
+            </TouchableOpacity>
+          </View>}
         </ScrollView>
         <Modal visible={cpCertificateVisible} transparent animationType="fade" onRequestClose={()=>setCpCertificateVisible(false)}>
           <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.82)',justifyContent:'center',alignItems:'center',padding:18}}>
