@@ -1217,6 +1217,17 @@ app.get('/api/profile', userAuth, async (req, res) => {
     ]);
     const profile = profileResult.rows[0] || null;
     const privateProfile = privateResult.rows[0] || null;
+    let socialCounts = { visitor_count: 0, fans_count: 0, follow_count: 0 };
+    if (profile) {
+      const [visitors, fans, following] = await Promise.all([
+        pool.query('SELECT count(*)::int AS count FROM public.talkzy_profile_visitors WHERE profile_id=$1', [userId]),
+        db.from('talkzy_moment_follows').select('follower_id', { count: 'exact', head: true }).eq('followed_id', userId),
+        db.from('talkzy_moment_follows').select('followed_id', { count: 'exact', head: true }).eq('follower_id', userId)
+      ]);
+      if (fans.error) throw fans.error;
+      if (following.error) throw following.error;
+      socialCounts = { visitor_count: Number(visitors.rows[0]?.count || 0), fans_count: Number(fans.count || 0), follow_count: Number(following.count || 0) };
+    }
     const experienceStats = experienceResult.rows[0] || {
       wealth_exp: 0, charm_exp: 0, active_exp: 0,
       wealth_coin_remainder: 0, charm_coin_remainder: 0
@@ -1224,7 +1235,7 @@ app.get('/api/profile', userAuth, async (req, res) => {
     const activityLevel = talkzyActivityLevel(experienceStats.active_exp);
     const family = await getFamilyProfileSummary(userId);
     return res.set('Cache-Control', 'no-store').json({
-      profile: profile ? { ...profile, family } : null,
+      profile: profile ? { ...profile, ...socialCounts, family } : null,
       privateProfile,
       experience: {
         ...experienceStats,
@@ -1249,6 +1260,33 @@ app.get('/api/public-profile/:talkzyId', userAuth, async (req, res) => {
       .eq('talkzy_id', lookup).maybeSingle();
     if (error) throw error;
     if (!profile) return res.status(404).json({ error: 'Profile not found.' });
+    // Count each distinct signed-in visitor once per profile. Self-visits are excluded.
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS public.talkzy_profile_visitors (
+        profile_id uuid NOT NULL REFERENCES public.talkzy_profiles(id) ON DELETE CASCADE,
+        visitor_id uuid NOT NULL REFERENCES public.talkzy_profiles(id) ON DELETE CASCADE,
+        first_visited_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (profile_id, visitor_id),
+        CHECK (profile_id <> visitor_id)
+      )
+    `);
+    const visitorId = req.talkzyUser.id;
+    if (visitorId && visitorId !== profile.id) {
+      await pool.query(
+        'INSERT INTO public.talkzy_profile_visitors (profile_id, visitor_id) VALUES ($1,$2) ON CONFLICT (profile_id,visitor_id) DO NOTHING',
+        [profile.id, visitorId]
+      );
+    }
+    const [visitorCount, fansCount, followCount] = await Promise.all([
+      pool.query('SELECT count(*)::int AS count FROM public.talkzy_profile_visitors WHERE profile_id=$1', [profile.id]),
+      db.from('talkzy_moment_follows').select('follower_id', { count: 'exact', head: true }).eq('followed_id', profile.id),
+      db.from('talkzy_moment_follows').select('followed_id', { count: 'exact', head: true }).eq('follower_id', profile.id)
+    ]);
+    if (fansCount.error) throw fansCount.error;
+    if (followCount.error) throw followCount.error;
+    profile.visitor_count = Number(visitorCount.rows[0]?.count || 0);
+    profile.fans_count = Number(fansCount.count || 0);
+    profile.follow_count = Number(followCount.count || 0);
     const { data: experience, error: experienceError } = await db.from('talkzy_user_experience')
       .select('wealth_exp,charm_exp,active_exp,wealth_coin_remainder,charm_coin_remainder')
       .eq('user_id', profile.id).maybeSingle();
