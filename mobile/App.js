@@ -9037,10 +9037,12 @@ function renderEvents() {
       const { error } = await talkzyData.from('talkzy_moment_follows').delete().eq('follower_id', userId).eq('followed_id', authorId);
       if (error) return Alert.alert('Follow', error.message);
       setMomentFollowingIds(items => items.filter(id => id !== authorId));
+      setProfile(current => current ? { ...current, follow_count: Math.max(0, Number(current.follow_count || 0) - 1) } : current);
     } else {
       const { error } = await talkzyData.from('talkzy_moment_follows').insert({ follower_id: userId, followed_id: authorId });
       if (error) return Alert.alert('Follow', error.message);
       setMomentFollowingIds(items => [...items, authorId]);
+      setProfile(current => current ? { ...current, follow_count: Number(current.follow_count || 0) + 1 } : current);
     }
     setMomentRows(rows => rows.map(row => row.author_id === authorId ? { ...row, is_following: !following } : row));
   }
@@ -9705,8 +9707,13 @@ function renderEvents() {
     try {
       const { error } = await talkzyData.from('talkzy_moment_follows')
         .insert({ follower_id: followerId, followed_id: followedId });
-      if (error && !String(error.message || '').toLowerCase().includes('duplicate')) throw error;
+      const duplicate = !!error && String(error.message || '').toLowerCase().includes('duplicate');
+      if (error && !duplicate) throw error;
       setPublicProfileFollowing(true);
+      if (!duplicate) {
+        setProfile(current => current ? { ...current, follow_count: Number(current.follow_count || 0) + 1 } : current);
+        setPublicProfileUser(current => current ? { ...current, fans_count: Number(current.fans_count || 0) + 1 } : current);
+      }
       Alert.alert('Following', 'You are now following this user.');
     } catch (error) {
       Alert.alert('Follow failed', error?.message || 'Could not follow this user.');
