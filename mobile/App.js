@@ -1332,6 +1332,7 @@ const [bio, setBio] = useState('');
    }, [session?.user?.id]);
   const [levelTab, setLevelTab] = useState('Wealth');
   const [publicProfileUser, setPublicProfileUser] = useState(null);
+  const [publicProfileFriendState, setPublicProfileFriendState] = useState('unknown');
   const [publicCpSpaceVisible, setPublicCpSpaceVisible] = useState(false);
   const [cpCertificateVisible, setCpCertificateVisible] = useState(false);
   const [publicCpRelationship, setPublicCpRelationship] = useState(null);
@@ -9634,12 +9635,45 @@ function renderEvents() {
     return <WalletScreens api={api} screen={type === 'gold' ? 'walletGold' : 'walletDiamond'} setScreen={setScreen} onBack={screen === 'wallet' ? returnFromWalletPage : () => setScreen('wallet')} walletBalance={walletBalance} diamondBalance={diamondBalance} setWalletBalance={setWalletBalance} setDiamondBalance={setDiamondBalance} />;
   }
 
+  async function loadPublicProfileFriendState(targetUserId) {
+    const currentUserId = session?.user?.id;
+    if (!currentUserId || !targetUserId || String(currentUserId) === String(targetUserId)) {
+      setPublicProfileFriendState('self');
+      return;
+    }
+    setPublicProfileFriendState('checking');
+    const low = [String(currentUserId), String(targetUserId)].sort()[0];
+    const high = [String(currentUserId), String(targetUserId)].sort()[1];
+    try {
+      const { data: friendship, error: friendshipError } = await talkzyData
+        .from('talkzy_friendships').select('id')
+        .eq('user_low', low).eq('user_high', high).maybeSingle();
+      if (friendshipError) throw friendshipError;
+      if (friendship?.id) { setPublicProfileFriendState('friend'); return; }
+      const { data: requests, error: requestError } = await talkzyData
+        .from('talkzy_friend_requests').select('id,sender_id,recipient_id,status')
+        .or('and(sender_id.eq.' + currentUserId + ',recipient_id.eq.' + targetUserId + '),and(sender_id.eq.' + targetUserId + ',recipient_id.eq.' + currentUserId + ')')
+        .order('created_at', { ascending: false }).limit(1);
+      if (requestError) throw requestError;
+      const request = requests?.[0];
+      if (request?.status === 'pending') {
+        setPublicProfileFriendState(request.sender_id === currentUserId ? 'outgoing' : 'incoming');
+      } else {
+        setPublicProfileFriendState('not-friend');
+      }
+    } catch (error) {
+      console.log('Public profile friendship lookup:', error?.message || error);
+      setPublicProfileFriendState('unknown');
+    }
+  }
+
   async function openPublicProfile(user) {
     if (!user) return;
     const candidate = user.profile || user.user || user;
     if (candidate.id && candidate.id === session?.user?.id) {
       setPublicProfileUser(profile);
       setPublicProfileTab('Profile');
+      setPublicProfileFriendState('self');
       return;
     }
     const lookup = candidate.talkzy_id || candidate.talkzyId;
@@ -9649,6 +9683,7 @@ function renderEvents() {
       if (!result?.profile) throw new Error('Profile not found.');
       setPublicProfileUser({ ...result.profile, experience: result.experience || { wealth_exp: 0, charm_exp: 0, wealth_level: 0, charm_level: 0 } });
       setPublicProfileTab('Profile');
+      await loadPublicProfileFriendState(result.profile.id);
     } catch (error) { Alert.alert('Profile unavailable',error?.message || 'Could not load this profile.'); }
   }
 
@@ -9686,7 +9721,9 @@ function renderEvents() {
     if (publicCpSpaceVisible && publicProfileUser?.id) return <CPSpaceScreen onClose={() => setPublicCpSpaceVisible(false)} api={api} profile={publicProfileUser} userId={session?.user?.id} targetUserId={publicProfileUser.id} readOnly />;
     const u = publicProfileUser || profile || {};
     const isSelf = String(u.id || '') === String(session?.user?.id || '');
-    const isFriend = !isSelf && messageFriends.some(item => String(item.friend_id || item.profile?.id || '') === String(u.id || ''));
+    const isFriend = !isSelf && (publicProfileFriendState === 'friend' || messageFriends.some(item => String(item.friend_id || item.profile?.id || '') === String(u.id || '')));
+    const isFriendRequestPending = publicProfileFriendState === 'outgoing' || publicProfileFriendState === 'incoming';
+    const isNonFriend = !isSelf && !isFriend;
     const hasPendingFriendRequest = !isSelf && friendRequests.some(item =>
       item.status === 'pending' &&
       String(item.otherUser?.id || item.sender_id || item.recipient_id || '') === String(u.id || '')
@@ -9764,7 +9801,21 @@ function renderEvents() {
             {['Profile','Moment'].map(tab=><TouchableOpacity key={tab} onPress={()=>setPublicProfileTab(tab)} style={{paddingVertical:13,marginRight:28,borderBottomWidth:2,borderBottomColor:publicProfileTab===tab?'#20C9A0':'transparent'}}><Text style={{fontSize:14,fontWeight:'900',color:publicProfileTab===tab?'#25292E':'#9AA1A8'}}>{tab}</Text></TouchableOpacity>)}
           </View>
           {publicProfileTab==='Moment' ? <View style={{padding:28,alignItems:'center',backgroundColor:'#FFFFFF'}}><Text style={{color:'#A1A7AD',fontSize:12}}>No moments to display.</Text></View> : <View style={{marginTop:8,backgroundColor:'#FFFFFF'}}>
-            <View style={{padding:15,borderBottomWidth:1,borderBottomColor:'#F0F1F3'}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Family <Text style={{fontSize:11,fontWeight:'500',color:'#8E969E'}}>Family Center</Text></Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:13}}>No family information yet.</Text></View>
+            <View style={{paddingHorizontal:15,paddingTop:15,paddingBottom:8,borderBottomWidth:1,borderBottomColor:'#F0F1F3',flexDirection:'row',alignItems:'center'}}>
+              <Text style={{fontSize:16,fontWeight:'900',color:'#25292E',flex:1}}>Family</Text>
+              <TouchableOpacity onPress={()=>u.family?.family_id ? GenUI_NOT_AVAILABLE : null} activeOpacity={0.8}><Text style={{fontSize:12,color:'#8E969E'}}>Family Center  ›</Text></TouchableOpacity>
+            </View>
+            {u.family ? <TouchableOpacity activeOpacity={0.9} onPress={()=>{ if(u.family?.family_id) { setMePage('family'); setFamilyShortcutId(Number(u.family.family_id)); } }} style={{marginHorizontal:12,marginTop:10,marginBottom:8,height:98,borderRadius:10,overflow:'hidden',backgroundColor:'#247BCB',flexDirection:'row',alignItems:'center',paddingHorizontal:12}}>
+              <View style={{width:72,height:72,borderRadius:14,backgroundColor:'#152C58',borderWidth:2,borderColor:'#F6D477',overflow:'hidden',alignItems:'center',justifyContent:'center',marginRight:10}}>
+                {u.family.dp_url ? <Image source={{uri:u.family.dp_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/> : <Text style={{fontSize:30}}>🏰</Text>}
+              </View>
+              <View style={{flex:1}}>
+                <Text numberOfLines={1} style={{color:'#FFFFFF',fontSize:14,fontWeight:'900'}}>{u.family.name || 'TALKZY Family'}</Text>
+                <Text numberOfLines={1} style={{color:'#FFE6A2',fontSize:10,fontWeight:'800',marginTop:5}}>{u.family.tag ? '#'+u.family.tag : 'FAMILY'}  ·  {u.family.current_level || 'Bronze I'}</Text>
+                <Text style={{color:'#FFFFFF',fontSize:10,marginTop:6}}>ID {u.family.family_id}</Text>
+              </View>
+              <View style={{alignItems:'center',marginLeft:8}}><Text style={{color:'#FFFFFF',fontSize:18}}>♟</Text><Text style={{color:'#FFFFFF',fontSize:9}}>Family</Text></View>
+            </TouchableOpacity> : <View style={{paddingHorizontal:15,paddingVertical:14}}><Text style={{fontSize:11,color:'#A1A7AD'}}>No family information yet.</Text></View>}
             <View style={{paddingHorizontal:15,paddingTop:15,paddingBottom:8}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Relationship</Text></View>
           {!!publicCpProfileRelationship?.partner && <TouchableOpacity activeOpacity={0.9} onPress={openPublicCpCertificate} style={{marginTop:8,marginHorizontal:2,width:'auto',height:154,overflow:'hidden',backgroundColor:'#28162D'}}>
             <DynamicAssetImage assetKey={"cp.banner.level" + Math.max(1,Math.min(6,Number(publicCpProfileRelationship.level || 1)))} fallback={cpSpaceProfileBannerImages[Math.max(0,Math.min(5,Number(publicCpProfileRelationship.level || 1)-1))]} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="stretch" />
@@ -9793,22 +9844,14 @@ function renderEvents() {
             <View style={{padding:15}}><Text style={{fontSize:14,fontWeight:'900',color:'#25292E'}}>Gift ({count(u.gift_count)})</Text><Text style={{fontSize:11,color:'#A1A7AD',marginTop:12}}>Gift collection</Text></View>
           </View>}
           {!isSelf && <View style={{position:'absolute',left:0,right:0,bottom:0,minHeight:62,paddingHorizontal:12,paddingVertical:9,backgroundColor:'#FFFFFF',borderTopWidth:1,borderTopColor:'#EDEFF1',flexDirection:'row',alignItems:'center',gap:8}}>
-            <TouchableOpacity
-              disabled={isFriend || hasPendingFriendRequest}
-              onPress={()=>sendProfileFriendRequest(u)}
-              style={{flex:1,height:38,borderRadius:22,backgroundColor:isFriend?'#E9ECEF':hasPendingFriendRequest?'#F1F2F4':'#20C99C',alignItems:'center',justifyContent:'center'}}>
-              <Text style={{fontSize:12,fontWeight:'900',color:isFriend?'#727982':'#FFFFFF'}}>{isFriend?'✓ Friend':hasPendingFriendRequest?'Requested':'＋ Friend'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={()=>{setSelectedRoomChatUser({...u,id:u.id});setActiveTab('Message');setScreen('main');}}
-              style={{flex:1,height:38,borderRadius:22,backgroundColor:'#20C99C',alignItems:'center',justifyContent:'center'}}>
-              <Text style={{fontSize:12,fontWeight:'900',color:'#FFFFFF'}}>✉ Message</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={()=>Alert.alert('Follow','Follow action is not yet connected to the follow service.')}
-              style={{flex:1,height:38,borderRadius:22,backgroundColor:'#20C99C',alignItems:'center',justifyContent:'center'}}>
-              <Text style={{fontSize:12,fontWeight:'900',color:'#FFFFFF'}}>♡ Follow</Text>
-            </TouchableOpacity>
+            {isFriend ? <>
+              <View style={{flex:1,height:40,borderRadius:22,backgroundColor:'#E5E7EB',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'900',color:'#7B8189'}}>✓ Friend</Text></View>
+              <TouchableOpacity onPress={()=>{setSelectedRoomChatUser({...u,id:u.id});setActiveTab('Message');setScreen('main');}} style={{flex:1,height:40,borderRadius:22,backgroundColor:'#20C99C',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'900',color:'#FFFFFF'}}>☏ Message</Text></TouchableOpacity>
+              <TouchableOpacity onPress={()=>Alert.alert('Follow','Follow service is not available in the current backend yet.')} style={{flex:1,height:40,borderRadius:22,backgroundColor:'#20C99C',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'900',color:'#FFFFFF'}}>♡ Follow</Text></TouchableOpacity>
+            </> : <>
+              <TouchableOpacity disabled={isFriendRequestPending || publicProfileFriendState==='checking'} onPress={()=>sendProfileFriendRequest(u)} style={{width:112,height:40,borderRadius:22,backgroundColor:isFriendRequestPending?'#E5E7EB':'#20C99C',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:11,fontWeight:'900',color:isFriendRequestPending?'#7B8189':'#FFFFFF'}}>{publicProfileFriendState==='incoming'?'Request received':isFriendRequestPending?'Requested':publicProfileFriendState==='checking'?'Checking…':'＋ Friend'}</Text></TouchableOpacity>
+              <View style={{flex:1,height:40,borderRadius:22,backgroundColor:'#20C99C',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'900',color:'#FFFFFF'}}>Chat after becoming friends</Text></View>
+            </>}
           </View>}
         </ScrollView>
         <Modal visible={cpCertificateVisible} transparent animationType="fade" onRequestClose={()=>setCpCertificateVisible(false)}>
