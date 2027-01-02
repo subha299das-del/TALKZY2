@@ -16,7 +16,7 @@ export default function HtmlMeHomeScreen({profile={},avatarUri='',displayName=''
   const name=p.display_name||displayName||'TALKZY User';
   const signature=p.bio||personalSignature||'Add your personal signature';
   const item=(emoji,label,color)=>'<button class="item" onclick="send(\'ITEM:'+label+'\')"><span class="ico" style="background:'+color+'">'+emoji+'</span><span class="itemname">'+label+'</span></button>';
-  const rows=[['♡','CP'],['♧','Family'],['🎁','Gift received'],['♧','Invite friends'],['👑','Influence'],['🏆','Game Level'],,['?','Help and feedback'],['▤','Ticket Center'],['⚙','Setting']];
+  const rows=[['♡','CP'],['♧','Family'],['🎁','Gift received'],['♧','Invite friends'],,,,['?','Help and feedback'],['▤','Ticket Center'],['⚙','Setting']];
   const tools=rows.map(x=>'<button class="row" onclick="send(\'ITEM:'+x[1]+'\')"><span>'+x[0]+'　'+x[1]+'</span><b class="arrow">›</b></button>').join('');
   const seller=isCoinSeller?'<button class="seller" onclick="send(\'SELLER\')"><span>🪙　Coin Seller Panel</span><b class="arrow">›</b></button>':'';
   const founder=isFounder?'<div class="sectionTitle">Founder tools</div><button class="seller" onclick="send(\'ITEM:Founder Control Center\')"><span>👑　Founder Control Center</span><b class="arrow">›</b></button>':'';
