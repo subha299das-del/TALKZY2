@@ -9710,6 +9710,7 @@ function renderEvents() {
         .select('id,sender_id,recipient_id,status,created_at').single();
       if (error) throw error;
       setFriendRequests(current => [...current, { ...data, otherUser: person, direction: 'sent' }]);
+      setPublicProfileFriendState('outgoing');
       Alert.alert('Friend request sent', 'Your friend request has been sent.');
     } catch (error) {
       Alert.alert('Friend request', error?.message || 'Could not send the request.');
@@ -9728,11 +9729,6 @@ function renderEvents() {
     const isSelf = String(u.id || '') === String(session?.user?.id || '');
     const isFriend = !isSelf && (publicProfileFriendState === 'friend' || messageFriends.some(item => String(item.friend_id || item.profile?.id || '') === String(u.id || '')));
     const isFriendRequestPending = publicProfileFriendState === 'outgoing' || publicProfileFriendState === 'incoming';
-    const isNonFriend = !isSelf && !isFriend;
-    const hasPendingFriendRequest = !isSelf && friendRequests.some(item =>
-      item.status === 'pending' &&
-      String(item.otherUser?.id || item.sender_id || item.recipient_id || '') === String(u.id || '')
-    );
     const avatar = u.avatar_url || u.photo_url || u.avatar || u.avatarUri;
     const displayNameValue = u.display_name || u.name || 'TALKZY User';
     const cpPartner = publicCpProfileRelationship?.partner || {};
@@ -9813,7 +9809,7 @@ function renderEvents() {
           {publicProfileTab==='Moment' ? <View style={{padding:28,alignItems:'center',backgroundColor:'#FFFFFF'}}><Text style={{color:'#A1A7AD',fontSize:12}}>No moments to display.</Text></View> : <View style={{marginTop:8,backgroundColor:'#FFFFFF'}}>
             <View style={{paddingHorizontal:15,paddingTop:15,paddingBottom:8,borderBottomWidth:1,borderBottomColor:'#F0F1F3',flexDirection:'row',alignItems:'center'}}>
               <Text style={{fontSize:16,fontWeight:'900',color:'#25292E',flex:1}}>Family</Text>
-              <TouchableOpacity onPress={()=>{ if(u.family?.family_id) { setFamilyShortcutId(Number(u.family.family_id)); setMePage('family'); } }} activeOpacity={0.8}><Text style={{fontSize:12,color:'#8E969E'}}>Family Center  ›</Text></TouchableOpacity>
+              <TouchableOpacity onPress={()=>{ if(u.family?.family_id) { setPublicProfileUser(null); setFamilyShortcutId(Number(u.family.family_id)); setMePage('family'); } }} activeOpacity={0.8}><Text style={{fontSize:12,color:'#8E969E'}}>Family Center  ›</Text></TouchableOpacity>
             </View>
             {u.family ? <TouchableOpacity activeOpacity={0.9} onPress={()=>{ if(u.family?.family_id) { setMePage('family'); setFamilyShortcutId(Number(u.family.family_id)); } }} style={{marginHorizontal:12,marginTop:10,marginBottom:8,height:98,borderRadius:10,overflow:'hidden',backgroundColor:'#247BCB',flexDirection:'row',alignItems:'center',paddingHorizontal:12}}>
               <View style={{width:72,height:72,borderRadius:14,backgroundColor:'#152C58',borderWidth:2,borderColor:'#F6D477',overflow:'hidden',alignItems:'center',justifyContent:'center',marginRight:10}}>
