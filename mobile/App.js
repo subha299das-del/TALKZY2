@@ -9732,7 +9732,7 @@ function renderEvents() {
           <Text numberOfLines={1} style={{flex:1,textAlign:'center',fontSize:15,fontWeight:'900',color:'#FFFFFF',marginRight:30}}>{displayNameValue}</Text>
           <TouchableOpacity onPress={()=>Alert.alert('Profile','Profile options')}><HtmlCssIcon name="profile" size={22} color="#F7D98B" /></TouchableOpacity>
         </View>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:24}}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:88}}>
           <View style={{height:290,backgroundColor:'#172638',overflow:'hidden'}}>
             {u.background_url ? <Image source={{uri:u.background_url}} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="cover"/> : null}
             <View style={{position:'absolute',left:18,top:68,alignItems:'flex-start',maxWidth:'65%'}}>
