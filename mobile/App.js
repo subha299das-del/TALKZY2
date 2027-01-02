@@ -9675,6 +9675,16 @@ function renderEvents() {
     }
   }
 
+  async function closePublicProfile() {
+    setPublicProfileUser(null);
+    try {
+      const refreshed = await api('/api/profile');
+      if (refreshed?.profile) setProfile(refreshed.profile);
+    } catch (error) {
+      console.log('Profile counter refresh:', error?.message || error);
+    }
+  }
+
   async function openPublicProfile(user) {
     if (!user) return;
     const candidate = user.profile || user.user || user;
@@ -9795,7 +9805,7 @@ function renderEvents() {
       <View style={{flex:1,backgroundColor:'#F3F4F6',marginHorizontal:-15}}>
         <View style={{height:isSelf?48:96,backgroundColor:'#20C9A0',paddingHorizontal:14,justifyContent:'center'}}>
           <View style={{height:44,flexDirection:'row',alignItems:'center'}}>
-            <TouchableOpacity onPress={()=>setPublicProfileUser(null)} style={{padding:5}}><HtmlCssIcon name="back" size={22} color="#FFFFFF" /></TouchableOpacity>
+            <TouchableOpacity onPress={closePublicProfile} style={{padding:5}}><HtmlCssIcon name="back" size={22} color="#FFFFFF" /></TouchableOpacity>
             <Text numberOfLines={1} style={{flex:1,textAlign:'center',fontSize:16,fontWeight:'900',color:'#FFFFFF',marginHorizontal:8}}>{displayNameValue}</Text>
             <TouchableOpacity onPress={()=>Alert.alert('Profile','Profile options')} style={{padding:5}}><HtmlCssIcon name="profile" size={22} color="#FFFFFF" /></TouchableOpacity>
           </View>
@@ -9837,7 +9847,7 @@ function renderEvents() {
           {publicProfileTab==='Moment' ? <View style={{padding:28,alignItems:'center',backgroundColor:'#FFFFFF'}}><Text style={{color:'#A1A7AD',fontSize:12}}>No moments to display.</Text></View> : <View style={{marginTop:8,backgroundColor:'#FFFFFF'}}>
             <View style={{paddingHorizontal:15,paddingTop:15,paddingBottom:8,borderBottomWidth:1,borderBottomColor:'#F0F1F3',flexDirection:'row',alignItems:'center'}}>
               <Text style={{fontSize:16,fontWeight:'900',color:'#25292E',flex:1}}>Family</Text>
-              <TouchableOpacity onPress={()=>{ if(u.family?.family_id) { setPublicProfileUser(null); setFamilyShortcutId(Number(u.family.family_id)); setMePage('family'); } }} activeOpacity={0.8}><Text style={{fontSize:12,color:'#8E969E'}}>Family Center  ›</Text></TouchableOpacity>
+              <TouchableOpacity onPress={()=>{ if(u.family?.family_id) { closePublicProfile(); setFamilyShortcutId(Number(u.family.family_id)); setMePage('family'); } }} activeOpacity={0.8}><Text style={{fontSize:12,color:'#8E969E'}}>Family Center  ›</Text></TouchableOpacity>
             </View>
             {u.family ? <TouchableOpacity activeOpacity={0.9} onPress={()=>{ if(u.family?.family_id) { setMePage('family'); setFamilyShortcutId(Number(u.family.family_id)); } }} style={{marginHorizontal:12,marginTop:10,marginBottom:8,height:98,borderRadius:10,overflow:'hidden',backgroundColor:'#247BCB',flexDirection:'row',alignItems:'center',paddingHorizontal:12}}>
               <View style={{width:72,height:72,borderRadius:14,backgroundColor:'#152C58',borderWidth:2,borderColor:'#F6D477',overflow:'hidden',alignItems:'center',justifyContent:'center',marginRight:10}}>
