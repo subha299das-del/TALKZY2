@@ -1207,6 +1207,15 @@ app.get('/api/profile', userAuth, async (req, res) => {
     // database so a valid Appwrite identity can see the profile row created
     // for that exact Appwrite user ID (rather than querying the legacy client).
     const userId = req.talkzyUser.id;
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS public.talkzy_profile_visitors (
+        profile_id uuid NOT NULL REFERENCES public.talkzy_profiles(id) ON DELETE CASCADE,
+        visitor_id uuid NOT NULL REFERENCES public.talkzy_profiles(id) ON DELETE CASCADE,
+        first_visited_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (profile_id, visitor_id),
+        CHECK (profile_id <> visitor_id)
+      )
+    `);
     const [profileResult, privateResult, experienceResult] = await Promise.all([
       pool.query('SELECT * FROM public.talkzy_profiles WHERE id=$1 LIMIT 1', [userId]),
       pool.query('SELECT date_of_birth FROM public.talkzy_profile_private WHERE user_id=$1 LIMIT 1', [userId]),
