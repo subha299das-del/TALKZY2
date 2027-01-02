@@ -1188,6 +1188,14 @@ async function getFamilyProfileSummary(userId) {
            ORDER BY required_total_gold DESC, level_order DESC
            LIMIT 1
         ), 'Bronze I') AS current_level,
+        COALESCE((
+          SELECT (privileges->>'member_limit')::INTEGER
+            FROM public.talkzy_family_level_config
+           WHERE required_total_gold <= COALESCE(fp.total_gold_coins, 0)
+           ORDER BY required_total_gold DESC, level_order DESC
+           LIMIT 1
+        ), 300) AS member_limit,
+        (SELECT COUNT(*)::INTEGER FROM public.talkzy_family_members fm WHERE fm.family_id = f.family_id) AS member_count,
         COALESCE(fp.total_gold_coins, 0)::BIGINT AS total_gold_coins
       FROM public.talkzy_family_members AS m
       JOIN public.talkzy_families AS f ON f.family_id = m.family_id
