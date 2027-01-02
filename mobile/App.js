@@ -9818,7 +9818,7 @@ function renderEvents() {
               <View style={{flex:1}}>
                 <Text numberOfLines={1} style={{color:'#FFFFFF',fontSize:14,fontWeight:'900'}}>{u.family.name || 'TALKZY Family'}</Text>
                 <Text numberOfLines={1} style={{color:'#FFE6A2',fontSize:10,fontWeight:'800',marginTop:5}}>{u.family.tag ? '#'+u.family.tag : 'FAMILY'}  ·  {u.family.current_level || 'Bronze I'}</Text>
-                <Text style={{color:'#FFFFFF',fontSize:10,marginTop:6}}>ID {u.family.family_id}</Text>
+                <Text style={{color:'#FFFFFF',fontSize:10,marginTop:6}}>ID {u.family.family_id}  ·  ♟ {Number(u.family.member_count || 0)}/{Number(u.family.member_limit || 300)}</Text>
               </View>
               <View style={{alignItems:'center',marginLeft:8}}><Text style={{color:'#FFFFFF',fontSize:18}}>♟</Text><Text style={{color:'#FFFFFF',fontSize:9}}>Family</Text></View>
             </TouchableOpacity> : <View style={{paddingHorizontal:15,paddingVertical:14}}><Text style={{fontSize:11,color:'#A1A7AD'}}>No family information yet.</Text></View>}
