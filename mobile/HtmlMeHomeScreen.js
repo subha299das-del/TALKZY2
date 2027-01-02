@@ -16,7 +16,7 @@ export default function HtmlMeHomeScreen({profile={},avatarUri='',displayName=''
   const name=p.display_name||displayName||'TALKZY User';
   const signature=p.bio||personalSignature||'Add your personal signature';
   const item=(emoji,label,color)=>'<button class="item" onclick="send(\'ITEM:'+label+'\')"><span class="ico" style="background:'+color+'">'+emoji+'</span><span class="itemname">'+label+'</span></button>';
-  const rows=[['♡','CP'],['🎁','Gift received'],['♧','Invite friends'],['👑','Influence'],['🏆','Game Level'],['🎭','Mystery'],['?','Help and feedback'],['▤','Ticket Center'],['⚙','Setting']];
+  const rows=[['🎁','Gift received'],['♧','Invite friends'],['👑','Influence'],['🏆','Game Level'],['🎭','Mystery'],['?','Help and feedback'],['▤','Ticket Center'],['⚙','Setting']];
   const tools=rows.map(x=>'<button class="row" onclick="send(\'ITEM:'+x[1]+'\')"><span>'+x[0]+'　'+x[1]+'</span><b class="arrow">›</b></button>').join('');
   const seller=isCoinSeller?'<button class="seller" onclick="send(\'SELLER\')"><span>🪙　Coin Seller Panel</span><b class="arrow">›</b></button>':'';
   const founder=isFounder?'<div class="sectionTitle">Founder tools</div><button class="seller" onclick="send(\'ITEM:Founder Control Center\')"><span>👑　Founder Control Center</span><b class="arrow">›</b></button>':'';
@@ -31,9 +31,9 @@ export default function HtmlMeHomeScreen({profile={},avatarUri='',displayName=''
    <section class="card"><button class="wallet" onclick="send('WALLET')"><span class="walletTitle">Wallet</span><span class="offer">🎁 First Buy Offer</span><span class="arrow">›</span></button></section>
    <div class="sectionTitle">VIP &amp; SVIP</div><section class="card"><div class="viprow"><button class="vip vipGold" onclick="send('VIP')"><span>VIP</span><img class="vipIcon" src="https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/vip-icon.webp" alt="VIP"></button><button class="vip vipPurple" onclick="send('SVIP')"><span>SVIP</span><img class="vipIcon" src="https://raw.githubusercontent.com/subha299das-del/TALKZY2/main/mobile/assets/svip-icon.webp" alt="SVIP"></button></div></section>
    ${seller}
-   <div class="sectionTitle">My services</div><section class="gridcard"><div class="grid">${item('🛍️','Props store','#e2faf4')}${item('🛡️','Special ID','#e5f5ff')}${item('🎖️','Title','#ffeaf5')}${item('⭐','Achievement','#fff3d9')}${item('💚','Level','#e4fff0')}</div></section>
+   <div class="sectionTitle">My services</div><section class="gridcard"><div class="grid">${item('♡','CP','#f2eaff')}${item('♧','Family','#e8f7ee')}${item('🛍️','Props store','#e2faf4')}${item('🛡️','Special ID','#e5f5ff')}${item('🎖️','Title','#ffeaf5')}${item('⭐','Achievement','#fff3d9')}${item('💚','Level','#e4fff0')}</div></section>
    <div class="sectionTitle">More</div><section class="rows">${tools}</section>
-   ${seller?'<div class="sectionTitle">Family</div>':''}<section class="family"><button class="row" onclick="send('FAMILY')"><span>♧　Family</span><span class="desc">Explore and manage family</span><b class="arrow">›</b></button></section>${founder}
+   ${founder}
   </main><script>
    const pageData=${safe};
    function send(value){if(window.ReactNativeWebView&&window.ReactNativeWebView.postMessage)window.ReactNativeWebView.postMessage(value);}
